@@ -6,8 +6,9 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
 - `index.html`, `css/`, `js/` (ES modules sem build): casca, rotas por `#hash`, views em `js/views/`.
 - `data/`: TODO o conteúdo anatômico, separado da interface. Flashcards e simulados são gerados destes arquivos:
   - `muscles.json` (origem, inserção, inervação, raízes, ação, clínica; grupos por região), `landmarks.json` (acidentes ósseos: o que passa / o que se fixa),
+  - `visceras.json` (cardiovascular, respiratório e digestório: localização, morfologia, irrigação, drenagem, inervação, função e clínica de cada víscera e grande vaso; gera flashcards e questões),
   - `neuro.json` (embriologia e função de cada parte do SN, nervos cranianos, plexos), `structures.json` (fichas do atlas 3D),
-  - `modules.json` (módulos teóricos; diretivas `[[tab:muscles:grupo]]`, `[[tab:landmarks:reg]]`, `[[tab:neuro:grupo]]`, `[[tab:plexo:id]]`, `[[tab:nc]]`, `[[tab:vesiculas]]`, `[[atlas:chaves]]` são expandidas em `js/views/teoria.js`),
+  - `modules.json` (módulos teóricos; diretivas `[[tab:muscles:grupo]]`, `[[tab:landmarks:reg]]`, `[[tab:neuro:grupo]]`, `[[tab:visc:grupo]]`, `[[tab:plexo:id]]`, `[[tab:nc]]`, `[[tab:vesiculas]]`, `[[atlas:chaves]]` são expandidas em `js/views/teoria.js`),
   - `lab.json` (fotos das peças com alfinetes em %), `questions.json` (questões clínicas escritas), `questions_gu.json` (provas T136/T137 e compilados), `gu/*.html` (resumos do módulo GU).
 - `atlas/`: malhas BodyParts3D convertidas (`oficina/build3d.py`, mapa PT em `oficina/bp3d_map.py`), em base64 `.txt` porque o artifact do Claude não aceita `.bin`.
 - `img/lab/`, `img/gu/`, `docs/`: fotos das peças, figuras e PDFs dos resumos.

@@ -77,13 +77,14 @@ $('#themeBtn').onclick = () => {
 let IDX = null;
 async function index() {
   if (IDX) return IDX;
-  const [mu, la, ne, st, mods, man] = await Promise.all([load('data/muscles.json'), load('data/landmarks.json'), load('data/neuro.json'), load('data/structures.json'), load('data/modules.json'), load('atlas/manifest.json')]);
+  const [mu, la, ne, st, mods, man, vi] = await Promise.all([load('data/muscles.json'), load('data/landmarks.json'), load('data/neuro.json'), load('data/structures.json'), load('data/modules.json'), load('atlas/manifest.json'), load('data/visceras.json')]);
   const keys3d = new Set(); Object.values(man.groups).forEach(g => g.meshes.forEach(m => keys3d.add(m.k)));
   IDX = [
     ...mu.m.map(m => ({ t: 'Músculo · ' + mu.grupos[m.g], n: 'M. ' + m.n, s: norm(m.n + ' ' + (m.lat || '')), go: keys3d.has(m.id) ? '#atlas-' + m.id : '#teoria', key: m.id, kind: 'm' })),
     ...la.l.map(l => ({ t: 'Acidente ósseo · ' + l.osso, n: l.n, s: norm(l.n + ' ' + l.osso), go: '#flashcards', kind: 'l', key: l.id })),
     ...ne.p.map(p => ({ t: 'Neuroanatomia · ' + p.grp, n: p.n, s: norm(p.n), go: '#teoria', kind: 'n', key: p.id })),
     ...Object.entries(st.s).map(([k, v]) => ({ t: 'Atlas 3D', n: v.n, s: norm(v.n), go: '#atlas-' + k, kind: 's', key: k })),
+    ...vi.v.filter(x => !(x.k3 && st.s[x.k3] && norm(st.s[x.k3].n) === norm(x.n))).map(x => ({ t: vi.grupos[x.g], n: x.n, s: norm(x.n), go: '#teoria-' + ({ cv: x.g === 'cv-coracao' ? 'cardio-coracao' : 'cardio-vasos', rp: 'respiratorio', dg: ['dg-anexas', 'dg-peritonio'].includes(x.g) ? 'digestorio-anexos' : 'digestorio-tubo' })[x.g.split('-')[0]], kind: 'v' })),
     ...mods.mods.map(m => ({ t: 'Módulo teórico', n: m.t, s: norm(m.t), go: '#teoria-' + m.id, kind: 'mod' }))
   ];
   return IDX;

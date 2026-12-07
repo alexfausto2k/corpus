@@ -4,14 +4,14 @@ import { S, save, log, master } from './store.js';
 
 export const CATS = {
   oi: 'Origem e inserção', nv: 'Inervação', fn: 'Função', ac: 'Acidentes ósseos', id: 'Identificação de estruturas',
-  em: 'Embriologia do SN', ne: 'Neuroanatomia', nc: 'Nervos cranianos', px: 'Plexos e nervos', cl: 'Correlações clínicas', cu: 'Meus cartões'
+  em: 'Embriologia do SN', ne: 'Neuroanatomia', nc: 'Nervos cranianos', px: 'Plexos e nervos', vi: 'Vísceras e vasos', ir: 'Irrigação e drenagem', cl: 'Correlações clínicas', cu: 'Meus cartões'
 };
 const REG = { ms: 'Membro superior', mi: 'Membro inferior', tr: 'Tronco', pc: 'Pescoço', cb: 'Cabeça' };
 
 let bank = null;
 export async function buildBank() {
   if (bank) return bank;
-  const [mu, la, ne, lab] = await Promise.all([load('data/muscles.json'), load('data/landmarks.json'), load('data/neuro.json'), load('data/lab.json')]);
+  const [mu, la, ne, lab, vi] = await Promise.all([load('data/muscles.json'), load('data/landmarks.json'), load('data/neuro.json'), load('data/lab.json'), load('data/visceras.json')]);
   const cards = [];
   const add = c => cards.push(c);
   for (const m of mu.m) {
@@ -37,6 +37,16 @@ export async function buildBank() {
     add({ id: `nc:${n.n}:o`, cat: 'nc', reg: 'neuro', grp: 'Nervos cranianos', k: 'nc' + n.n, sys: 'nervoso', name: `NC ${n.n}`, f: `NC ${n.n} (${n.nome}): origem aparente e por onde sai do crânio`, b: `${n.orig}. Sai por: ${n.forame}.`, x: '' });
   }
   for (const p of ne.plexos) for (const [n, rz, t] of p.ramos) add({ id: `px:${norm(n).replace(/ /g, '-')}`, cat: 'px', reg: 'neuro', grp: p.n, k: norm(n), sys: 'nervoso', name: n, f: `${n}: raízes e território`, b: `${rz}. ${t}`, x: '' });
+  // Vísceras e grandes vasos (cardiovascular, respiratório, digestório)
+  for (const x of vi.v) {
+    const base = { reg: x.g.split('-')[0], grp: vi.grupos[x.g], k: x.k3 || x.id, sys: x.sys, name: x.n };
+    if (x.loc) add({ ...base, id: `vi:${x.id}:loc`, cat: 'vi', f: `${x.n}: localização e relações`, b: x.loc + (x.rel ? `\n${x.rel}` : ''), x: '' });
+    if (x.mor) add({ ...base, id: `vi:${x.id}:mor`, cat: 'vi', f: `${x.n}: características morfológicas`, b: x.mor, x: '' });
+    if (x.irr) add({ ...base, id: `vi:${x.id}:irr`, cat: 'ir', f: `${x.n}: irrigação arterial`, b: x.irr, x: [x.ven && `Veias: ${x.ven}`, x.linf && `Linfa: ${x.linf}`].filter(Boolean).join('\n') });
+    if (x.inv) add({ ...base, id: `vi:${x.id}:inv`, cat: 'vi', f: `${x.n}: inervação`, b: x.inv, x: '' });
+    if (x.fun) add({ ...base, id: `vi:${x.id}:fun`, cat: 'vi', f: `${x.n}: função`, b: x.fun, x: x.cl || '' });
+    if (x.cl) add({ ...base, id: `vi:${x.id}:cl`, cat: 'cl', f: `${x.n}: principal correlação clínica`, b: x.cl, x: '' });
+  }
   // Identificação em fotos reais (um cartão por alfinete)
   for (const pc of lab.pecas) pc.m.forEach((m, i) => {
     const R = lab.regioes[pc.r];
@@ -60,6 +70,10 @@ export function decks() {
     { id: 'embrio', n: 'Embriologia do sistema nervoso', d: 'Origem de cada parte do SN', f: c => c.cat === 'em' },
     { id: 'neurofn', n: 'O que cada parte do SN controla', d: 'Áreas corticais, diencéfalo, tronco, cerebelo', f: c => c.cat === 'ne' },
     { id: 'nervos', n: 'Nervos cranianos e plexos', d: 'Função, forames e territórios', f: c => ['nc', 'px'].includes(c.cat) },
+    { id: 'cardio', n: 'Sistema cardiovascular', d: 'Coração, coronárias, aorta, cavas e sistema porta', f: c => c.sys === 'cardiovascular' && ['vi', 'ir', 'cl'].includes(c.cat) },
+    { id: 'resp', n: 'Sistema respiratório', d: 'Vias respiratórias, pulmões e pleuras', f: c => c.sys === 'respiratorio' && ['vi', 'ir', 'cl'].includes(c.cat) },
+    { id: 'diges', n: 'Sistema digestório', d: 'Tubo digestório, fígado, pâncreas, baço e peritônio', f: c => c.sys === 'digestorio' && ['vi', 'ir', 'cl'].includes(c.cat) },
+    { id: 'irrig', n: 'Irrigação e drenagem das vísceras', d: 'Revisão transversal de artérias e veias', f: c => c.cat === 'ir' },
     { id: 'pecas', n: 'Peças reais · Gênito-urinário', d: 'Fotos da prática com alfinetes', f: c => c.cat === 'id' },
     { id: 'inerv', n: 'Só inervação (todos os músculos)', d: 'Revisão transversal', f: c => c.cat === 'nv' }
   ];

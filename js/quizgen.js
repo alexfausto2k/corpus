@@ -13,8 +13,8 @@ const first = s => s.split(/(?<=[.;:])\s/)[0].replace(/[.;:]$/, '');
 const uniqBy = (arr, f) => { const seen = new Set(); return arr.filter(x => { const k = f(x); if (seen.has(k)) return false; seen.add(k); return true; }); };
 
 async function data() {
-  const [mu, la, ne, lab, qs, gu] = await Promise.all(['muscles', 'landmarks', 'neuro', 'lab', 'questions', 'questions_gu'].map(n => load(`data/${n}.json`)));
-  return { mu, la, ne, lab, qs, gu };
+  const [mu, la, ne, lab, qs, gu, vi] = await Promise.all(['muscles', 'landmarks', 'neuro', 'lab', 'questions', 'questions_gu', 'visceras'].map(n => load(`data/${n}.json`)));
+  return { mu, la, ne, lab, qs, gu, vi };
 }
 function mc(base, correct, distract, explain) {
   const opts = shuffle([{ t: correct, ok: true, w: '' }, ...distract]);
@@ -85,14 +85,51 @@ function assocQ(mu, regs) {
   return { id: 'g:as:' + P.map(m => m.id).join('.'), tipo: 'assoc', sys: 'muscular', reg: P[0].g.split('-')[0], tema: 'inervacao', dif: 2, src: 'Gerada do banco (Moore)', q: 'Associe cada músculo à sua inervação.', pares: P.map(m => [`M. ${m.n}`, m.nv]), c: P.map(m => `${m.n}: ${m.nv}${m.rz ? ` (${m.rz})` : ''}`).join(' · ') };
 }
 
-const REGSET = { ms: ['ms'], mi: ['mi'], tr: ['tr', 'torax', 'dorso'], cp: ['cb', 'pc', 'cabeca', 'pescoco'], neuro: ['neuro'], gu: ['gu'] };
-export const SYSTEMS = [['muscular', 'Muscular'], ['esqueletico', 'Esquelético'], ['nervoso', 'Nervoso'], ['urinario', 'Urinário'], ['genital-masc', 'Genital masculino'], ['genital-fem', 'Genital feminino']];
-export const REGIONS = [['ms', 'Membro superior'], ['mi', 'Membro inferior'], ['tr', 'Tronco'], ['cp', 'Cabeça e pescoço'], ['neuro', 'Neuroanatomia'], ['gu', 'Pelve e períneo (GU)']];
+// Vísceras: irrigação, inervação, função e localização (frases inteiras, curtas o bastante para alternativas)
+const brief = s => s.length <= 150 ? s : s.split(/(?<=\.)\s/)[0];
+const full = s => s.replace(/\.$/, '');
+// alternativas de irrigação não podem citar as mesmas artérias da resposta (evita alternativa meio certa)
+const STOPW = new Set(['arteria', 'arterias', 'ramo', 'ramos', 'direita', 'esquerda', 'direito', 'esquerdo', 'superior', 'superiores', 'inferior', 'inferiores', 'parte', 'partes', 'toracica', 'abdominal', 'principal', 'depois', 'cervical', 'origem']);
+const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const terms = s => new Set(fold(s).split(/[^a-z0-9]+/).filter(w => w.length > 4 && !STOPW.has(w)));
+const disjoint = (a, b) => { const A = terms(a); for (const w of terms(b)) if (A.has(w)) return false; return true; };
+function viscQ(vi, x, kind) {
+  const base = { sys: x.sys, reg: 'visc', dif: 2, src: 'Gerada do banco (Moore)' };
+  const same = vi.v.filter(y => y.id !== x.id && y.sys === x.sys); const any = vi.v.filter(y => y.id !== x.id);
+  const P = same.length >= 4 ? same : any;
+  if (kind === 'irr') {
+    if (!x.irr) return null;
+    const d = uniqBy(shuffle(P).filter(y => y.irr && disjoint(y.irr, x.irr)), y => norm(y.irr)).slice(0, 4).map(y => ({ t: full(y.irr), w: `Irrigação de: ${y.n}.` }));
+    return mc({ ...base, id: `g:vi:${x.id}:irr`, tema: 'irrigacao', q: `Qual é a irrigação arterial: ${x.n.toLowerCase()}?` }, full(x.irr), d, x.irr + (x.ven ? ` Veias: ${x.ven}` : ''));
+  }
+  if (kind === 'inv') {
+    if (!x.inv) return null;
+    const d = uniqBy(shuffle(any).filter(y => y.inv && norm(y.inv) !== norm(x.inv)), y => norm(y.inv)).slice(0, 4).map(y => ({ t: full(y.inv), w: `Inervação de: ${y.n}.` }));
+    return mc({ ...base, id: `g:vi:${x.id}:inv`, tema: 'inervacao', q: `Qual é a inervação: ${x.n.toLowerCase()}?` }, full(x.inv), d, x.inv);
+  }
+  const txt = kind === 'fun' ? x.fun : x.loc; if (!txt) return null;
+  const val = y => norm(kind === 'fun' ? y.fun || '' : y.loc || '');
+  if (any.some(y => val(y) === norm(txt))) return null;
+  const d = pick(P.filter(y => val(y)), 4).map(y => ({ t: y.n, w: `${y.n}: ${brief((kind === 'fun' ? y.fun : y.loc) || '')}` }));
+  return mc({ ...base, id: `g:vi:${x.id}:${kind}`, tema: kind === 'fun' ? 'funcao' : 'localizacao', q: kind === 'fun' ? `Qual estrutura tem esta função: ${brief(txt).replace(/^\w/, c => c.toLowerCase())}` : `Qual estrutura se localiza assim: ${brief(txt).replace(/^\w/, c => c.toLowerCase())}` }, x.n, d, `${x.n}. ${txt}${x.cl ? ' ' + x.cl : ''}`);
+}
+function viscVF(vi, x) {
+  if (!x.irr) return null;
+  const truth = Math.random() < .5;
+  const other = shuffle(vi.v.filter(y => y.irr && y.id !== x.id && disjoint(y.irr, x.irr)))[0];
+  if (!truth && !other) return null;
+  const irr = truth ? x.irr : other.irr;
+  return { id: `g:vvf:${x.id}`, tipo: 'vf', sys: x.sys, reg: 'visc', tema: 'irrigacao', dif: 1, src: 'Gerada do banco (Moore)', q: `${x.n} — irrigação arterial: ${full(irr)}.`, v: truth, c: `${truth ? 'Verdadeiro' : 'Falso'}. ${x.n}: ${x.irr}${truth ? '' : ` A irrigação citada é de: ${other.n}.`}` };
+}
+
+const REGSET = { visc: ['visc'], ms: ['ms'], mi: ['mi'], tr: ['tr', 'torax', 'dorso'], cp: ['cb', 'pc', 'cabeca', 'pescoco'], neuro: ['neuro'], gu: ['gu'] };
+export const SYSTEMS = [['muscular', 'Muscular'], ['esqueletico', 'Esquelético'], ['nervoso', 'Nervoso'], ['cardiovascular', 'Cardiovascular'], ['respiratorio', 'Respiratório'], ['digestorio', 'Digestório'], ['urinario', 'Urinário'], ['genital-masc', 'Genital masculino'], ['genital-fem', 'Genital feminino']];
+export const REGIONS = [['ms', 'Membro superior'], ['mi', 'Membro inferior'], ['tr', 'Tronco'], ['cp', 'Cabeça e pescoço'], ['visc', 'Vísceras do tórax e abdome'], ['neuro', 'Neuroanatomia'], ['gu', 'Pelve e períneo (GU)']];
 export const TYPES = [['mc', 'Múltipla escolha'], ['vf', 'Verdadeiro ou falso'], ['img', 'Identificação em imagem'], ['assoc', 'Associação'], ['clin', 'Clínicas e de prova']];
 
 // Monta um simulado. cfg = {n, sys:[], regs:[], types:[], dif, tema?}
 export async function generate(cfg) {
-  const D = await data(); const { mu, la, ne, lab, qs, gu } = D;
+  const D = await data(); const { mu, la, ne, lab, qs, gu, vi } = D;
   const dif = cfg.dif || 2; const sys = cfg.sys || []; const types = cfg.types && cfg.types.length ? cfg.types : ['mc', 'vf', 'img', 'assoc', 'clin'];
   const regs = (cfg.regs || []).flatMap(r => REGSET[r] || [r]);
   const okS = s => !sys.length || sys.includes(s); const okR = r => !regs.length || regs.includes(r);
@@ -101,9 +138,10 @@ export async function generate(cfg) {
   if (types.includes('mc')) {
     for (const m of mu.m) if (okS('muscular') && okR(m.g.split('-')[0])) for (const k of ['nv', 'a', 'o', 'i']) cand.push(() => muscleQ(mu, m, k, dif));
     for (const l of la.l) if (okS('esqueletico') && okR(l.reg)) cand.push(() => landmarkQ(la, l, dif));
+    for (const x of vi.v) if (okS(x.sys) && okR('visc')) for (const k of ['irr', 'fun', 'loc']) cand.push(() => viscQ(vi, x, k));
     if (okS('nervoso') && okR('neuro')) { for (const p of ne.p) { if (p.e) cand.push(() => embQ(ne, p)); if (p.f) cand.push(() => fnQ(ne, p)); } for (const n of ne.nc) cand.push(() => ncQ(ne, n)); }
   }
-  if (types.includes('vf')) { for (const m of mu.m) if (okS('muscular') && okR(m.g.split('-')[0])) cand.push(() => vfQ(mu, m)); }
+  if (types.includes('vf')) { for (const m of mu.m) if (okS('muscular') && okR(m.g.split('-')[0])) cand.push(() => vfQ(mu, m)); for (const x of vi.v) if (okS(x.sys) && okR('visc')) cand.push(() => viscVF(vi, x)); }
   if (types.includes('img')) for (const pc of lab.pecas) if (okS(lab.regioes[pc.r].sys) && okR('gu')) pc.m.forEach((_, i) => cand.push(() => imgQ(lab, pc, i)));
   if (types.includes('assoc') && okS('muscular')) for (let i = 0; i < 6; i++) cand.push(() => assocQ(mu, regs.filter(r => ['ms', 'mi', 'tr', 'cb', 'pc'].includes(r))));
   const fixed = [];
@@ -130,6 +168,7 @@ const FIX = {
   'musculos-tronco': { sys: ['muscular'], regs: ['tr'], types: ['mc'] }, 'musculos-cabeca': { sys: ['muscular'], regs: ['cp'], types: ['mc', 'clin'] },
   'neuro-embriologia': { sys: ['nervoso'], regs: ['neuro'], types: ['mc'], tema: 'embriologia' }, 'neuro-medula': { sys: ['nervoso'], regs: ['neuro'], types: ['clin', 'mc'] },
   'neuro-snp': { sys: ['nervoso'], regs: ['neuro'], types: ['mc', 'clin'] }, 'neuro-meninges': { sys: ['nervoso'], regs: ['neuro'], types: ['clin', 'mc'] },
+  'cardio': { sys: ['cardiovascular'], regs: ['visc'], types: ['mc', 'vf', 'clin'] }, 'respiratorio': { sys: ['respiratorio'], regs: ['visc'], types: ['mc', 'vf', 'clin'] }, 'digestorio': { sys: ['digestorio'], regs: ['visc'], types: ['mc', 'vf', 'clin'] },
   'neuro-tronco': { sys: ['nervoso'], regs: ['neuro'], types: ['mc'], tema: 'funcao' }, 'neuro-cortex': { sys: ['nervoso'], regs: ['neuro'], types: ['mc', 'clin'], tema: 'funcao' }
 };
 export async function fixation(tag, n = 4) { const f = FIX[tag]; if (!f) return []; return generate({ ...f, n, dif: 2 }); }

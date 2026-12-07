@@ -14,7 +14,7 @@ const SYS = `Você é o assistente de estudos da plataforma Corpus, para estudan
 Regras: baseie-se nos dados da plataforma (use a ferramenta consultar_banco para buscar músculos, acidentes ósseos, neuroanatomia e estruturas) e em referências consagradas (Moore, Gray's, Netter, Machado). Não invente dados anatômicos; quando houver variação entre autores ou incerteza, diga isso explicitamente. Responda de forma didática e organizada, sem exageros, em texto simples com listas curtas quando ajudar. Não use emojis.`;
 
 async function search(q) {
-  const [mu, la, ne, st] = await Promise.all([load('data/muscles.json'), load('data/landmarks.json'), load('data/neuro.json'), load('data/structures.json')]);
+  const [mu, la, ne, st, vi] = await Promise.all([load('data/muscles.json'), load('data/landmarks.json'), load('data/neuro.json'), load('data/structures.json'), load('data/visceras.json')]);
   const n = norm(q); const words = n.split(' ').filter(w => w.length > 2);
   const hit = s => { const x = norm(s); return x.includes(n) || (words.length && words.every(w => x.includes(w))); };
   const out = [];
@@ -22,10 +22,11 @@ async function search(q) {
   la.l.filter(l => hit(l.n + ' ' + l.osso)).slice(0, 5).forEach(l => out.push({ tipo: 'acidente ósseo', ...l }));
   ne.p.filter(p => hit(p.n)).slice(0, 5).forEach(p => out.push({ tipo: 'neuroanatomia', ...p }));
   ne.nc.filter(c => hit('nervo ' + c.nome + ' nc ' + c.n)).slice(0, 3).forEach(c => out.push({ tipo: 'nervo craniano', ...c }));
+  vi.v.filter(x => hit(x.n)).slice(0, 4).forEach(x => out.push({ tipo: 'víscera ou vaso', ...x, grupo: vi.grupos[x.g] }));
   Object.entries(st.s).filter(([k, v]) => hit(v.n)).slice(0, 5).forEach(([k, v]) => out.push({ tipo: 'estrutura', id: k, ...v }));
   return out.length ? out : { aviso: 'Nada encontrado no banco para esse termo; responda com base nas referências e sinalize a incerteza.' };
 }
-const tools = [{ name: 'consultar_banco', description: 'Busca no banco anatômico da plataforma (músculos com origem, inserção, inervação e ação; acidentes ósseos; partes do sistema nervoso com embriologia e função; nervos cranianos; estruturas do atlas 3D). Use termos em português, ex.: "deltoide", "forame oval", "tálamo".', inputSchema: { type: 'object', properties: { termo: { type: 'string' } }, required: ['termo'] }, execute: async ({ termo }) => search(termo) }];
+const tools = [{ name: 'consultar_banco', description: 'Busca no banco anatômico da plataforma (músculos com origem, inserção, inervação e ação; acidentes ósseos; partes do sistema nervoso com embriologia e função; nervos cranianos; estruturas do atlas 3D; vísceras e grandes vasos com localização, irrigação, inervação, função e clínica). Use termos em português, ex.: "deltoide", "forame oval", "tálamo".', inputSchema: { type: 'object', properties: { termo: { type: 'string' } }, required: ['termo'] }, execute: async ({ termo }) => search(termo) }];
 
 function errorsContext() {
   const wrong = [];

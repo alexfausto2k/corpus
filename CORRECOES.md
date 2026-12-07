@@ -1,3 +1,8 @@
 # Correções
 
 Erros encontrados no conteúdo e o que foi corrigido, para não voltarem. Formato: data · onde · o que estava errado → como ficou.
+
+- 2026-12-07 · visceras.json (baço) · localização "entre a 9ª e a 11ª costela, eixo paralelo à 10ª" sem fonte conferida → "separado das costelas IX a XI pelo diafragma; não ultrapassa a margem costal" (Moore).
+- 2026-12-07 · módulo Coração · "ramo do nó AV da coronária direita em cerca de 80%" → percentual retirado (o Quadro 1.4 do Moore não dá número).
+- 2026-12-07 · módulos digestórios · "segmentos de Couinaud", "ponto de Griffiths" e "manobra de Pringle" não aparecem no Moore → reescritos com os termos do Moore (8 segmentos hepáticos cirúrgicos; flexura esquerda com arco justacólico; compressão da artéria hepática pelo forame omental).
+- 2026-12-07 · questões geradas de vísceras · alternativas de irrigação podiam citar a mesma artéria da resposta (alternativa meio certa) → alternativas só entram se não repetirem nenhuma artéria da resposta.
