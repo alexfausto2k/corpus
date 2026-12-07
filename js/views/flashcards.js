@@ -1,0 +1,109 @@
+// Flashcards: baralhos por sistema, repetição espaçada (SM-2), criação de cartões e baralhos.
+import { $, $$, esc, ic, toast, modal, uid } from '../core.js';
+import { S, save, setLast } from '../store.js';
+import { buildBank, decks, counts, queue, answer, preview, fmtIvl, CATS, allCards } from '../srs.js';
+
+export async function render(v, arg) {
+  await buildBank();
+  if (arg === 'tudo') return study(v, { id: 'tudo', n: 'Todos os pendentes', cards: allCards() });
+  if (arg) { const d = decks().find(x => x.id === arg); if (d) return study(v, d); }
+  return home(v);
+}
+
+function home(v) {
+  const D = decks(); const all = counts(allCards());
+  const focus = sessionStorage.getItem('corpus-focus'); sessionStorage.removeItem('corpus-focus');
+  v.innerHTML = `<div class="head"><div class="t"><h1>Flashcards</h1><p>Repetição espaçada: os cartões voltam no dia certo conforme você marca fácil, médio ou difícil. ${all.total} cartões gerados do banco anatômico, incluindo origem e inserção, inervação e função de ${allCards().filter(c => c.cat === 'nv').length} músculos, acidentes ósseos, embriologia e funções do sistema nervoso.</p></div>
+  <div class="row"><button class="btn" id="newDeck">${ic('layers')}Novo baralho</button><button class="btn p" id="newCard">${ic('plus')}Criar cartão</button></div></div>
+  <div class="grid g4" style="margin-bottom:6px">
+    <div class="card kpi"><span class="l">Para revisar agora</span><span class="v num" style="color:var(--ac)">${all.due}</span></div>
+    <div class="card kpi"><span class="l">Novos disponíveis</span><span class="v num">${all.nw}</span><span class="d">Limite de ${S.st.settings.newPerDay} novos por dia</span></div>
+    <div class="card kpi"><span class="l">Em aprendizagem</span><span class="v num">${all.learn}</span></div>
+    <div class="card kpi"><span class="l">Maduros</span><span class="v num" style="color:var(--ok)">${all.mature}</span><span class="d">Intervalo de 21 dias ou mais</span></div>
+  </div>
+  ${all.due ? `<a class="btn p lg" href="#flashcards-tudo" style="margin:10px 0 4px">${ic('play')}Revisar todos os ${all.due} pendentes</a>` : ''}
+  <div class="sec"><h2>Baralhos</h2></div>
+  <div class="deckgrid">${D.map(d => { const c = counts(d.cards); return `<div class="card deck"><div><b>${esc(d.n)}</b><div class="sm mut">${esc(d.d)} · ${c.total} cartões</div></div><div class="cnt"><span class="n"><b>${c.nw}</b>novos</span><span class="d"><b>${c.due}</b>pendentes</span><span><b>${c.mature}</b>maduros</span></div><div class="bar ok"><i style="width:${c.total ? Math.round(100 * (c.total - c.nw) / c.total) : 0}%"></i></div><div class="row"><a class="btn p s" href="#flashcards-${esc(d.id)}">${ic('play')}Estudar</a><button class="btn s g" data-browse="${esc(d.id)}">Ver cartões</button>${d.custom ? `<button class="btn s g" data-del="${esc(d.custom.id)}" aria-label="Excluir baralho">${ic('trash')}</button>` : ''}</div></div>`; }).join('')}</div>`;
+  $('#newCard', v).onclick = () => cardForm(() => home(v));
+  $('#newDeck', v).onclick = () => deckForm(() => home(v));
+  $$('[data-browse]', v).forEach(b => b.onclick = () => browse(D.find(d => d.id === b.dataset.browse)));
+  $$('[data-del]', v).forEach(b => b.onclick = () => { S.st.custom.decks = S.st.custom.decks.filter(d => d.id !== b.dataset.del); save(); home(v); toast('Baralho excluído'); });
+  if (focus) { try { const f = JSON.parse(focus); const c = allCards().find(c => c.k === f.key); if (c) browse({ n: 'Resultado da busca', cards: allCards().filter(x => x.k === f.key) }); } catch { } }
+}
+
+function cardHTML(c, flip) {
+  const pin = c.img ? `<div class="imgw"><div style="position:relative;display:inline-block"><img src="${esc(c.img)}" alt="Imagem do cartão">${c.pin ? `<span class="pin" style="left:${c.pin[0]}%;top:${c.pin[1]}%">?</span>` : ''}</div></div>` : '';
+  return `<div class="fc ${flip ? 'flip' : ''}" id="fc" tabindex="0" role="button" aria-label="Virar cartão"><div class="in">
+    <div class="face front"><span class="cat">${esc(CATS[c.cat] || '')} · ${esc(c.grp || '')}</span>${pin}<div class="q">${esc(c.f)}</div><div class="hintx">${ic('reset')}Toque ou pressione espaço para virar</div></div>
+    <div class="face back"><span class="cat">${esc(CATS[c.cat] || '')} · ${esc(c.grp || '')}</span><div class="q" style="font-size:16px;color:var(--mut)">${esc(c.f)}</div>${c.img ? `<div class="q">${esc(c.b)}</div>` : `<div class="a">${esc(c.b).replace(/\n/g, '<br>')}</div>`}${c.x ? `<div class="a"><small>${esc(c.x)}</small></div>` : ''}${c.hint ? `<div class="a"><small>Dica: ${esc(c.hint)}</small></div>` : ''}</div>
+  </div></div>`;
+}
+
+function study(v, d) {
+  const all = d.id === 'tudo' ? allCards() : d.cards;
+  let q = queue(all); let cram = false;
+  setLast('flashcards-' + d.id, d.n, 'Flashcards');
+  let i = 0, flip = false, done = 0, ok = 0;
+  const paint = () => {
+    if (i >= q.length) {
+      const c = counts(all);
+      v.innerHTML = `<div class="study"><a href="#flashcards" class="btn g s" style="align-self:flex-start">${ic('arrowl')}Baralhos</a><div class="card pad empty" style="padding:40px">${ic('check')}<h2 style="color:var(--ink)">${done ? 'Sessão concluída' : 'Nada pendente neste baralho'}</h2><p>${done ? `${done} cartões revisados, ${ok} marcados como médio ou fácil.` : 'Você está em dia.'} ${c.nw ? `Ainda há ${c.nw} cartões novos.` : ''}</p><div class="row" style="justify-content:center">${c.nw ? `<button class="btn p" id="cram">${ic('plus')}Estudar mais novos</button>` : ''}<a class="btn" href="#flashcards">Outros baralhos</a></div></div></div>`;
+      const cb = $('#cram', v); if (cb) cb.onclick = () => { q = queue(all, { cram: true }); i = 0; cram = true; paint(); };
+      return;
+    }
+    const c = q[i];
+    v.innerHTML = `<div class="study"><div class="row"><a href="#flashcards" class="btn g s">${ic('arrowl')}Baralhos</a><span class="sp"></span><span class="mut sm">${esc(d.n)}</span><span class="tag">${i + 1} / ${q.length}</span></div>
+    <div class="bar"><i style="width:${100 * i / q.length}%"></i></div>${cardHTML(c, flip)}
+    <div id="gr">${flip ? `<div class="grades">${[['g0', 'Errei'], ['g1', 'Difícil'], ['g2', 'Médio'], ['g3', 'Fácil']].map(([k, n], g) => `<button class="${k}" data-g="${g}">${n}<small>${fmtIvl(preview(c.id, g))}</small></button>`).join('')}</div><p class="xs mut" style="text-align:center;margin-top:8px">Atalhos: 1 Errei · 2 Difícil · 3 Médio · 4 Fácil</p>` : `<button class="btn p lg" style="width:100%" id="show">Mostrar resposta</button>`}</div></div>`;
+    $('#fc', v).onclick = () => { if (!flip) { flip = true; paint(); } };
+    const s = $('#show', v); if (s) s.onclick = () => { flip = true; paint(); };
+    $$('[data-g]', v).forEach(b => b.onclick = () => grade(+b.dataset.g));
+  };
+  const grade = g => {
+    const c = q[i]; answer(c, g); done++; if (g >= 2) ok++;
+    if (g === 0) q.push(c); // volta ainda nesta sessão
+    i++; flip = false; paint();
+  };
+  const key = e => { if (/input|textarea/i.test(document.activeElement.tagName)) return; if (e.code === 'Space') { e.preventDefault(); if (!flip) { flip = true; paint(); } } if (flip && '1234'.includes(e.key)) grade(+e.key - 1); };
+  addEventListener('keydown', key);
+  paint();
+  return () => removeEventListener('keydown', key);
+}
+
+function browse(d) {
+  const m = modal(`<div class="row"><h2 style="flex:1">${esc(d.n)}</h2><button class="ibtn" data-close aria-label="Fechar">${ic('x')}</button></div><p class="mut sm">${d.cards.length} cartões. Toque para ver a resposta.</p><div class="list" style="max-height:62vh;overflow:auto">${d.cards.slice(0, 400).map(c => { const s = S.st.srs[c.id]; return `<details class="li" style="display:block"><summary style="cursor:pointer;display:flex;gap:10px;align-items:center"><span class="tag">${esc(CATS[c.cat] || '')}</span><b class="sm" style="flex:1">${esc(c.f)}</b><span class="xs mut nowrap">${s ? (s.d <= Date.now() ? 'pendente' : 'em ' + fmtIvl(s.d - Date.now())) : 'novo'}</span></summary><div class="sm" style="padding:8px 0 4px 4px">${esc(c.b)}${c.x ? `<div class="mut xs" style="margin-top:4px">${esc(c.x)}</div>` : ''}</div></details>`; }).join('')}${d.cards.length > 400 ? `<p class="mut sm">Mostrando os primeiros 400.</p>` : ''}</div>`, { wide: true });
+  return m;
+}
+
+function cardForm(done) {
+  const decksN = S.st.custom.decks.map(d => d.n);
+  const m = modal(`<h2>Criar flashcard</h2><p class="mut sm">Seu cartão entra na repetição espaçada como qualquer outro.</p><div class="grid" style="margin:14px 0">
+  <label class="f">Frente (pergunta)<textarea class="in" id="cf"></textarea></label>
+  <label class="f">Verso (resposta)<textarea class="in" id="cb"></textarea></label>
+  <div class="grid g2"><label class="f">Categoria<select class="in" id="cc">${Object.entries(CATS).filter(([k]) => k !== 'cu').map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+  <label class="f">Baralho<select class="in" id="cd"><option value="">Meus cartões</option>${decksN.map(n => `<option>${esc(n)}</option>`).join('')}</select></label></div>
+  <label class="f">Imagem (opcional)<input type="file" class="in" id="ci" accept="image/*"></label></div>
+  <div class="row"><span class="sp"></span><button class="btn" data-close>Cancelar</button><button class="btn p" id="cs">Salvar cartão</button></div>`);
+  m.el.querySelector('#cs').onclick = async () => {
+    const f = m.el.querySelector('#cf').value.trim(), b = m.el.querySelector('#cb').value.trim();
+    if (!f || !b) return toast('Preencha frente e verso');
+    const card = { id: 'u:' + uid(), f, b, x: '', k: f.toLowerCase().slice(0, 40), name: f.slice(0, 60), deck: m.el.querySelector('#cd').value || 'Meus cartões', catLabel: m.el.querySelector('#cc').value };
+    const file = m.el.querySelector('#ci').files[0];
+    if (file) card.img = await shrink(file);
+    S.st.custom.cards.push(card); save(); m.close(); toast('Cartão criado'); done();
+  };
+}
+async function shrink(file) { const img = await createImageBitmap(file); const k = Math.min(1, 640 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .62); }
+
+function deckForm(done) {
+  const m = modal(`<h2>Novo baralho</h2><p class="mut sm">Combine categorias e regiões. Os cartões que você criar também podem ser colocados nele.</p><div class="grid" style="margin:14px 0">
+  <label class="f">Nome<input class="in" id="dn" placeholder="Ex.: Inervação do membro inferior"></label>
+  <label class="f">Categorias<div class="chips" id="dc">${Object.entries(CATS).filter(([k]) => k !== 'cu').map(([k, n]) => `<button class="chip" data-v="${k}">${n}</button>`).join('')}</div></label>
+  <label class="f">Regiões (vazio = todas)<div class="chips" id="dr">${[['ms', 'Membro superior'], ['mi', 'Membro inferior'], ['tr', 'Tronco'], ['pc', 'Pescoço'], ['cb', 'Cabeça'], ['neuro', 'Neuro'], ['gu', 'Gênito-urinário'], ['torax', 'Tórax (ossos)'], ['dorso', 'Dorso (ossos)'], ['cabeca', 'Crânio'], ['pelve', 'Pelve']].map(([k, n]) => `<button class="chip" data-v="${k}">${n}</button>`).join('')}</div></label></div>
+  <div class="row"><span class="sp"></span><button class="btn" data-close>Cancelar</button><button class="btn p" id="ds">Criar baralho</button></div>`);
+  m.el.querySelectorAll('.chip').forEach(b => b.onclick = () => b.classList.toggle('on'));
+  m.el.querySelector('#ds').onclick = () => {
+    const n = m.el.querySelector('#dn').value.trim(); if (!n) return toast('Dê um nome ao baralho');
+    S.st.custom.decks.push({ id: uid(), n, cats: $$('#dc .chip.on', m.el).map(b => b.dataset.v), regs: $$('#dr .chip.on', m.el).map(b => b.dataset.v) }); save(); m.close(); toast('Baralho criado'); done();
+  };
+}

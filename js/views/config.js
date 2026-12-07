@@ -1,0 +1,30 @@
+// Configurações: perfil, tema, ritmo de estudo, conta, dados e créditos.
+import { $, esc, ic, toast, modal } from '../core.js';
+import { S, save } from '../store.js';
+
+export async function render(v) {
+  const st = S.st;
+  v.innerHTML = `<div class="head"><div class="t"><h1>Configurações</h1><p>Perfil, aparência, ritmo de estudo e seus dados.</p></div></div>
+  <div class="grid g2" style="align-items:start">
+  <div class="grid">
+    <div class="card pad"><h2 style="margin-bottom:12px">Perfil</h2><label class="f">Como quer ser chamado<input class="in" id="nm" value="${esc(st.name)}" placeholder="${esc(S.me && S.me.name ? S.me.name : 'Seu nome')}"></label></div>
+    <div class="card pad"><h2 style="margin-bottom:12px">Aparência</h2><div class="seg" id="th">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([k, n]) => `<button class="${st.settings.theme === k ? 'on' : ''}" data-v="${k}">${n}</button>`).join('')}</div><p class="xs mut" style="margin-top:8px">Automático segue o tema do seu sistema ou do Claude.</p></div>
+    <div class="card pad"><h2 style="margin-bottom:12px">Ritmo de estudo</h2><div class="grid">
+      <label class="f">Flashcards novos por dia<input class="in" type="number" min="0" max="200" id="np" value="${st.settings.newPerDay}"></label>
+      <div class="grid g3"><label class="f">Minutos/semana<input class="in" type="number" min="10" step="10" id="gm" value="${st.goals.min}"></label><label class="f">Cartões/semana<input class="in" type="number" min="10" step="10" id="gc" value="${st.goals.cards}"></label><label class="f">Simulados/semana<input class="in" type="number" min="1" id="gq" value="${st.goals.quiz}"></label></div>
+      <button class="btn p" id="sv" style="justify-self:start">${ic('check')}Salvar</button></div></div>
+  </div>
+  <div class="grid">
+    <div class="card pad"><h2 style="margin-bottom:12px">Conta e acesso</h2><div class="kv">
+      <div><b>Onde seu progresso fica salvo</b>${S.mode === 'conta' ? 'Na sua conta (banco do artifact). Ele acompanha você em qualquer dispositivo onde abrir a plataforma pelo Claude.' : 'Só neste navegador. Abrindo a plataforma pelo Claude com sua conta e permissão de colaborador, o progresso passa a ser salvo na conta.'}</div>
+      <div><b>Perfil de acesso</b>${S.canEdit ? 'Monitor (dono ou editor): pode publicar peças no Laboratório e materiais na Biblioteca para toda a turma.' : 'Estudante: estuda e salva o próprio progresso. Envios de peças e materiais ficam só neste navegador.'}</div></div></div>
+    <div class="card pad"><h2 style="margin-bottom:12px">Seus dados</h2><p class="sm mut">Exporte para guardar uma cópia ou levar para outro navegador.</p><div class="row"><button class="btn" id="ex">${ic('copy')}Copiar backup</button><button class="btn" id="im">${ic('upload')}Importar backup</button><button class="btn bad" id="rs">${ic('trash')}Apagar progresso</button></div></div>
+    <div class="card pad"><h2 style="margin-bottom:8px">Sobre</h2><p class="sm">Corpus, plataforma de estudos de anatomia humana. Conteúdo conferido com Moore (7ª ed.), Machado (4ª ed.) e as aulas de Anatomia da UFC. O conteúdo do sistema gênito-urinário, as fotos das peças e as questões de prova vêm do seu Módulo Gênito-Urinário.</p><p class="xs mut">Atlas 3D: BodyParts3D, © The Database Center for Life Science, licença Creative Commons Atribuição-CompartilhaIgual 2.1 Japão. Mitsuhashi N et al. Nucleic Acids Res. 2009;37:D782-5. Malhas simplificadas e traduzidas para esta plataforma. Renderização com Three.js (MIT).</p></div>
+  </div></div>`;
+  $('#th', v).onclick = async e => { const b = e.target.closest('[data-v]'); if (!b) return; st.settings.theme = b.dataset.v; save(); if (b.dataset.v === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = b.dataset.v; render(v); };
+  $('#sv', v).onclick = () => { st.name = $('#nm', v).value.trim(); st.settings.newPerDay = Math.max(0, +$('#np', v).value || 0); st.goals.min = +$('#gm', v).value || st.goals.min; st.goals.cards = +$('#gc', v).value || st.goals.cards; st.goals.quiz = +$('#gq', v).value || st.goals.quiz; save(); toast('Configurações salvas'); };
+  $('#nm', v).onchange = () => { st.name = $('#nm', v).value.trim(); save(); };
+  $('#ex', v).onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(st)); toast('Backup copiado para a área de transferência'); } catch { const m = modal(`<h2>Backup</h2><p class="sm mut">Selecione e copie o texto abaixo.</p><textarea class="in" style="min-height:240px;font:12px var(--fm)">${esc(JSON.stringify(st))}</textarea><div class="row"><span class="sp"></span><button class="btn" data-close>Fechar</button></div>`, { wide: true }); } };
+  $('#im', v).onclick = () => { const m = modal(`<h2>Importar backup</h2><p class="sm mut">Cole o texto do backup. Isso substitui o progresso atual.</p><textarea class="in" id="bk" style="min-height:200px;font:12px var(--fm)"></textarea><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" data-close>Cancelar</button><button class="btn p" id="go">Importar</button></div>`); m.el.querySelector('#go').onclick = () => { try { const o = JSON.parse(m.el.querySelector('#bk').value); if (!o || o.v !== 1 || typeof o.srs !== 'object') throw 0; Object.assign(S.st, o); save(); m.close(); toast('Backup importado'); render(v); } catch { toast('Texto de backup inválido'); } }; };
+  $('#rs', v).onclick = () => { const m = modal(`<h2>Apagar todo o progresso?</h2><p class="mut">Flashcards, simulados, histórico e metas voltam ao zero. Não dá para desfazer.</p><div class="row"><span class="sp"></span><button class="btn" data-close>Cancelar</button><button class="btn bad" id="go">Apagar</button></div>`); m.el.querySelector('#go').onclick = () => { const keep = { theme: st.settings.theme }; for (const k of ['srs', 'mastery', 'theory', 'days']) st[k] = {}; for (const k of ['log', 'quizzes', 'challenges', 'labRuns']) st[k] = []; st.custom = { cards: [], decks: [] }; st.last = null; st.settings.theme = keep.theme; save(); m.close(); toast('Progresso apagado'); render(v); }; };
+}

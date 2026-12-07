@@ -1,0 +1,119 @@
+// Banco de flashcards gerado a partir dos dados anatômicos + agendamento SM-2 (com etapas de aprendizagem).
+import { load, norm } from './core.js';
+import { S, save, log, master } from './store.js';
+
+export const CATS = {
+  oi: 'Origem e inserção', nv: 'Inervação', fn: 'Função', ac: 'Acidentes ósseos', id: 'Identificação de estruturas',
+  em: 'Embriologia do SN', ne: 'Neuroanatomia', nc: 'Nervos cranianos', px: 'Plexos e nervos', cl: 'Correlações clínicas', cu: 'Meus cartões'
+};
+const REG = { ms: 'Membro superior', mi: 'Membro inferior', tr: 'Tronco', pc: 'Pescoço', cb: 'Cabeça' };
+
+let bank = null;
+export async function buildBank() {
+  if (bank) return bank;
+  const [mu, la, ne, lab] = await Promise.all([load('data/muscles.json'), load('data/landmarks.json'), load('data/neuro.json'), load('data/lab.json')]);
+  const cards = [];
+  const add = c => cards.push(c);
+  for (const m of mu.m) {
+    const reg = m.g.split('-')[0], grp = mu.grupos[m.g];
+    const base = { reg, grp, k: m.id, sys: 'muscular', name: m.n };
+    add({ ...base, id: `m:${m.id}:o`, cat: 'oi', f: `Origem (fixação proximal) do m. ${m.n}`, b: m.o, x: m.i ? `Inserção: ${m.i}` : '' });
+    add({ ...base, id: `m:${m.id}:i`, cat: 'oi', f: `Inserção (fixação distal) do m. ${m.n}`, b: m.i, x: `Origem: ${m.o}` });
+    add({ ...base, id: `m:${m.id}:n`, cat: 'nv', f: `Inervação do m. ${m.n}`, b: `${m.nv}${m.rz ? ` (${m.rz})` : ''}`, x: m.cl || '' });
+    add({ ...base, id: `m:${m.id}:a`, cat: 'fn', f: `Ação (função) do m. ${m.n}`, b: m.a, x: m.cl || '' });
+  }
+  for (const l of la.l) {
+    const pass = l.t === 'passa';
+    add({ id: `l:${l.id}`, cat: 'ac', reg: l.reg, grp: 'Acidentes ósseos', k: l.id, sys: 'esqueletico', name: l.n,
+      f: pass ? `O que passa por: ${l.n} (${l.osso})?` : `O que se fixa em: ${l.n} (${l.osso})?`, b: l.c, x: l.cl || '' });
+  }
+  for (const p of ne.p) {
+    if (p.e) add({ id: `n:${p.id}:e`, cat: 'em', reg: 'neuro', grp: p.grp, k: p.id, sys: 'nervoso', name: p.n, f: `Origem embriológica: ${p.n}`, b: p.e, x: '' });
+    if (p.f) add({ id: `n:${p.id}:f`, cat: 'ne', reg: 'neuro', grp: p.grp, k: p.id, sys: 'nervoso', name: p.n, f: `${p.n}: o que controla / qual a função?`, b: p.f + (p.loc ? `\nLocalização: ${p.loc}` : ''), x: p.cl || '' });
+  }
+  for (const v of ne.vesiculas) for (const s of v.s) add({ id: `v:${s.n}`, cat: 'em', reg: 'neuro', grp: 'Vesículas encefálicas', k: norm(s.n), sys: 'nervoso', name: s.n, f: `O que se origina do ${s.n.toLowerCase()} (vesícula do ${v.p.toLowerCase()})?`, b: `${s.d}. Cavidade: ${s.cav}.`, x: '' });
+  for (const n of ne.nc) {
+    add({ id: `nc:${n.n}:f`, cat: 'nc', reg: 'neuro', grp: 'Nervos cranianos', k: 'nc' + n.n, sys: 'nervoso', name: `NC ${n.n}`, f: `NC ${n.n} (${n.nome}): função e tipo`, b: `${n.tipo}. ${n.f}`, x: n.cl || '' });
+    add({ id: `nc:${n.n}:o`, cat: 'nc', reg: 'neuro', grp: 'Nervos cranianos', k: 'nc' + n.n, sys: 'nervoso', name: `NC ${n.n}`, f: `NC ${n.n} (${n.nome}): origem aparente e por onde sai do crânio`, b: `${n.orig}. Sai por: ${n.forame}.`, x: '' });
+  }
+  for (const p of ne.plexos) for (const [n, rz, t] of p.ramos) add({ id: `px:${norm(n).replace(/ /g, '-')}`, cat: 'px', reg: 'neuro', grp: p.n, k: norm(n), sys: 'nervoso', name: n, f: `${n}: raízes e território`, b: `${rz}. ${t}`, x: '' });
+  // Identificação em fotos reais (um cartão por alfinete)
+  for (const pc of lab.pecas) pc.m.forEach((m, i) => {
+    const R = lab.regioes[pc.r];
+    add({ id: `lab:${pc.id}:${i}`, cat: 'id', reg: 'gu', grp: R ? R.n : 'Peças', sys: R ? R.sys : 'urinario', k: norm(m.n), name: m.n,
+      f: 'Qual estrutura está marcada?', img: pc.img, pin: [m.x, m.y], b: m.n, x: lab.notas[m.n] || '', hint: lab.dicas[m.n] || '' });
+  });
+  bank = cards;
+  return cards;
+}
+export const allCards = () => [...(bank || []), ...S.st.custom.cards.map(c => ({ ...c, cat: 'cu', reg: c.reg || 'cu', grp: c.deck || 'Meus cartões', sys: c.sys || 'custom' }))];
+
+// ---------- Baralhos ----------
+export function decks() {
+  const cs = allCards();
+  const D = [
+    { id: 'ms-mus', n: 'Membro superior · Músculos', d: 'Origem, inserção, inervação e ação', f: c => c.reg === 'ms' && ['oi', 'nv', 'fn'].includes(c.cat) },
+    { id: 'mi-mus', n: 'Membro inferior · Músculos', d: 'Origem, inserção, inervação e ação', f: c => c.reg === 'mi' && ['oi', 'nv', 'fn'].includes(c.cat) },
+    { id: 'tr-mus', n: 'Tronco · Músculos', d: 'Tórax, abdome, dorso e pelve', f: c => c.reg === 'tr' && ['oi', 'nv', 'fn'].includes(c.cat) },
+    { id: 'cp-mus', n: 'Cabeça e pescoço · Músculos', d: 'Mastigação, mímica, hióideos', f: c => ['cb', 'pc'].includes(c.reg) && ['oi', 'nv', 'fn'].includes(c.cat) },
+    { id: 'acid', n: 'Acidentes ósseos', d: 'O que passa e o que se fixa em cada acidente', f: c => c.cat === 'ac' },
+    { id: 'embrio', n: 'Embriologia do sistema nervoso', d: 'Origem de cada parte do SN', f: c => c.cat === 'em' },
+    { id: 'neurofn', n: 'O que cada parte do SN controla', d: 'Áreas corticais, diencéfalo, tronco, cerebelo', f: c => c.cat === 'ne' },
+    { id: 'nervos', n: 'Nervos cranianos e plexos', d: 'Função, forames e territórios', f: c => ['nc', 'px'].includes(c.cat) },
+    { id: 'pecas', n: 'Peças reais · Gênito-urinário', d: 'Fotos da prática com alfinetes', f: c => c.cat === 'id' },
+    { id: 'inerv', n: 'Só inervação (todos os músculos)', d: 'Revisão transversal', f: c => c.cat === 'nv' }
+  ];
+  for (const d of S.st.custom.decks) D.push({ id: 'c:' + d.id, n: d.n, d: 'Baralho personalizado', custom: d, f: c => (d.cats || []).includes(c.cat) && (!d.regs || !d.regs.length || d.regs.includes(c.reg)) || (d.ids || []).includes(c.id) || (c.cat === 'cu' && c.deck === d.n) });
+  if (S.st.custom.cards.length) D.push({ id: 'meus', n: 'Meus cartões', d: 'Criados por você', f: c => c.cat === 'cu' });
+  return D.map(d => ({ ...d, cards: cs.filter(d.f) }));
+}
+
+// ---------- SM-2 ----------
+const MIN = 60e3, DAY = 864e5;
+const STEPS = [1 * MIN, 10 * MIN];
+export const isDue = (s, now = Date.now()) => s && s.d <= now;
+export function counts(cards, now = Date.now()) {
+  let nw = 0, due = 0, learn = 0, rev = 0, mature = 0;
+  for (const c of cards) { const s = S.st.srs[c.id]; if (!s) nw++; else { if (s.d <= now) due++; if (s.s === 'learn') learn++; else { rev++; if (s.i >= 21) mature++; } } }
+  return { nw, due, learn, rev, mature, total: cards.length };
+}
+export function newToday() { const k = new Date().toDateString(); return S.st.log.filter(l => l.k === 'card' && l.nw && new Date(l.t).toDateString() === k).length; }
+
+// grade: 0 Errei, 1 Difícil, 2 Médio, 3 Fácil
+export function preview(id, grade) { const s = next(S.st.srs[id], grade); return s.d - Date.now(); }
+function next(prev, g) {
+  const now = Date.now();
+  const s = prev ? { ...prev } : { s: 'learn', st: 0, i: 0, e: 2.5, r: 0, l: 0 };
+  if (s.s === 'learn') {
+    if (g === 0) { s.st = 0; s.d = now + STEPS[0]; }
+    else if (g === 1) { s.d = now + (s.st === 0 ? 6 * MIN : STEPS[s.st]); }
+    else if (g === 2) { s.st++; if (s.st >= STEPS.length) { s.s = 'rev'; s.i = 1; s.d = now + DAY; } else s.d = now + STEPS[s.st]; }
+    else { s.s = 'rev'; s.i = 4; s.d = now + 4 * DAY; }
+  } else {
+    if (g === 0) { s.l++; s.e = Math.max(1.3, s.e - .2); s.s = 'learn'; s.st = 0; s.i = Math.max(1, Math.round(s.i * .5)); s.d = now + STEPS[0]; }
+    else {
+      if (g === 1) { s.e = Math.max(1.3, s.e - .15); s.i = Math.max(s.i + 1, Math.round(s.i * 1.2)); }
+      else if (g === 2) { s.i = Math.max(s.i + 1, Math.round(s.i * s.e)); }
+      else { s.e += .15; s.i = Math.max(s.i + 1, Math.round(s.i * s.e * 1.3)); }
+      s.i = Math.min(s.i, 365); s.d = now + s.i * DAY;
+    }
+  }
+  s.r++; s.last = now;
+  return s;
+}
+export function answer(card, g) {
+  const wasNew = !S.st.srs[card.id];
+  S.st.srs[card.id] = next(S.st.srs[card.id], g);
+  master(card.k, g >= 2, { name: card.name, sys: card.sys, reg: card.reg, src: 'card' });
+  log('card', { id: card.id, g, nw: wasNew ? 1 : 0, cat: card.cat, reg: card.reg, name: card.name });
+}
+export function fmtIvl(ms) { if (ms < 3600e3) return `${Math.max(1, Math.round(ms / 60e3))} min`; if (ms < DAY) return `${Math.round(ms / 3600e3)} h`; const d = Math.round(ms / DAY); return d < 31 ? `${d} d` : `${Math.round(d / 30)} m`; }
+
+// Fila de estudo: vencidos primeiro, depois novos até o limite diário.
+export function queue(cards, { cram = false } = {}) {
+  const now = Date.now();
+  const due = cards.filter(c => S.st.srs[c.id] && S.st.srs[c.id].d <= now).sort((a, b) => S.st.srs[a.id].d - S.st.srs[b.id].d);
+  const left = Math.max(0, S.st.settings.newPerDay - newToday());
+  const fresh = cards.filter(c => !S.st.srs[c.id]).slice(0, cram ? 50 : left);
+  return [...due, ...fresh];
+}

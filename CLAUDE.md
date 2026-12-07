@@ -1,0 +1,24 @@
+# Corpus · Anatomia: como manter este repositório
+
+Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`oficina/`) para qualquer conversa nova continuar de onde parou.
+
+## Estrutura
+- `index.html`, `css/`, `js/` (ES modules sem build): casca, rotas por `#hash`, views em `js/views/`.
+- `data/`: TODO o conteúdo anatômico, separado da interface. Flashcards e simulados são gerados destes arquivos:
+  - `muscles.json` (origem, inserção, inervação, raízes, ação, clínica; grupos por região), `landmarks.json` (acidentes ósseos: o que passa / o que se fixa),
+  - `neuro.json` (embriologia e função de cada parte do SN, nervos cranianos, plexos), `structures.json` (fichas do atlas 3D),
+  - `modules.json` (módulos teóricos; diretivas `[[tab:muscles:grupo]]`, `[[tab:landmarks:reg]]`, `[[tab:neuro:grupo]]`, `[[tab:plexo:id]]`, `[[tab:nc]]`, `[[tab:vesiculas]]`, `[[atlas:chaves]]` são expandidas em `js/views/teoria.js`),
+  - `lab.json` (fotos das peças com alfinetes em %), `questions.json` (questões clínicas escritas), `questions_gu.json` (provas T136/T137 e compilados), `gu/*.html` (resumos do módulo GU).
+- `atlas/`: malhas BodyParts3D convertidas (`oficina/build3d.py`, mapa PT em `oficina/bp3d_map.py`), em base64 `.txt` porque o artifact do Claude não aceita `.bin`.
+- `img/lab/`, `img/gu/`, `docs/`: fotos das peças, figuras e PDFs dos resumos.
+- `vendor/three/`: Three.js 0.160.0 local (o app funciona offline).
+- `sw.js`: gerado. Depois de QUALQUER mudança rode `python3 oficina/construir_pwa.py` antes do commit.
+
+## Publicação
+1. GitHub Pages (este repositório): commit + push na `main`.
+2. Artifact do Claude "Corpus · Anatomia" (slug `b803923c-9a63-4e6d-b0e2-4d40675730db`): publicar os mesmos arquivos (exceto `oficina/`, `*.md`, `.nojekyll`) com `publish_files` em modo patch. Lá o progresso vai para a conta (capabilities db/user/assets/sample); no GitHub fica no navegador e o assistente de IA não funciona.
+
+## Regras de conteúdo
+- Não inventar dado anatômico; conferir com Moore/Machado/aulas. Divergência entre fontes: campo `var` ou bloco `<div class='var'>`.
+- Registrar correções em `CORRECOES.md`.
+- Teste: servir a raiz com `python3 -m http.server` e abrir as rotas `#inicio`, `#teoria-…`, `#laboratorio-…`, `#atlas-…`, `#flashcards`, `#simulados`.
