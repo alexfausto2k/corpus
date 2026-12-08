@@ -1,0 +1,142 @@
+// Cortes no Atlas 3D: plano sagital, coronal ou horizontal que remove parte do modelo, com a seção de cada estrutura
+// preenchida (tampa calculada na hora a partir da malha) e rótulos das estruturas cortadas.
+import * as THREE from 'three';
+
+const AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+// eixos do plano para a triangulação 2D
+const UV = { x: [2, 1], y: [0, 2], z: [0, 1] };
+
+export function makeCorte(ctx) {
+  const { scene, renderer, meshes, req } = ctx;
+  renderer.localClippingEnabled = true;
+  const plane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+  const capG = new THREE.Group(); capG.name = 'tampas'; scene.add(capG);
+  const st = { on: false, eixo: 'x', pos: 0, manter: -1 }; // manter -1: fica o lado de coordenada menor
+  let cortadas = []; // [{mesh, p: Vector3, area}]
+  let pend = false;
+
+  function setPlane() {
+    const a = AX[st.eixo];
+    if (st.manter < 0) { plane.normal.copy(a).negate(); plane.constant = st.pos; } else { plane.normal.copy(a); plane.constant = -st.pos; }
+  }
+  // lado visto do corte: a câmera olha a face cortada vindo do lado removido
+  const faceDir = () => plane.normal.clone().negate();
+  const keeps = p => !st.on || plane.distanceToPoint(p) >= -0.05;
+
+  function clipAll() {
+    const want = st.on ? [plane] : null;
+    scene.traverse(o => {
+      if (!o.isMesh || o.parent === capG || o.userData.noclip) return;
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of ms) { const has = !!(m.clippingPlanes && m.clippingPlanes.length); if (has !== !!want) { m.clippingPlanes = want; m.needsUpdate = true; } }
+    });
+  }
+
+  function clearCaps() { for (const c of [...capG.children]) { capG.remove(c); c.geometry.dispose(); c.material.dispose(); } cortadas = []; }
+
+  // interseção da malha com o plano -> laços fechados (coordenadas do mundo)
+  function loopsOf(m) {
+    const g = m.geometry, P = g.attributes.position.array, I = g.index ? g.index.array : null; if (!I) return [];
+    m.updateMatrixWorld(); const inv = m.matrixWorld.clone().invert();
+    const lp = plane.clone().applyMatrix4(inv); const nx = lp.normal.x, ny = lp.normal.y, nz = lp.normal.z, c = lp.constant;
+    const nv = P.length / 3, d = new Float32Array(nv);
+    for (let i = 0; i < nv; i++) d[i] = nx * P[3 * i] + ny * P[3 * i + 1] + nz * P[3 * i + 2] + c;
+    const idx = new Map(), pts = [], adj = [];
+    const ep = (a, b) => {
+      const k = a < b ? a * nv + b : b * nv + a; let j = idx.get(k);
+      if (j === undefined) { const t = d[a] / (d[a] - d[b]); j = pts.length / 3; pts.push(P[3 * a] + (P[3 * b] - P[3 * a]) * t, P[3 * a + 1] + (P[3 * b + 1] - P[3 * a + 1]) * t, P[3 * a + 2] + (P[3 * b + 2] - P[3 * a + 2]) * t); idx.set(k, j); adj.push([]); }
+      return j;
+    };
+    for (let f = 0; f < I.length; f += 3) {
+      const a = I[f], b = I[f + 1], cc = I[f + 2]; const sa = d[a] >= 0, sb = d[b] >= 0, sc = d[cc] >= 0;
+      if (sa === sb && sb === sc) continue;
+      const e = []; if (sa !== sb) e.push(ep(a, b)); if (sb !== sc) e.push(ep(b, cc)); if (sc !== sa) e.push(ep(cc, a));
+      if (e.length === 2 && e[0] !== e[1]) { adj[e[0]].push(e[1]); adj[e[1]].push(e[0]); }
+    }
+    const n = pts.length / 3; if (!n) return [];
+    const seen = new Uint8Array(n), loops = [];
+    const walk = (s, prev) => { const out = []; let cur = s, pv = prev; for (let guard = 0; guard < n + 2; guard++) { out.push(cur); seen[cur] = 1; const nb = adj[cur].find(x => x !== pv && !seen[x]); if (nb === undefined) break; pv = cur; cur = nb; } return out; };
+    for (let s = 0; s < n; s++) {
+      if (seen[s] || !adj[s].length) continue;
+      let L = walk(s, -1);
+      const back = adj[s].find(x => !seen[x]); if (back !== undefined) L = walk(back, s).reverse().concat(L);
+      if (L.length < 3) continue;
+      const first = L[0], last = L[L.length - 1];
+      const closed = adj[last].includes(first);
+      const W = L.map(i => new THREE.Vector3(pts[3 * i], pts[3 * i + 1], pts[3 * i + 2]).applyMatrix4(m.matrixWorld));
+      if (!closed && W[0].distanceTo(W[W.length - 1]) > 3) continue; // pedaço aberto (malha não fechada): não preenche
+      loops.push(W);
+    }
+    return loops;
+  }
+
+  const area2 = L => { let a = 0; for (let i = 0, j = L.length - 1; i < L.length; j = i++) a += (L[j].x - L[i].x) * (L[j].y + L[i].y); return a / 2; };
+  const inside = (p, L) => { let c = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const a = L[i], b = L[j]; if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
+  const segDist = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y; const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); };
+
+  function build() {
+    pend = false; clearCaps(); if (!st.on) { req(); return; }
+    const [iu, iv] = UV[st.eixo]; const fd = faceDir();
+    const cand = meshes.filter(m => m.visible && m.material.opacity >= .5 && !m.userData.noCap);
+    const list = [];
+    for (const m of cand) {
+      const box = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld); if (!plane.intersectsBox(box)) continue;
+      const loops = loopsOf(m); if (!loops.length) continue;
+      const P2 = loops.map(L => L.map(p => new THREE.Vector2(p.getComponent(iu), p.getComponent(iv))));
+      const A = P2.map(L => Math.abs(area2(L)));
+      const ord = A.map((a, i) => i).sort((a, b) => A[b] - A[a]);
+      const depth = P2.map((L, i) => ord.filter(j => j !== i && A[j] > A[i] && inside(L[0], P2[j])).length);
+      const shapes = [];
+      for (const i of ord) if (depth[i] % 2 === 0) shapes.push({ c: P2[i], holes: [], a: A[i] });
+      for (const i of ord) if (depth[i] % 2 === 1) { const host = shapes.filter(s => s.a > A[i] && inside(P2[i][0], s.c)).sort((a, b) => a.a - b.a)[0]; if (host) host.holes.push(P2[i]); }
+      let tot = 0; const pos = []; let best = null;
+      for (const s of shapes) {
+        if (s.a < .5) continue;
+        let tri; try { tri = THREE.ShapeUtils.triangulateShape(s.c, s.holes); } catch { continue; }
+        const all = s.c.concat(...s.holes); tot += s.a;
+        for (const t of tri) for (const k of t) { const q = all[k]; const v3 = new THREE.Vector3(); v3.setComponent(iu, q.x); v3.setComponent(iv, q.y); pos.push(v3); }
+        if (!best || s.a > best.a) best = { s, tri, all };
+      }
+      if (!pos.length) continue;
+      // ponto do rótulo: centro de triângulo mais distante da borda (dentro da maior seção)
+      let lp = null;
+      if (best) {
+        const edges = [best.s.c, ...best.s.holes]; let bd = -1;
+        const tris = best.tri.map(t => t.map(k => best.all[k])).map(t => ({ c: new THREE.Vector2((t[0].x + t[1].x + t[2].x) / 3, (t[0].y + t[1].y + t[2].y) / 3), a: Math.abs((t[1].x - t[0].x) * (t[2].y - t[0].y) - (t[2].x - t[0].x) * (t[1].y - t[0].y)) }));
+        tris.sort((a, b) => b.a - a.a);
+        for (const t of tris.slice(0, 60)) { let dm = 1e9; for (const L of edges) for (let i = 0, j = L.length - 1; i < L.length; j = i++) dm = Math.min(dm, segDist(t.c, L[i], L[j])); if (dm > bd) { bd = dm; lp = t.c; } }
+      }
+      list.push({ m, pos, tot, lp });
+    }
+    list.sort((a, b) => b.tot - a.tot);
+    const axisVal = st.pos;
+    list.forEach((it, rank) => {
+      const off = .02 + .006 * rank; // estruturas menores ficam por cima das maiores
+      const arr = new Float32Array(it.pos.length * 3);
+      it.pos.forEach((p, i) => { p.setComponent('xyz'.indexOf(st.eixo), axisVal); p.addScaledVector(fd, off); arr[3 * i] = p.x; arr[3 * i + 1] = p.y; arr[3 * i + 2] = p.z; });
+      // todos os triângulos virados para quem olha o corte (senão a luz os escurece)
+      for (let t = 0; t < arr.length; t += 9) {
+        const ux = arr[t + 3] - arr[t], uy = arr[t + 4] - arr[t + 1], uz = arr[t + 5] - arr[t + 2], vx = arr[t + 6] - arr[t], vy = arr[t + 7] - arr[t + 1], vz = arr[t + 8] - arr[t + 2];
+        if ((uy * vz - uz * vy) * fd.x + (uz * vx - ux * vz) * fd.y + (ux * vy - uy * vx) * fd.z < 0) for (let k = 0; k < 3; k++) { const a = arr[t + 3 + k]; arr[t + 3 + k] = arr[t + 6 + k]; arr[t + 6 + k] = a; }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+      const nrm = new Float32Array(arr.length); for (let i = 0; i < nrm.length; i += 3) { nrm[i] = fd.x; nrm[i + 1] = fd.y; nrm[i + 2] = fd.z; }
+      g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); g.computeBoundingSphere();
+      const col = it.m.material.color.clone().multiplyScalar(.8);
+      const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 1, metalness: 0, envMapIntensity: .3, side: THREE.FrontSide, emissive: it.m.material.emissive.clone() });
+      const cap = new THREE.Mesh(g, mat); cap.userData = { src: it.m, cap: true }; cap.renderOrder = 1; capG.add(cap);
+      if (it.lp) { const p = new THREE.Vector3(); p.setComponent(UV[st.eixo][0], it.lp.x); p.setComponent(UV[st.eixo][1], it.lp.y); p.setComponent('xyz'.indexOf(st.eixo), axisVal); p.addScaledVector(fd, .5); cortadas.push({ mesh: it.m, p, area: it.tot }); }
+    });
+    ctx.onCaps && ctx.onCaps(cortadas);
+    req();
+  }
+  const update = () => { if (pend) return; pend = true; requestAnimationFrame(build); };
+
+  return {
+    st, plane, capG, keeps, faceDir,
+    get cortadas() { return cortadas; },
+    set(o) { Object.assign(st, o); setPlane(); clipAll(); update(); },
+    off() { st.on = false; clipAll(); clearCaps(); ctx.onCaps && ctx.onCaps([]); req(); },
+    update, clipAll,
+  };
+}

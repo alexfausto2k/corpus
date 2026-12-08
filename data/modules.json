@@ -505,11 +505,11 @@
 "intro": "<p>O <b>prosencéfalo</b> origina o <b>diencéfalo</b> (ao redor do 3º ventrículo) e o <b>telencéfalo</b> (hemisférios cerebrais). O diencéfalo é a grande estação de relé e o centro de controle autonômico e endócrino; o telencéfalo abriga o córtex, os núcleos da base e o sistema límbico.</p>",
 "conceitos": "<p><b>Componentes do diencéfalo</b> (aula): tálamo (núcleos), hipotálamo (núcleos), epitálamo (glândula pineal), subtálamo (núcleo subtalâmico) e metatálamo (corpos geniculados lateral, visão, e medial, audição).</p><p><b>Lobos do telencéfalo:</b> frontal, parietal, temporal, occipital e ínsula (e o lobo límbico, na face medial). Sulcos principais: central (separa frontal de parietal), lateral (separa o temporal) e parieto-occipital.</p>",
 "morf": "[[tab:neuro:Diencéfalo]]",
-"classif": "[[tab:neuro:Córtex]]",
+"classif": "[[tab:neuro:Córtex]]<h4>Giros do telencéfalo (com os sulcos que os limitam)</h4>[[tab:giros]]<h4>Sulcos</h4>[[tab:sulcos]]",
 "loc": "[[tab:neuro:Sistema límbico]][[tab:neuro:Núcleos da base]][[tab:neuro:Substância branca]]",
 "irr": "<p>Diencéfalo e núcleos da base: <b>artérias centrais</b> (lenticuloestriadas da cerebral média, ramos das comunicantes e cerebrais posteriores). Córtex: cerebrais anterior, média e posterior.</p>",
 "clin": "<ul><li><b>Afasia de Broca</b> (expressão) e <b>de Wernicke</b> (compreensão) no hemisfério dominante.</li><li><b>AVC capsular:</b> hemiplegia contralateral proporcionada.</li><li><b>Parkinson</b> (substância negra → estriado) e <b>Huntington</b> (caudado).</li><li><b>Hemibalismo:</b> núcleo subtalâmico.</li><li><b>Diabetes insípido:</b> lesão hipotalâmica ou da neuro-hipófise.</li><li><b>Amnésia anterógrada:</b> hipocampo; <b>Korsakoff:</b> corpos mamilares.</li></ul>",
-"imagens": "[[atlas:talamo,hipotalamo,giro-pre-central,giro-pos-central,giro-frontal-inferior,giro-temporal-superior,nucleo-caudado,putame,hipocampo,corpo-amigdaloide]]",
+"imagens": "[[encefalo]][[atlas:talamo,hipotalamo,giro-pre-central,giro-pos-central,giro-frontal-inferior,giro-temporal-superior,nucleo-caudado,putame,hipocampo,corpo-amigdaloide]]",
 "resumo": [
 "Tálamo: relé sensitivo (menos a olfação).",
 "Hipotálamo: SNA, fome, sede, temperatura, hipófise.",

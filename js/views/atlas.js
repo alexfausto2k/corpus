@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { $, $$, esc, ic, load, norm, shuffle, toast, modal } from '../core.js';
 import { S, save, log, master, setLast } from '../store.js';
+import { makeCorte } from './atlas_corte.js';
+import { makeNeuro } from './atlas_neuro.js';
 
 const SYS = {
   esq: ['Esquelético', '#e6dccb', 'esqueleto'], art: ['Articular', '#b9d3d9', 'esqueleto'], mus: ['Muscular', '#b4544b', 'musculos'], ner: ['Nervoso', '#e6b5a3', 'neuro'], sen: ['Órgãos dos sentidos', '#eadbc8', 'neuro'],
@@ -11,9 +13,17 @@ const SYS = {
 const REG = [['', 'Corpo inteiro'], ['cabeca', 'Cabeça'], ['pescoco', 'Pescoço'], ['torax', 'Tórax'], ['abdome', 'Abdome'], ['pelve', 'Pelve'], ['dorso', 'Dorso'], ['ms', 'Membro superior'], ['mi', 'Membro inferior']];
 const GLABEL = { esqueleto: 'Esqueleto', musculos: 'Músculos', neuro: 'Encéfalo e nervos', visceras: 'Vísceras e vasos' };
 const veinish = k => /veia|veias|porta|cava|jugular|cardiacas/.test(k);
+// luz de ambiente (sala com painéis de luz), para reflexos suaves e sombreado mais natural
+function ambiente(renderer) {
+  const sc = new THREE.Scene(); const box = new THREE.BoxGeometry(1, 1, 1);
+  sc.add(new THREE.Mesh(new THREE.BoxGeometry(10, 8, 10), new THREE.MeshBasicMaterial({ color: 0x55585e, side: THREE.BackSide })));
+  const lamp = (i, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: new THREE.Color(i, i, i) })); m.position.set(x, y, z); m.scale.set(sx, sy, sz); sc.add(m); };
+  lamp(3.2, 0, 3.9, 0, 5, .1, 5); lamp(2.6, -4.9, 1, 1, .1, 3, 4); lamp(1.8, 4.9, 1.5, -1, .1, 2, 3); lamp(2.2, 0, 1, 4.9, 4, 2, .1); lamp(1.2, 0, 1, -4.9, 3, 2, .1);
+  const pm = new THREE.PMREMGenerator(renderer); const t = pm.fromScene(sc, .04).texture; pm.dispose(); return t;
+}
 
 export async function render(v, arg) {
-  const [man, mu, st, ne, la, ac3] = await Promise.all([load('atlas/manifest.json'), load('data/muscles.json'), load('data/structures.json'), load('data/neuro.json'), load('data/landmarks.json'), load('data/acidentes3d.json')]);
+  const [man, mu, st, ne, la, ac3, EN] = await Promise.all([load('atlas/manifest.json'), load('data/muscles.json'), load('data/structures.json'), load('data/neuro.json'), load('data/landmarks.json'), load('data/acidentes3d.json'), load('data/encefalo.json').catch(() => null)]);
   S.st.acid3d ||= {}; // marcações feitas pelo próprio estudante (acidentes ainda sem posição)
   const LA = Object.fromEntries(la.l.map(l => [l.id, l]));
   const acPos = () => ({ ...Object.fromEntries(Object.entries(S.st.acid3d).map(([k, x]) => [k, { ...x, meu: true }])), ...ac3.a });
@@ -30,6 +40,11 @@ export async function render(v, arg) {
       <label class="row sm" style="margin-top:8px;flex-wrap:nowrap;cursor:pointer"><input type="checkbox" id="peel" style="accent-color:var(--pr);width:16px;height:16px;flex:none"><span>Ocultar ao clicar (remover camadas)</span></label>
       <label class="row sm" style="margin-top:8px;flex-wrap:nowrap;cursor:pointer"><input type="checkbox" id="acOn" style="accent-color:var(--ac);width:16px;height:16px;flex:none"><span>Acidentes ósseos <span class="xs mut" id="acCnt"></span></span></label>
       <button class="btn s" id="showAll" style="margin-top:8px">${ic('eye')}Mostrar tudo</button></div>
+    <div><div class="xs mut" style="font-weight:620;margin-bottom:6px">CORTE</div>
+      <div class="seg nseg" id="cutAx">${[['', 'Nenhum'], ['x', 'Sagital'], ['z', 'Coronal'], ['y', 'Horizontal']].map(([k, n]) => `<button data-v="${k}" class="${k ? '' : 'on'}">${n}</button>`).join('')}</div>
+      <div id="cutCtl" style="display:none;margin-top:8px"><input type="range" class="range" id="cutPos" min="0" max="1" step="0.5" value="0" aria-label="Posição do corte">
+        <div class="row" style="margin-top:6px;gap:6px"><button class="btn s" id="cutInv">${ic('layers')}Inverter lado</button><button class="btn s" id="cutLook">${ic('eye')}Olhar o corte</button></div>
+        <label class="row sm" style="margin-top:8px;flex-wrap:nowrap;cursor:pointer"><input type="checkbox" id="cutLab" checked style="accent-color:var(--pr);width:16px;height:16px;flex:none"><span>Nomes das estruturas cortadas</span></label></div></div>
     <div class="card pad" style="padding:14px;background:var(--sf2);border:0"><b class="sm">${ic('trophy')} Desafio 3D</b><p class="xs mut" style="margin:6px 0 10px">Encontre no modelo as estruturas pedidas. Pontos, cronômetro e sequência de acertos.</p><button class="btn p s" id="chalBtn">${ic('play')}Iniciar desafio</button><div id="rank" class="xs" style="margin-top:10px"></div></div>
     <p class="xs mut">${esc(man.credit)} Modelo de um único indivíduo adulto masculino: variações anatômicas existem e algumas estruturas (nervos periféricos, linfonodos) não estão representadas.</p>
   </aside>
@@ -47,17 +62,71 @@ export async function render(v, arg) {
   // ---------- cena ----------
   const renderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  const scene = new THREE.Scene();
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  const scene = new THREE.Scene(); scene.environment = ambiente(renderer);
   const cam = new THREE.PerspectiveCamera(32, 1, 5, 20000);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 1.1));
-  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(600, 1400, 1600); scene.add(key);
-  const fill = new THREE.DirectionalLight(0xffffff, .55); fill.position.set(-900, 400, -1200); scene.add(fill);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, .55));
+  const key = new THREE.DirectionalLight(0xfff6ec, 1.5); key.position.set(600, 1400, 1600); cam.add(key); scene.add(cam); // luz principal acompanha a câmera
+  key.position.set(.5, .8, .4); key.target.position.set(0, 0, -1); cam.add(key.target);
+  const fill = new THREE.DirectionalLight(0xe8f0ff, .45); fill.position.set(-900, 400, -1200); scene.add(fill);
   const ctr = new OrbitControls(cam, cvs); ctr.enableDamping = true; ctr.dampingFactor = .09; ctr.screenSpacePanning = true; ctr.rotateSpeed = .8; ctr.zoomSpeed = 1.1;
   let need = true; const req = () => need = true; ctr.addEventListener('change', req);
   const resize = () => { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); req(); };
   const ro = new ResizeObserver(resize); ro.observe(host);
-  let raf = 0; const loop = () => { raf = requestAnimationFrame(loop); if (ctr.update()) need = true; if (need) { renderer.render(scene, cam); need = false; } };
+  let raf = 0, occDirty = false, lastChg = 0;
+  const loop = () => {
+    raf = requestAnimationFrame(loop); if (ctr.update()) need = true;
+    if (need) { renderer.render(scene, cam); occOk = false; occDirty = true; lastChg = performance.now(); placeLabels(); need = false; }
+    else if (occDirty && performance.now() - lastChg > 160) { occDirty = false; if (Object.values(labSets).some(a => a.length)) { occPass(); placeLabels(); } }
+  };
+  // oclusão dos rótulos: profundidade da cena num alvo pequeno, lida quando a câmera para
+  const OCC = 320, occRT = new THREE.WebGLRenderTarget(OCC, OCC), occBuf = new Uint8Array(OCC * OCC * 4); let occOk = false, occClip = null;
+  const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+  function occPass() {
+    const hid = []; scene.traverse(o => { if (o.isMesh && o.visible && o.material && !Array.isArray(o.material) && o.material.transparent && o.material.opacity < .5) { o.visible = false; hid.push(o); } });
+    const clip = corte && corte.st.on ? corte.plane : null; if (clip !== occClip) { depthMat.clippingPlanes = clip ? [clip] : null; depthMat.needsUpdate = true; occClip = clip; }
+    const cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(), tm = renderer.toneMapping;
+    scene.overrideMaterial = depthMat; renderer.setRenderTarget(occRT); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.render(scene, cam);
+    renderer.readRenderTargetPixels(occRT, 0, 0, OCC, OCC, occBuf);
+    renderer.setRenderTarget(null); scene.overrideMaterial = null; renderer.setClearColor(cc, ca); renderer.toneMapping = tm; hid.forEach(o => o.visible = true);
+    occOk = true;
+  }
+  const viewZ = d => (cam.near * cam.far) / ((cam.far - cam.near) * d - cam.far);
+  function occluded(p) {
+    const px = Math.round((p.x + 1) / 2 * (OCC - 1)), py = Math.round((p.y + 1) / 2 * (OCC - 1)); let far = -1;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const x = px + dx, y = py + dy; if (x < 0 || y < 0 || x >= OCC || y >= OCC) continue; const i = (y * OCC + x) * 4;
+      far = Math.max(far, (occBuf[i] / 255 / 16777216 + occBuf[i + 1] / 255 / 65536 + occBuf[i + 2] / 255 / 256 + occBuf[i + 3] / 255) * 255 / 256);
+    }
+    if (far < 0 || far > .9999) return false; const lz = -viewZ(p.z * .5 + .5), sz = -viewZ(far); return lz > sz + 2.5 + lz * .004;
+  }
+  // ---------- rótulos (HTML sobre o canvas) ----------
+  const labHost = document.createElement('div'); labHost.className = 'a3labs'; host.appendChild(labHost);
+  const labSets = {}; const pv = new THREE.Vector3(), cdir = new THREE.Vector3();
+  function labels(name, items) {
+    for (const l of labSets[name] || []) l.el.remove();
+    for (const l of items) { const b = document.createElement('button'); b.className = 'a3lab ' + (l.cls || ''); b.textContent = l.t; b.onclick = e => { e.stopPropagation(); l.onClick && l.onClick(); }; labHost.appendChild(b); l.el = b; }
+    for (const l of items) l.w = l.el.offsetWidth || l.t.length * 6.5 + 14;
+    labSets[name] = items; req();
+  }
+  function placeLabels() {
+    const all = Object.values(labSets).flat(); if (!all.length) return;
+    const w = host.clientWidth, h = host.clientHeight, placed = [];
+    all.sort((a, b) => (b.pri || 0) - (a.pri || 0));
+    for (const l of all) {
+      let ok = !l.test || l.test();
+      if (ok && l.n) { cdir.copy(cam.position).sub(l.p).normalize(); ok = cdir.dot(l.n) > .12; }
+      if (ok && corte && corte.st.on && !l.onCut) ok = corte.keeps(l.p);
+      if (ok) { pv.copy(l.p).project(cam); ok = pv.z < 1 && Math.abs(pv.x) < 1.02 && Math.abs(pv.y) < 1.02; }
+      if (ok && occOk && occluded(pv)) ok = false;
+      if (ok) {
+        const x = (pv.x + 1) / 2 * w, y = (1 - pv.y) / 2 * h, r = [x - l.w / 2 - 2, x + l.w / 2 + 2, y - 11, y + 11];
+        if (placed.some(q => !(r[1] < q[0] || r[0] > q[1] || r[3] < q[2] || r[2] > q[3]))) ok = false;
+        else { placed.push(r); l.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; }
+      }
+      l.el.style.display = ok ? '' : 'none';
+    }
+  }
 
   // ---------- malhas ----------
   const meshes = []; const byKey = {}; const byId = {}; const loaded = {}; const sysOn = { esq: true, art: true }; let region = '';
@@ -82,16 +151,17 @@ export async function render(v, arg) {
         const idx = i32 ? new Uint32Array(buf.buffer.slice(p, p + ni * 4)) : new Uint16Array(buf.buffer.slice(p, p + ni * 2)); p += ni * (i32 ? 4 : 2); p = (p + 3) & ~3;
         const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeVertexNormals(); geo.computeBoundingSphere(); geo.computeBoundingBox();
         const meta = info.meshes[i];
-        const mat = new THREE.MeshStandardMaterial({ color: baseColor(meta), roughness: meta.s === 'esq' ? .78 : .62, metalness: 0, transparent: false, side: THREE.DoubleSide });
-        const mesh = new THREE.Mesh(geo, mat); mesh.userData = { ...meta, base: mat.color.clone() };
+        const mat = new THREE.MeshStandardMaterial({ color: baseColor(meta), roughness: meta.s === 'esq' ? .72 : meta.s === 'ner' ? .58 : .5, metalness: 0, envMapIntensity: meta.s === "esq" ? .55 : .85, transparent: false, side: THREE.DoubleSide });
+        const mesh = new THREE.Mesh(geo, mat); mesh.userData = { ...meta, base: mat.color.clone(), base0: mat.color.clone() };
         scene.add(mesh); meshes.push(mesh); (byKey[meta.k] ||= []).push(mesh); byId[meta.id] = mesh;
       }
-      $('#a3l', v).style.display = 'none'; applyVis(); paintSys(); req();
+      $('#a3l', v).style.display = 'none'; corte && corte.clipAll(); applyVis(); paintSys(); req();
     })();
     return loaded[g];
   }
 
   // ---------- visibilidade ----------
+  const hooks = {}; let corte = null, neuro = null;
   const hidden = new Set(); let iso = null; const transp = new Set(); const ghost = new Set(); let opM = 1, opE = 1;
   function applyVis() {
     for (const m of meshes) {
@@ -99,12 +169,14 @@ export async function render(v, arg) {
       let vis = !!sysOn[d.s] && (!region || d.r === region) && !hidden.has(m.uuid);
       if (iso) vis = iso.has(m.uuid);
       if (chal && chal.sysSet && !chal.sysSet.has(d.s)) vis = false;
+      if (vis && hooks.vis && !iso) vis = hooks.vis(m);
       m.visible = vis;
       let op = ghost.has(m.uuid) ? (d.s === 'ner' ? .05 : .1) : transp.has(m.uuid) ? .22 : d.s === 'mus' ? opM : (d.s === 'esq' || d.s === 'art') ? opE : 1;
+      if (hooks.op) op = hooks.op(m, op);
       m.material.opacity = op; m.material.transparent = op < 1; m.material.depthWrite = op >= .99;
       m.renderOrder = op < 1 ? 2 : 0;
     }
-    paintAcid();
+    paintAcid(); hooks.after && hooks.after(); corte && corte.update();
     req();
   }
   function paintSys() {
@@ -126,28 +198,36 @@ export async function render(v, arg) {
     const dist = Math.max(h / tv, w / (tv * cam.aspect), 110) * 1.18 + dep;
     ctr.target.copy(c); cam.position.copy(c).add(d.multiplyScalar(dist)); cam.near = Math.max(1, dist / 100); cam.far = dist * 20; cam.updateProjectionMatrix(); ctr.update(); req();
   }
-  const boxOf = list => { const b = new THREE.Box3(); for (const m of list) if (m.visible || list.length < 5) b.union(m.geometry.boundingBox); return b; };
+  const boxOf = list => { const b = new THREE.Box3(); for (const m of list) if (m.visible || list.length < 5) b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)); return b; };
   const visBox = () => boxOf(meshes.filter(m => m.visible));
-  const DIRS = { ant: [0, 0, 1], post: [0, 0, -1], latd: [-1, 0, 0], late: [1, 0, 0], sup: [0, 1, .001], inf: [0, -1, .001] };
+  const DIRS = { ant: [0, 0, 1], post: [0, 0, -1], latd: [-1, 0, 0], late: [1, 0, 0], sup: [0, 1, -.001], inf: [0, -1, .001] };
   $('#a3v', v).onclick = e => { const b = e.target.closest('[data-v]'); if (b) frame(visBox(), new THREE.Vector3(...DIRS[b.dataset.v]).normalize()); };
   $('#a3reg', v).onchange = e => { region = e.target.value; applyVis(); frame(visBox()); };
 
   // ---------- seleção e ficha ----------
   let sel = null; const ray = new THREE.Raycaster(); const ptr = new THREE.Vector2();
   let lastHit = null;
-  function pickAt(x, y) { const r = cvs.getBoundingClientRect(); ptr.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, cam); const hit = ray.intersectObjects(meshes.filter(m => m.visible && m.material.opacity > .3), false)[0] || ray.intersectObjects(meshes.filter(m => m.visible), false)[0]; lastHit = hit ? hit.point.clone() : null; return hit ? hit.object : null; }
+  function pickAt(x, y) {
+    const r = cvs.getBoundingClientRect(); ptr.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, cam);
+    const caps = corte && corte.st.on ? corte.capG.children : [];
+    const first = list => ray.intersectObjects(list, false).find(h => h.object.userData.cap || !corte || corte.keeps(h.point));
+    const hit = first(meshes.filter(m => m.visible && m.material.opacity > .3).concat(caps)) || first(meshes.filter(m => m.visible));
+    lastHit = hit ? hit.point.clone() : null; return hit ? (hit.object.userData.cap ? hit.object.userData.src : hit.object) : null;
+  }
   function pickAcid(x, y) { if (!acG.visible) return null; const r = cvs.getBoundingClientRect(); ptr.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, cam); const h = ray.intersectObjects(acG.children.filter(c => c.visible && c.userData.acid), false)[0]; if (!h) return null; const b = pickAt(x, y); if (b && lastHit && lastHit.distanceTo(cam.position) + 2 < h.distance && !(b.userData.s === 'esq' || b.userData.s === 'art')) return null; return h.object.userData.acid; }
   function highlight() {
     for (const m of meshes) { m.material.emissive.setHex(0x000000); m.material.color.copy(m.userData.base); }
     if (sel) for (const m of group(sel)) { m.material.emissive.set('#0b6d7d'); m.material.emissive.multiplyScalar(.45); m.material.color.lerp(new THREE.Color('#3cc8da'), .62); }
-    req();
+    corte && corte.st.on && corte.update(); req();
   }
+  function showFx(html) { atl.classList.remove('nofx'); fx.style.display = ''; fx.classList.add('on'); fx.innerHTML = html; return fx; }
+  function closeFx() { atl.classList.add('nofx'); fx.style.display = 'none'; fx.classList.remove('on'); }
   const group = m => (byKey[m.userData.k] || []).filter(x => x.userData.side === m.userData.side || !m.userData.side);
   function select(m, focus) {
     sel = m; highlight(); $('#a3act', v).style.display = m ? '' : 'none';
     if (!m) { atl.classList.add('nofx'); fx.style.display = 'none'; fx.classList.remove('on'); return; }
     atl.classList.remove('nofx'); fx.style.display = ''; fx.classList.add('on');
-    fx.innerHTML = ficha(m.userData); fx.querySelector('[data-x]').onclick = () => select(null);
+    fx.innerHTML = ficha(m.userData); fx.querySelector('[data-x]').onclick = () => select(null); hooks.fichaWire && hooks.fichaWire(fx, m.userData);
     fx.querySelectorAll('[data-acid]').forEach(b => b.onclick = () => goAcid(b.dataset.acid));
     const ai = fx.querySelector('[data-ai]'); if (ai) ai.onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Explique a estrutura "${m.userData.n}" (${SYS[m.userData.s][0]}): localização, relações, irrigação, inervação e correlação clínica.`); };
     if (focus) frame(boxOf(group(m)));
@@ -161,6 +241,7 @@ export async function render(v, arg) {
     const relH = rel.length ? `<div><b>Acidentes ósseos onde se fixa</b><div class="atl" style="margin-top:4px">${rel.map(l => `<button class="chip" data-acid="${l.id}">${esc(l.n)}</button>`).join('')}</div></div>` : '';
     if (M) body = relH + row('Nome em latim', M.lat) + row('Sistema', 'Muscular · ' + mu.grupos[M.g]) + row('Origem', M.o) + row('Inserção', M.i) + row('Inervação', M.nv + (M.rz ? ` (${M.rz})` : '')) + row('Função', M.a) + row('Irrigação', M.ir) + row('Correlação clínica', M.cl) + row('Variação', M.var);
     else body = row('Nome em latim', s.lat) + row('Sistema', SYS[d.s][0]) + row('Localização', s.loc || (r && r.loc)) + row('Características morfológicas', s.mor) + row('Função', s.fun || (r && r.f)) + row('Origem embriológica', r && r.e) + row('Relações anatômicas', s.rel) + row('Irrigação', s.irr) + row('Inervação', s.inv) + row('Correlação clínica', s.cl || (r && r.cl)) + row('Nota', s.nota);
+    if (hooks.ficha && d.s === 'ner') { const extra = hooks.ficha(d, !!(s.cl || (r && r.cl))); if (extra) body = extra + body.replace(/<div><b>Localização<\/b>[^<]*<\/div>/, ''); }
     if (!body.replace(/<[^>]+>/g, '').trim()) body = `<p class="sm mut">Ficha detalhada desta estrutura ainda não escrita. Use o assistente para uma explicação.</p>`;
     return `<div class="row"><span class="tag pr">${esc(SYS[d.s][0])}</span><span class="sp"></span><button class="ibtn" data-x aria-label="Fechar ficha">${ic('x')}</button></div>
     <div><h2 style="font-size:20px">${esc(M ? 'M. ' + M.n : (s.n || d.n))}</h2><div class="sm mut">${esc(d.n)}${side ? ' · lado ' + side : ''}</div></div><div class="kv">${body}</div>
@@ -173,12 +254,13 @@ export async function render(v, arg) {
     if (marking) return markAt(e.clientX, e.clientY);
     if (!chal) { const a = pickAcid(e.clientX, e.clientY); if (a) return showAcid(a); }
     const m = pickAt(e.clientX, e.clientY);
+    if (!chal && hooks.click && hooks.click(m, lastHit)) return;
     if (chal) return chalClick(m);
     if (m && $('#peel', v).checked) { for (const x of group(m)) hidden.add(x.uuid); applyVis(); return; }
     select(m, false);
   });
   let tipT = 0; const tip = $('#tip', v);
-  cvs.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || chal) { tip.style.display = 'none'; return; } const now = performance.now(); if (now - tipT < 70) return; tipT = now; const a = pickAcid(e.clientX, e.clientY); const m = pickAt(e.clientX, e.clientY); const r = host.getBoundingClientRect(); if (a || m) { tip.textContent = a ? LA[a].n : m.userData.n; tip.style.left = (e.clientX - r.left) + 'px'; tip.style.top = (e.clientY - r.top) + 'px'; tip.style.display = 'block'; } else tip.style.display = 'none'; });
+  cvs.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || chal) { tip.style.display = 'none'; return; } const now = performance.now(); if (now - tipT < 70) return; tipT = now; const a = pickAcid(e.clientX, e.clientY); const m = pickAt(e.clientX, e.clientY); const r = host.getBoundingClientRect(); const ht = !a && m && hooks.tip ? hooks.tip(m, lastHit) : null; if (a || m) { tip.textContent = a ? LA[a].n : ht || m.userData.n; tip.style.left = (e.clientX - r.left) + 'px'; tip.style.top = (e.clientY - r.top) + 'px'; tip.style.display = 'block'; } else tip.style.display = 'none'; });
   cvs.addEventListener('pointerleave', () => tip.style.display = 'none');
   $('#a3act', v).onclick = e => {
     const b = e.target.closest('[data-a]'); if (!b || !sel) return; const g = group(sel);
@@ -194,10 +276,13 @@ export async function render(v, arg) {
   // ---------- busca ----------
   const names = []; const seenN = new Set();
   for (const [g, info] of Object.entries(man.groups)) for (const m of info.meshes) { const nm = (mu.m.find(x => x.id === m.k) ? 'M. ' + mu.m.find(x => x.id === m.k).n : (st.s[m.k] || {}).n) || m.n; const id = m.k; if (!seenN.has(id)) { seenN.add(id); names.push({ k: m.k, n: nm, g, s: m.s, q: norm(nm + ' ' + m.n) }); } }
+  if (EN) { const seenS = new Set(); for (const s of EN.sulcos) if (!seenS.has(s.id)) { seenS.add(s.id); names.push({ k: 'sulco:' + s.id, n: s.n, g: 'neuro', s: 'ner', q: norm(s.n + ' sulco') }); } }
   const q = $('#a3q', v), qr = $('#a3r', v);
   q.oninput = () => { const t = norm(q.value); if (!t) return qr.classList.remove('on'); const h = names.filter(x => x.q.includes(t)).slice(0, 10); qr.innerHTML = h.length ? h.map(x => `<button data-k="${x.k}"><b>${esc(x.n)}</b><span class="k">${esc(SYS[x.s][0])}</span></button>`).join('') : '<div class="empty sm">Nada encontrado</div>'; qr.classList.add('on'); };
   qr.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; qr.classList.remove('on'); q.value = ''; goKey(b.dataset.k); side.classList.remove('on'); };
   async function goKey(k) {
+    if (k.startsWith('sulco:')) return neuro && neuro.goSulco(k.slice(6));
+    if (k === 'encefalo') return neuro && neuro.entrar();
     const g = Object.entries(man.groups).find(([, i]) => i.meshes.some(m => m.k === k)); if (!g) return toast('Estrutura não encontrada no modelo');
     const s = g[1].meshes.find(m => m.k === k).s; sysOn[s] = true; await loadGroup(g[0]); region = ''; $('#a3reg', v).value = ''; paintSys(); applyVis();
     const list = byKey[k] || []; const big = a => a.slice().sort((x, y) => y.geometry.boundingSphere.radius - x.geometry.boundingSphere.radius)[0];
@@ -393,10 +478,33 @@ export async function render(v, arg) {
     chal.i++; setTimeout(acidNext, 2200);
   }
 
+  // ---------- cortes e modo neuroanatomia ----------
+  const ctx = { scene, renderer, cam, meshes, byKey, byId, req, hooks, labels, highlight, select, showFx, closeFx, applyVis, paintSys, loadGroup, frame, visBox, sysOn, side, host, v, st, paintRank,
+    setRegion: r => { region = r; $('#a3reg', v).value = r; }, setCorte };
+  const lblName = m => m.userData.s === 'mus' && mu.m.find(x => x.id === m.userData.k) ? 'M. ' + mu.m.find(x => x.id === m.userData.k).n : m.userData.n.replace(/\s*\([^)]*\)/g, '');
+  ctx.onCaps = list => labels('corte', $('#cutLab', v).checked ? list.slice().sort((a, b) => b.area - a.area).slice(0, 45).map(c => ({ p: c.p, t: lblName(c.mesh), cls: 'cut', onCut: true, pri: 1 + Math.min(.9, c.area / 5e4), test: () => c.mesh.visible, onClick: () => select(c.mesh, false) })) : []);
+  corte = makeCorte(ctx); ctx.corte = corte;
+  if (EN) neuro = makeNeuro(ctx, EN);
+  window.__atlas = { corte, neuro, ctx }; // para testes e depuração
+  function axisRange(ax) { const b = visBox(); const i = 'xyz'.indexOf(ax); return [b.min.getComponent(i), b.max.getComponent(i)]; }
+  function setCorte(o, look) {
+    if (!o.on) { corte.off(); } else corte.set(o);
+    const ax = o.on ? corte.st.eixo : ''; $$('#cutAx button', v).forEach(b => b.classList.toggle('on', b.dataset.v === ax)); $('#cutCtl', v).style.display = ax ? '' : 'none';
+    if (ax) { const [a, b] = axisRange(ax); const r = $('#cutPos', v); r.min = Math.floor(Math.min(a, corte.st.pos) - 1); r.max = Math.ceil(Math.max(b, corte.st.pos) + 1); r.value = corte.st.pos; }
+    if (o.on && look) lookCut();
+  }
+  // olha a face cortada de frente (no corte horizontal visto de cima, a frente do corpo fica para cima na tela)
+  function lookCut() { const d = corte.faceDir(); if (Math.abs(d.y) > .9) d.z = d.y > 0 ? -.001 : .001; const cb = new THREE.Box3(); for (const c of corte.capG.children) { c.geometry.computeBoundingBox(); cb.union(c.geometry.boundingBox); } frame(cb.isEmpty() ? visBox() : cb.expandByScalar(10), d.normalize()); }
+  $('#cutAx', v).onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const ax = b.dataset.v; if (neuro) neuro.st.corte = null; if (!ax) return setCorte({ on: false }); const [a, c] = axisRange(ax); setCorte({ on: true, eixo: ax, pos: (a + c) / 2, manter: -1 }, true); };
+  $('#cutPos', v).oninput = e => corte.set({ pos: +e.target.value });
+  $('#cutInv', v).onclick = () => { corte.set({ manter: -corte.st.manter }); lookCut(); };
+  $('#cutLook', v).onclick = () => lookCut();
+  $('#cutLab', v).onchange = () => ctx.onCaps(corte.cortadas);
+
   // ---------- início ----------
   resize(); loop();
   await loadGroup('esqueleto');
   const b = visBox(); center.copy(b.getCenter(new THREE.Vector3())); frame(b, new THREE.Vector3(0, 0, 1));
-  if (arg && arg.startsWith('acid:')) await goAcid(arg.slice(5)); else if (arg) await goKey(arg);
-  return () => { cancelAnimationFrame(raf); clearInterval(ctimer); ro.disconnect(); ctr.dispose(); renderer.dispose(); for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); } };
+  if (arg === 'encefalo' && neuro) await neuro.entrar(); else if (arg && arg.startsWith('corte:') && neuro) { await neuro.entrar(); neuro.corteClassico(arg.slice(6)); } else if (arg && arg.startsWith('acid:')) await goAcid(arg.slice(5)); else if (arg) await goKey(arg);
+  return () => { cancelAnimationFrame(raf); labHost.remove(); clearInterval(ctimer); ro.disconnect(); ctr.dispose(); renderer.dispose(); for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); } };
 }
