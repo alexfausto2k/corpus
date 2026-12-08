@@ -1,0 +1,260 @@
+{
+"fonte": "Moore, Anatomia Orientada para a Clínica, 7ª ed. (cap. 2 Abdome, 3 Pelve, 5 Membro inferior, 6 Membro superior, 7 Cabeça, 8 Pescoço).",
+"grupos": {
+"tp-pescoco": "Trígonos do pescoço",
+"tp-cabeca": "Fossas e espaços da cabeça",
+"tp-ms": "Membro superior: axila, espaços e túneis",
+"tp-mi": "Membro inferior: trígonos, fossas, forames e túneis",
+"tp-tronco": "Tronco: canais, trígonos e espaços"
+},
+"r": [
+{
+"id": "regiao-cervical-anterior",
+"g": "tp-pescoco",
+"n": "Região cervical anterior (trígono anterior)",
+"lim": "Linha mediana do pescoço, margem anterior do esternocleidomastóideo e margem inferior da mandíbula; teto: platisma e lâmina superficial da fáscia cervical",
+"cont": "Dividida pelos ventres do digástrico e pelo ventre superior do omo-hióideo em quatro trígonos: submentual, submandibular, carótico e muscular",
+"cl": "Contém as vísceras do pescoço (laringe, traqueia, faringe, esôfago, tireoide) e os grandes vasos da cabeça."
+},
+{
+"id": "trigono-submandibular",
+"g": "tp-pescoco",
+"n": "Trígono submandibular",
+"lim": "Margem inferior da mandíbula e ventres anterior e posterior do digástrico; assoalho: milo-hióideo e hioglosso",
+"cont": "Glândula submandibular, linfonodos submandibulares, nervo hipoglosso (sobre o hioglosso), nervo milo-hióideo, artéria e veia faciais",
+"cl": "Linfonodos submandibulares aumentam em infecções e tumores da boca e da face."
+},
+{
+"id": "trigono-submentual",
+"g": "tp-pescoco",
+"n": "Trígono submentual",
+"lim": "Ventres anteriores dos dois digástricos e corpo do hioide; assoalho: os dois milo-hióideos",
+"cont": "Linfonodos submentuais e pequenas veias que formam a veia jugular anterior",
+"cl": "Os linfonodos submentuais drenam o lábio inferior, o assoalho da boca e a ponta da língua."
+},
+{
+"id": "trigono-carotico",
+"g": "tp-pescoco",
+"n": "Trígono carótico",
+"lim": "Ventre superior do omo-hióideo, ventre posterior do digástrico e margem anterior do esternocleidomastóideo",
+"cont": "Bifurcação da carótida comum (com o seio e o glomo caróticos), carótida interna e primeiros ramos da externa, veia jugular interna, nervos vago e hipoglosso, raiz superior da alça cervical, linfonodos cervicais profundos",
+"cl": "Onde se palpa o pulso carotídeo e se faz a endarterectomia. Massagear o seio carótico reduz a frequência cardíaca."
+},
+{
+"id": "trigono-muscular",
+"g": "tp-pescoco",
+"n": "Trígono muscular (omotraqueal)",
+"lim": "Ventre superior do omo-hióideo, margem anterior do esternocleidomastóideo e linha mediana do pescoço",
+"cont": "Músculos infra-hióideos, glândulas tireoide e paratireoides, traqueia e esôfago",
+"cl": "Acesso para a tireoidectomia e a traqueostomia."
+},
+{
+"id": "regiao-cervical-lateral",
+"g": "tp-pescoco",
+"n": "Região cervical lateral (trígono posterior)",
+"lim": "Margem posterior do esternocleidomastóideo, margem anterior do trapézio e terço médio da clavícula; teto: lâmina superficial da fáscia cervical; assoalho: músculos cobertos pela lâmina pré-vertebral (esplênio da cabeça, levantador da escápula e escalenos)",
+"cont": "O ventre inferior do omo-hióideo a divide em trígono occipital (em cima) e omoclavicular (supraclavicular, embaixo). Nervo acessório (NC XI) cruzando até o trapézio; ramos cutâneos do plexo cervical (occipital menor, auricular magno, cervical transverso, supraclaviculares) saindo no ponto nervoso; troncos do plexo braquial; terceira parte da artéria subclávia; veia jugular externa; artérias cervical transversa e supraescapular; nervo frênico sobre o escaleno anterior",
+"cl": "Biópsia de linfonodo nessa região pode lesar o acessório: o ombro cai e fica difícil elevá-lo. Bloqueio do plexo cervical no ponto nervoso (meio da margem posterior do esternocleidomastóideo) e bloqueio supraclavicular do plexo braquial."
+},
+{
+"id": "fossa-temporal",
+"g": "tp-cabeca",
+"n": "Fossa temporal",
+"lim": "Linhas temporais (em cima), arco zigomático (embaixo, por onde comunica com a fossa infratemporal); assoalho: parte dos ossos frontal, parietal, temporal e asa maior do esfenoide, incluindo o ptério",
+"cont": "Músculo temporal, nervos temporais profundos (V3) e artérias temporais profundas (maxilar); acima da fáscia temporal, vasos temporais superficiais e nervo auriculotemporal",
+"cl": "O ptério, no assoalho, fica sobre o ramo frontal da artéria meníngea média: fratura ali causa hematoma extradural."
+},
+{
+"id": "fossa-infratemporal",
+"g": "tp-cabeca",
+"n": "Fossa infratemporal",
+"lim": "Lateral: ramo da mandíbula; medial: lâmina lateral do processo pterigoide; anterior: face posterior da maxila; teto: face infratemporal da asa maior do esfenoide; posterior: processo estiloide e bainha carótica",
+"cont": "Músculos pterigóideos lateral e medial e parte inferior do temporal; artéria maxilar (1ª e 2ª partes); plexo venoso pterigóideo; nervo mandibular (V3) e seus ramos (lingual, alveolar inferior, bucal, auriculotemporal); corda do tímpano; gânglio ótico",
+"cl": "Local do bloqueio do nervo alveolar inferior. O plexo pterigóideo comunica-se com o seio cavernoso, caminho de infecções."
+},
+{
+"id": "fossa-pterigopalatina",
+"g": "tp-cabeca",
+"n": "Fossa pterigopalatina",
+"lim": "Anterior: maxila; posterior: processo pterigoide; medial: lâmina perpendicular do palatino; teto: asa maior do esfenoide; abre-se lateralmente na fossa infratemporal pela fissura pterigomaxilar",
+"cont": "Terceira parte da artéria maxilar e seus ramos; nervo maxilar (V2); gânglio pterigopalatino (parassimpático do facial, pelo nervo do canal pterigóideo). Comunica-se com a fossa média do crânio (forame redondo), com a cavidade nasal (forame esfenopalatino), com a órbita (fissura orbital inferior) e com o palato (canal palatino maior)",
+"cl": "É o grande cruzamento de vasos e nervos da face profunda; a artéria esfenopalatina, daqui, é a principal fonte da epistaxe posterior."
+},
+{
+"id": "seio-cavernoso",
+"g": "tp-cabeca",
+"n": "Seio cavernoso",
+"lim": "Dos lados da sela turca, entre lâminas da dura-máter, da fissura orbital superior ao ápice da parte petrosa do temporal",
+"cont": "Atravessam o seio: artéria carótida interna (com o plexo simpático) e nervo abducente (NC VI). Na parede lateral, de cima para baixo: oculomotor (III), troclear (IV), oftálmico (V1) e maxilar (V2)",
+"cl": "Infecção da área entre o nariz e o lábio superior pode chegar ao seio pela veia facial e pela oftálmica superior (tromboflebite); o primeiro sinal costuma ser a paralisia do abducente. Fístula carótido-cavernosa: olho saltado e pulsátil."
+},
+{
+"id": "axila",
+"g": "tp-ms",
+"n": "Axila",
+"lim": "Ápice (canal cervicoaxilar): clavícula, 1ª costela e margem superior da escápula; base: pele e fáscia axilar; anterior: peitorais maior e menor; posterior: escápula com subescapular, redondo maior e latíssimo do dorso; medial: serrátil anterior sobre as costelas 1 a 4; lateral: sulco intertubercular do úmero",
+"cont": "Artéria e veia axilares, fascículos e ramos do plexo braquial (dentro da bainha axilar), linfonodos axilares, nervos torácico longo (sobre o serrátil) e toracodorsal, gordura",
+"cl": "O peitoral menor divide a artéria axilar em três partes. No esvaziamento axilar pode-se lesar o torácico longo (escápula alada)."
+},
+{
+"id": "espaco-quadrangular",
+"g": "tp-ms",
+"n": "Espaço quadrangular",
+"lim": "Redondo menor (em cima), redondo maior (embaixo), cabeça longa do tríceps (medial) e colo cirúrgico do úmero (lateral)",
+"cont": "Nervo axilar e artéria circunflexa posterior do úmero",
+"cl": "Fratura do colo cirúrgico do úmero ou luxação do ombro lesa o nervo axilar: fraqueza do deltoide e perda da sensibilidade na face lateral do ombro."
+},
+{
+"id": "espaco-triangular",
+"g": "tp-ms",
+"n": "Espaço triangular",
+"lim": "Redondo menor (em cima), redondo maior (embaixo) e cabeça longa do tríceps (lateral)",
+"cont": "Artéria circunflexa da escápula",
+"cl": "A circunflexa da escápula participa da anastomose em volta da escápula."
+},
+{
+"id": "intervalo-triangular",
+"g": "tp-ms",
+"n": "Intervalo triangular",
+"lim": "Redondo maior (em cima), cabeça longa do tríceps (medial) e cabeça lateral do tríceps ou úmero (lateral)",
+"cont": "Nervo radial e artéria braquial profunda",
+"cl": "Logo depois o nervo radial corre no sulco do nervo radial do úmero, onde a fratura da diáfise o lesa (mão caída)."
+},
+{
+"id": "fossa-cubital",
+"g": "tp-ms",
+"n": "Fossa cubital",
+"lim": "Em cima: linha entre os epicôndilos do úmero; medial: pronador redondo; lateral: braquiorradial; assoalho: braquial e supinador; teto: fáscia, aponeurose bicipital e veia intermédia do cotovelo",
+"cont": "De lateral para medial: nervo radial (sob o braquiorradial, dividindo-se em superficial e profundo), tendão do bíceps braquial, artéria braquial (dividindo-se em radial e ulnar) e nervo mediano",
+"cl": "Punção venosa na veia intermédia do cotovelo; o estetoscópio vai sobre a artéria braquial para medir a pressão arterial."
+},
+{
+"id": "tunel-carpo",
+"g": "tp-ms",
+"n": "Túnel do carpo",
+"lim": "Sulco formado pelos ossos do carpo, fechado pelo retináculo dos músculos flexores, que vai do tubérculo do escafoide e do trapézio (lateral) ao pisiforme e ao hâmulo do hamato (medial)",
+"cont": "Nervo mediano e nove tendões: quatro do flexor superficial dos dedos, quatro do flexor profundo dos dedos e o do flexor longo do polegar",
+"cl": "Síndrome do túnel do carpo: formigamento nos três dedos e meio laterais e fraqueza dos músculos tenares; a pele da palma lateral é poupada, porque o ramo cutâneo palmar passa por cima do retináculo."
+},
+{
+"id": "canal-ulnar",
+"g": "tp-ms",
+"n": "Canal ulnar (de Guyon)",
+"lim": "Entre o pisiforme e o hâmulo do hamato, coberto pelo ligamento carpal palmar",
+"cont": "Nervo e artéria ulnares",
+"cl": "Compressão (ciclistas): fraqueza dos músculos intrínsecos e formigamento no dedo mínimo, sem perda de sensibilidade no dorso da mão, porque o ramo dorsal sai antes."
+},
+{
+"id": "tabaqueira-anatomica",
+"g": "tp-ms",
+"n": "Tabaqueira anatômica",
+"lim": "Anterior (lateral): tendões do abdutor longo e do extensor curto do polegar; posterior (medial): tendão do extensor longo do polegar; assoalho: escafoide e trapézio",
+"cont": "Artéria radial; por cima cruzam ramos do nervo radial superficial e o começo da veia cefálica",
+"cl": "Dor ao apertar a tabaqueira depois de queda sobre a mão sugere fratura do escafoide, que pode necrosar o fragmento proximal."
+},
+{
+"id": "trigono-femoral",
+"g": "tp-mi",
+"n": "Trígono femoral",
+"lim": "Em cima: ligamento inguinal; medial: margem lateral do adutor longo; lateral: margem medial do sartório; assoalho: iliopsoas, pectíneo e adutor longo; teto: fáscia lata e fáscia cribriforme",
+"cont": "De lateral para medial: nervo femoral, artéria femoral, veia femoral e canal femoral (linfáticos e linfonodo). A bainha femoral envolve artéria, veia e canal, mas não o nervo",
+"cl": "O pulso femoral se palpa abaixo do ponto médio do ligamento inguinal; acesso para cateterismo. Hérnia femoral passa pelo canal femoral, abaixo e lateral ao tubérculo púbico, mais em mulheres."
+},
+{
+"id": "canal-adutores",
+"g": "tp-mi",
+"n": "Canal dos adutores (subsartorial)",
+"lim": "Do ápice do trígono femoral ao hiato dos adutores; anterolateral: vasto medial; posterior: adutores longo e magno; teto: sartório sobre a membrana vastoadutora",
+"cont": "Artéria e veia femorais, nervo safeno e nervo para o vasto medial",
+"cl": "Ao atravessar o hiato dos adutores, os vasos femorais passam a se chamar poplíteos. O bloqueio do nervo safeno nesse canal é usado na cirurgia do joelho."
+},
+{
+"id": "fossa-poplitea",
+"g": "tp-mi",
+"n": "Fossa poplítea",
+"lim": "Superolateral: bíceps femoral; superomedial: semimembranáceo e semitendíneo; inferiores: cabeças lateral e medial do gastrocnêmio (e plantar); assoalho: face poplítea do fêmur, cápsula do joelho e músculo poplíteo",
+"cont": "Da superfície para o fundo: nervos tibial e fibular comum (este segue o bíceps), veia poplítea e artéria poplítea, a mais profunda, sobre o fêmur; também a veia safena parva chegando e linfonodos poplíteos",
+"cl": "O pulso poplíteo é difícil de palpar porque a artéria é profunda. Aneurisma da poplítea pode comprimir o nervo tibial."
+},
+{
+"id": "forame-isquiatico-maior",
+"g": "tp-mi",
+"n": "Forame isquiático maior",
+"lim": "Incisura isquiática maior do quadril, fechada pelos ligamentos sacrotuberal e sacroespinal; o piriforme passa por ele e o divide em partes acima e abaixo do músculo",
+"cont": "Acima do piriforme: nervo e vasos glúteos superiores. Abaixo do piriforme: nervo isquiático, nervo cutâneo femoral posterior, nervo e vasos glúteos inferiores, nervo pudendo e vasos pudendos internos, nervos para o obturador interno e para o quadrado femoral",
+"cl": "Injeção intramuscular no quadrante superolateral da nádega evita o nervo isquiático. O nervo pudendo sai pelo forame maior e volta pelo menor, contornando a espinha isquiática (bloqueio do pudendo)."
+},
+{
+"id": "forame-isquiatico-menor",
+"g": "tp-mi",
+"n": "Forame isquiático menor",
+"lim": "Incisura isquiática menor, fechada pelos ligamentos sacroespinal e sacrotuberal",
+"cont": "Tendão do obturador interno, nervo para o obturador interno, nervo pudendo e vasos pudendos internos, que entram no períneo pelo canal do pudendo",
+"cl": "Ponto de referência do bloqueio do nervo pudendo: a espinha isquiática."
+},
+{
+"id": "canal-obturatorio",
+"g": "tp-mi",
+"n": "Canal obturatório",
+"lim": "Parte superior do forame obturado, entre o sulco obturatório do púbis e a margem livre da membrana obturadora",
+"cont": "Nervo e vasos obturatórios",
+"cl": "Hérnia obturatória (rara, em mulheres idosas e magras) comprime o nervo: dor na face medial da coxa."
+},
+{
+"id": "tunel-tarso",
+"g": "tp-mi",
+"n": "Túnel do tarso",
+"lim": "Atrás e abaixo do maléolo medial, sob o retináculo dos músculos flexores, que vai do maléolo ao calcâneo",
+"cont": "De anterior para posterior: tendões do tibial posterior e do flexor longo dos dedos, artéria e veias tibiais posteriores, nervo tibial e tendão do flexor longo do hálux",
+"cl": "Síndrome do túnel do tarso: compressão do nervo tibial, com dor e formigamento na planta do pé. O pulso tibial posterior se palpa entre o maléolo medial e o calcâneo."
+},
+{
+"id": "canal-inguinal",
+"g": "tp-tronco",
+"n": "Canal inguinal",
+"lim": "Parede anterior: aponeurose do oblíquo externo, reforçada lateralmente pelo oblíquo interno. Parede posterior: fáscia transversal, reforçada medialmente pela foice inguinal (tendão conjunto). Teto: arcos do oblíquo interno e do transverso. Assoalho: ligamento inguinal e, medialmente, ligamento lacunar. Anel profundo: na fáscia transversal, acima do ponto médio do ligamento inguinal e lateral aos vasos epigástricos inferiores. Anel superficial: na aponeurose do oblíquo externo, acima e lateral ao tubérculo púbico",
+"cont": "No homem, o funículo espermático (ducto deferente, artéria testicular, plexo pampiniforme, artérias do ducto deferente e cremastérica, ramo genital do genitofemoral, linfáticos); na mulher, o ligamento redondo do útero. Nos dois, o nervo ilioinguinal, que não passa pelo anel profundo",
+"cl": "Hérnia inguinal indireta entra pelo anel profundo, lateral aos vasos epigástricos inferiores (persistência do processo vaginal); a direta atravessa o trígono inguinal, medial a eles."
+},
+{
+"id": "trigono-inguinal",
+"g": "tp-tronco",
+"n": "Trígono inguinal (de Hesselbach)",
+"lim": "Medial: margem lateral do reto do abdome; lateral: vasos epigástricos inferiores; embaixo: ligamento inguinal",
+"cont": "Área fraca da parede posterior do canal inguinal, formada só pela fáscia transversal e pela foice inguinal",
+"cl": "Local da hérnia inguinal direta, mais comum em homens mais velhos."
+},
+{
+"id": "trigono-lombar",
+"g": "tp-tronco",
+"n": "Trígono lombar inferior",
+"lim": "Crista ilíaca (embaixo), margem posterior do oblíquo externo e margem anterior do latíssimo do dorso; assoalho: oblíquo interno",
+"cont": "Parede muscular mais fina da região lombar",
+"cl": "Local raro de hérnia lombar."
+},
+{
+"id": "trigono-ausculta",
+"g": "tp-tronco",
+"n": "Trígono da ausculta",
+"lim": "Margem inferior do trapézio, margem superior do latíssimo do dorso e margem medial da escápula (romboide maior)",
+"cont": "Parede com pouco músculo sobre o 6º espaço intercostal",
+"cl": "Bom lugar para auscultar o pulmão: com o braço cruzado à frente do tórax, a escápula se afasta e o trígono aumenta."
+},
+{
+"id": "forame-omental",
+"g": "tp-tronco",
+"n": "Forame omental (epiploico)",
+"lim": "Anterior: ligamento hepatoduodenal (com a veia porta, a artéria hepática própria e o ducto colédoco); posterior: VCI e pilar direito do diafragma; em cima: lobo caudado do fígado; embaixo: parte superior do duodeno",
+"cont": "Comunica a bolsa omental com a cavidade peritoneal maior",
+"cl": "Manobra de Pringle: apertar o ligamento hepatoduodenal com os dedos no forame para controlar sangramento do fígado."
+},
+{
+"id": "mediastino",
+"g": "tp-tronco",
+"n": "Mediastino",
+"lim": "Entre as duas pleuras mediastinais, do esterno às vértebras torácicas e da abertura superior do tórax ao diafragma. O plano do ângulo do esterno ao disco T4–T5 separa o mediastino superior do inferior, que se divide em anterior, médio e posterior",
+"cont": "Superior: timo, veias braquiocefálicas e VCS, arco da aorta e ramos, traqueia, esôfago, ducto torácico, vagos e frênicos. Anterior: restos do timo, linfonodos, gordura. Médio: coração e pericárdio, raízes dos grandes vasos, brônquios principais, frênicos. Posterior: esôfago, parte torácica da aorta, ázigo e hemiázigo, ducto torácico, vagos, troncos simpáticos e nervos esplâncnicos",
+"cl": "No plano do ângulo do esterno: bifurcação da traqueia, começo e fim do arco da aorta e chegada do ázigo à VCS. Massas do mediastino anterior: timoma, tireoide mergulhante, teratoma e linfoma."
+}
+]
+}

@@ -4,7 +4,7 @@ import { S, save, log, master } from './store.js';
 
 export const CATS = {
   oi: 'Origem e inserção', nv: 'Inervação', fn: 'Função', ac: 'Acidentes ósseos', id: 'Identificação de estruturas',
-  em: 'Embriologia do SN', ne: 'Neuroanatomia', nc: 'Nervos cranianos', px: 'Plexos e nervos', vi: 'Vísceras e vasos', ir: 'Irrigação e drenagem', cl: 'Correlações clínicas', im: 'Questões com imagem', cu: 'Meus cartões'
+  em: 'Embriologia do SN', ne: 'Neuroanatomia', nc: 'Nervos cranianos', px: 'Plexos e nervos', vi: 'Vísceras e vasos', tp: 'Anatomia topográfica', ir: 'Irrigação e drenagem', cl: 'Correlações clínicas', im: 'Questões com imagem', cu: 'Meus cartões'
 };
 const REG = { ms: 'Membro superior', mi: 'Membro inferior', tr: 'Tronco', pc: 'Pescoço', cb: 'Cabeça' };
 
@@ -12,6 +12,7 @@ let bank = null;
 export async function buildBank() {
   if (bank) return bank;
   const [mu, la, ne, lab, vi, a3] = await Promise.all([load('data/muscles.json'), load('data/landmarks.json'), load('data/neuro.json'), load('data/lab.json'), load('data/visceras.json'), load('data/acidentes3d.json')]);
+  const rg = await load('data/regioes.json').catch(() => ({ grupos: {}, r: [] }));
   const cards = [];
   const add = c => cards.push(c);
   for (const m of mu.m) {
@@ -47,6 +48,12 @@ export async function buildBank() {
     if (x.fun) add({ ...base, id: `vi:${x.id}:fun`, cat: 'vi', f: `${x.n}: função`, b: x.fun, x: x.cl || '' });
     if (x.cl) add({ ...base, id: `vi:${x.id}:cl`, cat: 'cl', f: `${x.n}: principal correlação clínica`, b: x.cl, x: '' });
   }
+  // Anatomia topográfica: limites e conteúdo de cada região
+  for (const x of rg.r) {
+    const base = { reg: 'topo', grp: rg.grupos[x.g], k: x.id, sys: 'topografica', name: x.n, cat: 'tp' };
+    add({ ...base, id: `tp:${x.id}:lim`, f: `${x.n}: limites`, b: x.lim, x: '' });
+    add({ ...base, id: `tp:${x.id}:cont`, f: `${x.n}: o que passa ou o que contém`, b: x.cont, x: x.cl || '' });
+  }
   // Identificação em fotos reais (um cartão por alfinete); peças de outros módulos e do atlas privado entram se existirem
   const extra = async f => { try { const r = await fetch(f); return r.ok ? await r.json() : null; } catch { return null; } };
   const L2 = [lab, await extra('data/lab2.json'), await extra('data/lab_atlas.json')].filter(Boolean);
@@ -77,6 +84,10 @@ export function decks() {
     { id: 'cardio', n: 'Sistema cardiovascular', d: 'Coração, coronárias, aorta, cavas e sistema porta', f: c => c.sys === 'cardiovascular' && ['vi', 'ir', 'cl'].includes(c.cat) },
     { id: 'resp', n: 'Sistema respiratório', d: 'Vias respiratórias, pulmões e pleuras', f: c => c.sys === 'respiratorio' && ['vi', 'ir', 'cl'].includes(c.cat) },
     { id: 'diges', n: 'Sistema digestório', d: 'Tubo digestório, fígado, pâncreas, baço e peritônio', f: c => c.sys === 'digestorio' && ['vi', 'ir', 'cl'].includes(c.cat) },
+    { id: 'endo', n: 'Sistema endócrino', d: 'Hipófise, pineal, tireoide, paratireoides, suprarrenais', f: c => c.sys === 'endocrino' && ['vi', 'ir', 'cl'].includes(c.cat) },
+    { id: 'linf', n: 'Sistema linfático', d: 'Timo, tonsilas, ductos e linfonodos regionais', f: c => c.sys === 'linfatico' && ['vi', 'ir', 'cl'].includes(c.cat) },
+    { id: 'sent', n: 'Órgãos dos sentidos', d: 'Olho, órbita, orelha, olfato e paladar', f: c => (c.sys === 'sentidos' && ['vi', 'ir', 'cl'].includes(c.cat)) || c.grp === 'Cabeça · Extrínsecos do bulbo do olho' },
+    { id: 'topo', n: 'Anatomia topográfica', d: 'Limites e conteúdo de trígonos, fossas, canais e túneis', f: c => c.cat === 'tp' },
     { id: 'irrig', n: 'Irrigação e drenagem das vísceras', d: 'Revisão transversal de artérias e veias', f: c => c.cat === 'ir' },
     { id: 'pecas', n: 'Peças reais · Gênito-urinário', d: 'Fotos da prática com alfinetes', f: c => c.cat === 'id' && c.reg === 'gu' },
     { id: 'pecas2', n: 'Peças reais · vasos, coração e respiratório', d: 'Fotos da turma com as legendas cobertas', f: c => c.cat === 'id' && c.reg === 'lab2' },

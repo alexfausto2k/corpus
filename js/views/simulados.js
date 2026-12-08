@@ -11,6 +11,8 @@ const PRESETS = [
   { t: 'Prova prática de imagem (GU)', d: '15 fotos de peças reais', cfg: { n: 15, sys: ['urinario', 'genital-masc', 'genital-fem'], regs: ['gu'], types: ['img'], dif: 2 } },
   { t: 'Questões de prova · Gênito-urinário', d: '20 questões das provas T136/T137 e compilados', cfg: { n: 20, sys: ['urinario', 'genital-masc', 'genital-fem'], regs: ['gu'], types: ['clin'], dif: 2 } },
   { t: 'Cardiovascular, respiratório e digestório', d: '20 questões · médio', cfg: { n: 20, sys: ['cardiovascular', 'respiratorio', 'digestorio'], regs: ['visc'], types: ['mc', 'vf', 'clin'], dif: 2 } },
+  { t: 'Endócrino, linfático e sentidos', d: '20 questões · médio', cfg: { n: 20, sys: ['endocrino', 'linfatico', 'sentidos'], regs: ['visc'], types: ['mc', 'vf', 'clin'], dif: 2 } },
+  { t: 'Anatomia topográfica', d: '15 questões · limites e conteúdo', cfg: { n: 15, sys: ['topografica'], regs: ['topo'], types: ['mc'], dif: 2 } },
   { t: 'Acidentes ósseos', d: '15 questões · difícil', cfg: { n: 15, sys: ['esqueletico'], regs: [], types: ['mc', 'clin'], dif: 3 } }
 ];
 

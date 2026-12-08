@@ -24,7 +24,8 @@
 "pc-pescoco": "Pescoço · Superficiais e laterais",
 "pc-hioideos": "Pescoço · Supra e infra-hióideos",
 "cb-mastig": "Cabeça · Mastigação",
-"cb-mimica": "Cabeça · Mímica facial"
+"cb-mimica": "Cabeça · Mímica facial",
+"cb-olho": "Cabeça · Extrínsecos do bulbo do olho"
 },
 "m": [
 {
@@ -1974,6 +1975,90 @@
 "nv": "Ramos da alça entre C1 e C2",
 "rz": "C1, C2",
 "a": "Flete lateralmente a cabeça e ajuda a estabilizá-la"
+},
+{
+"id": "levantador-palpebra",
+"n": "Levantador da pálpebra superior",
+"lat": "M. levator palpebrae superioris",
+"o": "Asa menor do esfenoide, acima e à frente do canal óptico",
+"i": "Lâmina tarsal superior e pele da pálpebra superior",
+"nv": "Oculomotor (NC III); a parte lisa (músculo tarsal superior) pelo simpático",
+"rz": "NC III",
+"a": "Eleva a pálpebra superior",
+"cl": "Paralisia do oculomotor causa ptose completa; lesão do simpático (síndrome de Horner) causa ptose parcial, pelo músculo tarsal superior.",
+"g": "cb-olho"
+},
+{
+"id": "reto-superior",
+"n": "Reto superior",
+"lat": "M. rectus superior",
+"o": "Anel tendíneo comum",
+"i": "Esclera, logo atrás da córnea, em cima",
+"nv": "Oculomotor (NC III)",
+"rz": "NC III",
+"a": "Eleva, aduz e roda medialmente (intorção) o bulbo do olho",
+"cl": "Para testá-lo isolado, o paciente olha para fora e para cima (com o olho abduzido ele só eleva).",
+"g": "cb-olho"
+},
+{
+"id": "reto-inferior",
+"n": "Reto inferior",
+"lat": "M. rectus inferior",
+"o": "Anel tendíneo comum",
+"i": "Esclera, logo atrás da córnea, embaixo",
+"nv": "Oculomotor (NC III)",
+"rz": "NC III",
+"a": "Abaixa, aduz e roda lateralmente (extorção) o bulbo do olho",
+"cl": "Fica preso nas fraturas do assoalho da órbita, com diplopia ao olhar para cima.",
+"g": "cb-olho"
+},
+{
+"id": "reto-medial",
+"n": "Reto medial",
+"lat": "M. rectus medialis",
+"o": "Anel tendíneo comum",
+"i": "Esclera, do lado medial",
+"nv": "Oculomotor (NC III)",
+"rz": "NC III",
+"a": "Aduz o bulbo do olho",
+"cl": "Na paralisia do oculomotor o olho fica para baixo e para fora, com ptose e pupila dilatada.",
+"g": "cb-olho"
+},
+{
+"id": "reto-lateral",
+"n": "Reto lateral",
+"lat": "M. rectus lateralis",
+"o": "Anel tendíneo comum",
+"i": "Esclera, do lado lateral",
+"nv": "Abducente (NC VI)",
+"rz": "NC VI",
+"a": "Abduz o bulbo do olho",
+"cl": "Paralisia do abducente (comum na hipertensão intracraniana e no seio cavernoso): o olho desvia para dentro e há diplopia ao olhar para o lado.",
+"g": "cb-olho"
+},
+{
+"id": "obliquo-superior",
+"n": "Oblíquo superior",
+"lat": "M. obliquus superior",
+"o": "Corpo do esfenoide, acima do anel tendíneo",
+"i": "Esclera, atrás do equador, no quadrante superolateral, depois de passar pela tróclea",
+"nv": "Troclear (NC IV)",
+"rz": "NC IV",
+"a": "Abaixa, abduz e roda medialmente o bulbo; abaixa o olho aduzido (olhar para baixo e para dentro, como ao descer escadas)",
+"cl": "Paralisia do troclear: diplopia ao descer escadas; o paciente inclina a cabeça para o lado oposto.",
+"g": "cb-olho"
+},
+{
+"id": "obliquo-inferior",
+"n": "Oblíquo inferior",
+"lat": "M. obliquus inferior",
+"o": "Parte anterior do assoalho da órbita (maxila), junto ao sulco lacrimal",
+"i": "Esclera, atrás do equador, no quadrante inferolateral",
+"nv": "Oculomotor (NC III)",
+"rz": "NC III",
+"a": "Eleva, abduz e roda lateralmente o bulbo; eleva o olho aduzido",
+"cl": "É o único músculo extrínseco que não nasce no ápice da órbita.",
+"g": "cb-olho"
 }
 ]
 }

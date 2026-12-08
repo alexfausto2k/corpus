@@ -13,8 +13,8 @@ const first = s => s.split(/(?<=[.;:])\s/)[0].replace(/[.;:]$/, '');
 const uniqBy = (arr, f) => { const seen = new Set(); return arr.filter(x => { const k = f(x); if (seen.has(k)) return false; seen.add(k); return true; }); };
 
 async function data() {
-  const [mu, la, ne, lab, qs, gu, vi] = await Promise.all(['muscles', 'landmarks', 'neuro', 'lab', 'questions', 'questions_gu', 'visceras'].map(n => load(`data/${n}.json`)));
-  return { mu, la, ne, lab, qs, gu, vi };
+  const [mu, la, ne, lab, qs, gu, vi, rg] = await Promise.all(['muscles', 'landmarks', 'neuro', 'lab', 'questions', 'questions_gu', 'visceras', 'regioes'].map(n => load(`data/${n}.json`)));
+  return { mu, la, ne, lab, qs, gu, vi, rg };
 }
 function mc(base, correct, distract, explain) {
   const opts = shuffle([{ t: correct, ok: true, w: '' }, ...distract]);
@@ -121,15 +121,26 @@ function viscVF(vi, x) {
   const irr = truth ? x.irr : other.irr;
   return { id: `g:vvf:${x.id}`, tipo: 'vf', sys: x.sys, reg: 'visc', tema: 'irrigacao', dif: 1, src: 'Gerada do banco (Moore)', q: `${x.n} — irrigação arterial: ${full(irr)}.`, v: truth, c: `${truth ? 'Verdadeiro' : 'Falso'}. ${x.n}: ${x.irr}${truth ? '' : ` A irrigação citada é de: ${other.n}.`}` };
 }
+// Anatomia topográfica: limites e conteúdo das regiões
+function topoQ(rg, x, kind) {
+  const base = { sys: 'topografica', reg: 'topo', dif: 2, src: 'Gerada do banco (Moore)', tema: 'topografia' };
+  const same = rg.r.filter(y => y.id !== x.id && y.g === x.g), P = same.length >= 3 ? same : rg.r.filter(y => y.id !== x.id);
+  if (kind === 'lim') {
+    const d = pick(P, 4).map(y => ({ t: full(y.lim), w: `Limites de: ${y.n}.` }));
+    return mc({ ...base, id: `g:tp:${x.id}:lim`, q: `Quais são os limites: ${x.n.toLowerCase()}?` }, full(x.lim), d, `${x.n}: ${x.lim}.${x.cl ? ' ' + x.cl : ''}`);
+  }
+  const d = pick(P, 4).map(y => ({ t: y.n, w: `${y.n}: ${brief(y.cont)}` }));
+  return mc({ ...base, id: `g:tp:${x.id}:cont`, q: `Qual região tem este conteúdo: ${full(x.cont).replace(/^\w/, c => c.toLowerCase())}?` }, x.n, d, `${x.n}. ${x.cont}.${x.cl ? ' ' + x.cl : ''}`);
+}
 
-const REGSET = { visc: ['visc'], ms: ['ms'], mi: ['mi'], tr: ['tr', 'torax', 'dorso'], cp: ['cb', 'pc', 'cabeca', 'pescoco'], neuro: ['neuro'], gu: ['gu'] };
-export const SYSTEMS = [['muscular', 'Muscular'], ['esqueletico', 'Esquelético'], ['nervoso', 'Nervoso'], ['cardiovascular', 'Cardiovascular'], ['respiratorio', 'Respiratório'], ['digestorio', 'Digestório'], ['urinario', 'Urinário'], ['genital-masc', 'Genital masculino'], ['genital-fem', 'Genital feminino']];
-export const REGIONS = [['ms', 'Membro superior'], ['mi', 'Membro inferior'], ['tr', 'Tronco'], ['cp', 'Cabeça e pescoço'], ['visc', 'Vísceras do tórax e abdome'], ['neuro', 'Neuroanatomia'], ['gu', 'Pelve e períneo (GU)']];
+const REGSET = { visc: ['visc'], ms: ['ms'], mi: ['mi'], tr: ['tr', 'torax', 'dorso'], cp: ['cb', 'pc', 'cabeca', 'pescoco'], neuro: ['neuro'], gu: ['gu'], topo: ['topo'] };
+export const SYSTEMS = [['muscular', 'Muscular'], ['esqueletico', 'Esquelético'], ['nervoso', 'Nervoso'], ['cardiovascular', 'Cardiovascular'], ['respiratorio', 'Respiratório'], ['digestorio', 'Digestório'], ['urinario', 'Urinário'], ['genital-masc', 'Genital masculino'], ['genital-fem', 'Genital feminino'], ['endocrino', 'Endócrino'], ['linfatico', 'Linfático'], ['sentidos', 'Órgãos dos sentidos'], ['topografica', 'Topografia']];
+export const REGIONS = [['ms', 'Membro superior'], ['mi', 'Membro inferior'], ['tr', 'Tronco'], ['cp', 'Cabeça e pescoço'], ['visc', 'Vísceras, glândulas e sentidos'], ['topo', 'Regiões topográficas'], ['neuro', 'Neuroanatomia'], ['gu', 'Pelve e períneo (GU)']];
 export const TYPES = [['mc', 'Múltipla escolha'], ['vf', 'Verdadeiro ou falso'], ['img', 'Identificação em imagem'], ['assoc', 'Associação'], ['clin', 'Clínicas e de prova']];
 
 // Monta um simulado. cfg = {n, sys:[], regs:[], types:[], dif, tema?}
 export async function generate(cfg) {
-  const D = await data(); const { mu, la, ne, lab, qs, gu, vi } = D;
+  const D = await data(); const { mu, la, ne, lab, qs, gu, vi, rg } = D;
   const dif = cfg.dif || 2; const sys = cfg.sys || []; const types = cfg.types && cfg.types.length ? cfg.types : ['mc', 'vf', 'img', 'assoc', 'clin'];
   const regs = (cfg.regs || []).flatMap(r => REGSET[r] || [r]);
   const okS = s => !sys.length || sys.includes(s); const okR = r => !regs.length || regs.includes(r);
@@ -139,6 +150,7 @@ export async function generate(cfg) {
     for (const m of mu.m) if (okS('muscular') && okR(m.g.split('-')[0])) for (const k of ['nv', 'a', 'o', 'i']) cand.push(() => muscleQ(mu, m, k, dif));
     for (const l of la.l) if (okS('esqueletico') && okR(l.reg)) cand.push(() => landmarkQ(la, l, dif));
     for (const x of vi.v) if (okS(x.sys) && okR('visc')) for (const k of ['irr', 'fun', 'loc']) cand.push(() => viscQ(vi, x, k));
+    if (okS('topografica') && okR('topo')) for (const x of rg.r) for (const k of ['lim', 'cont']) cand.push(() => topoQ(rg, x, k));
     if (okS('nervoso') && okR('neuro')) { for (const p of ne.p) { if (p.e) cand.push(() => embQ(ne, p)); if (p.f) cand.push(() => fnQ(ne, p)); } for (const n of ne.nc) cand.push(() => ncQ(ne, n)); }
   }
   if (types.includes('vf')) { for (const m of mu.m) if (okS('muscular') && okR(m.g.split('-')[0])) cand.push(() => vfQ(mu, m)); for (const x of vi.v) if (okS(x.sys) && okR('visc')) cand.push(() => viscVF(vi, x)); }
@@ -169,6 +181,8 @@ const FIX = {
   'neuro-embriologia': { sys: ['nervoso'], regs: ['neuro'], types: ['mc'], tema: 'embriologia' }, 'neuro-medula': { sys: ['nervoso'], regs: ['neuro'], types: ['clin', 'mc'] },
   'neuro-snp': { sys: ['nervoso'], regs: ['neuro'], types: ['mc', 'clin'] }, 'neuro-meninges': { sys: ['nervoso'], regs: ['neuro'], types: ['clin', 'mc'] },
   'cardio': { sys: ['cardiovascular'], regs: ['visc'], types: ['mc', 'vf', 'clin'] }, 'respiratorio': { sys: ['respiratorio'], regs: ['visc'], types: ['mc', 'vf', 'clin'] }, 'digestorio': { sys: ['digestorio'], regs: ['visc'], types: ['mc', 'vf', 'clin'] },
+  'endocrino': { sys: ['endocrino'], regs: ['visc'], types: ['mc', 'vf', 'clin'] }, 'linfatico': { sys: ['linfatico'], regs: ['visc'], types: ['mc', 'vf', 'clin'] },
+  'sentidos': { sys: ['sentidos'], regs: ['visc'], types: ['mc', 'vf', 'clin'] }, 'topo': { sys: ['topografica'], regs: ['topo'], types: ['mc', 'clin'] },
   'neuro-tronco': { sys: ['nervoso'], regs: ['neuro'], types: ['mc'], tema: 'funcao' }, 'neuro-cortex': { sys: ['nervoso'], regs: ['neuro'], types: ['mc', 'clin'], tema: 'funcao' }
 };
 export async function fixation(tag, n = 4) { const f = FIX[tag]; if (!f) return []; return generate({ ...f, n, dif: 2 }); }
