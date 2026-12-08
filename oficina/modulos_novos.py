@@ -126,14 +126,31 @@ M = [
   imagens='[[atlas:obliquo-externo,reto-abdome,trapezio,latissimo-do-dorso]]',
   resumo=['Canal inguinal: anterior oblíquo externo, posterior fáscia transversal, teto oblíquo interno e transverso, assoalho ligamento inguinal.', 'Anel profundo lateral aos vasos epigástricos inferiores.', 'Trígono inguinal: reto do abdome, vasos epigástricos inferiores e ligamento inguinal.', 'Forame omental: à frente o ligamento hepatoduodenal, atrás a VCI.', 'Mediastino superior e inferior separados no plano do ângulo do esterno (T4–T5).'],
   fix='topo'),
+ dict(id='seccional', cat='seccional', t='Anatomia seccional: cortes transversais', aula='Cortes gerados do modelo BodyParts3D; níveis vertebrais conforme Moore · Anatomia Orientada para a Clínica', min=30, tags=['seccional'],
+  intro='<p>A anatomia seccional mostra o corpo em fatias, do jeito que aparece na <b>tomografia computadorizada (TC)</b> e na <b>ressonância magnética (RM)</b>. Os cortes abaixo foram feitos no próprio modelo 3D do Corpus, nos níveis vertebrais que mais caem em prova. Use <b>Explorar</b> para ver o nome de cada estrutura e <b>Treinar</b> para se testar.</p>',
+  conceitos='<p><b>Convenção radiológica:</b> o corte transversal (axial) é visto <b>de baixo</b>, como se você estivesse aos pés do paciente deitado. Por isso o <b>lado direito do paciente fica à esquerda da tela</b> e a face anterior fica em cima. É assim que se leem as TCs: o fígado aparece do lado esquerdo da imagem.</p><p><b>Como se orientar num corte:</b> ache primeiro a vértebra (atrás, no meio), depois a aorta (à frente e à esquerda do corpo vertebral) e a veia cava inferior (à direita). Do lado direito do paciente ficam o fígado e a veia cava; do esquerdo, o estômago, o baço e a aorta.</p><p><b>Limites do modelo:</b> o BodyParts3D não traz todas as estruturas (por exemplo, a tireoide e os vasos e nervos dos membros), e as malhas foram simplificadas para a web.</p>',
+  loc='[[cortes]]',
+  tabelas="<h4 style='font-family:var(--fu)'>Níveis vertebrais de referência</h4>" + tab(['Nível', 'O que acontece ali'], [
+    ['C6', 'Cartilagem cricóidea: a laringe passa a traqueia e a faringe passa a esôfago'],
+    ['T2', 'Incisura jugular do esterno'],
+    ['T4–T5', 'Ângulo do esterno: bifurcação da traqueia, começo e fim do arco da aorta, limite dos mediastinos superior e inferior'],
+    ['T8', 'Forame da veia cava, no centro tendíneo do diafragma'],
+    ['T10', 'Hiato esofágico'],
+    ['T12', 'Hiato aórtico; origem do tronco celíaco'],
+    ['L1', 'Plano transpilórico: piloro, colo do pâncreas, origem da artéria mesentérica superior, hilos renais'],
+    ['L1–L2', 'Fim da medula espinal (cone medular) no adulto'],
+    ['L3–L4', 'Umbigo'],
+    ['L4', 'Bifurcação da aorta; plano das cristas ilíacas, usado para achar o espaço da punção lombar'],
+    ['S2', 'Fim do saco dural; espinhas ilíacas posterossuperiores']]),
+  resumo=['Corte axial é visto dos pés: direito do paciente à esquerda da tela.', 'Ache a vértebra, depois a aorta (à esquerda do paciente) e a cava (à direita).', 'T4–T5: ângulo do esterno, bifurcação da traqueia e arco da aorta.', 'T8 cava, T10 esôfago, T12 aorta atravessam o diafragma.', 'L1: plano transpilórico.', 'L4: bifurcação da aorta e cristas ilíacas.']),
 ]
 
 d = json.load(open(F))
 ids = {m['id'] for m in M}
 d['mods'] = [m for m in d['mods'] if m['id'] not in ids] + M
 for c in d['cats']:
-    if c['id'] in ('endocrino', 'linfatico', 'sentidos', 'topografica'):
-        c.pop('plan', None); c['atlas'] = 'visceras' if c['id'] != 'topografica' else c.get('atlas')
+    if c['id'] in ('endocrino', 'linfatico', 'sentidos', 'topografica', 'seccional'):
+        c.pop('plan', None); c['atlas'] = 'visceras' if c['id'] not in ('topografica', 'seccional') else c.get('atlas')
         if c.get('atlas') is None: c.pop('atlas', None)
 json.dump(d, open(F, 'w'), ensure_ascii=False, indent=0)
 print(len(d['mods']), 'módulos')
