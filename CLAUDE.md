@@ -16,6 +16,11 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
 - `vendor/three/`: Three.js 0.160.0 local (o app funciona offline).
 - `sw.js`: gerado. Depois de QUALQUER mudança rode `python3 oficina/construir_pwa.py` antes do commit.
 
+## Materiais da turma (dez/2026)
+- `data/lab2.json` + `img/lab2/`: fotos da turma com legendas escritas à mão cobertas por tarjas (`box` em %, por alfinete) e pranchas da prática 2. Público.
+- `data/lab_atlas.json`, `data/cards_atlas.json`, `img/aulas/`: imagens de atlas e pranchas de osteologia (gincana Netter, revisão de vasos, osteoarticular). **Só no artifact privado** (estão no `.gitignore`; o app tolera a falta deles no GitHub).
+- Scripts usados para extrair/posicionar: `oficina/materiais/` (grades de coordenadas, detecção de setas e marcadores coloridos, gabaritos). O gabarito da osteologia (`os_ans.py`) é sugerido pelo assistente; páginas 25, 28 (parte), 35 e 37 e vários pontos ficaram sem resposta por incerteza.
+
 ## Publicação
 1. GitHub Pages (este repositório): commit + push na `main`.
 2. Artifact do Claude "Corpus · Anatomia" (slug `b803923c-9a63-4e6d-b0e2-4d40675730db`): publicar os mesmos arquivos (exceto `oficina/`, `*.md`, `.nojekyll`) com `publish_files` em modo patch. Lá o progresso vai para a conta (capabilities db/user/assets/sample); no GitHub fica no navegador e o assistente de IA não funciona.
