@@ -40,30 +40,41 @@ export async function render(v, arg) {
 function library(v, all) {
   const seen = new Set(S.st.log.filter(l => l.k === 'lab').map(l => l.name));
   const wrong = reviewList(all).length;
-  v.innerHTML = `<div class="head"><div class="t"><h1>Laboratório Prático</h1><p>Fotografias de peças anatômicas reais, com alfinetes numerados como na bancada. Amplie, arraste, revele as legendas e teste a identificação de cada estrutura.</p></div>
+  v.innerHTML = `<div class="head"><div class="t"><h1>Laboratório prático</h1><p>Fotos de peças reais com alfinetes numerados, como na bancada: amplie, revele as legendas e teste a identificação.</p></div>
   <a class="btn" href="#laboratorio-enviar">${ic('upload')}Enviar peça</a></div>
   <div class="grid g4" style="margin-bottom:8px">
     ${[['eye', 'Identificação livre', 'Abra uma peça, toque nos alfinetes e revele os nomes.', '#laboratorio-' + all[0].id], ['pin', 'Por marcador', 'Responda o nome de cada alfinete e receba a explicação.', '#laboratorio-' + all[0].id], ['clock', 'Prova prática', 'Sequência de estações com tempo, como na prova.', '#laboratorio-prova'], ['reset', 'Revisão', wrong ? `${wrong} estruturas que você errou.` : 'Repete só as estruturas que você errar.', '#laboratorio-revisao']].map(([i, t, d, h]) => `<a class="card pad mcard" href="${h}"><span class="li" style="padding:0;border:0"><span class="ic">${ic(i)}</span><b>${t}</b></span><span class="sm mut">${d}</span></a>`).join('')}
   </div>
   <div class="sec"><h2>Peças</h2><span class="sp"></span><span class="mut sm">${all.length} fotos · ${all.reduce((a, p) => a + p.m.length, 0)} alfinetes · ${seen.size} estruturas já respondidas</span></div>
+  <div class="labq"><input class="in" id="lq" type="search" placeholder="Buscar peça ou estrutura (ex.: rim, aorta, pleura)" aria-label="Buscar peça ou estrutura" autocomplete="off"></div>
   <div class="chips" id="lf" style="margin-bottom:14px"><button class="chip on" data-s="">Todas</button>${[...new Set(all.map(p => p.sys))].map(s => `<button class="chip" data-s="${s}">${esc(SYS[s] || s)}</button>`).join('')}</div>
   <div id="lg"></div>
   <p class="xs mut" style="margin-top:18px">${esc(LAB.fonte)} Peças enviadas pela monitoria aparecem aqui junto com as originais.</p>`;
-  const paint = s => {
-    const groups = {}; for (const p of all.filter(p => !s || p.sys === s)) (groups[p.rn] ||= []).push(p);
-    $('#lg', v).innerHTML = Object.entries(groups).map(([g, ps]) => `<div class="sec" style="margin-top:10px"><h3>${esc(g)}</h3><span class="sp"></span><span class="mut sm">${ps.length}</span></div><div class="pecas">${ps.map(p => `<a class="card pc" href="#laboratorio-${esc(p.id)}"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.t)}"><div class="tx"><b>${esc(p.t)}</b><span>${p.m.length} alfinete${p.m.length > 1 ? 's' : ''}${p.src !== 'gu' ? ' · enviada' : ''}</span></div></a>`).join('')}</div>`).join('');
+  // busca por peça ou estrutura e grupos recolhidos (no celular a lista inteira passava de 60 mil px)
+  let fs = '', fq = ''; const abertos = new Set(); const MOSTRA = 4;
+  const N = x => (x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const paint = () => {
+    const q = N(fq).trim();
+    const hit = p => !q || N(p.t + ' ' + p.rn + ' ' + p.m.map(m => m.n).join(' ')).includes(q);
+    const groups = {}; for (const p of all.filter(p => (!fs || p.sys === fs) && hit(p))) (groups[p.rn] ||= []).push(p);
+    const card = p => `<a class="card pc" href="#laboratorio-${esc(p.id)}"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.t)}"><div class="tx"><b>${esc(p.t)}</b><span>${p.m.length} alfinete${p.m.length > 1 ? 's' : ''}${p.src !== 'gu' ? ' · enviada' : ''}</span></div></a>`;
+    const E = Object.entries(groups);
+    $('#lg', v).innerHTML = E.length ? E.map(([g, ps]) => { const tudo = q || abertos.has(g) || ps.length <= MOSTRA + 1; return `<div class="sec" style="margin-top:10px"><h3>${esc(g)}</h3><span class="sp"></span><span class="mut sm">${ps.length} foto${ps.length > 1 ? 's' : ''}</span></div><div class="pecas">${(tudo ? ps : ps.slice(0, MOSTRA)).map(card).join('')}</div>${tudo ? '' : `<button class="btn s" data-mais="${esc(g)}" style="margin-top:10px">Ver todas as ${ps.length} fotos</button>`}`; }).join('')
+      : `<div class="empty"><span class="et">${ic('search')}</span><b>Nada encontrado</b><span class="sm">Tente o nome de outra estrutura ou limpe o filtro.</span></div>`;
   };
-  paint('');
-  $('#lf', v).onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; $$('.chip', $('#lf', v)).forEach(x => x.classList.toggle('on', x === b)); paint(b.dataset.s); };
+  paint();
+  $('#lg', v).onclick = e => { const b = e.target.closest('[data-mais]'); if (b) { abertos.add(b.dataset.mais); paint(); } };
+  $('#lq', v).oninput = e => { fq = e.target.value; paint(); };
+  $('#lf', v).onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; $$('.chip', $('#lf', v)).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); fs = b.dataset.s; paint(); };
 }
 
 // ---------- palco com zoom e arraste ----------
 function stage(host, p, opts = {}) {
   host.innerHTML = `<div class="stage" tabindex="0" aria-label="Fotografia da peça; use a roda do mouse ou dois dedos para ampliar"><div class="cv"><img alt="${esc(p.t)}"></div><div class="masks"></div><div class="pins"></div>
-  <div class="stagebar"><button data-a="in" title="Ampliar">${ic('zin')}</button><button data-a="out" title="Reduzir">${ic('zout')}</button><button data-a="fit" title="Enquadrar">${ic('reset')}</button><button data-a="hide" title="Esconder os números para ver a peça (tecla H)">${ic('pin')}</button>${opts.labels !== false ? `<button data-a="lab" title="Mostrar ou ocultar legendas">${ic('eye')}</button>` : ''}</div><div class="stagecap">${esc(p.v || '')}</div></div>`;
+  <div class="stagebar"><button data-a="in" title="Ampliar" aria-label="Ampliar">${ic('zin')}</button><button data-a="out" title="Reduzir" aria-label="Reduzir">${ic('zout')}</button><button data-a="fit" title="Enquadrar" aria-label="Enquadrar a foto">${ic('reset')}</button><button data-a="hide" title="Esconder os números para ver a peça (tecla H)" aria-label="Esconder os números" aria-pressed="false">${ic('pin')}</button>${opts.labels !== false ? `<button data-a="lab" title="Mostrar ou ocultar legendas" aria-label="Mostrar legendas" aria-pressed="false">${ic('eye')}</button>` : ''}</div><div class="stagecap">${esc(p.v || '')}</div></div>`;
   const st = host.querySelector('.stage'), cv = st.querySelector('.cv'), img = cv.querySelector('img'), pl = st.querySelector('.pins'), mk = st.querySelector('.masks');
-  let s = 1, tx = 0, ty = 0, iw = 1, ih = 1; const T = { show: !!opts.show, sel: null, marks: {}, only: opts.only ?? null };
-  const apply = () => { cv.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; place(); };
+  let s = 1, s0 = 1, tx = 0, ty = 0, iw = 1, ih = 1; const toque = matchMedia('(pointer:coarse)').matches; const T = { show: !!opts.show, sel: null, marks: {}, only: opts.only ?? null };
+  const apply = () => { cv.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; st.classList.toggle('zoomed', s > s0 * 1.02); place(); };
   const place = () => {
     // legendas escritas na própria foto: tarjas que as cobrem enquanto as legendas estão ocultas
     mk.innerHTML = p.m.map((m, i) => !m.box || T.show || T.marks[i] === 'ok' || T.reveal?.[i] ? '' : `<button class="mask ${T.sel === i ? 'sel' : ''}" data-i="${i}" style="left:${tx + s * m.box[0] / 100 * iw}px;top:${ty + s * m.box[1] / 100 * ih}px;width:${s * m.box[2] / 100 * iw}px;height:${s * m.box[3] / 100 * ih}px" aria-label="Legenda oculta ${i + 1}"></button>`).join('');
@@ -74,7 +85,7 @@ function stage(host, p, opts = {}) {
     pl.innerHTML = vis.map((i, k) => { const m = p.m[i]; return pinHTML({ i, px: P[k][0], py: P[k][1], bx: B[k][0], by: B[k][1], W, txt: T.only !== null ? '?' : i + 1, cls: `${T.sel === i ? 'sel' : ''} ${T.marks[i] || ''}`, label: T.show || T.marks[i] === 'ok' || T.reveal?.[i] ? m.n : '', aria: `Alfinete ${i + 1}` }); }).join('');
     st.classList.toggle('nopins', !!T.hide);
   };
-  const fit = () => { const W = st.clientWidth, H = st.clientHeight; s = Math.min(W / iw, H / ih); tx = (W - iw * s) / 2; ty = (H - ih * s) / 2; apply(); };
+  const fit = () => { const W = st.clientWidth, H = st.clientHeight; s = s0 = Math.min(W / iw, H / ih); tx = (W - iw * s) / 2; ty = (H - ih * s) / 2; apply(); };
   img.onload = () => { iw = img.naturalWidth; ih = img.naturalHeight; cv.style.width = iw + 'px'; fit(); };
   img.src = p.img;
   const zoom = (f, cx = st.clientWidth / 2, cy = st.clientHeight / 2) => { const ns = Math.max(.2, Math.min(8, s * f)); tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; apply(); };
@@ -84,11 +95,13 @@ function stage(host, p, opts = {}) {
   st.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const r = st.getBoundingClientRect(); if (pinchD) zoom(d / pinchD, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); pinchD = d; return; }
+    // no toque, um dedo só arrasta a foto depois de ampliar (sem ampliação, o dedo rola a página)
+    if (toque && s <= s0 * 1.02) { last = [e.clientX, e.clientY]; return; }
     tx += e.clientX - last[0]; ty += e.clientY - last[1]; moved += Math.abs(e.clientX - last[0]) + Math.abs(e.clientY - last[1]); last = [e.clientX, e.clientY]; apply();
   });
   const up = e => { pts.delete(e.pointerId); if (!pts.size) st.classList.remove('drag'); pinchD = 0; if (pts.size === 1) last = [...pts.values()][0]; };
   st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
-  st.querySelector('.stagebar').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'in') zoom(1.3); if (a === 'out') zoom(1 / 1.3); if (a === 'fit') fit(); if (a === 'hide') { T.hide = !T.hide; b.classList.toggle('on', !!T.hide); place(); } if (a === 'lab') { T.show = !T.show; b.classList.toggle('on', T.show); place(); opts.onLabels && opts.onLabels(T.show); } };
+  st.querySelector('.stagebar').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'in') zoom(1.3); if (a === 'out') zoom(1 / 1.3); if (a === 'fit') fit(); if (a === 'hide') { T.hide = !T.hide; b.classList.toggle('on', !!T.hide); b.setAttribute('aria-pressed', !!T.hide); place(); } if (a === 'lab') { T.show = !T.show; b.classList.toggle('on', T.show); b.setAttribute('aria-pressed', T.show); place(); opts.onLabels && opts.onLabels(T.show); } };
   pl.addEventListener('click', e => { const b = e.target.closest('.pin,.pk-dot'); if (b && opts.onPin) opts.onPin(+b.dataset.i); });
   mk.addEventListener('click', e => { const b = e.target.closest('.mask'); if (b && opts.onPin) opts.onPin(+b.dataset.i); });
   st.addEventListener('keydown', e => { if (e.key === '+' || e.key === '=') zoom(1.2); if (e.key === '-') zoom(1 / 1.2); if (e.key === '0') fit(); if (e.key === 'h' || e.key === 'H') st.querySelector('[data-a=hide]').click(); });

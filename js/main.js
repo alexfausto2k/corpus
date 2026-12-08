@@ -5,9 +5,9 @@ import { buildBank, counts, allCards } from './srs.js';
 import { openAI, toggleAI } from './ai.js';
 
 const NAV = [
-  ['inicio', 'Dashboard', 'home'], ['teoria', 'Anatomia Teórica', 'book'], ['laboratorio', 'Laboratório Prático', 'lab'],
+  ['inicio', 'Início', 'home'], ['teoria', 'Anatomia teórica', 'book'], ['laboratorio', 'Laboratório prático', 'lab'],
   ['atlas', 'Atlas 3D', 'cube'], ['flashcards', 'Flashcards', 'cards'], ['simulados', 'Simulados', 'exam'],
-  ['progresso', 'Meu Progresso', 'chart'], ['biblioteca', 'Materiais e Biblioteca', 'library'], ['configuracoes', 'Configurações', 'gear']
+  ['progresso', 'Meu progresso', 'chart'], ['biblioteca', 'Materiais e biblioteca', 'library'], ['configuracoes', 'Configurações', 'gear']
 ];
 const VIEWS = {
   inicio: () => import('./views/dashboard.js'), teoria: () => import('./views/teoria.js'), laboratorio: () => import('./views/lab.js'),
@@ -19,24 +19,30 @@ let offline = '';
 initLocal();
 applyTheme();
 const app = $('#app');
+// o assistente de IA só funciona dentro do Claude: fora dele os botões somem
+document.documentElement.classList.toggle('noai', !window.claude);
 if (S.st.settings.side === 'col') app.classList.add('col');
 
-function navHTML(cur, due) {
-  return NAV.map(([id, n, i], k) => `${k === 6 ? '<div class="sep"></div>' : ''}<a href="#${id}" class="${cur === id ? 'on' : ''}" title="${n}">${ic(i)}<span>${n}</span>${id === 'flashcards' && due ? `<em class="badge">${due > 999 ? '999+' : due}</em>` : ''}</a>`).join('');
+const TABS = [['inicio', 'Início', 'home'], ['teoria', 'Teoria', 'book'], ['laboratorio', 'Lab', 'lab'], ['atlas', 'Atlas 3D', 'cube'], ['flashcards', 'Flashcards', 'cards']];
+function navHTML(cur, due, list = NAV) {
+  return list.map(([id, n, i], k) => `${list === NAV && k === 6 ? '<div class="sep"></div>' : ''}<a href="#${id}" class="${cur === id ? 'on' : ''}"${cur === id ? ' aria-current="page"' : ''} title="${n}">${ic(i)}<span>${n}</span>${id === 'flashcards' && due ? `<em class="badge">${due > 999 ? '999+' : due}</em>` : ''}</a>`).join('');
 }
 let dueCount = 0;
 function paintNav() {
   const cur = route().name;
   $('#nav').innerHTML = navHTML(cur, dueCount);
-  $('#snav').innerHTML = navHTML(cur, dueCount);
-  const M = [['inicio', 'Início', 'home'], ['teoria', 'Teoria', 'book'], ['laboratorio', 'Lab', 'lab'], ['atlas', 'Atlas 3D', 'cube'], ['flashcards', 'Cartões', 'cards']];
-  $('#mnav').innerHTML = M.map(([id, n, i]) => `<a href="#${id}" class="${cur === id ? 'on' : ''}">${ic(i)}${n}</a>`).join('') + `<button id="moreBtn">${ic('more')}Mais</button>`;
-  $('#moreBtn').onclick = () => { $('#sheet').classList.add('on'); $('#sheetBg').classList.add('on'); };
+  // menu do celular: só o que não está na barra inferior
+  $('#snav').innerHTML = navHTML(cur, dueCount, NAV.filter(n => !TABS.some(t => t[0] === n[0])));
+  $('#mnav').innerHTML = TABS.map(([id, n, i]) => `<a href="#${id}" class="${cur === id ? 'on' : ''}"${cur === id ? ' aria-current="page"' : ''}><span class="pi">${ic(i)}</span>${n}${id === 'flashcards' && dueCount ? `<em>${dueCount > 999 ? '999+' : dueCount}</em>` : ''}</a>`).join('');
+  $('#menuBtn').classList.toggle('on', !TABS.some(t => t[0] === cur));
   const who = S.me && S.me.name ? S.me.name : (S.st.name || 'Estudante');
   $('#sidefoot').innerHTML = `<b style="color:var(--ink);font-size:12.5px">${esc(who)}</b><br>${S.mode === 'conta' ? 'Progresso salvo na sua conta' : 'Progresso salvo neste navegador'}${S.canEdit ? ' · Monitor' : ''}${offline ? `<br><span style="color:var(--ok)">${offline}</span>` : ''}`;
 }
-const closeSheet = () => { $('#sheet').classList.remove('on'); $('#sheetBg').classList.remove('on'); };
+const openSheet = () => { $('#sheet').classList.add('on'); $('#sheetBg').classList.add('on'); $('#menuBtn').setAttribute('aria-expanded', 'true'); setTimeout(() => { const a = $('#snav a'); a && a.focus(); }, 60); };
+const closeSheet = () => { if (!$('#sheet').classList.contains('on')) return; $('#sheet').classList.remove('on'); $('#sheetBg').classList.remove('on'); $('#menuBtn').setAttribute('aria-expanded', 'false'); };
+$('#menuBtn').onclick = openSheet; $('#sheetX').onclick = closeSheet;
 $('#sheetBg').onclick = closeSheet; $('#snav').addEventListener('click', closeSheet);
+addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 $('#collapse').onclick = () => { app.classList.toggle('col'); S.st.settings.side = app.classList.contains('col') ? 'col' : 'open'; save(); };
 
 export function route() {
@@ -48,7 +54,9 @@ let cleanup = null, token = 0;
 async function render() {
   const r = route(); const my = ++token;
   if (cleanup) { try { cleanup(); } catch { } cleanup = null; }
-  paintNav();
+  paintNav(); closeSheet(); gres.classList.remove('on');
+  // modo foco: sessão de cartões e prova sem a barra inferior
+  document.body.classList.toggle('focus', (r.name === 'flashcards' && !!r.arg) || (r.name === 'laboratorio' && r.arg === 'prova'));
   const v = $('#view');
   v.className = 'view' + (r.name === 'atlas' ? ' full' : '');
   app.classList.toggle('col', r.name === 'atlas' || S.st.settings.side === 'col');

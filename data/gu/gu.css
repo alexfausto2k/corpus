@@ -237,7 +237,7 @@
 
 
 /* cartões */
-.quiz,.qcard,.acard,.mathead,.progbox,details.sum,.pri-box,.slidegal,.pri-banner,.res section,.empty{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.quiz,.qcard,.acard,.mathead,.progbox,details.sum,.pri-box,.slidegal,.pri-banner,.res section,.res .empty{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
 
 .res section{padding:18px 18px 10px}
 

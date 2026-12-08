@@ -1,10 +1,10 @@
 // Anatomia Teórica: catálogo por sistemas e leitor de módulos.
-import { $, $$, esc, ic, load, loadText, toast } from '../core.js';
+import { $, $$, esc, ic, load, loadText, toast, tile, ring, SECS as SECS0 } from '../core.js';
 import { S, save, setLast, log } from '../store.js';
 import { fixation, guFixation } from '../quizgen.js';
 import { qHTML, bindQ, isRight } from '../qview.js';
 
-const SECS = [['intro', 'Introdução'], ['conceitos', 'Conceitos fundamentais'], ['classif', 'Classificações'], ['loc', 'Localização e relações'], ['morf', 'Características morfológicas'], ['irr', 'Irrigação arterial'], ['ven', 'Drenagem venosa'], ['linf', 'Drenagem linfática'], ['inerv', 'Inervação'], ['clin', 'Correlações clínicas'], ['tabelas', 'Tabelas comparativas'], ['imagens', 'Imagens e modelos 3D'], ['resumo', 'Resumo dos pontos mais importantes'], ['fix', 'Questões de fixação']];
+const SECS = SECS0;
 
 export async function render(v, arg) {
   const M = await load('data/modules.json');
@@ -13,21 +13,36 @@ export async function render(v, arg) {
 }
 
 function catalog(v, M) {
-  const done = id => (S.st.theory[id] || {}).p || 0;
-  v.innerHTML = `<div class="head"><div class="t"><h1>Anatomia Teórica</h1><p>Módulos organizados por sistemas, com conceitos, classificações, relações, irrigação, inervação, correlações clínicas, tabelas e questões de fixação. Conteúdo conferido com Moore, Machado e as aulas da UFC.</p></div></div>
-  <div class="chips" id="cf" style="margin-bottom:18px"><button class="chip on" data-c="">Todos</button>${M.cats.filter(c => !c.plan).map(c => `<button class="chip" data-c="${c.id}">${esc(c.n)}</button>`).join('')}</div>
-  <div id="cl"></div>`;
-  const paint = cf => {
-    $('#cl', v).innerHTML = M.cats.filter(c => !cf || c.id === cf).map(c => {
-      const mods = M.mods.filter(m => m.cat === c.id);
-      if (c.plan && cf) return '';
-      return `<div class="sec"><h2>${esc(c.n)}</h2><span class="sp"></span>${mods.length ? `<span class="mut sm">${mods.length} módulo${mods.length > 1 ? 's' : ''}</span>` : ''}</div>
-      <div class="catgrid">${mods.length ? mods.map(m => { const p = done(m.id); return `<a class="card mcard" href="#teoria-${m.id}"><div class="row"><span class="tag pr">${esc(c.n)}</span>${p >= 90 ? `<span class="tag ok">${ic('check')}Concluído</span>` : p ? `<span class="tag">${p}% lido</span>` : ''}</div><h3>${esc(m.t)}</h3><div class="meta">${ic('book')}<span>${esc(m.aula)}</span></div><div class="meta">${ic('clock')}<span>${m.min} min de leitura</span></div>${p ? `<div class="bar" style="margin-top:4px"><i style="width:${p}%"></i></div>` : ''}</a>`; }).join('')
-        : `<div class="card mcard plan"><div class="row"><span class="tag warn">Planejado</span></div><h3>Conteúdo teórico em preparação</h3><div class="meta">${c.atlas ? `${ic('cube')}<span>As estruturas deste sistema já estão no Atlas 3D.</span>` : `${ic('info')}<span>Ainda não há módulo escrito para este sistema.</span>`}</div>${c.atlas ? `<a class="btn s" href="#atlas" style="align-self:flex-start">${ic('cube')}Abrir no Atlas 3D</a>` : ''}</div>`}</div>`;
+  const done = id => Math.min(100, (S.st.theory[id] || {}).p || 0);
+  const cats = M.cats.filter(c => !c.plan || M.mods.some(m => m.cat === c.id));
+  const nOf = c => M.mods.filter(m => m.cat === c.id).length;
+  const emAnd = M.mods.filter(m => done(m.id) > 0 && done(m.id) < 90).length, concl = M.mods.filter(m => done(m.id) >= 90).length;
+  let filtro = 'todos';
+  v.innerHTML = `<div class="head"><div class="t"><h1>Anatomia teórica</h1><p>${M.mods.length} módulos por sistema, conferidos com Moore, Machado e as aulas da UFC.</p></div>
+    <div class="seg" id="tf" role="group" aria-label="Filtrar módulos"><button class="on" data-f="todos" aria-pressed="true">Todos</button><button data-f="and" aria-pressed="false">Em andamento${emAnd ? ` (${emAnd})` : ''}</button><button data-f="ok" aria-pressed="false">Concluídos${concl ? ` (${concl})` : ''}</button></div></div>
+  <div class="teo"><nav class="rail" id="rail" aria-label="Sistemas"><button class="on" data-c="">${ic('list')}<span>Todos os sistemas</span><em>${M.mods.length}</em></button>${cats.map(c => `<button data-c="${c.id}">${tile(c.id, 'xs')}<span>${esc(c.n.replace(/^Sistema /, '').replace(/^\w/, x => x.toUpperCase()))}</span><em>${nOf(c) || ''}</em></button>`).join('')}</nav>
+  <div id="cl"></div></div>`;
+  const row = m => { const p = done(m.id); const secs = (m.html ? 3 : SECS.filter(([k]) => m[k]).length); const lidas = p >= 96 ? secs : Math.floor(p / 100 * secs);
+    const stt = p >= 90 ? `<span class="mst ok">${ic('check')}</span>` : p ? `<span class="mst ring">${ring(p, 26, 3, '')}</span>` : '<span class="mst"></span>';
+    return `<a class="mrow" href="#teoria-${m.id}">${stt}<div><b>${esc(m.t)}</b><div class="m"><span>${ic('list')}${p && p < 90 ? `${lidas} de ${secs}` : secs} seções</span><span>${ic('clock')}${m.min} min</span>${m.aula ? `<span>${ic('book')}${esc(m.aula)}</span>` : ''}</div></div>
+      <div class="st">${p >= 90 ? `<span class="tag ok">${ic('check')}Concluído</span>` : p ? `<span class="bar"><i style="width:${p}%"></i></span>${p}%` : 'Não iniciado'}</div><span class="chev">${ic('chev')}</span></a>`; };
+  const paint = () => {
+    const keep = m => filtro === 'todos' || (filtro === 'ok' ? done(m.id) >= 90 : done(m.id) > 0 && done(m.id) < 90);
+    const html = cats.map(c => {
+      const mods = M.mods.filter(m => m.cat === c.id && keep(m));
+      const all = M.mods.filter(m => m.cat === c.id);
+      if (!mods.length && (filtro !== 'todos' || all.length)) return '';
+      const gp = all.length ? Math.round(all.reduce((a, m) => a + done(m.id), 0) / all.length) : 0;
+      return `<section class="grp" id="g-${c.id}"><div class="grph">${tile(c.id, 'lg')}<div><h2>${esc(c.n)}</h2><span>${all.length ? `${all.length} módulo${all.length > 1 ? 's' : ''}, ${all.filter(m => done(m.id) >= 90).length} concluído${all.filter(m => done(m.id) >= 90).length === 1 ? '' : 's'}` : 'Em preparação'}</span></div>${all.length ? `<div class="gp"><span class="bar"><i style="width:${gp}%"></i></span>${gp}%</div>` : ''}</div>
+        <div class="card mlist">${mods.length ? mods.map(row).join('') : `<div class="mplan">${ic('info')}<span>Conteúdo teórico em preparação.${c.atlas ? ' As estruturas deste sistema já estão no Atlas 3D.' : ''}</span>${c.atlas ? `<a class="btn s" href="#atlas" style="margin-left:auto">${ic('cube')}Atlas 3D</a>` : ''}</div>`}</div></section>`;
     }).join('');
+    $('#cl', v).innerHTML = html || `<div class="empty"><span class="et">${ic('book')}</span><b>${filtro === 'ok' ? 'Nenhum módulo concluído ainda' : 'Nenhum módulo em andamento'}</b><span class="sm">Abra um módulo e leia até o fim: o progresso é salvo sozinho.</span></div>`;
   };
-  paint('');
-  $('#cf', v).onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; $$('.chip', $('#cf', v)).forEach(x => x.classList.toggle('on', x === b)); paint(b.dataset.c); };
+  paint();
+  const goCat = c => { $$('#rail button', v).forEach(x => x.classList.toggle('on', x.dataset.c === c)); const el = c ? document.getElementById('g-' + c) : null; if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); else if (!c) scrollTo({ top: 0 }); };
+  $('#rail', v).onclick = e => { const b = e.target.closest('[data-c]'); if (b) goCat(b.dataset.c); };
+  $('#tf', v).onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filtro = b.dataset.f; $$('#tf button', v).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); paint(); };
+  const pre = sessionStorage.getItem('corpus-cat'); sessionStorage.removeItem('corpus-cat'); if (pre) setTimeout(() => goCat(pre), 50);
 }
 
 // ---------- tabelas geradas do banco ----------
@@ -88,14 +103,24 @@ async function reader(v, m, M) {
     html = parts.join('');
   }
   const p0 = (S.st.theory[m.id] || {}).p || 0;
-  v.innerHTML = `<div class="head"><div class="t"><a href="#teoria" class="btn g s" style="margin-left:-10px">${ic('arrowl')}Anatomia Teórica</a><h1 style="margin-top:6px">${esc(m.t)}</h1><p>${esc(cat.n)} · ${esc(m.aula)} · ${m.min} min</p></div>
-  <div class="row"><button class="btn" id="askai">${ic('sparkle')}Perguntar ao assistente</button><button class="btn ${p0 >= 90 ? '' : 'p'}" id="done">${ic('check')}${p0 >= 90 ? 'Concluído' : 'Marcar como concluído'}</button></div></div>
+  v.innerHTML = `<div class="head"><div class="t"><a href="#teoria" class="btn g s" style="margin-left:-10px">${ic('arrowl')}Anatomia teórica</a><h1 style="margin-top:6px">${esc(m.t)}</h1><p>${esc(cat.n)} · ${esc(m.aula)} · ${m.min} min</p></div>
+  <div class="row"><button class="btn" id="askai" data-ai>${ic('sparkle')}Perguntar ao assistente</button><button class="btn ${p0 >= 90 ? '' : 'p'}" id="done">${ic('check')}${p0 >= 90 ? 'Concluído' : 'Marcar como concluído'}</button></div></div>
   <div class="reader"><nav class="toc" id="toc">${secs.map(([k, t]) => `<a href="#teoria-${m.id}" data-s="s-${k}">${esc(t)}</a>`).join('')}</nav><article class="doc" id="doc">${html}</article></div>`;
   // cortes seccionais interativos
   $$('.cortesApp', v).forEach(el => import('./cortes.js').then(m => m.mount(el)));
   // rótulos das colunas para as tabelas empilhadas no celular
   $$('table.stack', v).forEach(t => { const hs = $$('thead th', t).map(th => th.textContent.trim()); $$('tbody tr', t).forEach(tr => [...tr.children].forEach((td, i) => { if (hs[i] && !td.dataset.l) td.dataset.l = hs[i]; })); });
-  $('#toc', v).onclick = e => { const a = e.target.closest('[data-s]'); if (!a) return; e.preventDefault(); document.getElementById(a.dataset.s)?.scrollIntoView({ behavior: 'smooth' }); };
+  const sm = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  $('#toc', v).onclick = e => { const a = e.target.closest('[data-s]'); if (!a) return; e.preventDefault(); document.getElementById(a.dataset.s)?.scrollIntoView({ behavior: sm() }); };
+  // celular e tablet: o sumário abre numa folha
+  v.insertAdjacentHTML('beforeend', `<button class="btn p tocfab" id="tocfab" aria-label="Seções do módulo">${ic('list')}Seções</button>`);
+  $('#tocfab', v).onclick = async () => {
+    const { modal } = await import('../core.js'); const on = $('#toc a.on', v);
+    const mm = modal(`<div class="row"><h2 style="flex:1">Seções</h2><button class="ibtn" data-close aria-label="Fechar">${ic('x')}</button></div><nav class="tocsheet">${secs.map(([k, t]) => `<a href="#teoria-${m.id}" data-s="s-${k}" class="${on && on.dataset.s === 's-' + k ? 'on' : ''}">${esc(t)}</a>`).join('')}<a href="#teoria-${m.id}" data-s="top">Voltar ao topo</a></nav>`);
+    mm.el.querySelector('.tocsheet').onclick = e => { const a = e.target.closest('[data-s]'); if (!a) return; e.preventDefault(); mm.close(); if (a.dataset.s === 'top') scrollTo({ top: 0, behavior: sm() }); else document.getElementById(a.dataset.s)?.scrollIntoView({ behavior: sm() }); };
+  };
+  const pedida = sessionStorage.getItem('corpus-sec'); sessionStorage.removeItem('corpus-sec');
+  if (pedida) setTimeout(() => document.getElementById(pedida)?.scrollIntoView({ behavior: 'auto' }), 120);
   $('#done', v).onclick = () => { S.st.theory[m.id] = { p: 100, t: Date.now() }; save(); toast('Módulo marcado como concluído'); $('#done', v).classList.remove('p'); $('#done', v).innerHTML = ic('check') + 'Concluído'; };
   $('#askai', v).onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Faça uma revisão objetiva do tema "${m.t}" para a prova de anatomia, destacando o que mais cai.`); };
   // progresso de leitura

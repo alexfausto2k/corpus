@@ -1,7 +1,7 @@
 // Flashcards: baralhos por sistema, repetição espaçada (SM-2), criação de cartões e baralhos.
-import { $, $$, esc, ic, toast, modal, uid } from '../core.js';
+import { $, $$, esc, ic, toast, modal, uid, tile } from '../core.js';
 import { S, save, setLast } from '../store.js';
-import { buildBank, decks, counts, queue, answer, preview, fmtIvl, CATS, allCards } from '../srs.js';
+import { buildBank, decks, counts, queue, answer, preview, fmtIvl, CATS, allCards, newToday } from '../srs.js';
 import { pinPct } from '../pins.js';
 import { judge } from '../answer.js';
 
@@ -13,20 +13,29 @@ export async function render(v, arg) {
   return home(v);
 }
 
+// grupos e cor de cada baralho (a cor é a do sistema)
+const TILE = { 'ms-mus': 'muscular', 'mi-mus': 'muscular', 'tr-mus': 'muscular', 'cp-mus': 'muscular', inerv: 'muscular', acid: 'esqueletico', embrio: 'neuroanatomia', neurofn: 'neuroanatomia', nervos: 'nervoso', gincana: 'neuroanatomia', cardio: 'cardiovascular', resp: 'respiratorio', diges: 'digestorio', endo: 'endocrino', linf: 'linfatico', sent: 'sentidos', topo: 'topografica', irrig: 'cardiovascular' };
+const GRUPOS = [['Prova prática e peças reais', ['pratica', 'pratica2', 'pecas', 'pecas2', 'osteo', 'vasos']], ['Músculos', ['ms-mus', 'mi-mus', 'tr-mus', 'cp-mus', 'inerv']], ['Ossos e sistema nervoso', ['acid', 'nervos', 'neurofn', 'embrio', 'gincana']], ['Sistemas e vísceras', ['cardio', 'resp', 'diges', 'endo', 'linf', 'sent', 'irrig', 'topo']]];
+// Revisar / Aprendendo / Novos, como no Anki
+function tres(cards) { const now = Date.now(); let rv = 0, ap = 0, nw = 0; for (const c of cards) { const s = S.st.srs[c.id]; if (!s) nw++; else if (s.d <= now) { if (s.s === 'learn') ap++; else rv++; } } return { rv, ap, nw }; }
+const lgd = t => `<div class="lgd"><span class="r">Revisar <b>${t.rv}</b></span><span class="a">Aprendendo <b>${t.ap}</b></span><span class="n">Novos <b>${t.nw}</b></span></div>`;
+
 function home(v) {
-  const D = decks(); const all = counts(allCards());
+  const D = decks(); const all = counts(allCards()); const T = tres(allCards());
+  const left = Math.max(0, S.st.settings.newPerDay - newToday()); const nwHoje = Math.min(T.nw, left); const tot = T.rv + T.ap + nwHoje; const w = tot || 1;
   const focus = sessionStorage.getItem('corpus-focus'); sessionStorage.removeItem('corpus-focus');
-  v.innerHTML = `<div class="head"><div class="t"><h1>Flashcards</h1><p>Repetição espaçada: os cartões voltam no dia certo conforme você marca fácil, médio ou difícil. ${all.total} cartões gerados do banco anatômico, incluindo origem e inserção, inervação e função de ${allCards().filter(c => c.cat === 'nv').length} músculos, acidentes ósseos, embriologia e funções do sistema nervoso.</p></div>
-  <div class="row"><button class="btn" id="newDeck">${ic('layers')}Novo baralho</button><button class="btn p" id="newCard">${ic('plus')}Criar cartão</button></div></div>
-  <div class="grid g4" style="margin-bottom:6px">
-    <div class="card kpi"><span class="l">Para revisar agora</span><span class="v num" style="color:var(--ac)">${all.due}</span></div>
-    <div class="card kpi"><span class="l">Novos disponíveis</span><span class="v num">${all.nw}</span><span class="d">Limite de ${S.st.settings.newPerDay} novos por dia</span></div>
-    <div class="card kpi"><span class="l">Em aprendizagem</span><span class="v num">${all.learn}</span></div>
-    <div class="card kpi"><span class="l">Maduros</span><span class="v num" style="color:var(--ok)">${all.mature}</span><span class="d">Intervalo de 21 dias ou mais</span></div>
-  </div>
-  ${all.due ? `<a class="btn p lg" href="#flashcards-tudo" style="margin:10px 0 4px">${ic('play')}Revisar todos os ${all.due} pendentes</a>` : ''}
-  <div class="sec"><h2>Baralhos</h2></div>
-  <div class="deckgrid">${D.map(d => { const c = counts(d.cards); return `<div class="card deck"><div><b>${esc(d.n)}</b><div class="sm mut">${esc(d.d)} · ${c.total} cartões</div></div><div class="cnt"><span class="n"><b>${c.nw}</b>novos</span><span class="d"><b>${c.due}</b>pendentes</span><span><b>${c.mature}</b>maduros</span></div><div class="bar ok"><i style="width:${c.total ? Math.round(100 * (c.total - c.nw) / c.total) : 0}%"></i></div><div class="row"><a class="btn p s" href="#flashcards-${esc(d.id)}">${ic('play')}Estudar</a><button class="btn s g" data-browse="${esc(d.id)}">Ver cartões</button>${d.custom ? `<button class="btn s g" data-del="${esc(d.custom.id)}" aria-label="Excluir baralho">${ic('trash')}</button>` : ''}</div></div>`; }).join('')}</div>`;
+  const tileOf = d => d.custom || d.id === 'meus' ? `<span class="tile s-pr">${ic('cards')}</span>` : TILE[d.id] ? tile(TILE[d.id]) : `<span class="tile s-lab">${ic('lab')}</span>`;
+  const drow = d => { const t = tres(d.cards); return `<div class="drow">${tileOf(d)}<div><b>${esc(d.n)}</b><span class="d">${esc(d.d)} · ${d.cards.length} cartões</span></div>${lgd(t)}<div class="acts"><a class="btn ${t.rv + t.ap ? 'p' : ''} s" href="#flashcards-${esc(d.id)}">${ic('play')}Estudar</a><button class="btn s g" data-browse="${esc(d.id)}">Ver cartões</button>${d.custom ? `<button class="btn s g" data-del="${esc(d.custom.id)}" aria-label="Excluir baralho">${ic('trash')}</button>` : ''}</div></div>`; };
+  const usados = new Set(GRUPOS.flatMap(g => g[1]));
+  const grupos = [...GRUPOS.map(([n, ids]) => [n, ids.map(id => D.find(d => d.id === id)).filter(Boolean)]), ['Meus baralhos', D.filter(d => !usados.has(d.id))]].filter(g => g[1].length);
+  v.innerHTML = `<div class="head"><div class="t"><h1>Flashcards</h1><p>Repetição espaçada: cada cartão volta no dia certo conforme a sua resposta. ${all.total} cartões gerados do banco anatômico.</p></div>
+  <div class="row"><button class="btn g" id="newDeck">${ic('layers')}Novo baralho</button><button class="btn" id="newCard">${ic('plus')}Criar cartão</button></div></div>
+  <div class="card pad hoje" style="margin-bottom:8px"><div class="row"><b style="font-size:17px">Hoje</b><span class="sp"></span><span class="sm mut">${all.mature} cartões maduros (intervalo de 21 dias ou mais)</span></div>
+    ${tot ? `<div class="big"><span class="num">${tot}</span><div><b>cartões para hoje</b><span>Revisões primeiro; depois até ${S.st.settings.newPerDay} novos por dia (mude em Configurações).</span></div></div>
+    <div class="stackbar" aria-hidden="true">${T.rv ? `<i class="r" style="width:${100 * T.rv / w}%"></i>` : ''}${T.ap ? `<i class="a" style="width:${100 * T.ap / w}%"></i>` : ''}${nwHoje ? `<i class="n" style="width:${100 * nwHoje / w}%"></i>` : ''}</div>
+    ${lgd({ rv: T.rv, ap: T.ap, nw: nwHoje })}<div class="row"><a class="btn p lg" href="#flashcards-tudo">${ic('play')}Começar revisão</a></div>`
+    : `<div class="big"><span class="num" style="color:var(--ok)">${ic('check')}</span><div><b>Tudo em dia</b><span>${T.nw ? `Você já fez os novos de hoje. Ainda há ${T.nw} cartões novos nos baralhos abaixo.` : 'Nenhum cartão pendente.'}</span></div></div>`}</div>
+  ${grupos.map(([n, ds]) => `<div class="sec"><h2>${esc(n)}</h2><span class="sp"></span><span class="mut sm">${ds.length} baralho${ds.length > 1 ? 's' : ''}</span></div><div class="card decklist">${ds.map(drow).join('')}</div>`).join('')}`;
   $('#newCard', v).onclick = () => cardForm(() => home(v));
   $('#newDeck', v).onclick = () => deckForm(() => home(v));
   $$('[data-browse]', v).forEach(b => b.onclick = () => browse(D.find(d => d.id === b.dataset.browse)));
@@ -56,16 +65,17 @@ function study(v, d) {
   const paint = () => {
     if (i >= q.length) {
       const c = counts(all);
-      v.innerHTML = `<div class="study"><a href="#flashcards" class="btn g s" style="align-self:flex-start">${ic('arrowl')}Baralhos</a><div class="card pad empty" style="padding:40px">${ic('check')}<h2 style="color:var(--ink)">${done ? 'Sessão concluída' : 'Nada pendente neste baralho'}</h2><p>${done ? `${done} cartões revisados, ${ok} marcados como médio ou fácil.` : 'Você está em dia.'} ${c.nw ? `Ainda há ${c.nw} cartões novos.` : ''}</p><div class="row" style="justify-content:center">${c.nw ? `<button class="btn p" id="cram">${ic('plus')}Estudar mais novos</button>` : ''}<a class="btn" href="#flashcards">Outros baralhos</a></div></div></div>`;
+      v.innerHTML = `<div class="study"><a href="#flashcards" class="btn g s" style="align-self:flex-start">${ic('arrowl')}Baralhos</a><div class="card pad empty" style="padding:40px">${ic('check')}<h2 style="color:var(--ink)">${done ? 'Sessão concluída' : 'Nada pendente neste baralho'}</h2><p>${done ? `${done} cartões revisados, ${ok} marcados como bom ou fácil.` : 'Você está em dia.'} ${c.nw ? `Ainda há ${c.nw} cartões novos.` : ''}</p><div class="row" style="justify-content:center">${c.nw ? `<button class="btn p" id="cram">${ic('plus')}Estudar mais novos</button>` : ''}<a class="btn" href="#flashcards">Outros baralhos</a></div></div></div>`;
       const cb = $('#cram', v); if (cb) cb.onclick = () => { q = queue(all, { cram: true }); i = 0; cram = true; paint(); };
       return;
     }
     const c = q[i];
-    v.innerHTML = `<div class="study"><div class="row"><a href="#flashcards" class="btn g s">${ic('arrowl')}Baralhos</a><span class="sp"></span><span class="mut sm">${esc(d.n)}</span><span class="tag">${i + 1} / ${q.length}</span></div>
+    const t3 = tres(q.slice(i));
+    v.innerHTML = `<div class="study"><div class="studyhd"><a href="#flashcards" class="btn g s">${ic('arrowl')}Baralhos</a><div class="t"><b>${esc(d.n)}</b><span>${i + 1} de ${q.length}</span></div><span class="tag">${i + 1}/${q.length}</span></div>${lgd(t3)}
     ${hasImg ? `<div class="row provabar"><label class="sm row" style="gap:6px;cursor:pointer"><input type="checkbox" id="ptyped" ${P.typed ? 'checked' : ''}>Responder digitando</label><label class="sm row" style="gap:6px;cursor:pointer"><input type="checkbox" id="ptimer" ${P.timer ? 'checked' : ''}>Tempo de estação (${P.secs} s)</label>${P.timer && !flip && c.img ? `<span class="sp"></span><span class="tag ${left <= 10 ? 'bad' : ''}" id="pclock">${left} s</span>` : ''}</div>` : ''}
     <div class="bar"><i style="width:${100 * i / q.length}%"></i></div>${cardHTML(c, flip)}
     ${flip && res ? `<div class="pres ${res}">${res === 'ok' ? `${ic('check')}<b>Certo.</b>` : res === 'quase' ? `<b>Quase.</b> Confira a grafia ou o complemento.` : res === 'tempo' ? `<b>Tempo esgotado.</b>` : `<b>Não é isso.</b>`}${typed ? ` <span class="mut">Você escreveu: ${esc(typed)}</span>` : ''}</div>` : ''}
-    <div id="gr">${flip ? `<div class="grades">${[['g0', 'Errei'], ['g1', 'Difícil'], ['g2', 'Médio'], ['g3', 'Fácil']].map(([k, n], g) => `<button class="${k}" data-g="${g}">${n}<small>${fmtIvl(preview(c.id, g))}</small></button>`).join('')}</div><p class="xs mut" style="text-align:center;margin-top:8px">Atalhos: 1 Errei · 2 Difícil · 3 Médio · 4 Fácil</p>` : P.typed && c.img ? `<form class="ansf" id="ansf" autocomplete="off"><input id="ans" placeholder="Escreva o nome da estrutura" aria-label="Sua resposta" autocapitalize="off" spellcheck="false"><button class="btn p" type="submit">Conferir</button><button class="btn g" type="button" id="show">Não sei</button></form>` : `<button class="btn p lg" style="width:100%" id="show">Mostrar resposta</button>`}</div></div>`;
+    <div id="gr">${flip ? `<div class="grades">${[['g0', 'Errei'], ['g1', 'Difícil'], ['g2', 'Bom'], ['g3', 'Fácil']].map(([k, n], g) => `<button class="${k}" data-g="${g}"><kbd>${g + 1}</kbd>${n}<small>volta em ${fmtIvl(preview(c.id, g))}</small></button>`).join('')}</div><p class="xs mut" style="text-align:center;margin-top:8px">Teclado: espaço vira o cartão · 1 a 4 avaliam</p>` : P.typed && c.img ? `<form class="ansf" id="ansf" autocomplete="off"><input id="ans" placeholder="Escreva o nome da estrutura" aria-label="Sua resposta" autocapitalize="off" spellcheck="false"><button class="btn p" type="submit">Conferir</button><button class="btn g" type="button" id="show">Não sei</button></form>` : `<button class="btn p lg" style="width:100%" id="show">Mostrar resposta</button>`}</div></div>`;
     if (flip && res) { const sug = res === 'ok' ? 2 : res === 'quase' ? 1 : 0; const b = $(`[data-g="${sug}"]`, v); if (b) b.classList.add('sug'); }
     const pt = $('#ptyped', v); if (pt) pt.onchange = () => { P.typed = pt.checked; save(); paint(); };
     const pm = $('#ptimer', v); if (pm) pm.onchange = () => { P.timer = pm.checked; save(); stopT(); startT(); paint(); };

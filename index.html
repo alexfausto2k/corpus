@@ -4,23 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Corpus · Anatomia</title>
-<meta name="claude:search" content="Plataforma de estudos de anatomia humana para estudantes de Medicina, com teoria por sistemas, laboratório de identificação em fotos de peças reais, flashcards com repetição espaçada, simulados com gabarito comentado e atlas 3D interativo. Interface limpa em azul-petróleo, com tema claro e escuro, no estilo de softwares como Complete Anatomy e Kenhub.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Plataforma de estudos de anatomia humana para estudantes de Medicina, com teoria por sistemas, laboratório de identificação em fotos de peças reais, flashcards com repetição espaçada, simulados com gabarito comentado e atlas 3D interativo. Interface em verde-sálvia de dia e verde-obsidiana à noite, com cor própria para cada sistema do corpo, no estilo de softwares como Complete Anatomy e Kenhub.">
+<link rel="preload" href="fonts/Figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="data/gu/gu.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/"}}</script>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0e5d6d">
+<meta name="theme-color" content="#173f2f">
 <link rel="apple-touch-icon" href="icone-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Corpus">
 </head>
 <body>
+<a class="skip" href="#view">Pular para o conteúdo</a>
 <div class="app" id="app">
   <aside class="side" id="side">
     <div class="brand"><span class="lg"><svg class="i" viewBox="0 0 24 24"><path d="M12 3c-2.5 0-4 2-4 4.5 0 1.6.8 2.7 1.6 3.6-.9 1.4-1.6 3.2-1.6 5.4 0 2.6 1.6 4.5 4 4.5s4-1.9 4-4.5c0-2.2-.7-4-1.6-5.4.8-.9 1.6-2 1.6-3.6C16 5 14.5 3 12 3Z"/><path d="M12 11v10"/></svg></span><div><b>Corpus</b><small>Anatomia humana</small></div></div>
-    <nav class="nav" id="nav"></nav>
+    <nav class="nav" id="nav" aria-label="Navegação principal"></nav>
     <div class="sidefoot"><div class="tx" id="sidefoot">Carregando…</div><button class="ibtn" id="collapse" title="Recolher menu" aria-label="Recolher menu"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
   </aside>
   <div class="main">
@@ -28,13 +28,14 @@
       <div class="crumb" id="crumb">Corpus</div>
       <div class="gsearch"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gq" placeholder="Buscar estrutura, músculo, nervo…" autocomplete="off" aria-label="Buscar"><kbd>/</kbd><div class="sres" id="gres"></div></div>
       <button class="ibtn" id="aiBtn" title="Assistente de estudos" aria-label="Assistente de estudos"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/></svg></button>
+      <button class="ibtn" id="menuBtn" title="Menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="sheet"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <button class="ibtn" id="themeBtn" title="Alternar tema" aria-label="Alternar tema"><svg class="i" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
     </header>
-    <main class="view" id="view"><p class="mut">Carregando a plataforma…</p></main>
+    <main class="view" id="view" tabindex="-1"><p class="mut">Carregando a plataforma…</p></main>
   </div>
 </div>
-<nav class="mnav" id="mnav"></nav>
-<div class="sheet-bg" id="sheetBg"></div><div class="sheet" id="sheet"><div class="grab"></div><nav class="nav" id="snav"></nav></div>
+<nav class="mnav" id="mnav" aria-label="Navegação"></nav>
+<div class="sheet-bg" id="sheetBg"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Menu"><div class="grab"></div><div class="sheethd"><b>Menu</b><button class="ibtn" id="sheetX" aria-label="Fechar menu"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><nav class="nav" id="snav" aria-label="Menu completo"></nav></div>
 <section class="ai card" id="ai" aria-label="Assistente de estudos"></section>
 <div class="toast" id="toast" role="status"></div>
 <script type="module" src="js/main.js"></script>

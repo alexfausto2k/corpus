@@ -33,8 +33,38 @@ const P = {
   trend: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>', alert: '<path d="M12 3 2 21h20Z"/><path d="M12 10v5M12 18v.5"/>', file: '<path d="M14 3H6v18h12V7Z"/><path d="M14 3v4h4"/>', link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16Z"/>', pin: '<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/>', star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9Z"/>',
   sparkle: '<path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4Z"/>', send: '<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', brain: '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1Z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/>',
-  bone: '<path d="M17 10c.7.5 1.6.6 2.5.2a2.5 2.5 0 1 0-3.2-3.2 2.5 2.5 0 1 0-3.2 3.2L7 16.3a2.5 2.5 0 1 0-3.2 3.2 2.5 2.5 0 1 0 3.2 3.2c.4-.9.3-1.8-.2-2.5Z"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>', shuffle: '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>'
+  bone: '<path d="M17 10c.7.5 1.6.6 2.5.2a2.5 2.5 0 1 0-3.2-3.2 2.5 2.5 0 1 0-3.2 3.2L7 16.3a2.5 2.5 0 1 0-3.2 3.2 2.5 2.5 0 1 0 3.2 3.2c.4-.9.3-1.8-.2-2.5Z"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>', shuffle: '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
+  // sistemas do corpo (tiles coloridos) e extras da interface Sálvia
+  'sys-geral': '<circle cx="12" cy="4.8" r="2"/><path d="M6.5 9.5h11M12 9.5v5.5m0 0-3 6m3-6 3 6"/>',
+  'sys-esqueletico': '<path d="M15.5 9.5 9.5 15.5"/><path d="M15.5 9.5a2.3 2.3 0 1 0 1.3-4.2 2.3 2.3 0 1 0-4.2 1.3"/><path d="M9.5 15.5a2.3 2.3 0 1 0-1.3 4.2 2.3 2.3 0 1 0 4.2-1.3"/><path d="M12.6 6.6l2.9 2.9M8.5 14.5l2.9 2.9"/>',
+  'sys-articular': '<path d="M4 20l6-6M20 4l-6 6"/><circle cx="12" cy="12" r="3"/><path d="M8.2 9.3a5 5 0 0 1 1.1-1.1M15.8 14.7a5 5 0 0 1-1.1 1.1"/>',
+  'sys-muscular': '<path d="M12 2.5v2.8M12 18.7v2.8"/><path d="M12 5.3c-3.3 1.9-4.6 4.3-4.6 6.7s1.3 4.8 4.6 6.7c3.3-1.9 4.6-4.3 4.6-6.7s-1.3-4.8-4.6-6.7Z"/><path d="M10.2 9.3c.8 1.7.8 3.7 0 5.4M13.8 9.3c-.8 1.7-.8 3.7 0 5.4"/>',
+  'sys-cardiovascular': '<path d="M19 14c1.5-1.5 2.5-3.2 2.5-5.3A5 5 0 0 0 16.5 3.7c-1.8 0-3 .7-4.5 2.2-1.5-1.5-2.7-2.2-4.5-2.2a5 5 0 0 0-5 5c0 2.1 1 3.8 2.5 5.3l7 6.8Z"/><path d="M3.5 12h4l1.5-2.5 2.5 5 1.5-2.5h3"/>',
+  'sys-respiratorio': '<path d="M12 3v8m0 0-2.5 2M12 11l2.5 2"/><path d="M8.8 7.5C6.5 8 4 11.5 4 16.3c0 2 .9 3.2 2.4 3.2 2 0 3.6-1 3.6-3.4V9c0-1-.4-1.5-1.2-1.5ZM15.2 7.5C17.5 8 20 11.5 20 16.3c0 2-.9 3.2-2.4 3.2-2 0-3.6-1-3.6-3.4V9c0-1 .4-1.5 1.2-1.5Z"/>',
+  'sys-digestorio': '<path d="M9.5 3v3.5c0 1.8-3.5 3-3.5 7.2A6.2 6.2 0 0 0 12.2 20c4 0 6.8-2.6 6.8-5.8 0-2.4-1.9-3.9-3.8-3.9-2 0-3 1.2-3 3"/>',
+  'sys-urinario': '<path d="M14.8 4c-2.6 0-3.8 1.8-3.8 3.7 0 1.3 1 1.7 1 3.2s-1 2-1 3.5c0 2.4 1.5 5.1 4.2 5.1 2.9 0 4.8-3.3 4.8-7.8S17.8 4 14.8 4Z"/><path d="M11.3 11.3H8.5a2 2 0 0 0-2 2V21"/>',
+  'sys-genital': '<circle cx="10" cy="14" r="4.5"/><path d="M13.3 10.7 19 5M15 5h4v4"/>',
+  'sys-nervoso': '<path d="M12 3v18M12 7.5 7.5 4.5M12 7.5l4.5-3M12 12.5 6 14.5M12 12.5l6 2M12 17.5l-3.5 3M12 17.5l3.5 3"/>',
+  'sys-neuro': '<path d="M12 5.5a3 3 0 0 0-5.5-1.6A3 3 0 0 0 4 8.2a3.2 3.2 0 0 0 .2 5.2 3 3 0 0 0 2.6 4.4A3 3 0 0 0 12 19ZM12 5.5a3 3 0 0 1 5.5-1.6A3 3 0 0 1 20 8.2a3.2 3.2 0 0 1-.2 5.2 3 3 0 0 1-2.6 4.4A3 3 0 0 1 12 19Z"/><path d="M12 5.5V19M8 9.5c1 .3 1.8 1 2 2M16 9.5c-1 .3-1.8 1-2 2"/>',
+  'sys-endocrino': '<path d="M12 3.2s6 6.4 6 10.8a6 6 0 0 1-12 0c0-4.4 6-10.8 6-10.8Z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
+  'sys-linfatico': '<circle cx="7" cy="6.5" r="2.5"/><circle cx="17" cy="10" r="2.5"/><circle cx="9.5" cy="17.5" r="2.5"/><path d="M9.3 7.4l5.3 1.8M15.3 11.9l-4 3.8M8.2 8.9l.8 6.1"/>',
+  'sys-sentidos': '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
+  'sys-tegumentar': '<path d="M3 9c3-2.2 6 2.2 9 0s6-2.2 9 0M3 14h18M3 19h18M8 9V4.5M15 8.5V5"/>',
+  'sys-topografica': '<path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20Z"/><path d="M9 4v13.5M15 6.5V20"/>',
+  'sys-seccional': '<path d="M4 8 12 4l8 4-8 4Z"/><path d="M4 12.5l8 4 8-4M4 16.5l8 4 8-4"/>',
+  chev: '<path d="m9.5 6 6 6-6 6"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  list: '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17.5" r="1"/>',
+  bookmark: '<path d="M7 3.5h10a1 1 0 0 1 1 1v16l-6-3.8-6 3.8v-16a1 1 0 0 1 1-1Z"/>'
 };
+// seções de um módulo teórico (ordem do leitor)
+export const SECS = [['intro', 'Introdução'], ['conceitos', 'Conceitos fundamentais'], ['classif', 'Classificações'], ['loc', 'Localização e relações'], ['morf', 'Características morfológicas'], ['irr', 'Irrigação arterial'], ['ven', 'Drenagem venosa'], ['linf', 'Drenagem linfática'], ['inerv', 'Inervação'], ['clin', 'Correlações clínicas'], ['tabelas', 'Tabelas comparativas'], ['imagens', 'Imagens e modelos 3D'], ['resumo', 'Resumo dos pontos mais importantes'], ['fix', 'Questões de fixação']];
+export const secsOf = m => m.html ? [['doc', 'Resumo do módulo'], ['imagens', 'Fotos das peças'], ['fix', 'Questões de prova']] : SECS.filter(([k]) => m[k]);
+// anel de progresso em SVG
+export const ring = (p, size = 64, sw = 6, label = p + '%') => { const r = (size - sw) / 2, c = 2 * Math.PI * r, h = size / 2; return `<span class="ring" style="width:${size}px;height:${size}px" role="img" aria-label="${p}%"><svg viewBox="0 0 ${size} ${size}"><circle cx="${h}" cy="${h}" r="${r}" class="rt" stroke-width="${sw}"/><circle cx="${h}" cy="${h}" r="${r}" class="rf" stroke-width="${sw}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - p / 100)).toFixed(1)}" transform="rotate(-90 ${h} ${h})"/></svg>${label ? `<b>${label}</b>` : ''}</span>`; };
+// ícone do sistema de um módulo (id da categoria em modules.json)
+export const SYSIC = { 'genital-masc': 'sys-genital', 'genital-fem': 'sys-genital', neuroanatomia: 'sys-neuro' };
+export const tile = (cat, size = '') => `<span class="tile s-${cat} ${size}">${ic(SYSIC[cat] || 'sys-' + cat)}</span>`;
 export const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || P.info}</svg>`;
 
 // Toast e modal

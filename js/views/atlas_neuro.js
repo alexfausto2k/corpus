@@ -238,7 +238,7 @@ export function makeNeuro(ctx, EN) {
     st.on = true;
     for (const k of Object.keys(ctx.sysOn)) ctx.sysOn[k] = false; ctx.sysOn.ner = true;
     await ctx.loadGroup('neuro'); ctx.setRegion('');
-    buildSulcos(); paint(); applySep(); ctx.applyVis(); ctx.paintSys(); panel();
+    buildSulcos(); paint(); applySep(); ctx.applyVis(); ctx.paintSys(); panel(); ctx.v.classList.add('neuro');
     ctx.frame(brainBox(), new THREE.Vector3(-1, .18, .22).normalize());
     log('3d', { name: 'Encéfalo (modo neuroanatomia)', view: true });
   }
@@ -246,7 +246,7 @@ export function makeNeuro(ctx, EN) {
     st.on = false; st.foco = null; st.sel = null; st.corte = null; st.hemi = 'ambos'; st.sep = 0; endChal(true);
     ctx.sysOn.esq = true; ctx.sysOn.art = true;
     paint(); applySep(); sulG.visible = false; rotulos(); ctx.setCorte({ on: false });
-    ctx.applyVis(); ctx.paintSys(); panel(); ctx.frame(ctx.visBox(), new THREE.Vector3(0, 0, 1));
+    ctx.applyVis(); ctx.paintSys(); panel(); ctx.v.classList.remove('neuro'); ctx.frame(ctx.visBox(), new THREE.Vector3(0, 0, 1));
   }
   function goSulco(id) { const go = () => { const s = (SUL[id] || []).find(x => x.lado === 'D'); if (!s) return; st.sulcos = true; st.foco = null; if (s.face === 'medial') corteMedial('D'); ctx.applyVis(); panel(); fichaSulco(id, 'D'); const P = sulPts.find(x => x.s === s).P; const b = new THREE.Box3().setFromPoints(P).expandByScalar(25); const dir = new THREE.Vector3(...s.nrm); if (dir.lengthSq() < .1) dir.set(-1, 0, 0); ctx.frame(b, dir.normalize()); }; return st.on ? go() : entrar().then(go); }
 
