@@ -1,6 +1,6 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-999bf225a3";
+const CACHE = "corpus-febed2a33b";
 const FILES = {
 "./": "5bfa75bd23",
 "icone-180.png": "3f74f64d56",
@@ -268,7 +268,7 @@ const FILES = {
 "js/views/dashboard.js": "8d05c95343",
 "js/views/flashcards.js": "8b196bf654",
 "js/views/insights.js": "33a0d475d6",
-"js/views/lab.js": "9937aa058e",
+"js/views/lab.js": "0ca1e3e968",
 "js/views/progresso.js": "aeaee2d161",
 "js/views/simulados.js": "fdf03cc51e",
 "js/views/teoria.js": "eaafb74ea8",
