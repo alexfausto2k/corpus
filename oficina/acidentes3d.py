@@ -301,6 +301,108 @@ def regras():
     A['troclea-talus'] = encosta('talus', 'tibia', escolha='maior', d=4, rmax=10)
     A['cabeca-talus'] = encosta('talus', 'tarso', oname='Navicular', escolha='maior', d=4, rmax=8)
     A['sulco-cuboide'] = extremo('tarso', 'inf+0.3lat', name='Cuboide', r=6)
+    # ---------- segunda leva (dez/2026): forames, espaços e regiões entre estruturas ----------
+    def perto_de(bk, pt, side='D', name=None, r=6, como='', filtro=None):
+        B = bone(bk, side, name); V = B['V']; ok = np.ones(len(V), bool) if filtro is None else filtro(V)
+        idx = np.where(ok)[0]; j = idx[np.argmin(np.linalg.norm(V[idx] - pt, axis=1))]
+        return dict(m=B['meta']['id'], p=[round(float(x), 1) for x in V[j]], r=r, como=como)
+    def solto(d): d = dict(d); d['solto'] = True; return d
+    hip = verts('hipofise', None, None, Vc).mean(0)
+    A['sela-turca'] = perto_de('esfenoide', hip, side=None, r=7, como='esfenoide logo abaixo da hipófise')
+    OC = bone('occipital', None)['V']; m0 = np.abs(OC[:, 0]) < 3
+    sel = m0 & (np.abs(OC[:, 1] - P(A['linha-nucal-superior'])[1]) < 5)
+    A['protuberancia-occipital-interna'] = perto_de('occipital', OC[sel][np.argmax(OC[sel][:, 2])], side=None, r=7, como='face interna do occipital na altura da protuberância externa')
+    A['forame-cego'] = solto(perto_de('frontal', P(A['crista-etmoidal']) + [0, 0, 7], side=None, r=4, como='à frente da crista etmoidal'))
+    A['hamulo-pterigoideo'] = extremo('esfenoide', 'inf', side=None, r=4, filtro=lambda V: (V[:, 0] < -6) & (V[:, 0] > -16))
+    A['canal-hipoglosso'] = solto(perto_de('occipital', P(A['condilo-occipital']) + [0, 7, 0], side=None, r=4, como='acima do côndilo occipital'))
+    # mandíbula: dentes inferiores direitos, do incisivo central para trás
+    T = [m for m in mesh('dentes', 'D', None, Vc)]; ylow = np.median([t['V'].mean(0)[1] for t in T])
+    low = sorted([t['V'] for t in T if t['V'].mean(0)[1] < ylow], key=lambda V: -V.mean(0)[2])
+    MV = bone('mandibula', None)['V']
+    if len(low) >= 5:
+        tz = low[4].mean(0)[2]; lat = MV[(np.abs(MV[:, 2] - tz) < 3) & (MV[:, 0] < -15)]
+        lat = lat[lat[:, 0] < np.percentile(lat[:, 0], 40)]; ymid = (lat[:, 1].min() + low[4][:, 1].min()) / 2
+        A['forame-mentual'] = perto_de('mandibula', [lat[:, 0].min(), ymid, tz], side=None, r=5, como='face lateral da mandíbula abaixo do 2º pré-molar, no meio da altura do corpo', filtro=lambda V: V[:, 0] < -15)
+    cor_, con_ = P(A['processo-coronoide-mandibula']), P(cab)
+    ram = MV[(MV[:, 0] < -30) & (MV[:, 2] < cor_[2] + 2) & (MV[:, 2] > con_[2] - 2)]
+    zb = np.linspace(con_[2], cor_[2], 10); tops = []
+    for a, b in zip(zb[:-1], zb[1:]):
+        q = ram[(ram[:, 2] >= min(a, b)) & (ram[:, 2] < max(a, b))]
+        if len(q): tops.append(q[np.argmax(q[:, 1])])
+    tops = np.array(tops); A['incisura-mandibula'] = perto_de('mandibula', tops[1 + np.argmin(tops[1:-1, 1])], side=None, r=5, como='ponto mais baixo entre o processo coronoide e o condilar')
+    rm = MV[(MV[:, 0] < -30) & (MV[:, 1] < tops[:, 1].min() - 5) & (MV[:, 1] > MV[:, 1].min() + 15) & (MV[:, 2] < cor_[2] - 4)]
+    cen = np.median(rm, 0); med = rm[np.abs(rm[:, 2] - cen[2]) < 4]; med = med[np.abs(med[:, 1] - cen[1]) < 5]
+    fm = med[np.argmax(med[:, 0])]
+    A['forame-da-mandibula'] = perto_de('mandibula', fm, side=None, r=5, como='meio da face medial do ramo')
+    A['lingula-mandibula'] = solto(perto_de('mandibula', fm + [0, 4, 3], side=None, r=4, como='logo acima e à frente do forame da mandíbula'))
+    # órbita: a partir do bulbo do olho direito
+    EV = verts('bulbo-do-olho', None, None, N); EV = EV[EV[:, 0] < 0]; ec = EV.mean(0); er = np.percentile(np.linalg.norm(EV - ec, axis=1), 90)
+    def parede(bk, d, side='D', r=6, como=''):
+        B = bone(bk, side); V = B['V']; dist = np.linalg.norm(V - ec, axis=1); ok = dist < er + 9
+        u = vec(d); sc = ((V - ec) / dist[:, None]) @ u; sc[~ok] = -9; j = int(np.argmax(sc))
+        return dict(m=B['meta']['id'], p=[round(float(x), 1) for x in V[j]], r=r, como=como or f'parede da órbita ({d}) junto ao bulbo do olho')
+    A['fossa-glandula-lacrimal'] = parede('frontal', 'sup+lat+0.4ant', side=None, r=7)
+    A['fossa-saco-lacrimal'] = centro('lacrimal', r=5)
+    A['forames-etmoidais'] = encontro('etmoide', [('frontal', '')], side=None, r=5, filtro=lambda V: (V[:, 0] < -8) & (np.abs(V[:, 2] - ec[2]) < 14) & (V[:, 1] > ec[1] - 2))
+    A['fissura-orbital-inferior'] = encontro('maxila', [('esfenoide', '')], r=6, filtro=lambda V: (np.linalg.norm(V - ec, axis=1) < er + 14) & (V[:, 1] < ec[1]))
+    MX = bone('maxila')['V']; s1 = MX[(np.abs(MX[:, 0] - ec[0]) < 3)]; s1 = s1[s1[:, 2] > s1[:, 2].max() - 12]
+    A['forame-infraorbital'] = perto_de('maxila', [ec[0], s1[:, 1].max() - 9, s1[:, 2].max()], r=5, como='face anterior da maxila cerca de 9 mm abaixo da margem infraorbital, na linha da pupila', filtro=lambda V: V[:, 2] > s1[:, 2].max() - 8)
+    FR = bone('frontal', None)['V']; xs = ec[0] + 5; s2 = FR[(np.abs(FR[:, 0] - xs) < 3) & (FR[:, 1] > ec[1])]; s2 = s2[s2[:, 2] > s2[:, 2].max() - 8]
+    A['forame-supraorbital'] = perto_de('frontal', s2[np.argmin(s2[:, 1])], side=None, r=5, como='margem supraorbital, na união do terço medial com os dois terços laterais')
+    A['forame-zigomaticofacial'] = extremo('zigomatico', 'ant+lat', faixa=(.2, .5), r=4)
+    # coluna
+    C5 = bone('vertebras-cervicais', None, 'Vértebra C5')['V']; mid5 = band(C5, .3, .7)
+    tp = C5[mid5 & (C5[:, 0] < -14) & (C5[:, 0] > -26)]
+    A['forame-transversario'] = solto(perto_de('vertebras-cervicais', tp.mean(0), side=None, name='Vértebra C5', r=4, como='meio do processo transverso direito de C5'))
+    dk = [m for m in mesh('disco-intervertebral', None, 'Disco intervertebral L4–L5', E)][0]['V']
+    pl = dk[np.argmax(dk @ vec('post+lat'))]
+    A['forame-intervertebral'] = solto(dict(perto_de('vertebras-lombares', pl + [0, 0, -6], side=None, name='Vértebra L5', r=7), como='atrás do disco L4–L5, entre os pedículos de L4 e L5, lado direito'))
+    SC = bone('sacro', None)['V']; ysc = SC[:, 1].min() + .17 * np.ptp(SC[:, 1])
+    post = SC[(np.abs(SC[:, 1] - ysc) < 6)]; zp = post[:, 2].min()
+    A['hiato-sacral'] = solto(perto_de('sacro', [0, ysc, zp + 2], side=None, r=6, como='face posterior do sacro, na linha mediana, na altura de S4–S5'))
+    A['corno-sacral'] = extremo('sacro', 'post', side=None, faixa=(.08, .2), r=4, filtro=lambda V: (V[:, 0] < -3) & (V[:, 0] > -12))
+    ys2 = SC[:, 1].min() + .42 * np.ptp(SC[:, 1])
+    xs2 = -.25 * np.ptp(SC[:, 0]) / 2
+    loc = SC[(np.abs(SC[:, 0] - xs2) < 4) & (np.abs(SC[:, 1] - ys2) < 4)]
+    A['forames-sacrais'] = solto(perto_de('sacro', loc[np.argmax(loc[:, 2])], side=None, r=7, como='face anterior do sacro, lado direito, entre S2 e S3'))
+    AT = bone('atlas', None)['V']; zc = AT[:, 2].mean()
+    A['sulco-arteria-vertebral'] = extremo('atlas', 'sup', side=None, r=4, filtro=lambda V: (V[:, 0] < -9) & (V[:, 0] > -22) & (V[:, 2] < zc - 6))
+    # região escapular e úmero
+    TM, TMa = verts('redondo-menor', 'D', None, M), verts('redondo-maior', 'D', None, M)
+    TL = verts('triceps-braquial', 'D', 'Tríceps braquial, cabeça longa', M); TLat = verts('triceps-braquial', 'D', 'Tríceps braquial, cabeça lateral', M)
+    UV = bone('umero')['V']; cc = P(A['colo-cirurgico-umero'])
+    def entre(Pa, Pb, alvo):
+        a = Pa[np.argmin(np.linalg.norm(Pa - alvo, axis=1))]; b = Pb[np.argmin(np.linalg.norm(Pb - alvo, axis=1))]; return (a + b) / 2
+    q = entre(TM, TMa, cc); A['espaco-quadrangular'] = solto(dict(ponto('umero', q, r=8), p=[round(float(x), 1) for x in q], como='entre redondo menor, redondo maior, cabeça longa do tríceps e colo cirúrgico'))
+    ln = TL[np.argmax(TL[:, 1])]; t = entre(TM, TMa, ln + [12, 0, 0]); A['espaco-triangular'] = solto(dict(ponto('escapula', t, r=7), p=[round(float(x), 1) for x in t], como='medial à cabeça longa do tríceps, entre os redondos'))
+    yb = TMa[TMa[:, 0] < cc[0] + 25][:, 1].min()
+    it = entre(TL, TLat, np.array([cc[0] - 4, yb - 10, cc[2] - 20])); A['intervalo-triangular'] = solto(dict(ponto('umero', it, r=8), p=[round(float(x), 1) for x in it], como='abaixo do redondo maior, entre as cabeças longa e lateral do tríceps'))
+    gp = P(A['cavidade-glenoidal']); SV2 = bone('escapula')['V']; dd = np.linalg.norm(SV2 - gp, axis=1); okk = (dd > 10) & (dd < 24)
+    A['incisura-espinoglenoidal'] = solto(perto_de('escapula', SV2[okk][np.argmin(SV2[okk][:, 2])], r=6, como='atrás do colo da escápula, sob a base do acrômio'))
+    A['colo-anatomico'] = perto_de('umero', (P(A['tuberculo-maior']) + P(A['cavidade-glenoidal'])) / 2, r=6, como='entre a cabeça (junto à cavidade glenoidal) e o tubérculo maior')
+    # pelve e coxa
+    PI = verts('piriforme', 'D', None, M); QV2 = bone('osso-do-quadril')['V']
+    dpi, _ = cKDTree(QV2).query(PI); nt = PI[(dpi < 8) & (PI[:, 2] < np.quantile(QV2[:, 2], .3))]
+    A['forame-isquiatico-maior-supra'] = solto(dict(ponto('osso-do-quadril', nt[np.argmax(nt[:, 1])], r=9), p=[round(float(x), 1) for x in nt[np.argmax(nt[:, 1])] + [0, 8, 0]], como='logo acima do piriforme, na incisura isquiática maior'))
+    A['forame-isquiatico-maior-infra'] = solto(dict(ponto('osso-do-quadril', nt[np.argmin(nt[:, 1])], r=10), p=[round(float(x), 1) for x in nt[np.argmin(nt[:, 1])] + [0, -9, 0]], como='logo abaixo do piriforme, na incisura isquiática maior'))
+    A['forame-isquiatico-menor'] = contato('osso-do-quadril', ['obturador-interno'], escolha='post', rmax=9)
+    OE = verts('obturador-externo', 'D', None, M); do_, _ = cKDTree(OE).query(QV2); ring = QV2[do_ < 4]
+    A['canal-obturatorio'] = perto_de('osso-do-quadril', ring[np.argmax(ring[:, 1])], r=6, como='parte mais alta do contorno do forame obturado (sulco obturatório)')
+    LI = verts('ligamento-inguinal', 'D', None, E); IL = np.vstack([verts('iliaco', 'D', None, M), verts('psoas-maior', 'D', None, M)])
+    LIs = LI[np.argsort(LI[:, 0])]; lm = LIs[int(.3 * (len(LIs) - 1))]
+    A['lacuna-musculos'] = solto(dict(ponto('osso-do-quadril', lm, r=10), p=[round(float(x), 1) for x in lm + [0, -8, -6]], como='sob o ligamento inguinal, onde passa o iliopsoas'))
+    AE = verts('iliaca-externa', 'D', None, Vc); da, _ = cKDTree(LI).query(AE); lv = AE[np.argmin(da)]
+    A['lacuna-vasos'] = solto(dict(ponto('osso-do-quadril', lv, r=8), p=[round(float(x), 1) for x in lv], como='onde a artéria ilíaca externa passa sob o ligamento inguinal'))
+    VM, AM = verts('vasto-medial', 'D', None, M), verts('adutor-magno', 'D', 'Adutor magno', M) if any(m['meta']['n'] == 'Adutor magno' for m in mesh('adutor-magno', 'D', None, M)) else verts('adutor-magno', 'D', None, M)
+    FV = bone('femur')['V']; ya = FV[:, 1].min() + .45 * np.ptp(FV[:, 1])
+    vm, am = VM[np.abs(VM[:, 1] - ya) < 6], AM[np.abs(AM[:, 1] - ya) < 6]
+    if len(vm) and len(am):
+        dv, jj = cKDTree(am).query(vm); k = int(np.argmin(dv)); c = (vm[k] + am[jj[k]]) / 2
+        A['canal-dos-adutores'] = solto(dict(ponto('femur', c, r=10), p=[round(float(x), 1) for x in c], como='entre o vasto medial e os adutores, sob o sartório, no terço médio da coxa'))
+    A['hiato-dos-adutores'] = solto(extremo('femur', 'post+med', faixa=(.27, .33), r=9))
+    A['eipi'] = extremo('osso-do-quadril', 'post', faixa=(.5, .6), r=6)
+    yt = P(A['trocanter-menor'])[1] + .35 * (P(A['trocanter-maior'])[1] - P(A['trocanter-menor'])[1]); fb = FV[np.abs(FV[:, 1] - yt) < 3]
+    A['linha-intertrocanterica'] = perto_de('femur', fb[np.argmax(fb[:, 2])], r=8, como='face anterior do fêmur entre os trocanteres')
     return A
 
 FALTAM = {  # sem regra confiável neste modelo: marcar depois no editor do atlas
