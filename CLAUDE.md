@@ -17,8 +17,8 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
 - `sw.js`: gerado. Depois de QUALQUER mudança rode `python3 oficina/construir_pwa.py` antes do commit.
 
 ## Materiais da turma (dez/2026)
-- `data/lab2.json` + `img/lab2/`: fotos da turma com legendas escritas à mão cobertas por tarjas (`box` em %, por alfinete) e pranchas da prática 2. Público.
-- `data/lab_atlas.json`, `data/cards_atlas.json`, `img/aulas/`: imagens de atlas e pranchas de osteologia (gincana Netter, revisão de vasos, osteoarticular). **Só no artifact privado** (estão no `.gitignore`; o app tolera a falta deles no GitHub).
+- `data/lab2.json` + `img/lab2/`: fotos da turma com legendas escritas à mão cobertas por tarjas (`box` em %, por alfinete), pranchas da prática 2 e pranchas de osteologia (`osteo_*`, `src2: 'osteo'`). Público: a turma confirmou que as fotos são material próprio e podem ser publicadas.
+- `data/lab_atlas.json`, `data/cards_atlas.json`, `img/aulas/`: imagens de atlas de terceiros (gincana com figuras do Netter, revisão de vasos com fotos de atlas). **Só no artifact privado** (estão no `.gitignore`; o app tolera a falta deles no GitHub).
 - Scripts usados para extrair/posicionar: `oficina/materiais/` (grades de coordenadas, detecção de setas e marcadores coloridos, gabaritos). O gabarito da osteologia (`os_ans.py`) é sugerido pelo assistente; páginas 25, 28 (parte), 35 e 37 e vários pontos ficaram sem resposta por incerteza.
 
 ## Publicação
