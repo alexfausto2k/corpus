@@ -4,7 +4,7 @@ import { S, save, log, master } from './store.js';
 
 export const CATS = {
   oi: 'Origem e inserção', nv: 'Inervação', fn: 'Função', ac: 'Acidentes ósseos', id: 'Identificação de estruturas',
-  em: 'Embriologia do SN', ne: 'Neuroanatomia', nc: 'Nervos cranianos', px: 'Plexos e nervos', vi: 'Vísceras e vasos', ir: 'Irrigação e drenagem', cl: 'Correlações clínicas', cu: 'Meus cartões'
+  em: 'Embriologia do SN', ne: 'Neuroanatomia', nc: 'Nervos cranianos', px: 'Plexos e nervos', vi: 'Vísceras e vasos', ir: 'Irrigação e drenagem', cl: 'Correlações clínicas', im: 'Questões com imagem', cu: 'Meus cartões'
 };
 const REG = { ms: 'Membro superior', mi: 'Membro inferior', tr: 'Tronco', pc: 'Pescoço', cb: 'Cabeça' };
 
@@ -47,12 +47,16 @@ export async function buildBank() {
     if (x.fun) add({ ...base, id: `vi:${x.id}:fun`, cat: 'vi', f: `${x.n}: função`, b: x.fun, x: x.cl || '' });
     if (x.cl) add({ ...base, id: `vi:${x.id}:cl`, cat: 'cl', f: `${x.n}: principal correlação clínica`, b: x.cl, x: '' });
   }
-  // Identificação em fotos reais (um cartão por alfinete)
-  for (const pc of lab.pecas) pc.m.forEach((m, i) => {
-    const R = lab.regioes[pc.r];
-    add({ id: `lab:${pc.id}:${i}`, cat: 'id', reg: 'gu', grp: R ? R.n : 'Peças', sys: R ? R.sys : 'urinario', k: norm(m.n), name: m.n,
-      f: 'Qual estrutura está marcada?', img: pc.img, pin: [m.x, m.y], b: m.n, x: lab.notas[m.n] || '', hint: lab.dicas[m.n] || '' });
-  });
+  // Identificação em fotos reais (um cartão por alfinete); peças de outros módulos e do atlas privado entram se existirem
+  const extra = async f => { try { const r = await fetch(f); return r.ok ? await r.json() : null; } catch { return null; } };
+  const L2 = [lab, await extra('data/lab2.json'), await extra('data/lab_atlas.json')].filter(Boolean);
+  for (const L of L2) for (const pc of L.pecas.filter(x => x.src2 !== 'pratica')) { const masks = pc.m.filter(m => m.box).map(m => m.box); pc.m.forEach((m, i) => {
+    const R = L.regioes[pc.r];
+    add({ id: `lab:${pc.id}:${i}`, cat: 'id', reg: L === lab ? 'gu' : 'lab2', grp: R ? R.n : 'Peças', sys: R ? R.sys : 'urinario', k: norm(m.n), name: m.n,
+      f: 'Qual estrutura está marcada?', img: pc.img, pin: [m.x, m.y], masks, b: m.n, x: m.note || (L.notas || {})[m.n] || lab.notas[m.n] || '', hint: lab.dicas[m.n] || '' });
+  }); }
+  // Questões com imagem das aulas (gincana etc.), só na versão privada
+  const CA = await extra('data/cards_atlas.json'); if (CA) for (const c of CA.cards) add(c);
   bank = cards;
   return cards;
 }
@@ -74,7 +78,9 @@ export function decks() {
     { id: 'resp', n: 'Sistema respiratório', d: 'Vias respiratórias, pulmões e pleuras', f: c => c.sys === 'respiratorio' && ['vi', 'ir', 'cl'].includes(c.cat) },
     { id: 'diges', n: 'Sistema digestório', d: 'Tubo digestório, fígado, pâncreas, baço e peritônio', f: c => c.sys === 'digestorio' && ['vi', 'ir', 'cl'].includes(c.cat) },
     { id: 'irrig', n: 'Irrigação e drenagem das vísceras', d: 'Revisão transversal de artérias e veias', f: c => c.cat === 'ir' },
-    { id: 'pecas', n: 'Peças reais · Gênito-urinário', d: 'Fotos da prática com alfinetes', f: c => c.cat === 'id' },
+    { id: 'pecas', n: 'Peças reais · Gênito-urinário', d: 'Fotos da prática com alfinetes', f: c => c.cat === 'id' && c.reg === 'gu' },
+    { id: 'pecas2', n: 'Peças reais · vasos, coração e respiratório', d: 'Fotos da turma com as legendas cobertas', f: c => c.cat === 'id' && c.reg === 'lab2' },
+    { id: 'gincana', n: 'Gincana de neuroanatomia', d: 'Estruturas pintadas nas figuras, com gabarito revisado', f: c => c.cat === 'im' },
     { id: 'inerv', n: 'Só inervação (todos os músculos)', d: 'Revisão transversal', f: c => c.cat === 'nv' }
   ];
   for (const d of S.st.custom.decks) D.push({ id: 'c:' + d.id, n: d.n, d: 'Baralho personalizado', custom: d, f: c => (d.cats || []).includes(c.cat) && (!d.regs || !d.regs.length || d.regs.includes(c.reg)) || (d.ids || []).includes(c.id) || (c.cat === 'cu' && c.deck === d.n) });

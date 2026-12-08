@@ -4,13 +4,13 @@ Rode da raiz do repositório depois de qualquer mudança:  python3 oficina/const
 import hashlib, os, json
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FORA = {'.git', 'oficina', '.github'}
-IGNORA = {'sw.js', 'README.md', 'CLAUDE.md', '.nojekyll', 'CORRECOES.md'}
+IGNORA = {'sw.js', 'README.md', 'CLAUDE.md', '.nojekyll', 'CORRECOES.md', 'data/lab_atlas.json', 'data/cards_atlas.json'}  # os dois json e img/aulas: imagens de atlas, só no artifact privado
 files = {}
 for d, ds, fs in os.walk(RAIZ):
     ds[:] = sorted(x for x in ds if x not in FORA and not x.startswith('.'))
     for f in sorted(fs):
         rel = os.path.relpath(os.path.join(d, f), RAIZ)
-        if rel in IGNORA or f.startswith('.'): continue
+        if rel in IGNORA or f.startswith('.') or rel.startswith('img/aulas/') or '__pycache__' in rel: continue
         files[rel] = hashlib.sha1(open(os.path.join(d, f), 'rb').read()).hexdigest()[:10]
 files = {'./': files['index.html'], **files}
 cache = 'corpus-' + hashlib.sha1(json.dumps(files, sort_keys=True).encode()).hexdigest()[:10]
