@@ -734,3 +734,4 @@ body:has(.view.full) .gsearch{display:none}
  .hoje .acts{grid-template-columns:1fr}
 }
 .nseg button{padding:6px 4px;font-size:12.5px;min-height:32px}
+.doc:has(.gushadow){max-width:1000px}

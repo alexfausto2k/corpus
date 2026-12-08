@@ -80,14 +80,15 @@ async function reader(v, m, M) {
   const cat = M.cats.find(c => c.id === m.cat);
   setLast('teoria-' + m.id, m.t, `${cat.n} · ${m.aula}`);
   log('theory', { title: m.t, id: m.id });
-  let html = '';
+  let html = '', guBody = '';
   let secs = [];
   if (m.html) {
     const body = await loadText(m.html);
     const lab = await load('data/lab.json');
     const ps = lab.pecas.filter(p => (m.lab || []).includes(p.r));
     secs = [['doc', 'Resumo completo'], ['imagens', 'Fotos das peças'], ['fix', 'Questões de prova']];
-    html = `<section id="s-doc"><div class="res">${body}</div></section>
+    guBody = body;
+    html = `<section id="s-doc"><div class="gushadow"></div></section>
     <section id="s-imagens"><h2><span class="n">${ic('lab')}</span>Fotos das peças da prática</h2><p class="sm mut">${ps.length} fotografias reais com alfinetes, do seu Módulo Gênito-Urinário. Abra uma para estudar no Laboratório.</p><div class="gallery">${ps.map(p => `<a href="#laboratorio-${p.id}" title="${esc(p.t)}"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.t)}"></a>`).join('')}</div></section>
     <section id="s-fix"><h2><span class="n">${ic('exam')}</span>Questões de prova</h2><div class="fixq" id="fixq"></div></section>`;
   } else {
@@ -106,6 +107,14 @@ async function reader(v, m, M) {
   v.innerHTML = `<div class="head"><div class="t"><a href="#teoria" class="btn g s" style="margin-left:-10px">${ic('arrowl')}Anatomia teórica</a><h1 style="margin-top:6px">${esc(m.t)}</h1><p>${esc(cat.n)} · ${esc(m.aula)} · ${m.min} min</p></div>
   <div class="row"><button class="btn" id="askai" data-ai>${ic('sparkle')}Perguntar ao assistente</button><button class="btn ${p0 >= 90 ? '' : 'p'}" id="done">${ic('check')}${p0 >= 90 ? 'Concluído' : 'Marcar como concluído'}</button></div></div>
   <div class="reader"><nav class="toc" id="toc">${secs.map(([k, t]) => `<a href="#teoria-${m.id}" data-s="s-${k}">${esc(t)}</a>`).join('')}</nav><article class="doc" id="doc">${html}</article></div>`;
+  // resumos do GU: ficam num shadow DOM com o próprio CSS, para as classes deles (.sec, .toc, .chip, .tag...) não se misturarem com as do app
+  const gh = $('.gushadow', v);
+  if (gh) {
+    const sr = gh.attachShadow({ mode: 'open' });
+    sr.innerHTML = `<link rel="stylesheet" href="css/gu_base.css"><link rel="stylesheet" href="data/gu/gu.css"><div class="res">${guBody}</div>`;
+    // tabelas largas rolam na horizontal dentro da própria caixa
+    sr.querySelectorAll('table').forEach(t => { if (t.parentElement.classList.contains('tblwrap')) return; const w = document.createElement('div'); w.className = 'tblwrap'; t.before(w); w.append(t); });
+  }
   // cortes seccionais interativos
   $$('.cortesApp', v).forEach(el => import('./cortes.js').then(m => m.mount(el)));
   // rótulos das colunas para as tabelas empilhadas no celular
