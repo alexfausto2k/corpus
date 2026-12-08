@@ -28,6 +28,18 @@ def bone(k, side='D', name=None):
     c = mesh(k, side, name, E); assert len(c) == 1, (k, side, name, [x['meta']['n'] for x in c]); return c[0]
 def verts(k, side='D', name=None, src=None): return np.vstack([m['V'] for m in mesh(k, side, name, src)])
 
+def raio(bk, o, d, side='D', name=None, todos=False):
+    """Primeiro ponto onde o raio o + t·d (t > 0) encontra a malha do osso (Möller–Trumbore); None se não encontra."""
+    B = bone(bk, side, name); V, F = B['V'], B['F']; o = np.asarray(o, float); d = np.asarray(d, float); d = d / np.linalg.norm(d)
+    T0 = V[F[:, 0]]; e1 = V[F[:, 1]] - T0; e2 = V[F[:, 2]] - T0
+    pv = np.cross(d, e2); det = (e1 * pv).sum(1); ok = np.abs(det) > 1e-9
+    inv = np.where(ok, 1 / np.where(ok, det, 1), 0); tv = o - T0
+    u = (tv * pv).sum(1) * inv; qv = np.cross(tv, e1); v = (d * qv).sum(1) * inv; t = (e2 * qv).sum(1) * inv
+    m = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1e-6)
+    if not m.any(): return [] if todos else None
+    ts = np.sort(t[m])
+    return [o + x * d for x in ts] if todos else o + ts[0] * d
+
 D = {'lat': np.array([-1, 0, 0.]), 'med': np.array([1, 0, 0.]), 'sup': np.array([0, 1, 0.]), 'inf': np.array([0, -1, 0.]), 'ant': np.array([0, 0, 1.]), 'post': np.array([0, 0, -1.])}
 def vec(s):  # 'lat+sup' ou 'lat+0.5sup'
     v = np.zeros(3)
@@ -403,6 +415,105 @@ def regras():
     A['eipi'] = extremo('osso-do-quadril', 'post', faixa=(.5, .6), r=6)
     yt = P(A['trocanter-menor'])[1] + .35 * (P(A['trocanter-maior'])[1] - P(A['trocanter-menor'])[1]); fb = FV[np.abs(FV[:, 1] - yt) < 3]
     A['linha-intertrocanterica'] = perto_de('femur', fb[np.argmax(fb[:, 2])], r=8, como='face anterior do fêmur entre os trocanteres')
+    # ---------- revisão de precisão (dez/2026): cada acidente conferido em vistas aproximadas (oficina/acid_revisar.py) ----------
+    # Onde a malha é grosseira, usamos raios (função raio) para achar a superfície de verdade em vez de um vértice solto.
+    def pt(q, k=None, r=6, como='', side='D', name=None, solto_=False):
+        bk = k
+        d = dict(m=bone(bk, side, name)['meta']['id'], p=[round(float(x), 1) for x in q], r=r, como=como)
+        return solto(d) if solto_ else d
+    FRENTE, TRAS, LAT = np.array([0, 0, -1.]), np.array([0, 0, 1.]), np.array([1., 0, 0])   # direção do raio (de fora para dentro)
+    # úmero: tubérculo maior = ponto mais lateral; tubérculo menor = ponto mais anterior; sulco = vale do perfil anterior entre os dois
+    A['tuberculo-maior'] = extremo('umero', 'lat', faixa=(.88, .97), r=9)
+    A['tuberculo-menor'] = extremo('umero', 'ant', faixa=(.86, .94), r=7)
+    tM, tm = P(A['tuberculo-maior']), P(A['tuberculo-menor'])
+    xa, xb = tM[0] + 5, tm[0]; achados = []
+    for y in np.arange(tm[1] - 8, tm[1] + 5, 2.):
+        xs = np.arange(xa, xb + .1, 1.); hs = [raio('umero', [x, y, 400], FRENTE) for x in xs]
+        if any(h is None for h in hs): continue
+        z = np.array([h[2] for h in hs]); dz = z - (z[0] + (z[-1] - z[0]) * (xs - xs[0]) / (xs[-1] - xs[0]))
+        j = int(np.argmin(dz)); achados.append((dz[j], hs[j]))
+    if achados:
+        xs_ = np.median([h[0] for _, h in achados]); ys_ = tm[1] - 3
+        A['sulco-intertubercular'] = pt(raio('umero', [xs_, ys_, 400], FRENTE), 'umero', 6, 'vale do perfil anterior entre os tubérculos maior e menor (raios de frente)')
+    # EIAI: parte mais anterior da origem do reto femoral (cabeça reta), levada à superfície anterior
+    QB = bone('osso-do-quadril'); dq, _ = cKDTree(verts('reto-femoral', 'D', None, M)).query(QB['V'])
+    rf = QB['V'][dq < 5]; q0 = rf[np.argmax(rf[:, 2])]
+    A['eiai'] = pt(raio('osso-do-quadril', [q0[0], q0[1], 400], FRENTE), 'osso-do-quadril', 7, 'ponto mais anterior da origem do reto femoral (cabeça reta), acima do acetábulo')
+    FV = bone('femur')['V']; ftop = FV[:, 1].max()
+    A['trocanter-menor'] = extremo('femur', 'med+post', r=7, filtro=lambda V: (V[:, 1] < ftop - 48) & (V[:, 1] > ftop - 85))
+    fe = P(extremo('femur', 'med', faixa=(0, .12)))
+    A['tuberculo-do-adutor'] = extremo('femur', 'med', r=6, filtro=lambda V: (V[:, 1] > fe[1] + 9) & (V[:, 1] < fe[1] + 24))
+    yt = P(A['tuberosidade-da-tibia'])[1]
+    A['pata-de-ganso'] = extremo('tibia', 'med+0.6ant', r=8, filtro=lambda V: (V[:, 1] > yt - 14) & (V[:, 1] < yt + 1))
+    cd = FV[band(FV, 0, .07)]; ylow = FV[:, 1].min()
+    pp = np.array([cd[:, 0].mean(), ylow + 28, cd[:, 2].min() - 14])
+    A['fossa-poplitea'] = solto(dict(ponto('femur', pp, r=18), p=[round(float(x), 1) for x in pp], como='atrás do joelho, entre os côndilos do fêmur, acima da linha articular'))
+    CV = bone('calcaneo')['V']; TV = verts('talus', 'D', None, E)
+    dct, _ = cKDTree(TV).query(CV); ct = CV[dct < 4]; st0 = ct[np.argmax(ct[:, 0])]
+    A['sustentaculo-do-talus'] = extremo('calcaneo', 'med', r=7, filtro=lambda V: np.linalg.norm(V - st0, axis=1) < 16)
+    # sulco da costela: corte fino da 6ª costela a ~65 mm da cabeça; ponto mais baixo da face interna
+    RV = bone('costelas', 'D', '6ª costela')['V']; H = P(A['cabeca-costela']); dh = np.linalg.norm(RV - H, axis=1)
+    seg = RV[(dh > 53) & (dh < 77)]; c0 = seg.mean(0); t = np.linalg.eigh(np.cov((seg - c0).T))[1][:, -1]
+    sl = RV[np.abs((RV - c0) @ t) < 2.5]; sl = sl[np.linalg.norm(sl - c0, axis=1) < 15]; c = sl.mean(0)
+    dn = np.array([0, -1., 0]); dn -= t * (dn @ t); dn /= np.linalg.norm(dn)
+    inw = np.array([-c[0], 0, RV[:, 2].mean() - c[2]]); inw -= t * (inw @ t); inw -= dn * (inw @ dn); inw /= np.linalg.norm(inw)
+    sd, si = (sl - c) @ dn, (sl - c) @ inw; ii = np.where(si > 1.5)[0]
+    A['sulco-da-costela'] = pt(sl[ii[np.argmax(sd[ii])]], 'costelas', 6, 'parte baixa da face interna, junto à margem inferior (parte posterior da 6ª costela)', name='6ª costela')
+    # glabela: ponto mais saliente da linha mediana do frontal, 8–25 mm acima do násio (junção frontonasal)
+    NV = np.vstack([verts('nasal', sd_, None, E) for sd_ in ('D', 'E')]); yn = NV[:, 1].max()
+    gl_ = [raio('frontal', [0, y, 400], FRENTE, side=None) for y in np.arange(yn + 8, yn + 25, 1.)]
+    gl_ = [g for g in gl_ if g is not None]
+    A['glabela'] = pt(max(gl_, key=lambda g: g[2]), 'frontal', 7, 'ponto mais saliente da linha mediana entre os arcos superciliares, acima do násio', side=None)
+    # escápula: fossas medidas numa coluna da face posterior (raios de trás) e da face costal (raios de frente)
+    SV = bone('escapula')['V']; gl = P(A['cavidade-glenoidal']); xm = SV[:, 0].max()
+    x0 = xm + .35 * (gl[0] - xm); col = []
+    for y in np.arange(SV[:, 1].max(), SV[:, 1].min(), -1.):
+        h = raio('escapula', [x0, y, -300], TRAS)
+        if h is not None: col.append(h)
+    col = np.array(col); top, bot = col[0, 1], col[-1, 1]
+    alto = col[col[:, 1] > top - 45]; crista = alto[np.argmin(alto[:, 2])][1]
+    A['fossa-supraespinal'] = pt(raio('escapula', [x0, (top + crista) / 2, -300], TRAS), 'escapula', 10, 'meio da fossa acima da espinha (face posterior)')
+    A['fossa-infraespinal'] = pt(raio('escapula', [x0 - 6, crista - .42 * (crista - bot), -300], TRAS), 'escapula', 14, 'meio da fossa abaixo da espinha (face posterior)')
+    A['fossa-subescapular'] = pt(raio('escapula', [x0 - 6, (top + bot) / 2, 300], FRENTE), 'escapula', 14, 'meio da face costal (anterior) da escápula')
+    # colo do fêmur: centro da cabeça por ajuste de esfera; ponto a 45% do caminho até o trocanter maior, na face anterior
+    hv = FV[np.linalg.norm(FV - P(A['cabeca-femur']), axis=1) < 35]
+    for _ in range(3):
+        Am = np.c_[2 * hv, np.ones(len(hv))]; sol = np.linalg.lstsq(Am, (hv ** 2).sum(1), rcond=None)[0]; hc = sol[:3]; rr = np.sqrt(sol[3] + hc @ hc)
+        hv = FV[np.abs(np.linalg.norm(FV - hc, axis=1) - rr) < 2.5]
+    nk = hc + .45 * (P(A['trocanter-maior']) - hc)
+    A['colo-femur'] = pt(raio('femur', [nk[0], nk[1], 400], FRENTE), 'femur', 8, 'face anterior do colo, entre a cabeça e o trocanter maior')
+    ym = (P(A['trocanter-menor'])[1] + P(A['trocanter-maior'])[1]) / 2; lx0, lx1 = sorted([P(A['trocanter-menor'])[0], P(A['trocanter-maior'])[0]])
+    fb = FV[(np.abs(FV[:, 1] - ym) < 3) & (FV[:, 0] > lx0) & (FV[:, 0] < lx1)]
+    A['linha-intertrocanterica'] = perto_de('femur', fb[np.argmax(fb[:, 2])], r=7, como='face anterior do fêmur na altura média entre os trocanteres')
+    # forame magno: centro do contorno (vértices do occipital junto ao bulbo)
+    BV = verts('bulbo', None, None, N); OV = bone('occipital', None)['V']
+    do_, _ = cKDTree(BV).query(OV); rim = OV[do_ < 8]
+    if len(rim) > 10: A['forame-magno'] = solto(dict(A['forame-magno'], p=[round(float(x), 1) for x in rim.mean(0)], r=9, como='centro do contorno do forame magno'))
+    # meato acústico externo: depressão na face lateral do temporal entre a fossa mandibular e o processo mastoide (raios laterais)
+    fm, mp = P(A['fossa-mandibular']), P(A['processo-mastoide']); cel = []
+    for y in np.arange(mp[1] - 2, fm[1] + 6, 1.):
+        for z in np.arange(mp[2] + 10, fm[2] - 4, 1.):
+            h = raio('temporal', [-300, y, z], LAT)
+            if h is not None: cel.append(h)
+    cel = np.array(cel); sup = np.median(cel[:, 0]); fundo = cel[cel[:, 0] > sup + 7]
+    if len(fundo) > 4:
+        yz = fundo[:, 1:].mean(0); borda = cel[(np.hypot(cel[:, 1] - yz[0], cel[:, 2] - yz[1]) > 6) & (np.hypot(cel[:, 1] - yz[0], cel[:, 2] - yz[1]) < 10)]
+        A['meato-acustico-externo'] = pt([np.median(borda[:, 0]), yz[0], yz[1]], 'temporal', 5, 'abertura do meato na face lateral do temporal, atrás da fossa mandibular e acima do mastoide (raios laterais)', solto_=True)
+    # forames sacrais: maior furo do lado direito do sacro (raios de frente que atravessam sem tocar osso)
+    SCV = bone('sacro', None)['V']; furos = []
+    for y in np.arange(SCV[:, 1].min(), SCV[:, 1].max(), 1.):
+        for x in np.arange(-40, -3, 1.):
+            if raio('sacro', [x, y, 400], FRENTE, side=None) is None: furos.append([x, y, 0])
+    furos = np.array(furos)
+    # descarta o "fora do osso": só furos cercados de osso dos dois lados em x e y
+    def dentro(x, y): return all(raio('sacro', [x + dx, y + dy, 400], FRENTE, side=None) is not None for dx, dy in ((9, 0), (-9, 0), (0, 9), (0, -9)))
+    cl = [furos[c] for c in clusters(furos, 1.5) if len(c) >= 6]
+    cl = [c for c in cl if dentro(*c[:, :2].mean(0))]
+    if cl:
+        g = max(cl, key=len); cx, cy = g[:, :2].mean(0); rr = np.sqrt(len(g) / np.pi)
+        anel = [raio('sacro', [cx + (rr + 2.5) * np.cos(a_), cy + (rr + 2.5) * np.sin(a_), 400], FRENTE, side=None) for a_ in np.linspace(0, 2 * np.pi, 12, endpoint=False)]
+        zz = np.median([h[2] for h in anel if h is not None])
+        A['forames-sacrais'] = pt([cx, cy, zz], 'sacro', 5, 'um forame sacral anterior direito (abertura real do modelo)', side=None, solto_=True)
     return A
 
 FALTAM = {  # sem regra confiável neste modelo: marcar depois no editor do atlas
