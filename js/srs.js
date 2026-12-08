@@ -4,7 +4,7 @@ import { S, save, log, master } from './store.js';
 
 export const CATS = {
   oi: 'Origem e inserção', nv: 'Inervação', fn: 'Função', ac: 'Acidentes ósseos', id: 'Identificação de estruturas',
-  em: 'Embriologia do SN', ne: 'Neuroanatomia', nc: 'Nervos cranianos', px: 'Plexos e nervos', vi: 'Vísceras e vasos', tp: 'Anatomia topográfica', ir: 'Irrigação e drenagem', cl: 'Correlações clínicas', im: 'Questões com imagem', cu: 'Meus cartões'
+  em: 'Embriologia do SN', ne: 'Neuroanatomia', nc: 'Nervos cranianos', px: 'Plexos e nervos', vi: 'Vísceras e vasos', tp: 'Anatomia topográfica', gt: 'Gincana (texto)', ir: 'Irrigação e drenagem', cl: 'Correlações clínicas', im: 'Questões com imagem', cu: 'Meus cartões'
 };
 const REG = { ms: 'Membro superior', mi: 'Membro inferior', tr: 'Tronco', pc: 'Pescoço', cb: 'Cabeça' };
 
@@ -62,6 +62,9 @@ export async function buildBank() {
     add({ id: `lab:${pc.id}:${i}`, cat: 'id', reg: L === lab ? 'gu' : pc.src2 === 'osteo' ? 'osteo' : 'lab2', grp: R ? R.n : 'Peças', sys: R ? R.sys : 'urinario', k: norm(m.n), name: m.n,
       f: 'Qual estrutura está marcada?', img: pc.img, pin: [m.x, m.y], masks, b: m.n, x: m.note || (L.notas || {})[m.n] || lab.notas[m.n] || '', hint: lab.dicas[m.n] || '' });
   }); }
+  // Gincana de neuroanatomia em texto (pública)
+  const QS = await extra('data/questions.json');
+  if (QS) for (const q of QS.filter(q => q.tema === 'gincana')) add({ id: 'gt:' + q.id, cat: 'gt', reg: 'neuro', grp: 'Gincana de neuroanatomia', k: norm(q.o[q.a]), sys: 'nervoso', name: q.o[q.a], f: q.q, b: q.o[q.a], x: q.c || '' });
   // Questões com imagem das aulas (gincana etc.), só na versão privada
   const CA = await extra('data/cards_atlas.json'); if (CA) for (const c of CA.cards) add(c);
   bank = cards;
@@ -92,7 +95,8 @@ export function decks() {
     { id: 'pecas', n: 'Peças reais · Gênito-urinário', d: 'Fotos da prática com alfinetes', f: c => c.cat === 'id' && c.reg === 'gu' },
     { id: 'pecas2', n: 'Peças reais · vasos, coração e respiratório', d: 'Fotos da turma com as legendas cobertas', f: c => c.cat === 'id' && c.reg === 'lab2' },
     { id: 'osteo', n: 'Osteologia · pranchas da turma', d: 'Acidentes marcados nas fotos dos ossos (gabarito sugerido)', f: c => c.cat === 'id' && c.reg === 'osteo' },
-    { id: 'gincana', n: 'Gincana de neuroanatomia', d: 'Estruturas pintadas nas figuras, com gabarito revisado', f: c => c.cat === 'im' },
+    { id: 'vasos', n: 'Revisão de vasos · fotos da turma', d: 'Artérias e veias da cabeça, do pescoço e dos membros nas peças, com as legendas cobertas', f: c => c.cat === 'id' && c.reg === 'lab2' && c.sys === 'cardiovascular' && !/câmaras/.test(c.grp || '') },
+    { id: 'gincana', n: 'Gincana de neuroanatomia', d: 'Perguntas da gincana com o gabarito revisado (com as figuras na versão privada)', f: c => c.cat === 'im' || c.cat === 'gt' },
     { id: 'inerv', n: 'Só inervação (todos os músculos)', d: 'Revisão transversal', f: c => c.cat === 'nv' }
   ];
   for (const d of S.st.custom.decks) D.push({ id: 'c:' + d.id, n: d.n, d: 'Baralho personalizado', custom: d, f: c => (d.cats || []).includes(c.cat) && (!d.regs || !d.regs.length || d.regs.includes(c.reg)) || (d.ids || []).includes(c.id) || (c.cat === 'cu' && c.deck === d.n) });

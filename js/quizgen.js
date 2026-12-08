@@ -14,7 +14,8 @@ const uniqBy = (arr, f) => { const seen = new Set(); return arr.filter(x => { co
 
 async function data() {
   const [mu, la, ne, lab, qs, gu, vi, rg] = await Promise.all(['muscles', 'landmarks', 'neuro', 'lab', 'questions', 'questions_gu', 'visceras', 'regioes'].map(n => load(`data/${n}.json`)));
-  return { mu, la, ne, lab, qs, gu, vi, rg };
+  let lab2 = null; try { lab2 = await load('data/lab2.json'); } catch { }
+  return { mu, la, ne, lab, qs, gu, vi, rg, lab2 };
 }
 function mc(base, correct, distract, explain) {
   const opts = shuffle([{ t: correct, ok: true, w: '' }, ...distract]);
@@ -73,11 +74,15 @@ function vfQ(mu, m) {
   const nv = truth ? m.nv : other.nv;
   return { id: `g:vf:${m.id}`, tipo: 'vf', sys: 'muscular', reg: m.g.split('-')[0], tema: 'inervacao', dif: 1, src: 'Gerada do banco (Moore)', q: `O m. ${m.n} é inervado por: ${nv}.`, v: truth, c: `${truth ? 'Verdadeiro' : 'Falso'}: o m. ${m.n} é inervado por ${m.nv}${m.rz ? ` (${m.rz})` : ''}.${truth ? '' : ` ${nv} inerva, por exemplo, o m. ${other.n}.`}` };
 }
-function imgQ(lab, pc, i) {
-  const m = pc.m[i]; const R = lab.regioes[pc.r];
-  const names = [...new Set(lab.pecas.filter(p => lab.regioes[p.r].sys === R.sys).flatMap(p => p.m.map(x => x.n)))].filter(n => norm(n) !== norm(m.n));
-  const d = pick(names, 4).map(n => ({ t: n, w: lab.dicas[n] ? `Dica para reconhecer ${n}: ${lab.dicas[n]}` : '' }));
-  return mc({ id: `g:img:${pc.id}:${i}`, sys: R.sys, reg: 'gu', tema: 'identificacao', dif: 2, src: 'Foto de peça real (prática UFC)', img: pc.img, pin: [m.x, m.y], q: 'Qual estrutura está marcada na peça?' }, m.n, d, (lab.notas[m.n] || '') + (lab.dicas[m.n] ? ` Dica: ${lab.dicas[m.n]}` : ''));
+function imgQ(lab, pc, i, reg = 'gu') {
+  const m = pc.m[i]; const R = lab.regioes[pc.r]; const dicas = lab.dicas || {}, notas = lab.notas || {};
+  const names = [...new Set(lab.pecas.filter(p => lab.regioes[p.r].sys === R.sys && (p.src2 === 'osteo') === (pc.src2 === 'osteo')).flatMap(p => p.m.map(x => x.n)))].filter(n => norm(n) !== norm(m.n));
+  if (names.length < 3) return null;
+  // primeiro nomes da mesma região (alternativas plausíveis), depois do mesmo sistema
+  const same = [...new Set(lab.pecas.filter(p => p.r === pc.r).flatMap(p => p.m.map(x => x.n)))].filter(n => norm(n) !== norm(m.n));
+  const d = [...new Set([...shuffle(same).slice(0, 4), ...shuffle(names)])].slice(0, 4).map(n => ({ t: n, w: dicas[n] ? `Dica para reconhecer ${n}: ${dicas[n]}` : '' }));
+  const masks = pc.m.filter(x => x.box).map(x => x.box);
+  return mc({ id: `g:img:${pc.id}:${i}`, sys: R.sys, reg, tema: 'identificacao', dif: 2, src: reg === 'gu' ? 'Foto de peça real (prática UFC)' : 'Foto da turma (legendas cobertas)', img: pc.img, pin: [m.x, m.y], masks, q: 'Qual estrutura está marcada na peça?' }, m.n, d, (m.note || notas[m.n] || '') + (dicas[m.n] ? ` Dica: ${dicas[m.n]}` : ''));
 }
 function assocQ(mu, regs) {
   const P = uniqBy(shuffle(mu.m.filter(m => !regs.length || regs.includes(m.g.split('-')[0]))), m => norm(m.nv)).slice(0, 4);
@@ -133,14 +138,14 @@ function topoQ(rg, x, kind) {
   return mc({ ...base, id: `g:tp:${x.id}:cont`, q: `Qual região tem este conteúdo: ${full(x.cont).replace(/^\w/, c => c.toLowerCase())}?` }, x.n, d, `${x.n}. ${x.cont}.${x.cl ? ' ' + x.cl : ''}`);
 }
 
-const REGSET = { visc: ['visc'], ms: ['ms'], mi: ['mi'], tr: ['tr', 'torax', 'dorso'], cp: ['cb', 'pc', 'cabeca', 'pescoco'], neuro: ['neuro'], gu: ['gu'], topo: ['topo'] };
+const REGSET = { visc: ['visc'], ms: ['ms'], mi: ['mi'], tr: ['tr', 'torax', 'dorso'], cp: ['cb', 'pc', 'cabeca', 'pescoco'], neuro: ['neuro'], gu: ['gu'], topo: ['topo'], lab2: ['lab2'], osteo: ['osteo'] };
 export const SYSTEMS = [['muscular', 'Muscular'], ['esqueletico', 'Esquelético'], ['nervoso', 'Nervoso'], ['cardiovascular', 'Cardiovascular'], ['respiratorio', 'Respiratório'], ['digestorio', 'Digestório'], ['urinario', 'Urinário'], ['genital-masc', 'Genital masculino'], ['genital-fem', 'Genital feminino'], ['endocrino', 'Endócrino'], ['linfatico', 'Linfático'], ['sentidos', 'Órgãos dos sentidos'], ['topografica', 'Topografia']];
-export const REGIONS = [['ms', 'Membro superior'], ['mi', 'Membro inferior'], ['tr', 'Tronco'], ['cp', 'Cabeça e pescoço'], ['visc', 'Vísceras, glândulas e sentidos'], ['topo', 'Regiões topográficas'], ['neuro', 'Neuroanatomia'], ['gu', 'Pelve e períneo (GU)']];
+export const REGIONS = [['ms', 'Membro superior'], ['mi', 'Membro inferior'], ['tr', 'Tronco'], ['cp', 'Cabeça e pescoço'], ['visc', 'Vísceras, glândulas e sentidos'], ['topo', 'Regiões topográficas'], ['lab2', 'Fotos da turma (vasos e vísceras)'], ['osteo', 'Pranchas de osteologia'], ['neuro', 'Neuroanatomia'], ['gu', 'Pelve e períneo (GU)']];
 export const TYPES = [['mc', 'Múltipla escolha'], ['vf', 'Verdadeiro ou falso'], ['img', 'Identificação em imagem'], ['assoc', 'Associação'], ['clin', 'Clínicas e de prova']];
 
 // Monta um simulado. cfg = {n, sys:[], regs:[], types:[], dif, tema?}
 export async function generate(cfg) {
-  const D = await data(); const { mu, la, ne, lab, qs, gu, vi, rg } = D;
+  const D = await data(); const { mu, la, ne, lab, qs, gu, vi, rg, lab2 } = D;
   const dif = cfg.dif || 2; const sys = cfg.sys || []; const types = cfg.types && cfg.types.length ? cfg.types : ['mc', 'vf', 'img', 'assoc', 'clin'];
   const regs = (cfg.regs || []).flatMap(r => REGSET[r] || [r]);
   const okS = s => !sys.length || sys.includes(s); const okR = r => !regs.length || regs.includes(r);
@@ -155,6 +160,7 @@ export async function generate(cfg) {
   }
   if (types.includes('vf')) { for (const m of mu.m) if (okS('muscular') && okR(m.g.split('-')[0])) cand.push(() => vfQ(mu, m)); for (const x of vi.v) if (okS(x.sys) && okR('visc')) cand.push(() => viscVF(vi, x)); }
   if (types.includes('img')) for (const pc of lab.pecas) if (okS(lab.regioes[pc.r].sys) && okR('gu')) pc.m.forEach((_, i) => cand.push(() => imgQ(lab, pc, i)));
+  if (types.includes('img') && lab2) for (const pc of lab2.pecas) { const rg2 = pc.src2 === 'osteo' ? 'osteo' : 'lab2'; if (pc.src2 !== 'pratica' && okS(lab2.regioes[pc.r].sys) && okR(rg2)) pc.m.forEach((_, i) => cand.push(() => imgQ(lab2, pc, i, rg2))); }
   if (types.includes('assoc') && okS('muscular')) for (let i = 0; i < 6; i++) cand.push(() => assocQ(mu, regs.filter(r => ['ms', 'mi', 'tr', 'cb', 'pc'].includes(r))));
   const fixed = [];
   if (types.includes('clin')) {

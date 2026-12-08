@@ -13,6 +13,8 @@ const PRESETS = [
   { t: 'Cardiovascular, respiratório e digestório', d: '20 questões · médio', cfg: { n: 20, sys: ['cardiovascular', 'respiratorio', 'digestorio'], regs: ['visc'], types: ['mc', 'vf', 'clin'], dif: 2 } },
   { t: 'Endócrino, linfático e sentidos', d: '20 questões · médio', cfg: { n: 20, sys: ['endocrino', 'linfatico', 'sentidos'], regs: ['visc'], types: ['mc', 'vf', 'clin'], dif: 2 } },
   { t: 'Anatomia topográfica', d: '15 questões · limites e conteúdo', cfg: { n: 15, sys: ['topografica'], regs: ['topo'], types: ['mc'], dif: 2 } },
+  { t: 'Revisão de vasos (fotos da turma)', d: '15 fotos de peças com as legendas cobertas', cfg: { n: 15, sys: ['cardiovascular'], regs: ['lab2'], types: ['img'], dif: 2 } },
+  { t: 'Gincana de neuroanatomia', d: '15 questões da gincana, em texto', cfg: { n: 15, sys: ['nervoso'], regs: ['neuro'], types: ['clin'], dif: 2, tema: 'gincana' } },
   { t: 'Acidentes ósseos', d: '15 questões · difícil', cfg: { n: 15, sys: ['esqueletico'], regs: [], types: ['mc', 'clin'], dif: 3 } }
 ];
 

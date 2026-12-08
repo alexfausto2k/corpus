@@ -1,6 +1,6 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-666cd0e739";
+const CACHE = "corpus-acb6a3ffb7";
 const FILES = {
 "./": "5bfa75bd23",
 "icone-180.png": "3f74f64d56",
@@ -22,7 +22,7 @@ const FILES = {
 "data/modules.json": "68e629c12e",
 "data/muscles.json": "53d3c818ff",
 "data/neuro.json": "d39b3c1d8f",
-"data/questions.json": "486af5df37",
+"data/questions.json": "ffc5be6150",
 "data/questions_gu.json": "3730d21838",
 "data/regioes.json": "fac1282e8d",
 "data/structures.json": "9d61e6a508",
@@ -259,9 +259,9 @@ const FILES = {
 "js/core.js": "426482a223",
 "js/main.js": "747983dd01",
 "js/pins.js": "047a768b0f",
-"js/quizgen.js": "4ec75509c6",
-"js/qview.js": "1c9e7655c4",
-"js/srs.js": "23c05277e4",
+"js/quizgen.js": "312a7d1e07",
+"js/qview.js": "af46f9a39b",
+"js/srs.js": "da813d7367",
 "js/store.js": "9bfc69d1ce",
 "js/views/atlas.js": "6e1220388f",
 "js/views/biblioteca.js": "a3a3a523c6",
@@ -272,7 +272,7 @@ const FILES = {
 "js/views/insights.js": "33a0d475d6",
 "js/views/lab.js": "0ca1e3e968",
 "js/views/progresso.js": "aeaee2d161",
-"js/views/simulados.js": "fdf03cc51e",
+"js/views/simulados.js": "6a0082767a",
 "js/views/teoria.js": "8d7d6bb275",
 "shots/resp-fix.png": "b79e3b7983",
 "shots/resp-loc.png": "6513ce7c20",
