@@ -333,8 +333,8 @@ table.t tr:last-child td{border-bottom:0}
 .assoc .r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--sf)}
 @media (max-width:600px){.assoc .r{grid-template-columns:minmax(0,1fr)}}
 .score{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
-.ring{--p:0;width:120px;height:120px;border-radius:50%;background:conic-gradient(var(--pr) calc(var(--p)*1%),var(--sf3) 0);display:grid;place-items:center;flex:none}
-.ring::after{content:attr(data-v);width:94px;height:94px;border-radius:50%;background:var(--sf);display:grid;place-items:center;font:700 24px var(--fu);letter-spacing:-.02em}
+.ring[data-v]{--p:0;width:120px;height:120px;border-radius:50%;background:conic-gradient(var(--pr) calc(var(--p)*1%),var(--sf3) 0);display:grid;place-items:center;flex:none}
+.ring[data-v]::after{content:attr(data-v);width:94px;height:94px;border-radius:50%;background:var(--sf);display:grid;place-items:center;font:700 24px var(--fu);letter-spacing:-.02em}
 
 /* ---------- assistente ---------- */
 .ai{position:fixed;right:18px;bottom:18px;width:min(440px,calc(100vw - 24px));height:min(640px,calc(100vh - 100px));z-index:70;display:none;flex-direction:column;overflow:hidden}
@@ -567,7 +567,7 @@ input[type=checkbox]{accent-color:var(--pr-fill)}
 .hoje .big{display:flex;align-items:center;gap:14px}
 .hoje .big .num{font-size:clamp(48px,5vw,60px);font-weight:760;letter-spacing:-.045em;line-height:.9;font-variant-numeric:tabular-nums}
 .hoje .big b{display:block;font-size:15px}.hoje .big span{font-size:13.5px;color:var(--mut)}
-.hoje .acts{display:grid;grid-template-columns:1fr auto;gap:10px}
+.hoje .acts{display:flex;flex-wrap:wrap;gap:10px}.hoje .acts .btn{flex:1 1 auto;justify-content:center;white-space:nowrap}
 .examc{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:var(--rm);background:var(--sf2);border:1px solid var(--line)}
 .examc b{font-size:14.5px}.examc span{font-size:12.5px;color:var(--mut);display:block}
 .plan2{display:flex;flex-direction:column}
@@ -614,7 +614,7 @@ input[type=checkbox]{accent-color:var(--pr-fill)}
 .mrow .chev{color:var(--mut)}
 .mst{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--field);display:grid;place-items:center}
 .mst.ok{background:var(--ok-soft);border-color:transparent;color:var(--ok)}.mst.ok .i{width:15px;height:15px;stroke-width:2.6}
-.mst.ring{border:0}
+.mst.rg{border:0}
 .mplan{padding:16px 20px;display:flex;gap:12px;align-items:center;color:var(--mut);font-size:13.5px}
 @media (max-width:900px){
  .teo{grid-template-columns:minmax(0,1fr);gap:14px}

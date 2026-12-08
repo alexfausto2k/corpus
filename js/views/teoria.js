@@ -23,7 +23,7 @@ function catalog(v, M) {
   <div class="teo"><nav class="rail" id="rail" aria-label="Sistemas"><button class="on" data-c="">${ic('list')}<span>Todos os sistemas</span><em>${M.mods.length}</em></button>${cats.map(c => `<button data-c="${c.id}">${tile(c.id, 'xs')}<span>${esc(c.n.replace(/^Sistema /, '').replace(/^\w/, x => x.toUpperCase()))}</span><em>${nOf(c) || ''}</em></button>`).join('')}</nav>
   <div id="cl"></div></div>`;
   const row = m => { const p = done(m.id); const secs = (m.html ? 3 : SECS.filter(([k]) => m[k]).length); const lidas = p >= 96 ? secs : Math.floor(p / 100 * secs);
-    const stt = p >= 90 ? `<span class="mst ok">${ic('check')}</span>` : p ? `<span class="mst ring">${ring(p, 26, 3, '')}</span>` : '<span class="mst"></span>';
+    const stt = p >= 90 ? `<span class="mst ok">${ic('check')}</span>` : p ? `<span class="mst rg">${ring(p, 26, 3, '')}</span>` : '<span class="mst"></span>';
     return `<a class="mrow" href="#teoria-${m.id}">${stt}<div><b>${esc(m.t)}</b><div class="m"><span>${ic('list')}${p && p < 90 ? `${lidas} de ${secs}` : secs} seções</span><span>${ic('clock')}${m.min} min</span>${m.aula ? `<span>${ic('book')}${esc(m.aula)}</span>` : ''}</div></div>
       <div class="st">${p >= 90 ? `<span class="tag ok">${ic('check')}Concluído</span>` : p ? `<span class="bar"><i style="width:${p}%"></i></span>${p}%` : 'Não iniciado'}</div><span class="chev">${ic('chev')}</span></a>`; };
   const paint = () => {
