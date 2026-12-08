@@ -1,6 +1,6 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-cfd539eabf";
+const CACHE = "corpus-d58098bc6e";
 const FILES = {
 "./": "dc36eff8de",
 "icone-180.png": "3f74f64d56",
@@ -34,6 +34,7 @@ const FILES = {
 "data/gu/gu.css": "cc70018112",
 "data/gu/masc.html": "3d86a4b25a",
 "data/gu/uri.html": "913d9ff278",
+"data/teoria/teoria.css": "133cdc01e7",
 "docs/Resumo_Sistema_Genital_Feminino.pdf": "068bd107da",
 "docs/Resumo_Sistema_Genital_Masculino.pdf": "52b7533aba",
 "docs/Resumo_Sistema_Urinario.pdf": "7daf39e240",
@@ -315,7 +316,7 @@ const FILES = {
 "img/lab2/prc_15_1.webp": "2986380685",
 "js/ai.js": "a4b4c15a58",
 "js/answer.js": "54b4808106",
-"js/core.js": "beb03ff20e",
+"js/core.js": "9b83299882",
 "js/main.js": "79ae2453bd",
 "js/pins.js": "047a768b0f",
 "js/quizgen.js": "2025ba54ed",
@@ -334,7 +335,7 @@ const FILES = {
 "js/views/lab.js": "2735eecc84",
 "js/views/progresso.js": "235d7d17ec",
 "js/views/simulados.js": "a212a57d96",
-"js/views/teoria.js": "3cba3afabe",
+"js/views/teoria.js": "bb226842db",
 "shots/resp-fix.png": "b79e3b7983",
 "shots/resp-loc.png": "6513ce7c20",
 "vendor/three/LICENSE.txt": "ab826c12f6",

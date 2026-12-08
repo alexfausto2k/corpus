@@ -91,6 +91,19 @@ async function reader(v, m, M) {
     html = `<section id="s-doc"><div class="gushadow"></div></section>
     <section id="s-imagens"><h2><span class="n">${ic('lab')}</span>Fotos das peças da prática</h2><p class="sm mut">${ps.length} fotografias reais com alfinetes, do seu Módulo Gênito-Urinário. Abra uma para estudar no Laboratório.</p><div class="gallery">${ps.map(p => `<a href="#laboratorio-${p.id}" title="${esc(p.t)}"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.t)}"></a>`).join('')}</div></section>
     <section id="s-fix"><h2><span class="n">${ic('exam')}</span>Questões de prova</h2><div class="fixq" id="fixq"></div></section>`;
+  } else if (m.doc) {
+    // módulo com resumo completo: o texto corrido vem do HTML; ficam as tabelas geradas dos dados, as imagens e as questões
+    guBody = await loadText(m.doc);
+    const KEEP = new Set(['tabelas', 'imagens', 'fix']);
+    const drop = SECS.filter(([k]) => m[k] && !KEEP.has(k) && k !== 'resumo');
+    const dirs = drop.flatMap(([k]) => String(m[k]).match(/\[\[[^\]]+\]\]/g) || []);
+    secs = [['doc', 'Resumo completo'], ...SECS.filter(([k]) => KEEP.has(k) && (m[k] || (k === 'tabelas' && dirs.length)))];
+    const parts = [`<section id="s-doc"><div class="gushadow"></div></section>`];
+    for (const [k, t] of secs.slice(1)) {
+      const c = k === 'fix' ? `<div class="fixq" id="fixq"><div class="mut sm">Carregando questões…</div></div>` : `<div class="prose">${await expand((k === 'tabelas' ? dirs.join('\n') + '\n' : '') + (m[k] || ''))}</div>`;
+      parts.push(`<section id="s-${k}"><h2><span class="n">${String(parts.length + 1).padStart(2, '0')}</span>${esc(t)}</h2>${c}</section>`);
+    }
+    html = parts.join('');
   } else {
     secs = SECS.filter(([k]) => m[k]);
     const parts = [];
@@ -111,7 +124,7 @@ async function reader(v, m, M) {
   const gh = $('.gushadow', v);
   if (gh) {
     const sr = gh.attachShadow({ mode: 'open' });
-    sr.innerHTML = `<link rel="stylesheet" href="css/gu_base.css"><link rel="stylesheet" href="data/gu/gu.css"><div class="res">${guBody}</div>`;
+    sr.innerHTML = `<link rel="stylesheet" href="css/gu_base.css"><link rel="stylesheet" href="data/gu/gu.css">${m.doc ? '<link rel="stylesheet" href="data/teoria/teoria.css">' : ''}<div class="res">${guBody}</div>`;
     // tabelas largas rolam na horizontal dentro da própria caixa
     sr.querySelectorAll('table').forEach(t => { if (t.parentElement.classList.contains('tblwrap')) return; const w = document.createElement('div'); w.className = 'tblwrap'; t.before(w); w.append(t); });
   }

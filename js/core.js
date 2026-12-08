@@ -59,7 +59,7 @@ const P = {
 };
 // seções de um módulo teórico (ordem do leitor)
 export const SECS = [['intro', 'Introdução'], ['conceitos', 'Conceitos fundamentais'], ['classif', 'Classificações'], ['loc', 'Localização e relações'], ['morf', 'Características morfológicas'], ['irr', 'Irrigação arterial'], ['ven', 'Drenagem venosa'], ['linf', 'Drenagem linfática'], ['inerv', 'Inervação'], ['clin', 'Correlações clínicas'], ['tabelas', 'Tabelas comparativas'], ['imagens', 'Imagens e modelos 3D'], ['resumo', 'Resumo dos pontos mais importantes'], ['fix', 'Questões de fixação']];
-export const secsOf = m => m.html ? [['doc', 'Resumo do módulo'], ['imagens', 'Fotos das peças'], ['fix', 'Questões de prova']] : SECS.filter(([k]) => m[k]);
+export const secsOf = m => m.doc ? [['doc', 'Resumo completo'], ...SECS.filter(([k]) => ['tabelas', 'imagens', 'fix'].includes(k) && m[k])] : m.html ? [['doc', 'Resumo do módulo'], ['imagens', 'Fotos das peças'], ['fix', 'Questões de prova']] : SECS.filter(([k]) => m[k]);
 // anel de progresso em SVG
 export const ring = (p, size = 64, sw = 6, label = p + '%') => { const r = (size - sw) / 2, c = 2 * Math.PI * r, h = size / 2; return `<span class="ring" style="width:${size}px;height:${size}px" role="img" aria-label="${p}%"><svg viewBox="0 0 ${size} ${size}"><circle cx="${h}" cy="${h}" r="${r}" class="rt" stroke-width="${sw}"/><circle cx="${h}" cy="${h}" r="${r}" class="rf" stroke-width="${sw}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - p / 100)).toFixed(1)}" transform="rotate(-90 ${h} ${h})"/></svg>${label ? `<b>${label}</b>` : ''}</span>`; };
 // ícone do sistema de um módulo (id da categoria em modules.json)

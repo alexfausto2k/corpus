@@ -1,0 +1,14 @@
+/* Paleta genérica para os resumos completos dos módulos (mesma linguagem visual dos resumos do GU).
+   Use .num.n-c1…c8 nos títulos de seção, td.g-c1…c8 na 1ª coluna das tabelas e .chip.o com style="--c:…" na legenda. */
+.res{--c1:#e64980;--c2:#c92a2a;--c3:#e8590c;--c4:#b08900;--c5:#2b8a3e;--c6:#1c7ed6;--c7:#7048e8;--c8:#0c8599;
+--f1:light-dark(#ffdeeb,#3a1a29);--f2:light-dark(#ffe3e3,#3a1616);--f3:light-dark(#ffe8cc,#3a2312);--f4:light-dark(#fff3bf,#33290c);--f5:light-dark(#d3f9d8,#13301d);--f6:light-dark(#d0ebff,#122a40);--f7:light-dark(#e5dbff,#251d43);--f8:light-dark(#c5f6fa,#0f2e33)}
+.res .n-c1{background:var(--c1);color:#fff}.res .n-c2{background:var(--c2);color:#fff}.res .n-c3{background:var(--c3);color:#fff}.res .n-c4{background:var(--c4);color:#fff}
+.res .n-c5{background:var(--c5);color:#fff}.res .n-c6{background:var(--c6);color:#fff}.res .n-c7{background:var(--c7);color:#fff}.res .n-c8{background:var(--c8);color:#fff}
+.res td[class^="g-c"]{font-weight:700;color:var(--gtx)}
+.res td.g-c1{background:var(--f1)}.res td.g-c2{background:var(--f2)}.res td.g-c3{background:var(--f3)}.res td.g-c4{background:var(--f4)}
+.res td.g-c5{background:var(--f5)}.res td.g-c6{background:var(--f6)}.res td.g-c7{background:var(--f7)}.res td.g-c8{background:var(--f8)}
+.res .fig svg{background:#fff;border-radius:10px}
+.res a.atl{display:inline-flex;align-items:center;gap:4px;font:600 13px/1 var(--fu);padding:5px 10px;border-radius:999px;background:var(--steel);color:var(--ink);text-decoration:none;margin:2px 4px 2px 0}
+.res a.atl::before{content:"◆";font-size:9px;color:var(--pr)}
+.res .var{font:14px/1.55 var(--fu);background:light-dark(#fff4e0,#2e2410);border-left:3px solid light-dark(#e67700,#ffc078);padding:10px 14px;border-radius:8px;margin:10px 0}
+.res .var::before{content:"Divergência entre fontes";display:block;font:700 11px/1.4 var(--fu);letter-spacing:.06em;text-transform:uppercase;color:light-dark(#b35c00,#ffc078);margin-bottom:4px}
