@@ -62,6 +62,10 @@ export async function buildBank() {
     add({ id: `lab:${pc.id}:${i}`, cat: 'id', reg: L === lab ? 'gu' : pc.src2 === 'osteo' ? 'osteo' : 'lab2', grp: R ? R.n : 'Peças', sys: R ? R.sys : 'urinario', k: norm(m.n), name: m.n,
       f: 'Qual estrutura está marcada?', img: pc.img, pin: [m.x, m.y], masks, b: m.n, x: m.note || (L.notas || {})[m.n] || lab.notas[m.n] || '', hint: lab.dicas[m.n] || '' });
   }); }
+  // Prova prática · Prática 2: pranchas da turma recortadas por foto, rótulos cobertos e um destacado
+  const PR = await extra('data/pratica.json');
+  if (PR) for (const c of PR.cards) add({ id: c.id, cat: 'id', reg: 'pratica', grp: 'Prática 2 · ' + c.grp, sys: c.sys, k: norm(c.n), name: c.n,
+    f: 'Qual é o nome no rótulo destacado? Siga a linha até a estrutura.', img: c.img, masks: c.masks, hi: c.hi, b: c.n, x: c.note || '', hint: '' });
   // Gincana de neuroanatomia em texto (pública)
   const QS = await extra('data/questions.json');
   if (QS) for (const q of QS.filter(q => q.tema === 'gincana')) add({ id: 'gt:' + q.id, cat: 'gt', reg: 'neuro', grp: 'Gincana de neuroanatomia', k: norm(q.o[q.a]), sys: 'nervoso', name: q.o[q.a], f: q.q, b: q.o[q.a], x: q.c || '' });
@@ -92,6 +96,8 @@ export function decks() {
     { id: 'sent', n: 'Órgãos dos sentidos', d: 'Olho, órbita, orelha, olfato e paladar', f: c => (c.sys === 'sentidos' && ['vi', 'ir', 'cl'].includes(c.cat)) || c.grp === 'Cabeça · Extrínsecos do bulbo do olho' },
     { id: 'topo', n: 'Anatomia topográfica', d: 'Limites e conteúdo de trígonos, fossas, canais e túneis', f: c => c.cat === 'tp' },
     { id: 'irrig', n: 'Irrigação e drenagem das vísceras', d: 'Revisão transversal de artérias e veias', f: c => c.cat === 'ir' },
+    { id: 'pratica', n: 'Prova prática · todas as estações', d: 'Todas as fotos de peças e pranchas da prática, para treinar como na prova (dá para responder digitando)', f: c => c.cat === 'id' },
+    { id: 'pratica2', n: 'Prova prática · Prática 2 (pranchas)', d: 'Seios da face, faringe, laringe, pulmões, pleuras, carótidas e vasos do membro superior', f: c => c.cat === 'id' && c.reg === 'pratica' },
     { id: 'pecas', n: 'Peças reais · Gênito-urinário', d: 'Fotos da prática com alfinetes', f: c => c.cat === 'id' && c.reg === 'gu' },
     { id: 'pecas2', n: 'Peças reais · vasos, coração e respiratório', d: 'Fotos da turma com as legendas cobertas', f: c => c.cat === 'id' && c.reg === 'lab2' },
     { id: 'osteo', n: 'Osteologia · pranchas da turma', d: 'Acidentes marcados nas fotos dos ossos (gabarito sugerido)', f: c => c.cat === 'id' && c.reg === 'osteo' },

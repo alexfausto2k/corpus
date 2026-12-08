@@ -3,6 +3,7 @@ import { $, $$, esc, ic, toast, modal, uid } from '../core.js';
 import { S, save, setLast } from '../store.js';
 import { buildBank, decks, counts, queue, answer, preview, fmtIvl, CATS, allCards } from '../srs.js';
 import { pinPct } from '../pins.js';
+import { judge } from '../answer.js';
 
 
 export async function render(v, arg) {
@@ -34,10 +35,11 @@ function home(v) {
 }
 
 function cardHTML(c, flip) {
-  const pin = c.img ? `<div class="imgw"><div style="position:relative;display:inline-block"><img src="${esc(c.img)}" alt="Imagem do cartão">${(c.masks || []).map(b => `<span class="cmask" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%"></span>`).join('')}${c.pin ? pinPct(c.pin[0], c.pin[1]) : ''}</div></div>` : '';
+  const imgw = rev => c.img ? `<div class="imgw"><div style="position:relative;display:inline-block"><img src="${esc(c.img)}" alt="Imagem do cartão">${(c.masks || []).map((b, i) => `<span class="cmask ${i === c.hi ? 'hi' + (rev ? ' rev' : '') : ''}" style="left:${b[0]}%;top:${b[1]}%;${rev && i === c.hi ? `min-width:${b[2]}%;min-height:${b[3]}%;max-width:60%` : `width:${b[2]}%;height:${b[3]}%`}">${i === c.hi ? (rev ? esc(c.b) : '?') : ''}</span>`).join('')}${c.pin ? pinPct(c.pin[0], c.pin[1], rev ? '' : '?') : ''}</div></div>` : '';
+  const pin = imgw(false).replace('<div class="imgw">', `<div class="imgw"><button class="zoomb" data-zoom="0" aria-label="Ampliar imagem" title="Ampliar">${ic('zin')}</button>`);
   return `<div class="fc ${flip ? 'flip' : ''} ${c.img ? 'tall' : ''}" id="fc" tabindex="0" role="button" aria-label="Virar cartão"><div class="in">
     <div class="face front"><span class="cat">${esc(CATS[c.cat] || '')} · ${esc(c.grp || '')}</span>${pin}<div class="q">${esc(c.f)}</div><div class="hintx">${ic('reset')}Toque ou pressione espaço para virar</div></div>
-    <div class="face back"><span class="cat">${esc(CATS[c.cat] || '')} · ${esc(c.grp || '')}</span><div class="q" style="font-size:16px;color:var(--mut)">${esc(c.f)}</div>${c.img ? `<div class="q">${esc(c.b)}</div>` : `<div class="a">${esc(c.b).replace(/\n/g, '<br>')}</div>`}${c.x ? `<div class="a"><small>${esc(c.x)}</small></div>` : ''}${c.hint ? `<div class="a"><small>Dica: ${esc(c.hint)}</small></div>` : ''}${c.go ? `<a class="btn s" href="${c.go}" onclick="event.stopPropagation()" style="align-self:flex-start">${ic('cube')}Ver no Atlas 3D</a>` : ''}</div>
+    <div class="face back"><span class="cat">${esc(CATS[c.cat] || '')} · ${esc(c.grp || '')}</span>${c.img ? imgw(true).replace('<div class="imgw">', `<div class="imgw"><button class="zoomb" data-zoom="1" aria-label="Ampliar imagem" title="Ampliar">${ic('zin')}</button>`) : `<div class="q" style="font-size:16px;color:var(--mut)">${esc(c.f)}</div>`}${c.img ? `<div class="q">${esc(c.b)}</div>` : `<div class="a">${esc(c.b).replace(/\n/g, '<br>')}</div>`}${c.x ? `<div class="a"><small>${esc(c.x)}</small></div>` : ''}${c.hint ? `<div class="a"><small>Dica: ${esc(c.hint)}</small></div>` : ''}${c.go ? `<a class="btn s" href="${c.go}" onclick="event.stopPropagation()" style="align-self:flex-start">${ic('cube')}Ver no Atlas 3D</a>` : ''}</div>
   </div></div>`;
 }
 
@@ -46,6 +48,11 @@ function study(v, d) {
   let q = queue(all); let cram = false;
   setLast('flashcards-' + d.id, d.n, 'Flashcards');
   let i = 0, flip = false, done = 0, ok = 0;
+  // modo prova prática: responder digitando e, se quiser, com tempo por estação (como na prova)
+  const P = (S.st.settings.prova ||= { typed: false, timer: false, secs: 60 });
+  const hasImg = all.some(c => c.img);
+  let res = null, typed = '', tmr = null, left = 0;
+  const stopT = () => { if (tmr) { clearInterval(tmr); tmr = null; } };
   const paint = () => {
     if (i >= q.length) {
       const c = counts(all);
@@ -55,21 +62,32 @@ function study(v, d) {
     }
     const c = q[i];
     v.innerHTML = `<div class="study"><div class="row"><a href="#flashcards" class="btn g s">${ic('arrowl')}Baralhos</a><span class="sp"></span><span class="mut sm">${esc(d.n)}</span><span class="tag">${i + 1} / ${q.length}</span></div>
+    ${hasImg ? `<div class="row provabar"><label class="sm row" style="gap:6px;cursor:pointer"><input type="checkbox" id="ptyped" ${P.typed ? 'checked' : ''}>Responder digitando</label><label class="sm row" style="gap:6px;cursor:pointer"><input type="checkbox" id="ptimer" ${P.timer ? 'checked' : ''}>Tempo de estação (${P.secs} s)</label>${P.timer && !flip && c.img ? `<span class="sp"></span><span class="tag ${left <= 10 ? 'bad' : ''}" id="pclock">${left} s</span>` : ''}</div>` : ''}
     <div class="bar"><i style="width:${100 * i / q.length}%"></i></div>${cardHTML(c, flip)}
-    <div id="gr">${flip ? `<div class="grades">${[['g0', 'Errei'], ['g1', 'Difícil'], ['g2', 'Médio'], ['g3', 'Fácil']].map(([k, n], g) => `<button class="${k}" data-g="${g}">${n}<small>${fmtIvl(preview(c.id, g))}</small></button>`).join('')}</div><p class="xs mut" style="text-align:center;margin-top:8px">Atalhos: 1 Errei · 2 Difícil · 3 Médio · 4 Fácil</p>` : `<button class="btn p lg" style="width:100%" id="show">Mostrar resposta</button>`}</div></div>`;
-    $('#fc', v).onclick = () => { if (!flip) { flip = true; paint(); } };
-    const s = $('#show', v); if (s) s.onclick = () => { flip = true; paint(); };
+    ${flip && res ? `<div class="pres ${res}">${res === 'ok' ? `${ic('check')}<b>Certo.</b>` : res === 'quase' ? `<b>Quase.</b> Confira a grafia ou o complemento.` : res === 'tempo' ? `<b>Tempo esgotado.</b>` : `<b>Não é isso.</b>`}${typed ? ` <span class="mut">Você escreveu: ${esc(typed)}</span>` : ''}</div>` : ''}
+    <div id="gr">${flip ? `<div class="grades">${[['g0', 'Errei'], ['g1', 'Difícil'], ['g2', 'Médio'], ['g3', 'Fácil']].map(([k, n], g) => `<button class="${k}" data-g="${g}">${n}<small>${fmtIvl(preview(c.id, g))}</small></button>`).join('')}</div><p class="xs mut" style="text-align:center;margin-top:8px">Atalhos: 1 Errei · 2 Difícil · 3 Médio · 4 Fácil</p>` : P.typed && c.img ? `<form class="ansf" id="ansf" autocomplete="off"><input id="ans" placeholder="Escreva o nome da estrutura" aria-label="Sua resposta" autocapitalize="off" spellcheck="false"><button class="btn p" type="submit">Conferir</button><button class="btn g" type="button" id="show">Não sei</button></form>` : `<button class="btn p lg" style="width:100%" id="show">Mostrar resposta</button>`}</div></div>`;
+    if (flip && res) { const sug = res === 'ok' ? 2 : res === 'quase' ? 1 : 0; const b = $(`[data-g="${sug}"]`, v); if (b) b.classList.add('sug'); }
+    const pt = $('#ptyped', v); if (pt) pt.onchange = () => { P.typed = pt.checked; save(); paint(); };
+    const pm = $('#ptimer', v); if (pm) pm.onchange = () => { P.timer = pm.checked; save(); stopT(); startT(); paint(); };
+    const f = $('#ansf', v); if (f) { const inp = $('#ans', v); setTimeout(() => inp.focus(), 30); f.onsubmit = e => { e.preventDefault(); typed = inp.value.trim(); res = typed ? judge(typed, c.b) : 'erro'; stopT(); flip = true; paint(); }; }
+    $$('[data-zoom]', v).forEach(b => b.onclick = e => { e.stopPropagation(); const box = b.closest('.imgw').querySelector('div').outerHTML; modal(`<div class="row"><h2 style="flex:1">Imagem ampliada</h2><button class="ibtn" data-close aria-label="Fechar">${ic('x')}</button></div><div class="fc zoomv"><div class="imgw">${box}</div></div>`, { wide: true }); });
+    $('#fc', v).onclick = () => { if (!flip && !(P.typed && c.img)) { flip = true; stopT(); paint(); } };
+    const s = $('#show', v); if (s) s.onclick = () => { if (P.typed && c.img) { res = 'erro'; typed = ''; } stopT(); flip = true; paint(); };
     $$('[data-g]', v).forEach(b => b.onclick = () => grade(+b.dataset.g));
   };
   const grade = g => {
     const c = q[i]; answer(c, g); done++; if (g >= 2) ok++;
     if (g === 0) q.push(c); // volta ainda nesta sessão
-    i++; flip = false; paint();
+    i++; flip = false; res = null; typed = ''; startT(); paint();
   };
-  const key = e => { if (/input|textarea/i.test(document.activeElement.tagName)) return; if (e.code === 'Space') { e.preventDefault(); if (!flip) { flip = true; paint(); } } if (flip && '1234'.includes(e.key)) grade(+e.key - 1); };
+  function startT() {
+    stopT(); const c = q[i]; if (!P.timer || !c || !c.img) return; left = P.secs;
+    tmr = setInterval(() => { left--; const el = $('#pclock', v); if (el) { el.textContent = left + ' s'; el.classList.toggle('bad', left <= 10); } if (left <= 0) { stopT(); if (!flip) { res = 'tempo'; const inp = $('#ans', v); typed = inp ? inp.value.trim() : ''; if (typed && judge(typed, c.b) === 'ok') res = 'ok'; flip = true; paint(); } } }, 1000);
+  }
+  const key = e => { if (/input|textarea/i.test(document.activeElement.tagName)) return; if (e.code === 'Space') { e.preventDefault(); if (!flip && !(P.typed && q[i]?.img)) { flip = true; stopT(); paint(); } } if (flip && '1234'.includes(e.key)) grade(+e.key - 1); };
   addEventListener('keydown', key);
-  paint();
-  return () => removeEventListener('keydown', key);
+  startT(); paint();
+  return () => { removeEventListener('keydown', key); stopT(); };
 }
 
 function browse(d) {

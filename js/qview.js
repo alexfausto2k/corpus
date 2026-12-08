@@ -16,7 +16,7 @@ export function correctText(q) { if (q.tipo === 'vf') return q.v ? 'Verdadeiro' 
 // reveal=true mostra gabarito comentado com explicação de cada alternativa
 export function qHTML(q, a, reveal) {
   let body = '';
-  const img = q.img ? `<div class="fc"><div class="imgw" style="max-height:360px"><div style="position:relative;display:inline-block"><img src="${esc(q.img)}" alt="Peça anatômica" style="max-height:360px">${(q.masks || []).map(b => `<span class="cmask" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%"></span>`).join('')}${pinPct(q.pin[0], q.pin[1])}</div></div></div>` : '';
+  const img = q.img ? `<div class="fc"><div class="imgw" style="max-height:360px"><div style="position:relative;display:inline-block"><img src="${esc(q.img)}" alt="Peça anatômica" style="max-height:360px">${(q.masks || []).map((b, i) => `<span class="cmask ${i === q.hi ? 'hi' : ''}" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%">${i === q.hi ? '?' : ''}</span>`).join('')}${q.pin ? pinPct(q.pin[0], q.pin[1]) : ''}</div></div></div>` : '';
   if (q.tipo === 'vf') {
     body = `<div class="opts">${[[true, 'Verdadeiro'], [false, 'Falso']].map(([v, t], i) => { const cls = reveal ? (v === q.v ? 'ok' : a === v ? 'bad' : '') : (a === v ? 'on' : ''); return `<button class="opt ${cls}" data-v="${v}"><span class="L">${'VF'[i]}</span><span>${t}</span></button>`; }).join('')}</div>`;
   } else if (q.tipo === 'assoc') {
