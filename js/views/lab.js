@@ -1,6 +1,7 @@
 // Laboratório Prático: fotografias de peças reais com alfinetes, modos de estudo e envio de novas peças.
 import { $, $$, esc, ic, load, norm, similar, shuffle, pick, toast, modal, uid } from '../core.js';
 import { S, save, log, master, setLast } from '../store.js';
+import { layout, pinHTML } from '../pins.js';
 
 let LAB = null, EXTRA = [];
 const SYS = { cardiovascular: 'Cardiovascular', respiratorio: 'Respiratório', nervoso: 'Nervoso', esqueletico: 'Esquelético', digestorio: 'Digestório', urinario: 'Urinário', 'genital-masc': 'Genital masculino', 'genital-fem': 'Genital feminino', outro: 'Outros sistemas' };
@@ -59,14 +60,19 @@ function library(v, all) {
 // ---------- palco com zoom e arraste ----------
 function stage(host, p, opts = {}) {
   host.innerHTML = `<div class="stage" tabindex="0" aria-label="Fotografia da peça; use a roda do mouse ou dois dedos para ampliar"><div class="cv"><img alt="${esc(p.t)}"></div><div class="masks"></div><div class="pins"></div>
-  <div class="stagebar"><button data-a="in" title="Ampliar">${ic('zin')}</button><button data-a="out" title="Reduzir">${ic('zout')}</button><button data-a="fit" title="Enquadrar">${ic('reset')}</button>${opts.labels !== false ? `<button data-a="lab" title="Mostrar ou ocultar legendas">${ic('eye')}</button>` : ''}</div><div class="stagecap">${esc(p.v || '')}</div></div>`;
+  <div class="stagebar"><button data-a="in" title="Ampliar">${ic('zin')}</button><button data-a="out" title="Reduzir">${ic('zout')}</button><button data-a="fit" title="Enquadrar">${ic('reset')}</button><button data-a="hide" title="Esconder os números para ver a peça (tecla H)">${ic('pin')}</button>${opts.labels !== false ? `<button data-a="lab" title="Mostrar ou ocultar legendas">${ic('eye')}</button>` : ''}</div><div class="stagecap">${esc(p.v || '')}</div></div>`;
   const st = host.querySelector('.stage'), cv = st.querySelector('.cv'), img = cv.querySelector('img'), pl = st.querySelector('.pins'), mk = st.querySelector('.masks');
   let s = 1, tx = 0, ty = 0, iw = 1, ih = 1; const T = { show: !!opts.show, sel: null, marks: {}, only: opts.only ?? null };
   const apply = () => { cv.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; place(); };
   const place = () => {
     // legendas escritas na própria foto: tarjas que as cobrem enquanto as legendas estão ocultas
     mk.innerHTML = p.m.map((m, i) => !m.box || T.show || T.marks[i] === 'ok' || T.reveal?.[i] ? '' : `<button class="mask ${T.sel === i ? 'sel' : ''}" data-i="${i}" style="left:${tx + s * m.box[0] / 100 * iw}px;top:${ty + s * m.box[1] / 100 * ih}px;width:${s * m.box[2] / 100 * iw}px;height:${s * m.box[3] / 100 * ih}px" aria-label="Legenda oculta ${i + 1}"></button>`).join('');
-    pl.innerHTML = p.m.map((m, i) => (T.only !== null && T.only !== i) || (m.box && T.show) ? '' : `<button class="pin ${T.sel === i ? 'sel' : ''} ${T.marks[i] || ''} ${tx + s * m.x / 100 * iw > st.clientWidth * .55 ? 'lft' : ''}" data-i="${i}" style="left:${tx + s * m.x / 100 * iw}px;top:${ty + s * m.y / 100 * ih}px" aria-label="Alfinete ${i + 1}">${T.only !== null ? '?' : i + 1}${T.show || T.marks[i] === 'ok' || T.reveal?.[i] ? `<span class="lb">${esc(m.n)}</span>` : ''}</button>`).join('');
+    // o número fica afastado do ponto, ligado por uma linha, para não cobrir a estrutura
+    const vis = p.m.map((m, i) => i).filter(i => !T.hide && !((T.only !== null && T.only !== i) || (p.m[i].box && T.show)));
+    const W = st.clientWidth, H = st.clientHeight, P = vis.map(i => [tx + s * p.m[i].x / 100 * iw, ty + s * p.m[i].y / 100 * ih]);
+    const B = layout(P, W, H, W < 560 ? 28 : 34);
+    pl.innerHTML = vis.map((i, k) => { const m = p.m[i]; return pinHTML({ i, px: P[k][0], py: P[k][1], bx: B[k][0], by: B[k][1], W, txt: T.only !== null ? '?' : i + 1, cls: `${T.sel === i ? 'sel' : ''} ${T.marks[i] || ''}`, label: T.show || T.marks[i] === 'ok' || T.reveal?.[i] ? m.n : '', aria: `Alfinete ${i + 1}` }); }).join('');
+    st.classList.toggle('nopins', !!T.hide);
   };
   const fit = () => { const W = st.clientWidth, H = st.clientHeight; s = Math.min(W / iw, H / ih); tx = (W - iw * s) / 2; ty = (H - ih * s) / 2; apply(); };
   img.onload = () => { iw = img.naturalWidth; ih = img.naturalHeight; cv.style.width = iw + 'px'; fit(); };
@@ -74,7 +80,7 @@ function stage(host, p, opts = {}) {
   const zoom = (f, cx = st.clientWidth / 2, cy = st.clientHeight / 2) => { const ns = Math.max(.2, Math.min(8, s * f)); tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; apply(); };
   st.addEventListener('wheel', e => { e.preventDefault(); const r = st.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   const pts = new Map(); let last = null, moved = 0, pinchD = 0;
-  st.addEventListener('pointerdown', e => { if (e.target.closest('.stagebar,.pin,.mask')) return; st.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = [e.clientX, e.clientY]; moved = 0; st.classList.add('drag'); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinchD = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+  st.addEventListener('pointerdown', e => { if (e.target.closest('.stagebar,.pin,.pk-dot,.mask')) return; st.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = [e.clientX, e.clientY]; moved = 0; st.classList.add('drag'); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinchD = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
   st.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const r = st.getBoundingClientRect(); if (pinchD) zoom(d / pinchD, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); pinchD = d; return; }
@@ -82,10 +88,10 @@ function stage(host, p, opts = {}) {
   });
   const up = e => { pts.delete(e.pointerId); if (!pts.size) st.classList.remove('drag'); pinchD = 0; if (pts.size === 1) last = [...pts.values()][0]; };
   st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
-  st.querySelector('.stagebar').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'in') zoom(1.3); if (a === 'out') zoom(1 / 1.3); if (a === 'fit') fit(); if (a === 'lab') { T.show = !T.show; b.classList.toggle('on', T.show); place(); opts.onLabels && opts.onLabels(T.show); } };
-  pl.addEventListener('click', e => { const b = e.target.closest('.pin'); if (b && opts.onPin) opts.onPin(+b.dataset.i); });
+  st.querySelector('.stagebar').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'in') zoom(1.3); if (a === 'out') zoom(1 / 1.3); if (a === 'fit') fit(); if (a === 'hide') { T.hide = !T.hide; b.classList.toggle('on', !!T.hide); place(); } if (a === 'lab') { T.show = !T.show; b.classList.toggle('on', T.show); place(); opts.onLabels && opts.onLabels(T.show); } };
+  pl.addEventListener('click', e => { const b = e.target.closest('.pin,.pk-dot'); if (b && opts.onPin) opts.onPin(+b.dataset.i); });
   mk.addEventListener('click', e => { const b = e.target.closest('.mask'); if (b && opts.onPin) opts.onPin(+b.dataset.i); });
-  st.addEventListener('keydown', e => { if (e.key === '+' || e.key === '=') zoom(1.2); if (e.key === '-') zoom(1 / 1.2); if (e.key === '0') fit(); });
+  st.addEventListener('keydown', e => { if (e.key === '+' || e.key === '=') zoom(1.2); if (e.key === '-') zoom(1 / 1.2); if (e.key === '0') fit(); if (e.key === 'h' || e.key === 'H') st.querySelector('[data-a=hide]').click(); });
   const ro = new ResizeObserver(() => iw > 1 && fit()); ro.observe(st);
   return { T, place, fit, destroy: () => ro.disconnect() };
 }

@@ -345,3 +345,14 @@ table.t tr:last-child td{border-bottom:0}
 .pin.lft .lb{left:auto;right:32px}.stagecap.on{background:rgba(10,18,20,.88);color:#fff;font-size:14px;pointer-events:auto}
 @media (max-width:700px){.stagebar{top:auto;bottom:10px;right:10px;flex-direction:row}.stagebar button{width:36px;height:36px}}
 @media (max-width:700px){.stagecap{bottom:54px;right:12px}}.stagecap.on{padding:7px 10px;border-radius:8px;text-shadow:none}
+
+/* alfinetes afastados: anel vazado no ponto exato + linha + número */
+.pin{width:26px;height:26px;margin:-13px 0 0 -13px;font:700 12px/22px var(--fu);z-index:2}
+.pk-dot{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #fff;background:transparent;box-shadow:0 0 0 1.5px rgba(0,0,0,.55),inset 0 0 0 1.5px rgba(0,0,0,.45);padding:0;cursor:pointer;z-index:1}
+.pk-dot.sel{border-color:var(--pr);box-shadow:0 0 0 1.5px rgba(0,0,0,.55),0 0 0 4px rgba(76,182,197,.35)}
+.pk-dot.ok{border-color:var(--ok)}.pk-dot.bad{border-color:var(--bad)}
+.pk-ln{position:absolute;height:2px;margin-top:-1px;background:rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.35);transform-origin:0 50%;pointer-events:none}
+.pk-ln.sel{background:var(--pr)}
+.pin.lft .lb{left:auto;right:30px}.pin .lb{left:30px}
+.stage.nopins .pins{display:none}
+.pk-one{position:absolute;width:0;height:0}.pk-one .pk-dot,.pk-one .pk-ln{position:absolute;left:0;top:0}.pk-one .pk-dot{pointer-events:none}.pk-one .pin{pointer-events:none}

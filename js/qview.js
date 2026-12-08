@@ -1,5 +1,6 @@
 // Renderização e correção de uma questão (múltipla escolha, V/F, associação, imagem).
 import { esc, ic, shuffle } from './core.js';
+import { pinPct } from './pins.js';
 
 const L = 'ABCDEFGH';
 export function isAnswered(q, a) { if (a === undefined || a === null) return false; if (q.tipo === 'assoc') return a.length === q.pares.length && a.every(x => x !== undefined && x !== ''); return true; }
@@ -15,7 +16,7 @@ export function correctText(q) { if (q.tipo === 'vf') return q.v ? 'Verdadeiro' 
 // reveal=true mostra gabarito comentado com explicação de cada alternativa
 export function qHTML(q, a, reveal) {
   let body = '';
-  const img = q.img ? `<div class="fc"><div class="imgw" style="max-height:360px"><div style="position:relative;display:inline-block"><img src="${esc(q.img)}" alt="Peça anatômica" style="max-height:360px"><span class="pin" style="left:${q.pin[0]}%;top:${q.pin[1]}%">?</span></div></div></div>` : '';
+  const img = q.img ? `<div class="fc"><div class="imgw" style="max-height:360px"><div style="position:relative;display:inline-block"><img src="${esc(q.img)}" alt="Peça anatômica" style="max-height:360px">${pinPct(q.pin[0], q.pin[1])}</div></div></div>` : '';
   if (q.tipo === 'vf') {
     body = `<div class="opts">${[[true, 'Verdadeiro'], [false, 'Falso']].map(([v, t], i) => { const cls = reveal ? (v === q.v ? 'ok' : a === v ? 'bad' : '') : (a === v ? 'on' : ''); return `<button class="opt ${cls}" data-v="${v}"><span class="L">${'VF'[i]}</span><span>${t}</span></button>`; }).join('')}</div>`;
   } else if (q.tipo === 'assoc') {
