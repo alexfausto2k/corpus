@@ -11,7 +11,7 @@ const REG = { ms: 'Membro superior', mi: 'Membro inferior', tr: 'Tronco', pc: 'P
 let bank = null;
 export async function buildBank() {
   if (bank) return bank;
-  const [mu, la, ne, lab, vi] = await Promise.all([load('data/muscles.json'), load('data/landmarks.json'), load('data/neuro.json'), load('data/lab.json'), load('data/visceras.json')]);
+  const [mu, la, ne, lab, vi, a3] = await Promise.all([load('data/muscles.json'), load('data/landmarks.json'), load('data/neuro.json'), load('data/lab.json'), load('data/visceras.json'), load('data/acidentes3d.json')]);
   const cards = [];
   const add = c => cards.push(c);
   for (const m of mu.m) {
@@ -25,7 +25,7 @@ export async function buildBank() {
   for (const l of la.l) {
     const pass = l.t === 'passa';
     add({ id: `l:${l.id}`, cat: 'ac', reg: l.reg, grp: 'Acidentes ósseos', k: l.id, sys: 'esqueletico', name: l.n,
-      f: pass ? `O que passa por: ${l.n} (${l.osso})?` : `O que se fixa em: ${l.n} (${l.osso})?`, b: l.c, x: l.cl || '' });
+      f: pass ? `O que passa por: ${l.n} (${l.osso})?` : `O que se fixa em: ${l.n} (${l.osso})?`, b: l.c, x: l.cl || '', go: a3.a[l.id] ? '#atlas-acid:' + l.id : '' });
   }
   for (const p of ne.p) {
     if (p.e) add({ id: `n:${p.id}:e`, cat: 'em', reg: 'neuro', grp: p.grp, k: p.id, sys: 'nervoso', name: p.n, f: `Origem embriológica: ${p.n}`, b: p.e, x: '' });

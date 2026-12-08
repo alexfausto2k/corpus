@@ -35,7 +35,7 @@ function cardHTML(c, flip) {
   const pin = c.img ? `<div class="imgw"><div style="position:relative;display:inline-block"><img src="${esc(c.img)}" alt="Imagem do cartão">${c.pin ? `<span class="pin" style="left:${c.pin[0]}%;top:${c.pin[1]}%">?</span>` : ''}</div></div>` : '';
   return `<div class="fc ${flip ? 'flip' : ''}" id="fc" tabindex="0" role="button" aria-label="Virar cartão"><div class="in">
     <div class="face front"><span class="cat">${esc(CATS[c.cat] || '')} · ${esc(c.grp || '')}</span>${pin}<div class="q">${esc(c.f)}</div><div class="hintx">${ic('reset')}Toque ou pressione espaço para virar</div></div>
-    <div class="face back"><span class="cat">${esc(CATS[c.cat] || '')} · ${esc(c.grp || '')}</span><div class="q" style="font-size:16px;color:var(--mut)">${esc(c.f)}</div>${c.img ? `<div class="q">${esc(c.b)}</div>` : `<div class="a">${esc(c.b).replace(/\n/g, '<br>')}</div>`}${c.x ? `<div class="a"><small>${esc(c.x)}</small></div>` : ''}${c.hint ? `<div class="a"><small>Dica: ${esc(c.hint)}</small></div>` : ''}</div>
+    <div class="face back"><span class="cat">${esc(CATS[c.cat] || '')} · ${esc(c.grp || '')}</span><div class="q" style="font-size:16px;color:var(--mut)">${esc(c.f)}</div>${c.img ? `<div class="q">${esc(c.b)}</div>` : `<div class="a">${esc(c.b).replace(/\n/g, '<br>')}</div>`}${c.x ? `<div class="a"><small>${esc(c.x)}</small></div>` : ''}${c.hint ? `<div class="a"><small>Dica: ${esc(c.hint)}</small></div>` : ''}${c.go ? `<a class="btn s" href="${c.go}" onclick="event.stopPropagation()" style="align-self:flex-start">${ic('cube')}Ver no Atlas 3D</a>` : ''}</div>
   </div></div>`;
 }
 

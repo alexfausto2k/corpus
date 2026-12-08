@@ -1,6 +1,6 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-9ce19c9478";
+const CACHE = "corpus-fa3023315e";
 const FILES = {
 "./": "5bfa75bd23",
 "icone-180.png": "3f74f64d56",
@@ -14,6 +14,7 @@ const FILES = {
 "atlas/neuro.txt": "2913e414b2",
 "atlas/visceras.txt": "6ac0e5da53",
 "css/app.css": "701d7a77b1",
+"data/acidentes3d.json": "d89bc4bd31",
 "data/lab.json": "9226f236a2",
 "data/landmarks.json": "a1b4a0ffce",
 "data/modules.json": "fdd331a44b",
@@ -171,21 +172,21 @@ const FILES = {
 "img/lab/vulva_partes.jpg": "ebb26a26b7",
 "js/ai.js": "a4b4c15a58",
 "js/core.js": "426482a223",
-"js/main.js": "d4168aa065",
+"js/main.js": "8d92f07b52",
 "js/quizgen.js": "051b17d991",
 "js/qview.js": "a17b4fa997",
-"js/srs.js": "3d477f01bc",
+"js/srs.js": "c3d0168378",
 "js/store.js": "9bfc69d1ce",
-"js/views/atlas.js": "a964d4fa46",
+"js/views/atlas.js": "c1a21891df",
 "js/views/biblioteca.js": "a3a3a523c6",
 "js/views/config.js": "37ed5eb3cd",
 "js/views/dashboard.js": "8d05c95343",
-"js/views/flashcards.js": "7823fb7477",
+"js/views/flashcards.js": "f22eb7766c",
 "js/views/insights.js": "33a0d475d6",
 "js/views/lab.js": "2de4a80868",
 "js/views/progresso.js": "aeaee2d161",
 "js/views/simulados.js": "e747c2185c",
-"js/views/teoria.js": "17610dbf01",
+"js/views/teoria.js": "5269910e2f",
 "shots/resp-fix.png": "b79e3b7983",
 "shots/resp-loc.png": "6513ce7c20",
 "vendor/three/LICENSE.txt": "ab826c12f6",

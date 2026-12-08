@@ -13,7 +13,10 @@ const GLABEL = { esqueleto: 'Esqueleto', musculos: 'Músculos', neuro: 'Encéfal
 const veinish = k => /veia|veias|porta|cava|jugular|cardiacas/.test(k);
 
 export async function render(v, arg) {
-  const [man, mu, st, ne] = await Promise.all([load('atlas/manifest.json'), load('data/muscles.json'), load('data/structures.json'), load('data/neuro.json')]);
+  const [man, mu, st, ne, la, ac3] = await Promise.all([load('atlas/manifest.json'), load('data/muscles.json'), load('data/structures.json'), load('data/neuro.json'), load('data/landmarks.json'), load('data/acidentes3d.json')]);
+  S.st.acid3d ||= {}; // marcações feitas pelo próprio estudante (acidentes ainda sem posição)
+  const LA = Object.fromEntries(la.l.map(l => [l.id, l]));
+  const acPos = () => ({ ...Object.fromEntries(Object.entries(S.st.acid3d).map(([k, x]) => [k, { ...x, meu: true }])), ...ac3.a });
   setLast('atlas' + (arg ? '-' + arg : ''), 'Atlas 3D', arg ? 'Estrutura selecionada' : 'Modelo anatômico interativo');
   v.innerHTML = `<div class="atlas" id="atl">
   <aside class="a3side" id="a3s">
@@ -25,6 +28,7 @@ export async function render(v, arg) {
       <label class="f sm" style="font-weight:520">Opacidade dos músculos<input type="range" class="range" id="opM" min="0.1" max="1" step="0.05" value="1"></label>
       <label class="f sm" style="font-weight:520;margin-top:6px">Opacidade dos ossos<input type="range" class="range" id="opE" min="0.1" max="1" step="0.05" value="1"></label>
       <label class="row sm" style="margin-top:8px;flex-wrap:nowrap;cursor:pointer"><input type="checkbox" id="peel" style="accent-color:var(--pr);width:16px;height:16px;flex:none"><span>Ocultar ao clicar (remover camadas)</span></label>
+      <label class="row sm" style="margin-top:8px;flex-wrap:nowrap;cursor:pointer"><input type="checkbox" id="acOn" style="accent-color:var(--ac);width:16px;height:16px;flex:none"><span>Acidentes ósseos <span class="xs mut" id="acCnt"></span></span></label>
       <button class="btn s" id="showAll" style="margin-top:8px">${ic('eye')}Mostrar tudo</button></div>
     <div class="card pad" style="padding:14px;background:var(--sf2);border:0"><b class="sm">${ic('trophy')} Desafio 3D</b><p class="xs mut" style="margin:6px 0 10px">Encontre no modelo as estruturas pedidas. Pontos, cronômetro e sequência de acertos.</p><button class="btn p s" id="chalBtn">${ic('play')}Iniciar desafio</button><div id="rank" class="xs" style="margin-top:10px"></div></div>
     <p class="xs mut">${esc(man.credit)} Modelo de um único indivíduo adulto masculino: variações anatômicas existem e algumas estruturas (nervos periféricos, linfonodos) não estão representadas.</p>
@@ -56,7 +60,7 @@ export async function render(v, arg) {
   let raf = 0; const loop = () => { raf = requestAnimationFrame(loop); if (ctr.update()) need = true; if (need) { renderer.render(scene, cam); need = false; } };
 
   // ---------- malhas ----------
-  const meshes = []; const byKey = {}; const loaded = {}; const sysOn = { esq: true, art: true }; let region = '';
+  const meshes = []; const byKey = {}; const byId = {}; const loaded = {}; const sysOn = { esq: true, art: true }; let region = '';
   const mats = {};
   const baseColor = m => { if (m.s === 'car') return veinish(m.k) ? '#3f6fb5' : m.k === 'coracao' ? '#b04a3e' : '#c4392f'; if (m.k === 'ventriculos' || m.k === 'plexo-corioide') return '#5f9fd4'; if (m.s === 'ner' && /substancia-branca|corpo-caloso|capsula|fornice|comissura/.test(m.k)) return '#f2ece4'; if (m.s === 'ner' && /nucleo|putame|globo|talamo|amigdal|hipocampo/.test(m.k)) return '#c98b86'; return SYS[m.s][1]; };
   async function loadGroup(g) {
@@ -80,7 +84,7 @@ export async function render(v, arg) {
         const meta = info.meshes[i];
         const mat = new THREE.MeshStandardMaterial({ color: baseColor(meta), roughness: meta.s === 'esq' ? .78 : .62, metalness: 0, transparent: false, side: THREE.DoubleSide });
         const mesh = new THREE.Mesh(geo, mat); mesh.userData = { ...meta, base: mat.color.clone() };
-        scene.add(mesh); meshes.push(mesh); (byKey[meta.k] ||= []).push(mesh);
+        scene.add(mesh); meshes.push(mesh); (byKey[meta.k] ||= []).push(mesh); byId[meta.id] = mesh;
       }
       $('#a3l', v).style.display = 'none'; applyVis(); paintSys(); req();
     })();
@@ -100,6 +104,7 @@ export async function render(v, arg) {
       m.material.opacity = op; m.material.transparent = op < 1; m.material.depthWrite = op >= .99;
       m.renderOrder = op < 1 ? 2 : 0;
     }
+    paintAcid();
     req();
   }
   function paintSys() {
@@ -129,7 +134,9 @@ export async function render(v, arg) {
 
   // ---------- seleção e ficha ----------
   let sel = null; const ray = new THREE.Raycaster(); const ptr = new THREE.Vector2();
-  function pickAt(x, y) { const r = cvs.getBoundingClientRect(); ptr.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, cam); const hit = ray.intersectObjects(meshes.filter(m => m.visible && m.material.opacity > .3), false)[0] || ray.intersectObjects(meshes.filter(m => m.visible), false)[0]; return hit ? hit.object : null; }
+  let lastHit = null;
+  function pickAt(x, y) { const r = cvs.getBoundingClientRect(); ptr.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, cam); const hit = ray.intersectObjects(meshes.filter(m => m.visible && m.material.opacity > .3), false)[0] || ray.intersectObjects(meshes.filter(m => m.visible), false)[0]; lastHit = hit ? hit.point.clone() : null; return hit ? hit.object : null; }
+  function pickAcid(x, y) { if (!acG.visible) return null; const r = cvs.getBoundingClientRect(); ptr.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, cam); const h = ray.intersectObjects(acG.children.filter(c => c.visible && c.userData.acid), false)[0]; if (!h) return null; const b = pickAt(x, y); if (b && lastHit && lastHit.distanceTo(cam.position) + 2 < h.distance && !(b.userData.s === 'esq' || b.userData.s === 'art')) return null; return h.object.userData.acid; }
   function highlight() {
     for (const m of meshes) { m.material.emissive.setHex(0x000000); m.material.color.copy(m.userData.base); }
     if (sel) for (const m of group(sel)) { m.material.emissive.set('#0b6d7d'); m.material.emissive.multiplyScalar(.45); m.material.color.lerp(new THREE.Color('#3cc8da'), .62); }
@@ -141,6 +148,7 @@ export async function render(v, arg) {
     if (!m) { atl.classList.add('nofx'); fx.style.display = 'none'; fx.classList.remove('on'); return; }
     atl.classList.remove('nofx'); fx.style.display = ''; fx.classList.add('on');
     fx.innerHTML = ficha(m.userData); fx.querySelector('[data-x]').onclick = () => select(null);
+    fx.querySelectorAll('[data-acid]').forEach(b => b.onclick = () => goAcid(b.dataset.acid));
     const ai = fx.querySelector('[data-ai]'); if (ai) ai.onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Explique a estrutura "${m.userData.n}" (${SYS[m.userData.s][0]}): localização, relações, irrigação, inervação e correlação clínica.`); };
     if (focus) frame(boxOf(group(m)));
   }
@@ -149,7 +157,9 @@ export async function render(v, arg) {
     const side = d.side === 'D' ? 'direito' : d.side === 'E' ? 'esquerdo' : '';
     const row = (l, t) => t ? `<div><b>${l}</b>${esc(t)}</div>` : '';
     let body = '';
-    if (M) body = row('Nome em latim', M.lat) + row('Sistema', 'Muscular · ' + mu.grupos[M.g]) + row('Origem', M.o) + row('Inserção', M.i) + row('Inervação', M.nv + (M.rz ? ` (${M.rz})` : '')) + row('Função', M.a) + row('Irrigação', M.ir) + row('Correlação clínica', M.cl) + row('Variação', M.var);
+    const rel = M ? la.l.filter(l => l.t === 'fixa' && norm(l.c).includes(norm(M.n).split(' ').slice(0, 2).join(' '))) : [];
+    const relH = rel.length ? `<div><b>Acidentes ósseos onde se fixa</b><div class="atl" style="margin-top:4px">${rel.map(l => `<button class="chip" data-acid="${l.id}">${esc(l.n)}</button>`).join('')}</div></div>` : '';
+    if (M) body = relH + row('Nome em latim', M.lat) + row('Sistema', 'Muscular · ' + mu.grupos[M.g]) + row('Origem', M.o) + row('Inserção', M.i) + row('Inervação', M.nv + (M.rz ? ` (${M.rz})` : '')) + row('Função', M.a) + row('Irrigação', M.ir) + row('Correlação clínica', M.cl) + row('Variação', M.var);
     else body = row('Nome em latim', s.lat) + row('Sistema', SYS[d.s][0]) + row('Localização', s.loc || (r && r.loc)) + row('Características morfológicas', s.mor) + row('Função', s.fun || (r && r.f)) + row('Origem embriológica', r && r.e) + row('Relações anatômicas', s.rel) + row('Irrigação', s.irr) + row('Inervação', s.inv) + row('Correlação clínica', s.cl || (r && r.cl)) + row('Nota', s.nota);
     if (!body.replace(/<[^>]+>/g, '').trim()) body = `<p class="sm mut">Ficha detalhada desta estrutura ainda não escrita. Use o assistente para uma explicação.</p>`;
     return `<div class="row"><span class="tag pr">${esc(SYS[d.s][0])}</span><span class="sp"></span><button class="ibtn" data-x aria-label="Fechar ficha">${ic('x')}</button></div>
@@ -160,13 +170,15 @@ export async function render(v, arg) {
   cvs.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
   cvs.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; down = null;
+    if (marking) return markAt(e.clientX, e.clientY);
+    if (!chal) { const a = pickAcid(e.clientX, e.clientY); if (a) return showAcid(a); }
     const m = pickAt(e.clientX, e.clientY);
     if (chal) return chalClick(m);
     if (m && $('#peel', v).checked) { for (const x of group(m)) hidden.add(x.uuid); applyVis(); return; }
     select(m, false);
   });
   let tipT = 0; const tip = $('#tip', v);
-  cvs.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || chal) { tip.style.display = 'none'; return; } const now = performance.now(); if (now - tipT < 70) return; tipT = now; const m = pickAt(e.clientX, e.clientY); const r = host.getBoundingClientRect(); if (m) { tip.textContent = m.userData.n; tip.style.left = (e.clientX - r.left) + 'px'; tip.style.top = (e.clientY - r.top) + 'px'; tip.style.display = 'block'; } else tip.style.display = 'none'; });
+  cvs.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || chal) { tip.style.display = 'none'; return; } const now = performance.now(); if (now - tipT < 70) return; tipT = now; const a = pickAcid(e.clientX, e.clientY); const m = pickAt(e.clientX, e.clientY); const r = host.getBoundingClientRect(); if (a || m) { tip.textContent = a ? LA[a].n : m.userData.n; tip.style.left = (e.clientX - r.left) + 'px'; tip.style.top = (e.clientY - r.top) + 'px'; tip.style.display = 'block'; } else tip.style.display = 'none'; });
   cvs.addEventListener('pointerleave', () => tip.style.display = 'none');
   $('#a3act', v).onclick = e => {
     const b = e.target.closest('[data-a]'); if (!b || !sel) return; const g = group(sel);
@@ -205,7 +217,7 @@ export async function render(v, arg) {
   paintRank();
   $('#chalBtn', v).onclick = () => {
     const m = modal(`<h2>Desafio 3D</h2><p class="mut sm">O sistema pede uma estrutura; encontre-a girando e aproximando o modelo, e clique nela.</p><div class="grid" style="margin:14px 0">
-    <label class="f">Conteúdo<div class="seg" id="cs">${[['esq', 'Ossos'], ['mus', 'Músculos'], ['ner', 'Encéfalo'], ['vis', 'Vísceras e vasos']].map(([k, n], i) => `<button class="${i === 0 ? 'on' : ''}" data-v="${k}">${n}</button>`).join('')}</div></label>
+    <label class="f">Conteúdo<div class="seg" id="cs">${[['esq', 'Ossos'], ['acid', 'Acidentes ósseos'], ['mus', 'Músculos'], ['ner', 'Encéfalo'], ['vis', 'Vísceras e vasos']].map(([k, n], i) => `<button class="${i === 0 ? 'on' : ''}" data-v="${k}">${n}</button>`).join('')}</div></label>
     <label class="f">Região<select class="in" id="cr">${REG.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
     <label class="f">Dificuldade<div class="seg" id="cd">${[['1', 'Fácil'], ['2', 'Médio'], ['3', 'Difícil']].map(([k, n], i) => `<button class="${i === 1 ? 'on' : ''}" data-v="${k}">${n}</button>`).join('')}</div><span class="xs mut">Fácil: estruturas grandes, 45 s e 3 tentativas. Médio: 30 s e 2 tentativas. Difícil: estruturas pequenas, 20 s e 1 tentativa.</span></label></div>
     <div class="row"><span class="sp"></span><button class="btn" data-close>Cancelar</button><button class="btn p" id="cgo">${ic('play')}Começar</button></div>`);
@@ -213,6 +225,7 @@ export async function render(v, arg) {
     m.el.querySelector('#cgo').onclick = async () => { const s = m.el.querySelector('#cs .on').dataset.v, r = m.el.querySelector('#cr').value, d = +m.el.querySelector('#cd .on').dataset.v; m.close(); await startChal(s, r, d); };
   };
   async function startChal(s, r, d) {
+    if (s === 'acid') return startAcidChal(d);
     const sysSet = new Set(s === 'vis' ? ['car', 'res', 'dig', 'uri', 'gen', 'end', 'lin'] : s === 'esq' ? ['esq'] : s === 'mus' ? ['mus'] : ['ner']);
     for (const x of sysSet) { sysOn[x] = true; await loadGroup(SYS[x][2]); }
     if (s === 'mus') { sysOn.esq = true; }
@@ -239,12 +252,13 @@ export async function render(v, arg) {
   }
   function paintChal(msg = '') {
     const t = chal.targets[chal.i]; const el = $('#chal', v); if (!el) return;
-    el.innerHTML = `<div class="q"><span>Encontre (${chal.i + 1}/${chal.targets.length})</span><b>${esc(nameOf(t.k))}</b>${msg ? `<span style="color:var(--bad);margin-top:2px">${esc(msg)}</span>` : ''}</div><div class="st"><span title="Tempo" class="${chal.left <= 5 ? 'timer low' : 'timer'}">${chal.left}s</span><span title="Pontos">${chal.score} pts</span><span title="Sequência">x${chal.streak}</span><span title="Tentativas">${'●'.repeat(chal.tries)}</span></div><button class="btn s" id="cq">Sair</button>`;
+    el.innerHTML = `<div class="q"><span>Encontre (${chal.i + 1}/${chal.targets.length})</span><b>${esc(chal.acid ? nameOfAc(t.k) : nameOf(t.k))}</b>${msg ? `<span style="color:var(--bad);margin-top:2px">${esc(msg)}</span>` : ''}</div><div class="st"><span title="Tempo" class="${chal.left <= 5 ? 'timer low' : 'timer'}">${chal.left}s</span><span title="Pontos">${chal.score} pts</span><span title="Sequência">x${chal.streak}</span><span title="Tentativas">${'●'.repeat(chal.tries)}</span></div><button class="btn s" id="cq">Sair</button>`;
     el.querySelector('#cq').onclick = () => endChal(true);
   }
   function flash(list, color) { for (const m of list) { m.material.emissive.set(color); m.material.emissive.multiplyScalar(.7); } req(); setTimeout(() => { for (const m of list) m.material.emissive.setHex(0); req(); }, 900); }
   function chalClick(m) {
     if (!chal || !m) return; const t = chal.targets[chal.i];
+    if (chal.acid) return acidClick(t);
     if (m.userData.k === t.k) {
       chal.streak++; chal.best = Math.max(chal.best, chal.streak); chal.ok++;
       const pts = Math.round((100 + chal.left * 4) * (1 + .1 * (chal.streak - 1)) * [0, 1, 1.2, 1.5][chal.d]); chal.score += pts;
@@ -254,13 +268,14 @@ export async function render(v, arg) {
   }
   function miss(timeout, m) {
     clearInterval(ctimer); const t = chal.targets[chal.i]; chal.streak = 0;
+    if (chal.acid) return acidMiss(t, timeout);
     master(t.k, false, { name: nameOf(t.k), src: '3d' }); log('3d', { name: nameOf(t.k), ok: false });
     flash(t.ms, '#1d7f55'); frame(boxOf(t.ms));
     toast(timeout ? `Tempo esgotado. Esta é: ${nameOf(t.k)}` : `Era esta: ${nameOf(t.k)}`);
     chal.i++; setTimeout(() => { frame(visBox(), new THREE.Vector3(0, 0, 1)); nextTarget(); }, 1800);
   }
   function endChal(quit) {
-    clearInterval(ctimer); const c = chal; chal = null; $('#chal', v)?.remove(); applyVis();
+    clearInterval(ctimer); const c = chal; chal = null; $('#chal', v)?.remove(); acChal = null; if (c && c.acid) hidden.clear(); applyVis();
     if (!c) return;
     const rec = { t: Date.now(), label: c.label, score: c.score, ok: c.ok, n: quit ? c.i : c.targets.length, best: c.best, dur: Math.round((Date.now() - c.t0) / 1000) };
     if (rec.n) { S.st.challenges.unshift(rec); S.st.challenges.length = Math.min(S.st.challenges.length, 50); log('chal', { title: 'Desafio 3D · ' + c.label, score: c.score }); save(); }
@@ -268,10 +283,120 @@ export async function render(v, arg) {
     if (rec.n) modal(`<h2>Desafio concluído</h2><div class="score" style="margin:14px 0"><div class="ring" style="--p:${Math.round(100 * c.ok / rec.n)}" data-v="${c.ok}/${rec.n}"></div><div><div class="kpi" style="padding:0"><span class="l">Pontuação</span><span class="v num">${c.score}</span></div><div class="sm mut">Maior sequência: ${c.best} · ${Math.floor(rec.dur / 60)} min ${rec.dur % 60} s</div><div class="sm mut">${esc(c.label)}</div></div></div><div class="row"><span class="sp"></span><button class="btn p" data-close>Fechar</button></div>`);
   }
 
+
+  // ---------- Acidentes ósseos no modelo ----------
+  const acG = new THREE.Group(); acG.visible = false; scene.add(acG);
+  const acMat = new THREE.MeshStandardMaterial({ color: '#e0663f', emissive: '#7a2410', emissiveIntensity: .35, transparent: true, opacity: .42, depthWrite: false, roughness: .5 });
+  const acMatSel = new THREE.MeshStandardMaterial({ color: '#ffb020', emissive: '#8a5200', emissiveIntensity: .6, transparent: true, opacity: .75, depthWrite: false });
+  const dotMat = new THREE.MeshBasicMaterial({ color: '#7a1f0c' });
+  let acSel = null, acChal = null, marking = null;
+  function buildAcid() {
+    for (const c of [...acG.children]) { acG.remove(c); c.geometry.dispose(); }
+    for (const [id, a] of Object.entries(acPos())) {
+      if (!LA[id]) continue;
+      const sph = new THREE.Mesh(new THREE.SphereGeometry(Math.max(3, a.r * .8), 24, 16), id === acSel ? acMatSel : acMat);
+      sph.position.set(...a.p); sph.userData = { acid: id, m: a.m }; sph.renderOrder = 5; acG.add(sph);
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 8), dotMat); dot.position.set(...a.p); dot.userData = { m: a.m, dot: id }; dot.renderOrder = 6; acG.add(dot);
+    }
+    $('#acCnt', v).textContent = `(${Object.keys(acPos()).filter(k => LA[k]).length} de ${la.l.length})`;
+    paintAcid();
+  }
+  function paintAcid() {
+    if (!acG) return;
+    for (const c of acG.children) { const b = c.userData.m && byId[c.userData.m]; const id = c.userData.acid || c.userData.dot; c.visible = acChal ? (acChal.show === id) : (!b || (b.visible && !ghost.has(b.uuid)) || id === acSel); if (c.userData.acid) c.material = id === acSel || (acChal && acChal.show === id) ? acMatSel : acMat; }
+    req();
+  }
+  function setAcid(on) { acG.visible = on; $('#acOn', v).checked = on; if (on && !acG.children.length) buildAcid(); paintAcid(); }
+  $('#acOn', v).onchange = e => { setAcid(e.target.checked); if (e.target.checked) toast('Toque numa marcação laranja para ver o que passa ou se fixa ali'); };
+  function acidFicha(id) {
+    const l = LA[id], a = acPos()[id], row = (t, x) => x ? `<div><b>${t}</b>${esc(x)}</div>` : '';
+    return `<div class="row"><span class="tag ac">Acidente ósseo</span><span class="sp"></span><button class="ibtn" data-x aria-label="Fechar ficha">${ic('x')}</button></div>
+    <div><h2 style="font-size:20px">${esc(l.n)}</h2><div class="sm mut">${esc(l.osso)}</div></div>
+    <div class="kv">${row(l.t === 'passa' ? 'O que passa' : 'O que se fixa', l.c)}${row('Correlação clínica', l.cl)}
+    ${a ? `<div><b>Marcação no modelo</b><span class="xs mut">${a.meu ? 'Marcada por você neste aparelho.' : 'Calculada a partir do próprio modelo (' + esc(a.como || '') + '); lado direito.'}${a.solto ? ' Região aproximada entre estruturas.' : ''}</span></div>` : `<div><b>Marcação no modelo</b><span class="xs mut">Ainda sem posição no modelo 3D.</span></div>`}</div>
+    <div class="row"><button class="btn s" data-mark>${ic('target')}${a ? (a.meu ? 'Remarcar' : 'Marcar outro ponto') : 'Marcar no modelo'}</button>${a && a.meu ? `<button class="btn s g" data-unmark>Apagar minha marcação</button>` : ''}<button class="btn s" data-ai>${ic('sparkle')}Explicar</button></div>`;
+  }
+  function showAcid(id, focus) {
+    acSel = id; select(null); paintAcid();
+    atl.classList.remove('nofx'); fx.style.display = ''; fx.classList.add('on'); fx.innerHTML = acidFicha(id);
+    fx.querySelector('[data-x]').onclick = () => { acSel = null; paintAcid(); select(null); };
+    fx.querySelector('[data-ai]').onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Explique o acidente ósseo "${LA[id].n}" (${LA[id].osso}): onde fica, o que ${LA[id].t === 'passa' ? 'passa por ele' : 'se fixa nele'} e a importância clínica.`); };
+    fx.querySelector('[data-mark]').onclick = () => startMark(id);
+    const u = fx.querySelector('[data-unmark]'); if (u) u.onclick = () => { delete S.st.acid3d[id]; save(); buildAcid(); showAcid(id); };
+    log('acid3d', { name: LA[id].n });
+    const a = acPos()[id];
+    if (focus && a) { const c = new THREE.Vector3(...a.p); const b = new THREE.Box3().setFromCenterAndSize(c, new THREE.Vector3(90, 90, 90)); const bm = byId[a.m]; frame(bm ? b.union(new THREE.Box3().setFromCenterAndSize(c, bm.geometry.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(.5))) : b, new THREE.Vector3(...viewDir(a))); }
+  }
+  // direção de câmera que olha a marcação de frente (do centro do osso para o ponto)
+  function viewDir(a) { const bm = byId[a.m]; if (!bm) return [0, 0, 1]; const c = bm.geometry.boundingBox.getCenter(new THREE.Vector3()); const d = new THREE.Vector3(...a.p).sub(c); d.y = 0; if (d.length() < 3) d.set(bm.userData.side === 'E' ? 1 : -1, 0, 0); d.normalize(); return [d.x, .3, d.z]; }
+  async function goAcid(id) {
+    const a = acPos()[id]; sysOn.esq = true; sysOn.art = true; await loadGroup('esqueleto'); region = ''; $('#a3reg', v).value = ''; paintSys();
+    setAcid(true); ghost.clear(); hidden.clear(); iso = null;
+    if (a && byId[a.m]) { const keep = new Set((byKey[byId[a.m].userData.k] || []).filter(x => x.userData.side === byId[a.m].userData.side || !x.userData.side).map(x => x.uuid)); for (const x of meshes) if (!keep.has(x.uuid)) ghost.add(x.uuid); }
+    applyVis(); showAcid(id, true);
+  }
+  // marcação feita pelo estudante (fica no seu progresso; "Exportar" copia para enviar à monitoria)
+  function startMark(id) {
+    marking = id; setAcid(true);
+    host.insertAdjacentHTML('beforeend', `<div class="chal" id="mk"><div class="q"><span>Marcar no modelo</span><b>${esc(LA[id].n)}</b><span class="xs mut">Toque no ponto exato do osso.</span></div><button class="btn s" id="mkx">Cancelar</button></div>`);
+    $('#mkx', v).onclick = () => { marking = null; $('#mk', v)?.remove(); };
+  }
+  function markAt(x, y) {
+    const m = pickAt(x, y); if (!m || !lastHit) return toast('Toque sobre um osso');
+    if (!(m.userData.s === 'esq' || m.userData.s === 'art')) return toast('Toque sobre um osso (os músculos podem ficar translúcidos pelo painel)');
+    const id = marking; marking = null; $('#mk', v)?.remove();
+    S.st.acid3d[id] = { m: m.userData.id, p: lastHit.toArray().map(n => Math.round(n * 10) / 10), r: 6, como: 'marcado por você', t: Date.now() };
+    save(); buildAcid(); showAcid(id); toast('Marcação salva. Ela aparece só para você; use "Exportar marcações" para enviar.');
+  }
+  // lista de acidentes (painel)
+  side.querySelector('#showAll').insertAdjacentHTML('afterend', `<button class="btn s" id="acList" style="margin-top:6px">${ic('layers')}Lista de acidentes ósseos</button>`);
+  $('#acList', v).onclick = () => {
+    const P = acPos(); const regN = { ms: 'Membro superior', mi: 'Membro inferior', cabeca: 'Cabeça', pescoco: 'Pescoço', torax: 'Tórax', dorso: 'Dorso', pelve: 'Pelve' };
+    const groups = {}; for (const l of la.l) (groups[l.reg] ||= []).push(l);
+    const mine = Object.keys(S.st.acid3d).length;
+    const md = modal(`<div class="row"><h2 style="flex:1">Acidentes ósseos no modelo</h2><button class="ibtn" data-close aria-label="Fechar">${ic('x')}</button></div>
+    <p class="sm mut">${Object.keys(ac3.a).length} já marcados no modelo (lado direito). Os sem marcação podem ser marcados por você: toque no acidente e depois no osso.</p>
+    ${Object.entries(groups).map(([r, L]) => `<h4 style="margin:12px 0 6px">${esc(regN[r] || r)}</h4><div class="atl">${L.map(l => `<button class="chip ${P[l.id] ? '' : 'off'}" data-g="${l.id}" style="${P[l.id] ? '' : 'opacity:.6;border-style:dashed'}">${P[l.id] ? ic('target') : ''}${esc(l.n)}</button>`).join('')}</div>`).join('')}
+    <div class="row" style="margin-top:14px"><span class="xs mut" style="flex:1">${mine ? mine + ' marcação(ões) suas neste aparelho.' : 'Tracejado: ainda sem posição no modelo.'}</span>${mine ? `<button class="btn s" id="acExp">Exportar marcações</button>` : ''}</div>`, { wide: true });
+    md.el.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => { md.close(); const id = b.dataset.g; if (acPos()[id]) await goAcid(id); else { await goAcid(id); startMark(id); } });
+    const ex = md.el.querySelector('#acExp'); if (ex) ex.onclick = async () => { const t = JSON.stringify(S.st.acid3d); try { await navigator.clipboard.writeText(t); toast('Marcações copiadas. Cole numa mensagem para a monitoria ou para o Claude.'); } catch { modal(`<h2>Marcações</h2><textarea class="in" rows="8" style="width:100%">${esc(t)}</textarea><div class="row"><span class="sp"></span><button class="btn" data-close>Fechar</button></div>`); } };
+  };
+  // Desafio de acidentes: o modelo pede um acidente e você toca no lugar do osso
+  async function startAcidChal(d) {
+    sysOn.esq = true; await loadGroup('esqueleto'); region = ''; $('#a3reg', v).value = ''; hidden.clear(); iso = null; transp.clear(); ghost.clear(); select(null); paintSys();
+    const P = ac3.a; const ids = shuffle(Object.keys(P).filter(k => LA[k] && !P[k].solto)); const n = [0, 8, 10, 12][d];
+    if (ids.length < 3) return toast('Poucos acidentes marcados');
+    for (const x of meshes) if (x.userData.side === 'E') hidden.add(x.uuid);
+    acChal = { show: null }; setAcid(true);
+    chal = { acid: true, sysSet: new Set(['esq', 'art']), targets: ids.slice(0, n).map(k => ({ k, a: P[k] })), i: 0, score: 0, ok: 0, streak: 0, best: 0, d, label: 'Acidentes ósseos · ' + ['', 'fácil', 'médio', 'difícil'][d], t0: Date.now(), tries: 0 };
+    applyVis(); host.insertAdjacentHTML('beforeend', `<div class="chal" id="chal"></div>`);
+    acidNext();
+  }
+  function acidNext() {
+    acChal.show = null; paintAcid();
+    if (chal.i < chal.targets.length) { const a = chal.targets[chal.i].a; const bm = byId[a.m]; if (bm) frame(bm.geometry.boundingBox.clone().expandByScalar(15), new THREE.Vector3(...viewDir(a)).normalize()); }
+    nextTarget();
+  }
+  const nameOfAc = k => LA[k] ? LA[k].n + ' (' + LA[k].osso.split(' (')[0] + ')' : k;
+  function acidClick(t) {
+    if (!lastHit) return; const tol = Math.max(t.a.r, 6) + [0, 12, 7, 3][chal.d]; const dist = lastHit.distanceTo(new THREE.Vector3(...t.a.p));
+    if (dist <= tol) {
+      chal.streak++; chal.best = Math.max(chal.best, chal.streak); chal.ok++;
+      const pts = Math.round((100 + chal.left * 4) * (1 + .1 * (chal.streak - 1)) * [0, 1, 1.2, 1.5][chal.d]); chal.score += pts;
+      acChal.show = t.k; paintAcid(); master('acid:' + t.k, true, { name: LA[t.k].n, src: '3d' }); log('3d', { name: LA[t.k].n, ok: true });
+      clearInterval(ctimer); toast(`Correto: +${pts} pontos`); chal.i++; setTimeout(acidNext, 900);
+    } else { chal.tries--; if (chal.tries <= 0) miss(false); else paintChal(`Errou por ${Math.round(dist - tol + 1)} mm. Tente de novo.`); }
+  }
+  function acidMiss(t, timeout) {
+    master('acid:' + t.k, false, { name: LA[t.k].n, src: '3d' }); log('3d', { name: LA[t.k].n, ok: false });
+    acChal.show = t.k; paintAcid(); { const c = new THREE.Vector3(...t.a.p); frame(new THREE.Box3().setFromCenterAndSize(c, new THREE.Vector3(120, 120, 120)), new THREE.Vector3(...viewDir(t.a)).normalize()); } toast(timeout ? 'Tempo esgotado. Veja onde fica (em laranja).' : 'Veja onde fica (em laranja).');
+    chal.i++; setTimeout(acidNext, 2200);
+  }
+
   // ---------- início ----------
   resize(); loop();
   await loadGroup('esqueleto');
   const b = visBox(); center.copy(b.getCenter(new THREE.Vector3())); frame(b, new THREE.Vector3(0, 0, 1));
-  if (arg) await goKey(arg);
+  if (arg && arg.startsWith('acid:')) await goAcid(arg.slice(5)); else if (arg) await goKey(arg);
   return () => { cancelAnimationFrame(raf); clearInterval(ctimer); ro.disconnect(); ctr.dispose(); renderer.dispose(); for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); } };
 }
