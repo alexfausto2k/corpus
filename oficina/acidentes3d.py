@@ -109,6 +109,26 @@ def entao(base, desloc, r=None, como=''):  # ponto deslocado (para regiões entr
     return out
 P = lambda d: np.array(d['p'])
 
+def encosta(bk, outro, side='D', d=3.0, faixa=None, eixo=1, escolha='maior', name=None, oname=None, oside='D', rmax=12):
+    """região do osso bk encostada em outro osso (articulações: o modelo está em posição anatômica)"""
+    B = bone(bk, side, name); V = B['V']
+    OV = np.vstack([m['V'] for m in mesh(outro, oside, oname, E)])
+    dist, _ = cKDTree(OV).query(V)
+    ok = dist <= max(d, dist.min() + 1.5)
+    if faixa: ok &= band(V, *faixa, axis=eixo)
+    idx = np.where(ok)[0]
+    if not len(idx): raise ValueError(f'sem contato {bk} {outro}')
+    cl = clusters(V[idx], 9.0)
+    g = max(cl, key=len) if escolha == 'maior' else max(cl, key=lambda c: (V[idx[c]] @ vec(escolha)).mean())
+    return result(B, idx[g], f'encosta em {outro}' + (f' ({oname})' if oname else ''), rmax=rmax)
+
+def encontro(bk, outros, side='D', name=None, filtro=None, r=7):
+    """ponto do osso bk mais próximo de todos os outros ao mesmo tempo (ex.: ptério)"""
+    B = bone(bk, side, name); V = B['V']; ok = np.ones(len(V), bool) if filtro is None else filtro(V)
+    D = np.max([cKDTree(np.vstack([m['V'] for m in mesh(k, sd, None, E)])).query(V)[0] for k, sd in outros], axis=0)
+    D[~ok] = np.inf; j = int(np.argmin(D))
+    return dict(m=B['meta']['id'], p=[round(float(x), 1) for x in V[j]], r=r, como='encontro de ' + ', '.join(k for k, _ in outros))
+
 def regras():
     A = {}
     # ---------- membro superior (direito) ----------
@@ -199,6 +219,88 @@ def regras():
     z = np.sort(sel[:, 2]); g = int(np.argmax(np.diff(z))); zc = (z[g] + z[g + 1]) / 2
     A['canal-vertebral'] = dict(m=B['meta']['id'], p=[0.0, round(float(np.median(sel[:, 1])), 1), round(float(zc), 1)], r=round(float((z[g + 1] - z[g]) / 2), 1), como='centro do forame vertebral de T6 (vão entre corpo e arco)', solto=True)
     A['sulco-da-costela'] = extremo('costelas', 'lat+inf', name='6ª costela', r=7)
+    # ---------- acrescentados com as pranchas da turma (dez/2026) ----------
+    mid = lambda V: np.abs(V[:, 0]) < 2.5
+    A['glabela'] = extremo('frontal', 'ant', side=None, faixa=(.05, .35), r=8, filtro=mid)
+    A['bregma'] = extremo('frontal', 'post', side=None, faixa=(.85, 1), r=8, filtro=mid)
+    A['lambda'] = extremo('occipital', 'sup', side=None, r=8, filtro=mid)
+    A['pterio'] = encontro('esfenoide', [('frontal', ''), ('parietal', 'D'), ('temporal', 'D')], side=None, filtro=lambda V: V[:, 0] < -30, r=9)
+    A['crista-etmoidal'] = extremo('etmoide', 'sup', side=None, r=5, filtro=lambda V: np.abs(V[:, 0]) < 3)
+    cab = extremo('mandibula', 'sup+0.5post', side=None, r=7, filtro=lambda V: V[:, 0] < -30)
+    A['fossa-mandibular'] = ponto('temporal', P(cab), r=7, como='temporal junto à cabeça da mandíbula')
+    A['meato-acustico-externo'] = entao(ponto('temporal', (P(A['fossa-mandibular']) + P(A['processo-mastoide'])) / 2), [0, 6, 0], r=6, como='+ entre a fossa mandibular e o processo mastoide')
+    A['condilo-occipital'] = encosta('occipital', 'atlas', side=None, oside=None, escolha='lat', rmax=8)
+    A['arco-zigomatico'] = contato('zigomatico', ['masseter'], escolha='post', rmax=7)
+    A['espinhas-geniais'] = contato('mandibula', ['genio-hioideo'], side=None, escolha='maior', rmax=5)
+    A['linha-milo-hioidea'] = contato('mandibula', ['milo-hioideo'], side=None, escolha='lat', rmax=10)
+    A['processo-pterigoide'] = contato('esfenoide', ['pterigoideo-lateral'], side=None, escolha='lat', rmax=8)
+    A['forame-palatino-maior'] = extremo('palatino', 'inf+0.4lat', r=4)
+    A['tuberculo-anterior-atlas'] = extremo('atlas', 'ant', side=None, r=5)
+    A['tuberculo-posterior-atlas'] = extremo('atlas', 'post', side=None, r=5)
+    A['processo-transverso-atlas'] = extremo('atlas', 'lat', side=None, r=6)
+    A['dente-axis'] = extremo('axis', 'sup', side=None, r=5)
+    A['processo-espinhoso-axis'] = extremo('axis', 'post', side=None, r=6)
+    A['promontorio-sacro'] = extremo('sacro', 'ant', side=None, faixa=(.8, 1), r=8, filtro=mid)
+    A['face-auricular'] = encosta('sacro', 'osso-do-quadril', side=None, oside='D', escolha='lat', rmax=14)
+    A['crista-sacral-mediana'] = extremo('sacro', 'post', side=None, faixa=(.35, .75), r=8, filtro=mid)
+    A['incisura-jugular'] = extremo('esterno', 'sup', side=None, name='Manúbrio do esterno', r=6, filtro=mid)
+    A['angulo-esterno'] = encosta('esterno', 'esterno', side=None, name='Manúbrio do esterno', oside=None, oname='Corpo do esterno', escolha='ant', rmax=7)
+    A['incisura-clavicular'] = encosta('esterno', 'clavicula', side=None, name='Manúbrio do esterno', escolha='maior', rmax=7)
+    A['tuberculo-costela'] = encosta('costelas', 'vertebras-toracicas', name='6ª costela', oside=None, oname='Vértebra T6', escolha='post', rmax=6)
+    A['cabeca-costela'] = encosta('costelas', 'vertebras-toracicas', name='6ª costela', oside=None, oname='Vértebra T6', escolha='ant', rmax=6)
+    A['angulo-costela'] = contato('costelas', ['iliocostal'], name='6ª costela', escolha='lat', rmax=8)
+    A['sulco-subclavio'] = contato('clavicula', ['subclavio'], escolha='maior', rmax=10)
+    CV = bone('clavicula')['V']; lat_t = CV[np.argmin(CV[:, 0])]; med_t = CV[np.argmax(CV[:, 0])]
+    dl = lambda lo, hi: (lambda V: (np.linalg.norm(V - lat_t, axis=1) >= lo) & (np.linalg.norm(V - lat_t, axis=1) <= hi))
+    A['impressao-costoclavicular'] = extremo('clavicula', 'inf', r=7, filtro=lambda V: np.linalg.norm(V - med_t, axis=1) <= 22)
+    A['tuberculo-conoide'] = extremo('clavicula', 'inf+post', r=6, filtro=dl(32, 50))
+    A['linha-trapezoidea'] = extremo('clavicula', 'inf', r=6, filtro=dl(12, 30))
+    SV = bone('escapula')['V']; x0, x1 = SV[:, 0].min(), SV[:, 0].max()
+    A['espinha-escapula'] = extremo('escapula', 'post', faixa=(.6, .85), r=10, filtro=lambda V: (V[:, 0] > x0 + .35 * (x1 - x0)) & (V[:, 0] < x0 + .75 * (x1 - x0)))
+    A['fossa-supraespinal'] = contato('escapula', ['supraespinal'], escolha='maior', rmax=14)
+    A['fossa-infraespinal'] = contato('escapula', ['infraespinal'], escolha='maior', rmax=16)
+    A['fossa-subescapular'] = contato('escapula', ['subescapular'], escolha='maior', rmax=16)
+    A['angulo-inferior-escapula'] = extremo('escapula', 'inf', r=8)
+    A['angulo-superior-escapula'] = contato('escapula', ['levantador-da-escapula'], escolha='sup', rmax=8)
+    A['margem-medial-escapula'] = contato('escapula', ['romboide-maior'], escolha='maior', rmax=12)
+    A['cavidade-glenoidal'] = encosta('escapula', 'umero', escolha='maior', d=6, rmax=12)
+    A['crista-tuberculo-maior'] = contato('umero', ['peitoral-maior'], escolha='maior', rmax=9)
+    A['crista-tuberculo-menor'] = contato('umero', ['redondo-maior'], escolha='maior', rmax=8)
+    A['crista-supraepicondilar-medial'] = extremo('umero', 'med', faixa=(.18, .3), r=8)
+    A['capitulo-umero'] = encosta('umero', 'radio', escolha='maior', d=4, rmax=8)
+    A['troclea-umero'] = encosta('umero', 'ulna', escolha='inf', d=4, rmax=9)
+    A['fossa-olecrano'] = ponto('umero', P(A['olecrano']), r=8, como='úmero junto à ponta do olécrano (cotovelo estendido)')
+    A['incisura-troclear'] = encosta('ulna', 'umero', escolha='maior', d=4, rmax=9)
+    A['incisura-radial'] = encosta('ulna', 'radio', faixa=(.75, 1), escolha='maior', d=4, rmax=6)
+    A['cabeca-radio'] = extremo('radio', 'sup', r=8)
+    A['escafoide'] = centro('carpo', name='Escafoide', r=8)
+    A['semilunar'] = centro('carpo', name='Semilunar', r=7)
+    A['trapezio-osso'] = extremo('carpo', 'ant', name='Trapézio (osso)', r=6)
+    A['eips'] = extremo('osso-do-quadril', 'post', faixa=(.6, .85), r=8)
+    QV = bone('osso-do-quadril')['V']; wb = QV[band(QV, .62, .88)]; cy, cz = np.median(wb[:, 1]), np.quantile(wb[:, 2], .68)
+    near = wb[np.hypot(wb[:, 1] - cy, wb[:, 2] - cz) < 10]
+    A['fossa-iliaca'] = dict(ponto('osso-do-quadril', near[np.argmax(near[:, 0])], r=16), como='meio da face interna da asa do ílio')
+    A['acetabulo'] = encosta('osso-do-quadril', 'femur', escolha='maior', d=5, rmax=16)
+    A['ramo-isquiopubico'] = contato('osso-do-quadril', ['gracil', 'adutor-curto'], escolha='maior', rmax=10)
+    A['face-sinfisial'] = extremo('osso-do-quadril', 'med', r=8)
+    A['cabeca-femur'] = encosta('femur', 'osso-do-quadril', escolha='maior', d=5, rmax=14)
+    A['fovea-cabeca-femur'] = extremo('femur', 'med', faixa=(.85, 1), r=5)
+    A['colo-femur'] = ponto('femur', (P(A['cabeca-femur']) + P(A['trocanter-maior'])) / 2, r=10, como='entre a cabeça e o trocanter maior')
+    A['crista-intertrocanterica'] = contato('femur', ['quadrado-femoral'], escolha='maior', rmax=10)
+    A['fossa-trocanterica'] = contato('femur', ['obturador-externo'], escolha='maior', rmax=7)
+    A['tuberosidade-glutea'] = contato('femur', ['gluteo-maximo'], escolha='maior', rmax=10)
+    em = extremo('tibia', 'sup', r=7)
+    A['eminencia-intercondilar'] = em
+    A['fossa-intercondilar'] = ponto('femur', P(em), r=9, como='fêmur logo acima da eminência intercondilar')
+    A['linha-soleo'] = contato('tibia', ['soleo'], escolha='maior', rmax=10)
+    A['maleolo-medial'] = mm
+    A['sulco-maleolar-tibia'] = extremo('tibia', 'post+0.5med', faixa=(0, .08), r=6)
+    A['incisura-fibular'] = encosta('tibia', 'fibula', faixa=(0, .12), escolha='maior', d=4, rmax=8)
+    A['margem-anterior-tibia'] = extremo('tibia', 'ant', faixa=(.35, .65), r=9)
+    A['maleolo-lateral'] = extremo('fibula', 'inf', r=8)
+    A['troclea-talus'] = encosta('talus', 'tibia', escolha='maior', d=4, rmax=10)
+    A['cabeca-talus'] = encosta('talus', 'tarso', oname='Navicular', escolha='maior', d=4, rmax=8)
+    A['sulco-cuboide'] = extremo('tarso', 'inf+0.3lat', name='Cuboide', r=6)
     return A
 
 FALTAM = {  # sem regra confiável neste modelo: marcar depois no editor do atlas
@@ -210,7 +312,12 @@ FALTAM = {  # sem regra confiável neste modelo: marcar depois no editor do atla
     'forame-intervertebral': 'espaço entre vértebras', 'hiato-sacral': 'a conferir', 'forames-sacrais': 'a conferir',
     'espaco-quadrangular': 'espaço entre músculos', 'espaco-triangular': 'espaço entre músculos', 'intervalo-triangular': 'espaço entre músculos',
     'forame-isquiatico-maior-supra': 'a conferir', 'forame-isquiatico-maior-infra': 'a conferir', 'forame-isquiatico-menor': 'a conferir',
-    'canal-obturatorio': 'a conferir', 'forame-veia-cava': 'abertura do diafragma: o modelo não mostra os níveis T8/T10/T12 com segurança', 'hiato-esofagico': 'abertura do diafragma', 'hiato-aortico': 'abertura do diafragma', 'lacuna-musculos': 'a conferir', 'lacuna-vasos': 'a conferir', 'canal-dos-adutores': 'região da coxa', 'hiato-dos-adutores': 'a conferir'}
+    'canal-obturatorio': 'a conferir', 'forame-veia-cava': 'abertura do diafragma: o modelo não mostra os níveis T8/T10/T12 com segurança', 'hiato-esofagico': 'abertura do diafragma', 'hiato-aortico': 'abertura do diafragma', 'lacuna-musculos': 'a conferir', 'lacuna-vasos': 'a conferir', 'canal-dos-adutores': 'região da coxa', 'hiato-dos-adutores': 'a conferir',
+    'protuberancia-occipital-interna': 'face interna do crânio', 'forame-cego': 'pequeno demais no modelo', 'sela-turca': 'a conferir no esfenoide',
+    'hamulo-pterigoideo': 'pequeno demais no modelo', 'lingula-mandibula': 'pouco nítido', 'incisura-mandibula': 'a conferir', 'fossa-incisiva': 'pouco nítido',
+    'forames-etmoidais': 'dentro da órbita', 'fossa-glandula-lacrimal': 'dentro da órbita', 'fossa-saco-lacrimal': 'dentro da órbita', 'forame-zigomaticofacial': 'pouco nítido',
+    'sulco-arteria-vertebral': 'sem a artéria vertebral no modelo', 'corno-sacral': 'a conferir', 'incisura-espinoglenoidal': 'a conferir',
+    'colo-anatomico': 'sulco pouco marcado no modelo', 'eipi': 'a conferir', 'linha-intertrocanterica': 'a conferir'}
 
 if __name__ == '__main__':
     A = regras()

@@ -5,15 +5,17 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
 ## Estrutura
 - `index.html`, `css/`, `js/` (ES modules sem build): casca, rotas por `#hash`, views em `js/views/`.
 - `data/`: TODO o conteúdo anatômico, separado da interface. Flashcards e simulados são gerados destes arquivos:
-  - `muscles.json` (origem, inserção, inervação, raízes, ação, clínica; grupos por região), `landmarks.json` (acidentes ósseos: o que passa / o que se fixa),
-  - `visceras.json` (cardiovascular, respiratório e digestório: localização, morfologia, irrigação, drenagem, inervação, função e clínica de cada víscera e grande vaso; gera flashcards e questões),
+  - `muscles.json` (origem, inserção, inervação, raízes, ação, clínica; grupos por região), `landmarks.json` (acidentes ósseos; `t`: `passa` o que passa, `fixa` o que se fixa, `ref` o que é e com o que se articula; os das pranchas da turma vêm de `oficina/acidentes_novos.py`),
+  - `visceras.json` (cardiovascular, respiratório, digestório, endócrino, linfático e órgãos dos sentidos: localização, morfologia, irrigação, drenagem, inervação, função e clínica de cada víscera e grande vaso; gera flashcards e questões),
+  - `regioes.json` (anatomia topográfica: limites, conteúdo e clínica de trígonos, fossas, canais e túneis; gerado por `oficina/topografia.py`; diretiva `[[tab:topo:grupo]]`),
   - `neuro.json` (embriologia e função de cada parte do SN, nervos cranianos, plexos), `structures.json` (fichas do atlas 3D),
-  - `modules.json` (módulos teóricos; diretivas `[[tab:muscles:grupo]]`, `[[tab:landmarks:reg]]`, `[[tab:neuro:grupo]]`, `[[tab:visc:grupo]]`, `[[tab:plexo:id]]`, `[[tab:nc]]`, `[[tab:vesiculas]]`, `[[atlas:chaves]]` são expandidas em `js/views/teoria.js`),
+  - `modules.json` (módulos teóricos; diretivas `[[tab:muscles:grupo]]`, `[[tab:landmarks:reg]]`, `[[tab:neuro:grupo]]`, `[[tab:visc:grupo]]`, `[[tab:topo:grupo]]`, `[[tab:plexo:id]]`, `[[tab:nc]]`, `[[tab:vesiculas]]`, `[[atlas:chaves]]` são expandidas em `js/views/teoria.js`),
   - `acidentes3d.json` (posição dos acidentes ósseos no Atlas 3D, lado direito; gerado por `oficina/acidentes3d.py`, que usa o contato músculo–osso e a forma do osso; conferir com `oficina/acid_conferir.py`, que gera folhas de imagens; `faltam` lista os ainda sem posição: o estudante pode marcá-los no atlas e exportar),
   - `lab.json` (fotos das peças com alfinetes em %), `questions.json` (questões clínicas escritas), `questions_gu.json` (provas T136/T137 e compilados), `gu/*.html` (resumos do módulo GU).
 - `atlas/`: malhas BodyParts3D convertidas (`oficina/build3d.py`, mapa PT em `oficina/bp3d_map.py`), em base64 `.txt` porque o artifact do Claude não aceita `.bin`.
 - `img/lab/`, `img/gu/`, `docs/`: fotos das peças, figuras e PDFs dos resumos.
 - `vendor/three/`: Three.js 0.160.0 local (o app funciona offline).
+- Conteúdo novo de sistemas e módulos: `oficina/sistemas_novos.py` (vísceras e músculos do olho) e `oficina/modulos_novos.py` (módulos de endócrino, linfático, sentidos e topografia); podem rodar de novo.
 - `sw.js`: gerado. Depois de QUALQUER mudança rode `python3 oficina/construir_pwa.py` antes do commit.
 
 ## Materiais da turma (dez/2026)

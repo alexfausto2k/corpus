@@ -312,7 +312,7 @@ export async function render(v, arg) {
     const l = LA[id], a = acPos()[id], row = (t, x) => x ? `<div><b>${t}</b>${esc(x)}</div>` : '';
     return `<div class="row"><span class="tag ac">Acidente ósseo</span><span class="sp"></span><button class="ibtn" data-x aria-label="Fechar ficha">${ic('x')}</button></div>
     <div><h2 style="font-size:20px">${esc(l.n)}</h2><div class="sm mut">${esc(l.osso)}</div></div>
-    <div class="kv">${row(l.t === 'passa' ? 'O que passa' : 'O que se fixa', l.c)}${row('Correlação clínica', l.cl)}
+    <div class="kv">${row(l.t === 'passa' ? 'O que passa' : l.t === 'ref' ? 'O que é e com o que se relaciona' : 'O que se fixa', l.c)}${row('Correlação clínica', l.cl)}
     ${a ? `<div><b>Marcação no modelo</b><span class="xs mut">${a.meu ? 'Marcada por você neste aparelho.' : 'Calculada a partir do próprio modelo (' + esc(a.como || '') + '); lado direito.'}${a.solto ? ' Região aproximada entre estruturas.' : ''}</span></div>` : `<div><b>Marcação no modelo</b><span class="xs mut">Ainda sem posição no modelo 3D.</span></div>`}</div>
     <div class="row"><button class="btn s" data-mark>${ic('target')}${a ? (a.meu ? 'Remarcar' : 'Marcar outro ponto') : 'Marcar no modelo'}</button>${a && a.meu ? `<button class="btn s g" data-unmark>Apagar minha marcação</button>` : ''}<button class="btn s" data-ai>${ic('sparkle')}Explicar</button></div>`;
   }
@@ -320,7 +320,7 @@ export async function render(v, arg) {
     acSel = id; select(null); paintAcid();
     atl.classList.remove('nofx'); fx.style.display = ''; fx.classList.add('on'); fx.innerHTML = acidFicha(id);
     fx.querySelector('[data-x]').onclick = () => { acSel = null; paintAcid(); select(null); };
-    fx.querySelector('[data-ai]').onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Explique o acidente ósseo "${LA[id].n}" (${LA[id].osso}): onde fica, o que ${LA[id].t === 'passa' ? 'passa por ele' : 'se fixa nele'} e a importância clínica.`); };
+    fx.querySelector('[data-ai]').onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Explique o acidente ósseo "${LA[id].n}" (${LA[id].osso}): onde fica, ${LA[id].t === 'passa' ? 'o que passa por ele' : LA[id].t === 'ref' ? 'com o que se articula ou se relaciona' : 'o que se fixa nele'} e a importância clínica.`); };
     fx.querySelector('[data-mark]').onclick = () => startMark(id);
     const u = fx.querySelector('[data-unmark]'); if (u) u.onclick = () => { delete S.st.acid3d[id]; save(); buildAcid(); showAcid(id); };
     log('acid3d', { name: LA[id].n });

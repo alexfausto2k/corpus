@@ -26,7 +26,7 @@ export async function buildBank() {
   for (const l of la.l) {
     const pass = l.t === 'passa';
     add({ id: `l:${l.id}`, cat: 'ac', reg: l.reg, grp: 'Acidentes ósseos', k: l.id, sys: 'esqueletico', name: l.n,
-      f: pass ? `O que passa por: ${l.n} (${l.osso})?` : `O que se fixa em: ${l.n} (${l.osso})?`, b: l.c, x: l.cl || '', go: a3.a[l.id] ? '#atlas-acid:' + l.id : '' });
+      f: pass ? `O que passa por: ${l.n} (${l.osso})?` : l.t === 'ref' ? `${l.n} (${l.osso}): o que é e com o que se relaciona?` : `O que se fixa em: ${l.n} (${l.osso})?`, b: l.c, x: l.cl || '', go: a3.a[l.id] ? '#atlas-acid:' + l.id : '' });
   }
   for (const p of ne.p) {
     if (p.e) add({ id: `n:${p.id}:e`, cat: 'em', reg: 'neuro', grp: p.grp, k: p.id, sys: 'nervoso', name: p.n, f: `Origem embriológica: ${p.n}`, b: p.e, x: '' });

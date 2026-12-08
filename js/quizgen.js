@@ -50,7 +50,7 @@ function landmarkQ(la, l, dif) {
   const same = la.l.filter(x => x.id !== l.id && x.t === l.t && (dif < 2 || x.reg === l.reg));
   const src = same.length >= 4 ? same : la.l.filter(x => x.id !== l.id && x.t === l.t);
   const d = pick(src, 4).map(x => ({ t: first(x.c), w: `Corresponde a: ${x.n}.` }));
-  return mc({ id: `g:l:${l.id}`, sys: 'esqueletico', reg: l.reg, tema: 'acidentes', dif, src: 'Gerada do banco (Moore)', q: l.t === 'passa' ? `O que passa por ${l.n.toLowerCase()} (${l.osso})?` : `O que se fixa em ${l.n.toLowerCase()} (${l.osso})?` }, first(l.c), d, l.c + (l.cl ? ' ' + l.cl : ''));
+  return mc({ id: `g:l:${l.id}`, sys: 'esqueletico', reg: l.reg, tema: 'acidentes', dif, src: 'Gerada do banco (Moore)', q: l.t === 'passa' ? `O que passa por ${l.n.toLowerCase()} (${l.osso})?` : l.t === 'ref' ? `Qual descrição corresponde a: ${l.n.toLowerCase()} (${l.osso})?` : `O que se fixa em ${l.n.toLowerCase()} (${l.osso})?` }, first(l.c), d, l.c + (l.cl ? ' ' + l.cl : ''));
 }
 function embQ(ne, p) {
   const s = embShort(p.e); if (!s) return null;
