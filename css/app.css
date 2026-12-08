@@ -342,3 +342,6 @@ table.t tr:last-child td{border-bottom:0}
 .stage .masks{position:absolute;inset:0;pointer-events:none}.stage .mask{position:absolute;pointer-events:auto;border:0;border-radius:4px;background:repeating-linear-gradient(135deg,#2b3a3f,#2b3a3f 6px,#33464c 6px,#33464c 12px);box-shadow:0 0 0 1.5px rgba(255,255,255,.55);cursor:pointer;padding:0}.stage .mask.sel{box-shadow:0 0 0 2.5px var(--ac)}
 .fc .imgw .cmask{position:absolute;border-radius:3px;background:repeating-linear-gradient(135deg,#2b3a3f,#2b3a3f 5px,#33464c 5px,#33464c 10px)}
 .fc.tall,.fc.tall .in{min-height:560px}.fc .imgw{flex:none}.fc.tall .imgw,.fc.tall .imgw img{max-height:360px}
+.pin.lft .lb{left:auto;right:32px}.stagecap.on{background:rgba(10,18,20,.88);color:#fff;font-size:14px;pointer-events:auto}
+@media (max-width:700px){.stagebar{top:auto;bottom:10px;right:10px;flex-direction:row}.stagebar button{width:36px;height:36px}}
+@media (max-width:700px){.stagecap{bottom:54px;right:12px}}.stagecap.on{padding:7px 10px;border-radius:8px;text-shadow:none}
