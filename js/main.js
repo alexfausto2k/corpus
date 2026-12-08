@@ -117,7 +117,11 @@ render();
 refreshDue(); setInterval(refreshDue, 60000);
 // App instalável e offline (só fora do Claude, ex.: GitHub Pages)
 if ('serviceWorker' in navigator && !window.claude && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').then(r => {
+  const hadCtl = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {
+    r.update().catch(() => { }); setInterval(() => r.update().catch(() => { }), 30 * 60000);
+    // quando sai uma versão nova, recarrega uma vez para usá-la
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl && !reloaded) { reloaded = true; location.reload(); } });
     const upd = () => { offline = navigator.serviceWorker.controller ? 'Pronto para usar sem internet' : 'Salvando para usar sem internet…'; paintNav(); };
     upd(); navigator.serviceWorker.addEventListener('controllerchange', upd);
     navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'pronto') { offline = 'Pronto para usar sem internet'; paintNav(); } if (e.data && e.data.t === 'progresso') { offline = `Salvando para usar sem internet… ${e.data.p}%`; paintNav(); } });

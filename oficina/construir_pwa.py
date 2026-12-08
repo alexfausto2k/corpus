@@ -20,13 +20,19 @@ const CACHE = "{cache}";
 const FILES = {json.dumps(files, indent=0, ensure_ascii=False)};
 const tell = m => self.clients.matchAll({{ includeUncontrolled: true }}).then(cs => cs.forEach(c => c.postMessage(m)));
 self.addEventListener('install', e => e.waitUntil((async () => {{
-  const c = await caches.open(CACHE); const old = await caches.keys(); const urls = Object.keys(FILES); let n = 0;
-  for (const u of urls) {{
-    let hit = null;
-    for (const k of old) {{ if (k === CACHE) continue; const r = await (await caches.open(k)).match(u + '#' + FILES[u]); if (r) {{ hit = r; break; }} }}
-    if (hit) await c.put(u + '#' + FILES[u], hit); else {{ const r = await fetch(u + '?v=' + FILES[u], {{ cache: 'no-cache' }}); if (!r.ok) throw new Error(u); await c.put(u + '#' + FILES[u], r); }}
+  // baixa em paralelo; um arquivo que falhar não trava a atualização (vai pela rede depois)
+  const c = await caches.open(CACHE); const old = (await caches.keys()).filter(k => k !== CACHE); const urls = Object.keys(FILES); let n = 0;
+  const one = async u => {{
+    try {{
+      let hit = null;
+      for (const k of old) {{ const r = await (await caches.open(k)).match(u + '#' + FILES[u]); if (r) {{ hit = r; break; }} }}
+      if (hit) await c.put(u + '#' + FILES[u], hit); else {{ const r = await fetch(u + '?v=' + FILES[u], {{ cache: 'no-cache' }}); if (r.ok) await c.put(u + '#' + FILES[u], r); }}
+    }} catch {{ }}
     if (++n % 10 === 0) tell({{ t: 'progresso', p: Math.round(100 * n / urls.length) }});
-  }}
+  }};
+  // primeiro o essencial (página, código e dados), depois imagens e modelos 3D
+  const essencial = urls.filter(u => u === './' || /\\.(html|js|css|json)$/.test(u)), resto = urls.filter(u => !essencial.includes(u));
+  for (const lista of [essencial, resto]) for (let i = 0; i < lista.length; i += 6) await Promise.all(lista.slice(i, i + 6).map(one));
   await self.skipWaiting();
 }})()));
 self.addEventListener('activate', e => e.waitUntil((async () => {{
@@ -40,7 +46,21 @@ self.addEventListener('fetch', e => {{
   let rel = decodeURIComponent(u.pathname.slice(base.length)) || './';
   if (e.request.mode === 'navigate') rel = './';
   if (!(rel in FILES)) return;
-  e.respondWith(caches.open(CACHE).then(c => c.match(rel + '#' + FILES[rel])).then(r => r || fetch(e.request)));
+  const key = rel + '#' + FILES[rel];
+  // página, código e dados: rede primeiro (sempre a versão nova), cache se estiver sem internet
+  if (rel === './' || /\\.(html|js|css|json)$/.test(rel)) {{
+    e.respondWith((async () => {{
+      try {{
+        const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
+        const r = await fetch(e.request, {{ cache: 'no-cache', signal: ctl.signal }}); clearTimeout(t);
+        if (r.ok) return r;
+      }} catch {{ }}
+      const c = await (await caches.open(CACHE)).match(key); return c || fetch(e.request);
+    }})());
+    return;
+  }}
+  // imagens e modelos 3D: cache primeiro (são grandes e mudam pouco)
+  e.respondWith(caches.open(CACHE).then(c => c.match(key)).then(r => r || fetch(e.request)));
 }});
 '''
 open(os.path.join(RAIZ, 'sw.js'), 'w').write(sw)
