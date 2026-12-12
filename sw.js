@@ -1,6 +1,6 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-274b4cdca6";
+const CACHE = "corpus-77c2e23d2b";
 const FILES = {
 "./": "dc36eff8de",
 "icone-180.png": "3f74f64d56",
@@ -16,7 +16,7 @@ const FILES = {
 "css/app.css": "56577f625e",
 "css/gu_base.css": "bfec610765",
 "data/acidentes3d.json": "d555858392",
-"data/cortes.json": "33091256d5",
+"data/cortes.json": "899ea17d4e",
 "data/encefalo.json": "4c3f197edd",
 "data/lab.json": "9226f236a2",
 "data/lab2.json": "c0d5d7fec0",
@@ -27,7 +27,7 @@ const FILES = {
 "data/pratica.json": "b04d8e5ce5",
 "data/questions.json": "ffc5be6150",
 "data/questions_gu.json": "3730d21838",
-"data/regioes.json": "fac1282e8d",
+"data/regioes.json": "bd0c00687d",
 "data/structures.json": "9d61e6a508",
 "data/visceras.json": "f2e7ee3b6a",
 "data/gu/fem.html": "8407dbd319",
@@ -354,7 +354,7 @@ const FILES = {
 "js/pins.js": "047a768b0f",
 "js/quizgen.js": "2025ba54ed",
 "js/qview.js": "f448626f24",
-"js/srs.js": "bfc4b05377",
+"js/srs.js": "3de5a724f9",
 "js/store.js": "9bfc69d1ce",
 "js/views/atlas.js": "585258ef73",
 "js/views/atlas_corte.js": "86b15c473c",
@@ -363,7 +363,7 @@ const FILES = {
 "js/views/config.js": "37ed5eb3cd",
 "js/views/cortes.js": "b6a23c5dec",
 "js/views/dashboard.js": "2aa12f3f50",
-"js/views/flashcards.js": "1ae5d2ef02",
+"js/views/flashcards.js": "d2899cdc97",
 "js/views/insights.js": "33a0d475d6",
 "js/views/lab.js": "2735eecc84",
 "js/views/progresso.js": "235d7d17ec",

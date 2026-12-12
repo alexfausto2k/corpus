@@ -233,6 +233,14 @@
 "cl": "Local raro de hérnia lombar."
 },
 {
+"id": "trigono-lombar-superior",
+"g": "tp-tronco",
+"n": "Trígono lombar superior (de Grynfeltt)",
+"lim": "12ª costela e margem inferior do serrátil posterior inferior (em cima), margem posterior do oblíquo interno (lateral) e margem anterior do eretor da espinha (medial); assoalho: aponeurose do transverso do abdome",
+"cont": "Área fraca da parede posterior do abdome, coberta pelo latíssimo do dorso; o rim e o espaço retroperitoneal ficam logo à frente",
+"cl": "Local de hérnia lombar (rara) e via de abscessos retroperitoneais; o trígono lombar inferior (de Petit) fica mais embaixo, junto à crista ilíaca."
+},
+{
 "id": "trigono-ausculta",
 "g": "tp-tronco",
 "n": "Trígono da ausculta",

@@ -121,11 +121,11 @@ membro_d = lambda reg: (lambda meta, m: meta.get('r') == reg and meta.get('side'
 def cortes():
     C = []
     C.append(section(center_y('bulbo-do-olho'), lambda me, m: me.get('r') in ('cabeca',) or me['s'] in ('ner', 'sen'), 'Cabeça: nível das órbitas', 'Bulbos dos olhos, ponte, quarto ventrículo e cerebelo', 'orbitas'))
-    C.append(section(center_y('vertebras-cervicais', 'Vértebra C6'), lambda me, m: me.get('r') in ('pescoco', 'cabeca', 'dorso', 'torax') and np.ptp(m['V'][:, 0]) < 400, 'Pescoço: nível de C6', 'Traqueia, esôfago, cartilagem tireóidea e músculos do pescoço', 'c6'))
+    C.append(section(center_y('vertebras-cervicais', 'Vértebra C6'), lambda me, m: me.get('r') in ('pescoco', 'cabeca', 'dorso', 'torax') and np.ptp(m['V'][:, 0]) < 400, 'Pescoço: nível de C6', 'Traqueia, esôfago, músculos do pescoço e a borda inferior da cartilagem tireóidea (a cricóidea é a referência de C6)', 'c6'))
     for nm, k, lv in (('T4', 'Vértebra T4', 'Arco da aorta e seus ramos, traqueia, esôfago e timo'),
                       ('T6', 'Vértebra T6', 'Parte ascendente da aorta, tronco pulmonar e coronárias'),
                       ('T8', 'Vértebra T8', 'Ventrículos, valvas mitral e tricúspide, seio coronário'),
-                      ('T10', 'Vértebra T10', 'Cúpulas do diafragma: fígado, estômago, baço e bases dos pulmões'),
+                      ('T10', 'Vértebra T10', 'Cúpulas do diafragma: fígado, estômago, baço e bases dos pulmões (o esôfago atravessa o hiato neste nível; a malha do atlas não o mostra)'),
                       ('T12', 'Vértebra T12', 'Suprarrenais, pâncreas, baço, fígado e vesícula biliar')):
         C.append(section(center_y('vertebras-toracicas', k), tronco, f'Tórax/abdome: nível de {nm}', lv, nm.lower()))
     for nm, k, lv in (('L1', 'Vértebra L1', 'Pâncreas, rins e vasos renais, artéria mesentérica superior'),

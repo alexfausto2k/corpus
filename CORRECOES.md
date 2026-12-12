@@ -19,3 +19,11 @@ Erros encontrados no conteúdo e o que foi corrigido, para não voltarem. Format
   tíbia: pata de ganso estava acima da tuberosidade → face medial na altura da tuberosidade; calcâneo: sustentáculo do tálus estava no processo medial do túber → prateleira medial sob o tálus;
   costela: sulco da costela estava na face externa → parte baixa da face interna da 6ª costela; crânio: glabela estava no násio e por dentro do osso → ponto mais saliente da linha mediana acima do násio; forame magno → centro do contorno; meato acústico externo → centro da abertura na face lateral do temporal;
   escápula: fossa supraespinal estava na base do coracoide/na espinha → meio da fossa acima da espinha; fossa subescapular estava lateral demais → meio da face costal; sacro: forames sacrais marcados no osso → dentro de um forame anterior de verdade.
+
+## 12/12/2026 · revisão após os resumos completos
+- Flashcards: "Ossos e sistema nervoso" separado em dois grupos; acidentes ósseos subdivididos em membro superior, membro inferior, crânio e face, e coluna/tórax/pelve (o baralho com todos continua).
+- `cortes.json`, corte C6: a descrição dizia "cartilagem tireóidea"; em Moore a referência de C6 é a cricóidea (a tireóidea vai de C4 a C5). A malha corta só a borda inferior da tireóidea; a descrição foi corrigida.
+- `cortes.json`, corte T10: o hiato esofágico fica em T10, mas a malha do esôfago do atlas não chega a esse nível; a descrição avisa. Nos cortes T12 e L1 também aparecem poucas estruturas retroperitoneais (só um ureter e uma veia renal esquerda), por limite das malhas.
+- `regioes.json`: acrescentado o trígono lombar superior (de Grynfeltt); o inferior (de Petit) já existia.
+- Seccional: L4 (bifurcação da aorta, cristas ilíacas) é nível de referência da tabela; o visualizador só tem cortes em L3 e L5.
+- Pendentes de conferência nos livros (escritos de memória nos resumos): intumescências da medula (C4–T1/T11–S1 em Moore × C5–T1/L1–S3 no app), planos das nove regiões do abdome, testes de Rinne e Weber, lateralidade do quilotórax, drenagem linfática do lobo inferior esquerdo. Detalhes em `oficina/teoria_notas/`.
