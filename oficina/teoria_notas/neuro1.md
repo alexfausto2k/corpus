@@ -10,3 +10,24 @@ Correções e precisões em relação ao texto antigo do módulo:
 - **Cone no recém-nascido** (~L3) e regra de Machado (C2–T10 +2; T11–T12 lombares; L1 sacrais) acrescentados.
 
 Dúvidas: nenhuma pendente além da faixa das intumescências.
+
+## snp (data/teoria/snp.html)
+- Texto antigo "Radial: extensores; mediano: flexores e LOAF; ulnar: mão" mantido e detalhado. LOAF acrescentado (mnemônico, só mediano na mão).
+- Plexo cervical: `neuro.json` diz alça cervical "C1–C3" e tíreo-hióideo "por C1 via hipoglosso": mantido. Frênico "C3–C5": mantido.
+- Fascículo medial dado como "divisão anterior do tronco inferior (C8–T1)": consenso Moore/Machado.
+- Klumpke/Erb: Horner na avulsão de T1 acrescentado (Moore). Sem divergência com o texto antigo.
+- Dados a conferir (não editei): `neuro.json` plexo-braquial, nervo mediano "C6–T1" e plexo-lombar "T12–L4" mantidos; algumas fontes dão mediano C5–T1.
+- Nervos cranianos: só síntese (tabela completa vem do `[[tab:nc]]`). Mnemônico "1973" (X, IX, VII, III).
+
+## nervos-mi (data/teoria/nervos-mi.html)
+- Texto antigo "Isquiático: lesão por injeção glútea... dor ciática por hérnia de disco L4–S1": mantido (raízes L4–S1).
+- Texto antigo "Femoral... ramo safeno acompanha vasos no canal dos adutores": mantido; acrescentado que sai do canal com a a. descendente do joelho (Moore).
+- Isquiático "L4–S3" e fibular comum "L4–S2" seguem `neuro.json`; glúteo superior L4–S1 (músculos: L5–S1, `muscles.json`).
+- Dúvida: variação do fibular comum perfurando o piriforme: escrito sem porcentagem. 
+- Sinal de Howship-Romberg e Lasègue: conhecimento padrão, não estão nos dados do app.
+
+## sn-organizacao (data/teoria/sn-organizacao.html)
+- Texto antigo: "crista neural... quase todo o SNP" e "Hirschsprung: falha da migração da crista neural para o colo": mantidos.
+- Origem das meninges: `neuro.json` põe dura em mesoderma e pia/aracnoide na crista (Machado/Moore): registrado em bloco `var` com a ressalva de textos recentes.
+- Micróglia de origem mesodérmica (Moore/Machado), não consta nos dados do app.
+- Placas alar/basal e colunas funcionais: só o nível de Machado cap. 3; sem números de colunas.

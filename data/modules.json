@@ -100,7 +100,8 @@
 "Osso longo: diáfise, epífises, metáfises, periósteo e endósteo.",
 "Acidentes ósseos existem por um motivo: fixação, passagem ou articulação."
 ],
-"fix": "geral"
+"fix": "geral",
+"doc": "data/teoria/esqueleto-geral.html"
 },
 {
 "id": "ossos-ms",
@@ -233,7 +234,8 @@
 "Glenoumeral: a mais móvel e menos estável.",
 "Lei de Hilton: mesmo nervo para músculo, articulação e pele."
 ],
-"fix": "articular"
+"fix": "articular",
+"doc": "data/teoria/articulacoes.html"
 },
 {
 "id": "musculos-ms",
@@ -369,7 +371,8 @@
 "Metencéfalo: ponte e cerebelo; mielencéfalo: bulbo.",
 "Placa alar sensitiva, basal motora."
 ],
-"fix": "neuro-embriologia"
+"fix": "neuro-embriologia",
+"doc": "data/teoria/sn-organizacao.html"
 },
 {
 "id": "medula",
@@ -449,7 +452,8 @@
 "Fibular profundo: dorsiflexão; superficial: eversão.",
 "Tibial: flexão plantar e planta do pé."
 ],
-"fix": "neuro-snp"
+"fix": "neuro-snp",
+"doc": "data/teoria/nervos-mi.html"
 },
 {
 "id": "meninges-vasc",
@@ -790,7 +794,8 @@
 "Inervação: T7–T12 e L1; T10 no umbigo.",
 "Forame omental une a bolsa omental ao saco maior."
 ],
-"fix": "digestorio"
+"fix": "digestorio",
+"doc": "data/teoria/dg-parede.html"
 },
 {
 "id": "dg-boca",
@@ -823,7 +828,8 @@
 "Esfíncter superior do esôfago = parte cricofaríngea do constritor inferior.",
 "32 dentes permanentes; 20 decíduos."
 ],
-"fix": "digestorio"
+"fix": "digestorio",
+"doc": "data/teoria/dg-boca.html"
 },
 {
 "id": "dg-embrio",
@@ -856,7 +862,8 @@
 "Onfalocele (coberta por âmnio) × gastrosquise (lateral, sem cobertura).",
 "Meckel: resto do ducto onfalomesentérico."
 ],
-"fix": "digestorio"
+"fix": "digestorio",
+"doc": "data/teoria/dg-embrio.html"
 },
 {
 "id": "endocrino",
@@ -886,7 +893,8 @@
 "Suprarrenal: 3 artérias, 1 veia; a esquerda drena na renal esquerda.",
 "Medula da suprarrenal recebe fibras pré-ganglionares diretamente."
 ],
-"fix": "endocrino"
+"fix": "endocrino",
+"doc": "data/teoria/endocrino.html"
 },
 {
 "id": "linfatico",
@@ -914,7 +922,8 @@
 "Timo: órgão linfoide primário, involui depois da puberdade.",
 "Tonsila palatina: ramo tonsilar da artéria facial; linfonodo jugulodigástrico."
 ],
-"fix": "linfatico"
+"fix": "linfatico",
+"doc": "data/teoria/linfatico.html"
 },
 {
 "id": "sentidos-olho",
@@ -976,7 +985,8 @@
 "Paladar: VII na frente, IX atrás, X na epiglote.",
 "Olfato: NC I atravessa a lâmina cribriforme."
 ],
-"fix": "sentidos"
+"fix": "sentidos",
+"doc": "data/teoria/sentidos-orelha.html"
 },
 {
 "id": "topo-cabeca-pescoco",
@@ -1003,7 +1013,8 @@
 "Fossa pterigopalatina: V2, gânglio pterigopalatino e 3ª parte da artéria maxilar.",
 "Fossa infratemporal: pterigóideos, V3, artéria maxilar e plexo pterigóideo."
 ],
-"fix": "topo"
+"fix": "topo",
+"doc": "data/teoria/topo-cabeca-pescoco.html"
 },
 {
 "id": "topo-membros",
@@ -1080,7 +1091,8 @@
 "T8 cava, T10 esôfago, T12 aorta atravessam o diafragma.",
 "L1: plano transpilórico.",
 "L4: bifurcação da aorta e cristas ilíacas."
-]
+],
+"doc": "data/teoria/seccional.html"
 }
 ]
 }

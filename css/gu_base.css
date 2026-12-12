@@ -13,3 +13,4 @@ table{border-collapse:collapse}
 .res table{overflow-wrap:normal;word-break:normal}
 .res td,.res th{hyphens:auto;-webkit-hyphens:auto}
 .res td:first-child,.res th:first-child{min-width:6.5em}
+.res .grid2:has(table){grid-template-columns:minmax(0,1fr)}
