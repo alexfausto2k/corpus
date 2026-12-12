@@ -62,5 +62,10 @@ export function merge(local, remote) {
   out.quizzes = unionBy(A.quizzes, B.quizzes, x => x.t + '|' + (x.label || x.tema || ''), (x, y) => y.t - x.t);
   out.challenges = unionBy(A.challenges, B.challenges, x => x.t + '|' + (x.label || ''), (x, y) => y.t - x.t);
   out.labRuns = unionBy(A.labRuns, B.labRuns, x => x.t + '|' + (x.label || x.id || ''), (x, y) => y.t - x.t);
+  // marcações do atlas 3D: vale o carimbo mais recente de cada acidente
+  for (const k of ['acid3d', 'acidOff', 'acidRev']) {
+    out[k] = { ...(B[k] || {}) };
+    for (const [id, x] of Object.entries(A[k] || {})) { const o = out[k][id]; out[k][id] = !o || num(x.t) >= num(o.t) ? x : o; }
+  }
   return out;
 }

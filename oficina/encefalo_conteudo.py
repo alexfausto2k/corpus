@@ -1,6 +1,6 @@
 """Conteúdo do modo Neuroanatomia do Atlas 3D (data/encefalo.json): lobos, áreas funcionais, fichas dos giros e
 dos sulcos, camadas e cortes clássicos. A geometria (linhas dos sulcos e âncoras dos rótulos) vem de oficina/sulcos.py.
-Fonte: Machado, Neuroanatomia Funcional (3ª ed.), e Moore, Anatomia Orientada para a Clínica (irrigação arterial).
+Fonte: Machado, Neuroanatomia Funcional (4ª ed.), e Moore, Anatomia Orientada para a Clínica (irrigação arterial).
 Rodar: python3 oficina/encefalo_conteudo.py   (preserva as chaves geradas por sulcos.py)
 """
 import json, os
@@ -24,13 +24,13 @@ LOBOS = {
 AREAS = [
     dict(id='motora', n='Área motora primária (4)', cor='#d9534f', ks=['giro-pre-central'], ref='area-motora-primaria'),
     dict(id='somestesica', n='Área somestésica primária (3, 1, 2)', cor='#4a8fe0', ks=['giro-pos-central'], ref='area-somestesica'),
-    dict(id='prefrontal', n='Córtex pré-frontal e pré-motor (6, 8, 9, 10, 46)', cor='#e9cf86', ks=['giro-frontal-superior', 'giro-frontal-medio'], ref='cortex-pre-frontal'),
+    dict(id='prefrontal', n='Córtex pré-motor (6), campo ocular frontal (8) e pré-frontal (9, 10, 46)', cor='#e9cf86', ks=['giro-frontal-superior', 'giro-frontal-medio'], ref='cortex-pre-frontal'),
     dict(id='orbitofrontal', n='Córtex orbitofrontal (11, 12)', cor='#c9b26a', ks=['giros-orbitais'], ref='cortex-pre-frontal'),
-    dict(id='broca', n='Giro frontal inferior: área de Broca (44, 45) no hemisfério dominante', cor='#f08a24', ks=['giro-frontal-inferior'], ref='area-broca'),
+    dict(id='broca', n='Giro frontal inferior: área de Broca (44 e parte da 45) no hemisfério dominante', cor='#f08a24', ks=['giro-frontal-inferior'], ref='area-broca'),
     dict(id='wernicke', n='Parte posterior do giro temporal superior: área de Wernicke (22) no dominante', cor='#1fae96', ks=[('giro-temporal-superior', 'Giro temporal superior, parte posterior (área de Wernicke)')], ref='area-wernicke'),
     dict(id='auditiva', n='Parte anterior do giro temporal superior (auditiva 41, 42 na face superior, e 22)', cor='#7fcf6a', ks=[('giro-temporal-superior', 'Giro temporal superior, parte anterior')], ref='area-auditiva'),
     dict(id='parietal-inf', n='Lóbulo parietal inferior: supramarginal (40) e angular (39)', cor='#7ec4e8', ks=['giro-supramarginal', 'giro-angular'], ref='lobulo-parietal-inferior'),
-    dict(id='parietal-sup', n='Lóbulo parietal superior e pré-cúneo (5, 7)', cor='#a9b8e8', ks=['lobulo-parietal-superior'], ref=None),
+    dict(id='parietal-sup', n='Lóbulo parietal superior e pré-cúneo (5, 7)', cor='#a9b8e8', ks=['lobulo-parietal-superior'], ref='area-somestesica-secundaria'),
     dict(id='temporal-assoc', n='Associação temporal: giros temporais médio (21), inferior (20) e fusiforme (37)', cor='#b7d98b', ks=['giro-temporal-medio', 'giro-temporal-inferior', 'giro-fusiforme'], ref=None),
     dict(id='visual', n='Lobo occipital: visual primária (17) e de associação (18, 19)', cor='#8f5bc9', ks=['lobo-occipital'], ref='area-visual'),
     dict(id='insula', n='Ínsula: gustativa e visceral', cor='#c99fdc', ks=['insula'], ref='insula'),
@@ -40,7 +40,7 @@ AREAS = [
 # Fichas dos giros (o que a ficha do atlas mostra além de localização e função de data/neuro.json)
 GIROS = {
     'giro-frontal-superior': dict(lobo='frontal', ba='6 (parte posterior; na face medial, área motora suplementar), 8, 9 e 10',
-        d='Paralelo à margem superior do hemisfério, entre a fissura longitudinal e o sulco frontal superior; continua na face medial como giro frontal medial, até o sulco do cíngulo.',
+        d='Paralelo à margem superior do hemisfério, acima do sulco frontal superior; continua na face medial até o sulco do cíngulo (a parte medial é chamada de giro frontal medial na Terminologia Anatômica; Machado usa giro frontal superior para o conjunto).',
         irr='Artéria cerebral anterior (maior parte, inclusive a face medial); a borda lateral recebe ramos da cerebral média.'),
     'giro-frontal-medio': dict(lobo='frontal', ba='6 (parte posterior, pré-motora), 8 (campo ocular frontal), 9 e 46',
         d='Entre os sulcos frontal superior e frontal inferior.',
@@ -48,23 +48,23 @@ GIROS = {
     'giro-frontal-inferior': dict(lobo='frontal', ba='44 (parte opercular) e 45 (parte triangular): área de Broca no hemisfério dominante; 47 (parte orbital)',
         d='Abaixo do sulco frontal inferior; os ramos anterior e ascendente do sulco lateral o dividem nas partes orbital, triangular e opercular.',
         irr='Artéria cerebral média (divisão superior).', cl='Lesão no hemisfério dominante: afasia de expressão (de Broca), com fala não fluente e compreensão relativamente preservada.'),
-    'giro-pre-central': dict(lobo='frontal', ba='4 (área motora primária)',
+    'giro-pre-central': dict(lobo='frontal', ba='4 (área motora primária, na parte posterior do giro; a parte anterior é a área 6)',
         d='Entre os sulcos pré-central e central. Somatotopia (homúnculo motor): face perto do sulco lateral, membro superior no meio, tronco e membro inferior em cima, continuando na face medial (lóbulo paracentral).',
         irr='Artéria cerebral média (face e membro superior) e artéria cerebral anterior (membro inferior, no lóbulo paracentral).'),
-    'giro-pos-central': dict(lobo='parietal', ba='3, 1 e 2 (área somestésica primária)',
+    'giro-pos-central': dict(lobo='parietal', ba='3, 1 e 2 (área somestésica primária; a 3 fica no fundo do sulco central)',
         d='Entre os sulcos central e pós-central, com a mesma somatotopia do giro pré-central (homúnculo sensitivo).',
         irr='Artéria cerebral média (face e membro superior) e artéria cerebral anterior (membro inferior).'),
     'lobulo-parietal-superior': dict(lobo='parietal', ba='5 e 7',
         d='Acima do sulco intraparietal; na face medial continua como pré-cúneo, entre o ramo marginal do sulco do cíngulo e o sulco parieto-occipital. No modelo, lóbulo parietal superior e pré-cúneo formam uma malha só.',
-        irr='Artéria cerebral anterior (pré-cúneo e parte superior) e cerebral média (parte lateral).', cl='Lesão: alterações do esquema corporal e da integração visuomotora (ataxia óptica).'),
+        irr='Artéria cerebral anterior (pré-cúneo e parte superior) e cerebral média (parte lateral).', cl='Área somestésica secundária (5 e parte da 7): lesão causa agnosia tátil. Também alterações do esquema corporal e da integração visuomotora (ataxia óptica).'),
     'giro-supramarginal': dict(lobo='parietal', ba='40',
         d='Parte anterior do lóbulo parietal inferior: arqueia-se em torno da extremidade do ramo posterior do sulco lateral.',
         irr='Artéria cerebral média.', cl='Lesão no hemisfério dominante: apraxia ideomotora e afasia de condução.'),
     'giro-angular': dict(lobo='parietal', ba='39',
         d='Parte posterior do lóbulo parietal inferior: contorna a extremidade posterior do sulco temporal superior.',
-        irr='Artéria cerebral média.', cl='Lesão no hemisfério dominante: alexia com agrafia; síndrome de Gerstmann (agrafia, acalculia, agnosia digital, confusão direita-esquerda).'),
+        irr='Artéria cerebral média.', cl='Lesão no hemisfério dominante: dislexia (dificuldade de ler) com disortografia; síndrome de Gerstmann (agrafia, acalculia, agnosia digital, confusão direita-esquerda; não consta em Machado). Lesão parietal posterior do lado direito: síndrome de negligência.'),
     'giro-temporal-superior': dict(lobo='temporal', ba='22 (a parte posterior é a área de Wernicke no hemisfério dominante); 41 e 42 (área auditiva primária) nos giros temporais transversos, na face superior',
-        d='Entre o sulco lateral e o sulco temporal superior. Os giros temporais transversos (de Heschl), na sua face superior escondida no sulco lateral, não são separados no modelo. O modelo divide o giro em parte anterior e posterior.',
+        d='Entre o sulco lateral e o sulco temporal superior. O giro temporal transverso anterior (de Heschl), o mais evidente dos giros temporais transversos, fica no assoalho do sulco lateral, sobre a face superior escondida do giro, e não é separado no modelo. O modelo divide o giro em parte anterior e posterior.',
         irr='Artéria cerebral média.', cl='Lesão da área de Wernicke: afasia de compreensão (fluente, com parafasias e compreensão ruim).'),
     'giro-temporal-medio': dict(lobo='temporal', ba='21', d='Entre os sulcos temporal superior e temporal inferior.', irr='Artéria cerebral média.'),
     'giro-temporal-inferior': dict(lobo='temporal', ba='20', d='Abaixo do sulco temporal inferior; continua na face inferior até o sulco occipitotemporal.',
@@ -105,7 +105,7 @@ SULCOS = {
     'sulco-subparietal': dict(d='Continuação posterior do sulco do cíngulo abaixo do pré-cúneo; separa o giro do cíngulo do pré-cúneo.'),
     'sulco-do-corpo-caloso': dict(d='Entre o corpo caloso e o giro do cíngulo; atrás contorna o esplênio e continua como sulco do hipocampo.'),
     'sulco-parieto-occipital': dict(d='Na face medial, desce da margem superior até encontrar o sulco calcarino (formando um Y); separa o pré-cúneo (lobo parietal) do cúneo (lobo occipital). No modelo é a fronteira medial entre o lóbulo parietal superior/pré-cúneo e o lobo occipital.'),
-    'sulco-colateral': dict(d='Na face inferior, separa o giro para-hipocampal (medial) do giro occipitotemporal lateral (fusiforme); adiante continua como sulco rinal, que limita o úncus.'),
+    'sulco-colateral': dict(d='Na face inferior, entre o sulco calcarino e o sulco do hipocampo: separa o giro para-hipocampal (medial) do giro occipitotemporal lateral (fusiforme) e, atrás, o giro lingual. Pode continuar adiante como sulco rinal, que separa a parte mais anterior do giro para-hipocampal do resto do lobo temporal (paleocórtex medial, neocórtex lateral). O sulco do hipocampo separa o giro para-hipocampal do úncus.'),
     'sulco-occipitotemporal': dict(d='Na face inferior, separa o giro occipitotemporal lateral (fusiforme) do giro temporal inferior.'),
     'sulco-circular-da-insula': dict(d='Contorna a ínsula e a separa dos opérculos frontal, parietal e temporal. Fica escondido no fundo do sulco lateral: para vê-lo, oculte os opérculos (ou deixe o córtex translúcido) ou use um corte coronal.'),
 }

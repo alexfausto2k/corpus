@@ -31,3 +31,18 @@ Erros encontrados no conteúdo e o que foi corrigido, para não voltarem. Format
 ## 12/12/2026 · sincronização entre dispositivos
 - `js/merge.js`: mescla o progresso de dois aparelhos item a item (cartão pelo último uso, módulo pelo carimbo, histórico em união, tempo de estudo somado por aparelho, "Apagar tudo" cria uma época nova que vence). Simétrica e idempotente.
 - `js/store.js`: a conta agora é lida e mesclada ao abrir, ao voltar para a aba, ao reconectar e a cada minuto, em vez de o estado mais novo sobrescrever o outro. Importar backup também mescla.
+
+## 12/12/2026 · Revisão dos acidentes ósseos do Atlas 3D (Moore 7ª ed.)
+Quatro revisões (membro superior, inferior, crânio, tronco/pelve), notas completas em `oficina/revisao/{ms,mi,cranio,tronco}.md`; correções em `oficina/acid_fix_*.py`, aplicadas por `oficina/acidentes3d.py`.
+- Reposicionados (15): tubérculo supraglenoidal, linha trapezóidea, crista do tubérculo maior, tubérculo de Gerdy, sulco do cuboide, forame magno, forame jugular, protuberância occipital interna, fóvea pterigoidea, lâmina cribriforme, fissura orbital inferior, forames isquiáticos maior (supra e infra), sulco da artéria vertebral; pisiforme, escafoide e semilunar passaram do centro da malha (dentro do osso) para a face palmar.
+- Novos (7): fissura orbital superior, forames redondo e oval, forame lacerado, fossa incisiva, forame da veia cava e hiato esofágico (os dois do diafragma, como região aproximada).
+- Ainda sem posição (4): forame espinhoso (a malha não tem o furo), canal carótico, meato acústico interno, hiato aórtico. Marque no atlas ("Adicionar marcação") se quiser.
+- Dúvidas mantidas (sem base no livro para mudar): hiato dos adutores (talvez alto), fóvea da cabeça do fêmur, linhas nucais, espinhas genianas, sulco subclávio, intervalo triangular, forame intervertebral, canal obturatório.
+- Textos de `landmarks.json` com correção proposta, ainda NÃO aplicada (conferir): linha intertrocantérica (vasto medial), trocanter maior (vasto lateral), fossa trocantérica (só o piriforme prende na margem superior), crista ilíaca (retirar glúteo médio e ilíaco), hiato aórtico (entre os pilares), semilunar ("o que mais luxa" não consta no Moore), colo anatômico (parêntese sem fonte), forame lacerado (acrescentar a carótida interna sobre o forame).
+- Atlas: novas opções "Adicionar marcação", "Retirar: está errada" (restaurável), "Sinalizar para revisão" e "Revisar uma a uma"; sincronizam entre aparelhos (`acid3d`, `acidOff`, `acidRev` em `js/merge.js`).
+
+## Neuroanatomia, conteúdo textual (lote neuro-conteudo, dez/2026)
+- Conferido contra Machado (4ª ed.) e Moore: numeração de Brodmann, nervos cranianos (origem, forames, funções, núcleos), líquor, sulcos e giros, vascularização, núcleos da base, plexos e as questões de gincana `gt*`. Detalhes e páginas em `oficina/revisao/neuro-conteudo.md`.
+- Corrigidos: intumescências da medula (C4–T1 e T11–S1) e término da medula (L2 em Machado, L1–L2 em Moore); origem do hematoma "subdural" (veia cerebral superior, não veias emissárias); espinocerebelo (verme e zona intermédia) e cerebrocerebelo (zona lateral); rótulo "pré-frontal" que incluía a área 6; área 44 e parte da 45; área auditiva no giro temporal transverso anterior; localização da área gustativa; nervo XI/X (raiz craniana junta-se ao vago, laringe); n. dorsal da escápula; descrição do sulco colateral/rinal; Klüver-Bucy (agnosia visual é temporal).
+- Acrescentado: cartão da área somestésica secundária (5 e parte da 7); divergências registradas em `var` (meninges e crista neural; campo ocular frontal).
+- Aplicação: `oficina/revisao/neuro_aplicar.py` e `oficina/encefalo_conteudo.py`. Falta rodar `python3 oficina/construir_pwa.py` antes do commit.

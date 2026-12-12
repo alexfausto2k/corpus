@@ -16,6 +16,9 @@ from build3d import nfaces, D, GROUP
 from bp3d_map import translate
 
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+# O BodyParts3D trocou o lado destas duas malhas: 'Brachium of right/left superior colliculus' têm o centroide no lado oposto
+# (FMA73461 'direito' em x = +8 mm, FMA73462 'esquerdo' em x = -9 mm; x negativo = direito). A geometria manda.
+SIDE_FIX = {'FMA73461': 'E', 'FMA73462': 'D'}
 CORTEX = ('giro-', 'giros-', 'lobulo-', 'lobo-', 'insula')
 
 def alvo(m, o):
@@ -62,7 +65,7 @@ def itens():
     for k, n, s in rows:
         r = translate(n)
         if not r or isinstance(r, str) or GROUP(r[2]) != 'neuro': continue
-        m = dict(id=k, n=r[0], k=r[1], s=r[2], r=r[3], side=r[4]); of = nfaces(k)
+        m = dict(id=k, n=r[0], k=r[1], s=r[2], r=r[3], side=SIDE_FIX.get(k, r[4])); of = nfaces(k)
         if m['side'] == '' and m['s'] == 'ner':
             h = metades(k)
             if h:

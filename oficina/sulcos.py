@@ -55,19 +55,19 @@ GIROS = ['giro-frontal-superior', 'giro-frontal-medio', 'giro-frontal-inferior',
 # (id, nome, [(A, [B...]), ...], face, opções)
 SULCOS = [
     ('sulco-central', 'Sulco central (de Rolando)', [('giro-pre-central', ['giro-pos-central'])], 'superolateral', {}),
-    ('sulco-pre-central', 'Sulco pré-central', [('giro-pre-central', ['giro-frontal-superior', 'giro-frontal-medio', 'giro-frontal-inferior'])], 'superolateral', {}),
-    ('sulco-frontal-superior', 'Sulco frontal superior', [('giro-frontal-superior', ['giro-frontal-medio'])], 'superolateral', {}),
-    ('sulco-frontal-inferior', 'Sulco frontal inferior', [('giro-frontal-medio', ['giro-frontal-inferior'])], 'superolateral', {}),
-    ('sulco-pos-central', 'Sulco pós-central', [('giro-pos-central', ['lobulo-parietal-superior', 'giro-supramarginal'])], 'superolateral', {}),
-    ('sulco-intraparietal', 'Sulco intraparietal', [('lobulo-parietal-superior', ['giro-supramarginal', 'giro-angular'])], 'superolateral', {}),
-    ('sulco-lateral', 'Sulco lateral (de Sylvius)', [('giro-temporal-superior', ['giro-frontal-inferior', 'giro-pre-central', 'giro-pos-central', 'giro-supramarginal'])], 'superolateral', {}),
-    ('sulco-temporal-superior', 'Sulco temporal superior', [('giro-temporal-superior', ['giro-temporal-medio'])], 'superolateral', {}),
-    ('sulco-temporal-inferior', 'Sulco temporal inferior', [('giro-temporal-medio', ['giro-temporal-inferior'])], 'superolateral', {}),
+    ('sulco-pre-central', 'Sulco pré-central', [('giro-pre-central', ['giro-frontal-superior', 'giro-frontal-medio', 'giro-frontal-inferior'])], 'superolateral', {'lat': True}),
+    ('sulco-frontal-superior', 'Sulco frontal superior', [('giro-frontal-superior', ['giro-frontal-medio'])], 'superolateral', {'lat': True}),
+    ('sulco-frontal-inferior', 'Sulco frontal inferior', [('giro-frontal-medio', ['giro-frontal-inferior'])], 'superolateral', {'lat': True}),
+    ('sulco-pos-central', 'Sulco pós-central', [('giro-pos-central', ['lobulo-parietal-superior', 'giro-supramarginal'])], 'superolateral', {'lat': True}),
+    ('sulco-intraparietal', 'Sulco intraparietal', [('lobulo-parietal-superior', ['giro-supramarginal', 'giro-angular'])], 'superolateral', {'lat': True}),
+    ('sulco-lateral', 'Sulco lateral (de Sylvius)', [('giro-temporal-superior', ['giro-frontal-inferior', 'giro-pre-central', 'giro-pos-central', 'giro-supramarginal'])], 'superolateral', {'lat': True}),
+    ('sulco-temporal-superior', 'Sulco temporal superior', [('giro-temporal-superior', ['giro-temporal-medio'])], 'superolateral', {'lat': True}),
+    ('sulco-temporal-inferior', 'Sulco temporal inferior', [('giro-temporal-medio', ['giro-temporal-inferior'])], 'superolateral', {'lat': True}),
     ('sulco-do-cingulo', 'Sulco do cíngulo', [('giro-do-cingulo', ['giro-frontal-superior', 'giro-pre-central', 'giro-pos-central'])], 'medial', {}),
     ('sulco-subparietal', 'Sulco subparietal', [('giro-do-cingulo', ['lobulo-parietal-superior'])], 'medial', {}),
     ('sulco-do-corpo-caloso', 'Sulco do corpo caloso', [('giro-do-cingulo', ['corpo-caloso'])], 'medial', {}),
     ('sulco-parieto-occipital', 'Sulco parieto-occipital', [('lobulo-parietal-superior', ['lobo-occipital'])], 'medial', {'medial': 14}),
-    ('sulco-colateral', 'Sulco colateral', [('giro-para-hipocampal', ['giro-fusiforme'])], 'inferior', {}),
+    ('sulco-colateral', 'Sulco colateral', [('giro-para-hipocampal', ['giro-fusiforme'])], 'inferior', {'inf': True}),
     ('sulco-occipitotemporal', 'Sulco occipitotemporal', [('giro-fusiforme', ['giro-temporal-inferior'])], 'inferior', {}),
     ('sulco-circular-da-insula', 'Sulco circular da ínsula', [('insula', ['giro-frontal-inferior', 'giro-pre-central', 'giro-pos-central', 'giro-supramarginal', 'giro-temporal-superior'])], 'profundo', {'fundo': True}),
 ]
@@ -165,11 +165,14 @@ def main():
         cs = casca(side); X, Nn = cs[0], cs[1]; tree = cKDTree(X)
         prof = lambda V: tree.query(V)[0]
         medial = (lambda n, P: n[:, 0] > .45) if side == 'D' else (lambda n, P: n[:, 0] < -.45)
+        lateral = (lambda n, P: n[:, 0] < .45) if side == 'D' else (lambda n, P: n[:, 0] > -.45)   # só a face convexa: o trecho da face medial não é sulco pré/pós-central
+        basal = lambda n, P: n[:, 1] < -.35   # só a face inferior (o contato entre malhas também dá a volta pelo polo e pelo lado de dentro)
         for sid, nome, pares, face, op in SULCOS:
             if op.get('fundo'):
                 L = borda_insula(side)
             else:
-                P = np.vstack([fronteira(cs, A, Bs, medial if op.get('medial') else None) for A, Bs in pares])
+                flt = medial if op.get('medial') else lateral if op.get('lat') else basal if op.get('inf') else None
+                P = np.vstack([fronteira(cs, A, Bs, flt) for A, Bs in pares])
                 L = linha(P)
                 if L is not None:  # fica 0,4 mm para fora da casca
                     _, j = tree.query(L); L = L + Nn[j] * .4
@@ -179,18 +182,52 @@ def main():
             out['sulcos'].append(dict(id=sid, n=nome, lado=side, face=face, separa=[A for A, _ in pares][:1] + [b for _, Bs in pares for b in Bs],
                                       nrm=np.round(nrm, 2).tolist(), pts=np.round(L, 1).tolist()))
             print(side, sid, '->', len(L), 'nós', round(float(np.linalg.norm(np.diff(L, axis=0), axis=1).sum())), 'mm')
-        # âncoras de rótulo: vértice exposto mais perto do centro exposto do giro
+        # âncoras de rótulo. O ponto tem de ficar numa parte exposta do giro e voltada para quem olha: um giro que aparece nas
+        # faces convexa e medial (frontal superior, pré/pós-central, lobo occipital, lóbulo parietal superior, giros orbitais)
+        # recebe uma âncora na face convexa/inferior (chave 'id') e outra na face medial (chave 'id:lado', que o app só mostra
+        # com os hemisférios afastados ou cortados). O ponto é o mais "interior" do trecho exposto (longe dos outros giros).
+        todos = {}
         for m in MAN:
             if m['side'] not in (side, '') or not (m['k'] in GIROS or m['k'] == 'corpo-caloso'): continue
             if m['side'] == '' and m['k'] != 'giros-orbitais': continue
             V = vertices(m['k'], side) if m['side'] == '' else ld_id(m['id']).vertices
             V = V[prof(V) < 1.2]
-            if not len(V): continue
-            c = V.mean(0); p = V[np.argmin(np.linalg.norm(V - c, axis=1))]
-            key = m['id'] if m['side'] else m['id'] + ':' + side
-            _, j = tree.query(p)
-            out['rotulos'][key] = [round(float(x), 1) for x in p] + [round(float(x), 2) for x in Nn[j]]
-    fn = f'{R}/data/encefalo.json'
+            if len(V): todos[m['id']] = (m, V)
+        outros = {i: cKDTree(np.vstack([v for j, (_, v) in todos.items() if j != i and todos[j][0]['k'] != todos[i][0]['k']])) for i in todos}
+        for i, (m, V) in todos.items():
+            _, jj = tree.query(V); NV = Nn[jj]
+            med = NV[:, 0] > .45 if side == 'D' else NV[:, 0] < -.45
+            ins = m['k'] == 'insula'
+            grupos = []
+            if ins:
+                # a ínsula fica sob os opérculos: âncora na face de fora da própria malha (aparece com o córtex translúcido ou sem opérculos)
+                T = ld_id(i); VN = np.asarray(T.vertex_normals); c = np.asarray(T.vertices).mean(0)
+                lat = -1 if side == 'D' else 1
+                ok = VN[:, 0] * lat > .5
+                Q = np.asarray(T.vertices)[ok]; QN = VN[ok]
+                k = np.argmin(np.linalg.norm(Q - c, axis=1)); p = Q[k]; n = QN[k]
+                grupos.append(('', p, n))
+            else:
+                n_tot = len(V); so_medial = m['k'] in ('giro-do-cingulo', 'giro-para-hipocampal')
+                com_medial = m['k'] in ('giro-frontal-superior', 'giro-pre-central', 'giro-pos-central', 'lobulo-parietal-superior', 'lobo-occipital', 'giros-orbitais')
+                if so_medial: tipos = [('', med)]
+                else:
+                    tipos = [('', ~med)] + ([('m', med)] if com_medial and med.sum() >= max(250, .15 * n_tot) else [])
+                    if (~med).sum() < .4 * n_tot: tipos = [('', med)]
+                for nome, msk in tipos:
+                    Q = V[msk]; QN = NV[msk]
+                    if not len(Q): continue
+                    c = Q.mean(0); d, _ = outros[i].query(Q)
+                    pref = np.array([1. if nome == 'm' or so_medial else -1., 0, 0]) * (1 if side == 'D' else -1)
+                    if m['k'] in ('giro-fusiforme', 'giros-orbitais') and nome == '': pref = np.array([0, -1., 0])
+                    sc = np.minimum(d, 6) - .12 * np.linalg.norm(Q - c, axis=1) + 5 * (QN @ pref)   # longe das bordas, perto do centro e voltado para a vista natural do giro
+                    k = int(np.argmax(sc)); grupos.append((nome, Q[k], QN[k]))
+            for nome, p, n in grupos:
+                key = m['id'] if m['side'] else m['id'] + ':' + side
+                if nome == 'm' and len(grupos) > 1: key = m['id'] + ':' + side
+                if nome == '' and not m['side']: key = m['id'] + ':' + side
+                out['rotulos'][key] = [round(float(x), 1) for x in p] + [round(float(x), 2) for x in n]
+    fn = os.environ.get('SULCOS_OUT') or f'{R}/data/encefalo.json'
     cur = json.load(open(fn)) if os.path.exists(fn) else {}
     cur.update(out)
     json.dump(cur, open(fn, 'w'), ensure_ascii=False, separators=(',', ':'))

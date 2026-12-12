@@ -534,6 +534,14 @@ FALTAM = {  # sem regra confiável neste modelo: marcar depois no editor do atla
 
 if __name__ == '__main__':
     A = regras()
+    # correções da revisão de dez/2026 (oficina/acid_fix_*.py, base: Moore; detalhes em oficina/revisao/*.md); None = remover
+    import importlib
+    for lote in ('ms', 'mi', 'cranio', 'tronco'):
+        try: FIX = importlib.import_module('acid_fix_' + lote).FIX
+        except ImportError: continue
+        for k, v in FIX.items():
+            if v is None: A.pop(k, None)
+            else: A[k] = {**A.get(k, {}), **{kk: vv for kk, vv in v.items()}}
     ids = [l['id'] for l in json.load(open(f'{R}/data/landmarks.json'))['l']]
     sem = [i for i in ids if i not in A]
     print(len(A), 'marcados;', len(sem), 'sem marcação:', sem)

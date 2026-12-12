@@ -24,9 +24,12 @@ function ambiente(renderer) {
 
 export async function render(v, arg) {
   const [man, mu, st, ne, la, ac3, EN] = await Promise.all([load('atlas/manifest.json'), load('data/muscles.json'), load('data/structures.json'), load('data/neuro.json'), load('data/landmarks.json'), load('data/acidentes3d.json'), load('data/encefalo.json').catch(() => null)]);
-  S.st.acid3d ||= {}; // marcações feitas pelo próprio estudante (acidentes ainda sem posição)
+  S.st.acid3d ||= {}; // marcações feitas pelo próprio estudante (valem mais que as calculadas)
+  S.st.acidOff ||= {}; // marcações calculadas que o estudante retirou por estarem erradas: {id: {t, v}}
+  S.st.acidRev ||= {}; // acidentes sinalizados para revisão: {id: {t, v, nota}}
   const LA = Object.fromEntries(la.l.map(l => [l.id, l]));
-  const acPos = () => ({ ...Object.fromEntries(Object.entries(S.st.acid3d).map(([k, x]) => [k, { ...x, meu: true }])), ...ac3.a });
+  const isOff = id => !!(S.st.acidOff[id] && S.st.acidOff[id].v);
+  const acPos = () => { const o = { ...ac3.a, ...Object.fromEntries(Object.entries(S.st.acid3d).filter(([, x]) => !x.apagado).map(([k, x]) => [k, { ...x, meu: true }])) }; for (const k of Object.keys(o)) if (isOff(k) && !o[k].meu) delete o[k]; return o; };
   setLast('atlas' + (arg ? '-' + arg : ''), 'Atlas 3D', arg ? 'Estrutura selecionada' : 'Modelo anatômico interativo');
   v.innerHTML = `<div class="atlas" id="atl">
   <aside class="a3side" id="a3s">
@@ -398,16 +401,22 @@ export async function render(v, arg) {
     return `<div class="row"><span class="tag ac">Acidente ósseo</span><span class="sp"></span><button class="ibtn" data-x aria-label="Fechar ficha">${ic('x')}</button></div>
     <div><h2 style="font-size:20px">${esc(l.n)}</h2><div class="sm mut">${esc(l.osso)}</div></div>
     <div class="kv">${row(l.t === 'passa' ? 'O que passa' : l.t === 'ref' ? 'O que é e com o que se relaciona' : 'O que se fixa', l.c)}${row('Correlação clínica', l.cl)}
-    ${a ? `<div><b>Marcação no modelo</b><span class="xs mut">${a.meu ? 'Marcada por você neste aparelho.' : 'Calculada a partir do próprio modelo (' + esc(a.como || '') + '); lado direito.'}${a.solto ? ' Região aproximada entre estruturas.' : ''}</span></div>` : `<div><b>Marcação no modelo</b><span class="xs mut">Ainda sem posição no modelo 3D.</span></div>`}</div>
-    <div class="row"><button class="btn s" data-mark>${ic('target')}${a ? (a.meu ? 'Remarcar' : 'Marcar outro ponto') : 'Marcar no modelo'}</button>${a && a.meu ? `<button class="btn s g" data-unmark>Apagar minha marcação</button>` : ''}<button class="btn s" data-ai>${ic('sparkle')}Explicar</button></div>`;
+    ${a ? `<div><b>Marcação no modelo</b><span class="xs mut">${a.meu ? 'Marcada por você (vale no lugar da marcação original).' : 'Calculada a partir do próprio modelo (' + esc(a.como || '') + '); lado direito.'}${a.solto ? ' Região aproximada entre estruturas.' : ''}</span></div>` : `<div><b>Marcação no modelo</b><span class="xs mut">${isOff(id) ? 'Marcação original retirada por você (estava errada).' : 'Ainda sem posição no modelo 3D.'}</span></div>`}${S.st.acidRev[id] && S.st.acidRev[id].v ? `<div><b>Sinalizado para revisão</b><span class="xs mut">${esc(S.st.acidRev[id].nota || 'Você marcou este acidente para conferir.')}</span></div>` : ''}</div>
+    <div class="row"><button class="btn s" data-mark>${ic('target')}${a ? (a.meu ? 'Remarcar' : 'Marcar outro ponto') : 'Marcar no modelo'}</button>${a && a.meu ? `<button class="btn s g" data-unmark>Apagar minha marcação</button>` : ''}${a && !a.meu ? `<button class="btn s g" data-off>Retirar: está errada</button>` : ''}${!a && isOff(id) ? `<button class="btn s g" data-restore>Restaurar a original</button>` : ''}<button class="btn s g" data-flag>${S.st.acidRev[id] && S.st.acidRev[id].v ? 'Tirar sinalização' : 'Sinalizar para revisão'}</button><button class="btn s" data-ai>${ic('sparkle')}Explicar</button></div>${revBar()}`;
   }
+  let revisao = null; // modo "revisar marcações um por um"
+  const revBar = () => revisao ? `<div class="row" style="margin-top:8px"><button class="btn s" data-rv="-1">Anterior</button><span class="xs mut" style="flex:1;text-align:center">Revisão ${revisao.i + 1} de ${revisao.ids.length}</span><button class="btn s" data-rv="1">Próximo</button><button class="btn s g" data-rv="0">Sair</button></div>` : '';
   function showAcid(id, focus) {
     acSel = id; select(null); paintAcid();
     atl.classList.remove('nofx'); fx.style.display = ''; fx.classList.add('on'); fx.innerHTML = acidFicha(id);
     fx.querySelector('[data-x]').onclick = () => { acSel = null; paintAcid(); select(null); };
     fx.querySelector('[data-ai]').onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Explique o acidente ósseo "${LA[id].n}" (${LA[id].osso}): onde fica, ${LA[id].t === 'passa' ? 'o que passa por ele' : LA[id].t === 'ref' ? 'com o que se articula ou se relaciona' : 'o que se fixa nele'} e a importância clínica.`); };
     fx.querySelector('[data-mark]').onclick = () => startMark(id);
-    const u = fx.querySelector('[data-unmark]'); if (u) u.onclick = () => { delete S.st.acid3d[id]; save(); buildAcid(); showAcid(id); };
+    const u = fx.querySelector('[data-unmark]'); if (u) u.onclick = () => { S.st.acid3d[id] = { apagado: true, t: Date.now() }; save(); buildAcid(); showAcid(id); };
+    const fo = fx.querySelector('[data-off]'); if (fo) fo.onclick = () => { S.st.acidOff[id] = { t: Date.now(), v: true }; save(); buildAcid(); showAcid(id); toast('Marcação retirada. Dá para restaurar quando quiser.'); };
+    const fr = fx.querySelector('[data-restore]'); if (fr) fr.onclick = () => { S.st.acidOff[id] = { t: Date.now(), v: false }; save(); buildAcid(); showAcid(id, true); };
+    fx.querySelector('[data-flag]').onclick = () => { const on = !(S.st.acidRev[id] && S.st.acidRev[id].v); S.st.acidRev[id] = { t: Date.now(), v: on, nota: on ? (prompt('O que parece errado? (opcional)') || '') : '' }; save(); showAcid(id); };
+    const rb = fx.querySelector('[data-rv]'); if (rb) fx.querySelectorAll('[data-rv]').forEach(b => b.onclick = async () => { const d = +b.dataset.rv; if (!d) { revisao = null; return showAcid(id); } revisao.i = (revisao.i + d + revisao.ids.length) % revisao.ids.length; await goAcid(revisao.ids[revisao.i]); });
     log('acid3d', { name: LA[id].n });
     const a = acPos()[id];
     if (focus && a) { const c = new THREE.Vector3(...a.p); const b = new THREE.Box3().setFromCenterAndSize(c, new THREE.Vector3(90, 90, 90)); const bm = byId[a.m]; frame(bm ? b.union(new THREE.Box3().setFromCenterAndSize(c, bm.geometry.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(.5))) : b, new THREE.Vector3(...viewDir(a))); }
@@ -433,23 +442,36 @@ export async function render(v, arg) {
     S.st.acid3d[id] = { m: m.userData.id, p: lastHit.toArray().map(n => Math.round(n * 10) / 10), r: 6, como: 'marcado por você', t: Date.now() };
     save(); buildAcid(); showAcid(id); toast('Marcação salva. Ela aparece só para você; use "Exportar marcações" para enviar.');
   }
+  // escolher um acidente sem marcação (ou que você retirou) e tocar no osso para adicionar
+  function pickAdd() {
+    const P = acPos(); const falta = la.l.filter(l => !P[l.id]);
+    const md = modal(`<div class="row"><h2 style="flex:1">Adicionar marcação</h2><button class="ibtn" data-close aria-label="Fechar">${ic('x')}</button></div>
+    <p class="sm mut">Escolha o acidente e depois toque no ponto exato do osso. ${falta.length} sem marcação.</p>
+    <input class="in" id="pq" placeholder="Buscar acidente ou osso" style="margin:8px 0"><div class="atl" id="pl" style="max-height:52vh;overflow:auto"></div>`, { wide: true });
+    const paint = () => { const q = norm($('#pq', md.el).value); $('#pl', md.el).innerHTML = (falta.filter(l => norm(l.n + ' ' + l.osso).includes(q)).map(l => `<button class="chip" data-p="${l.id}">${esc(l.n)} <span class="xs mut">${esc(l.osso)}</span></button>`).join('')) || '<span class="mut sm">Nenhum acidente sem marcação com esse nome.</span>'; md.el.querySelectorAll('[data-p]').forEach(b => b.onclick = async () => { md.close(); await goAcid(b.dataset.p); startMark(b.dataset.p); }); };
+    $('#pq', md.el).oninput = paint; paint();
+  }
   // lista de acidentes (painel)
   side.querySelector('#showAll').insertAdjacentHTML('afterend', `<button class="btn s" id="acList" style="margin-top:6px">${ic('layers')}Lista de acidentes ósseos</button>`);
   $('#acList', v).onclick = () => {
     const P = acPos(); const regN = { ms: 'Membro superior', mi: 'Membro inferior', cabeca: 'Cabeça', pescoco: 'Pescoço', torax: 'Tórax', dorso: 'Dorso', pelve: 'Pelve' };
     const groups = {}; for (const l of la.l) (groups[l.reg] ||= []).push(l);
-    const mine = Object.keys(S.st.acid3d).length;
+    const mine = Object.values(S.st.acid3d).filter(x => !x.apagado).length, nOff = Object.values(S.st.acidOff).filter(x => x.v).length;
     const md = modal(`<div class="row"><h2 style="flex:1">Acidentes ósseos no modelo</h2><button class="ibtn" data-close aria-label="Fechar">${ic('x')}</button></div>
-    <p class="sm mut">${Object.keys(ac3.a).length} já marcados no modelo (lado direito). Os sem marcação podem ser marcados por você: toque no acidente e depois no osso.</p>
+    <p class="sm mut">${Object.keys(P).length} marcados no modelo (lado direito). Os tracejados estão sem posição: toque neles e depois no osso. Marcação errada? Abra o acidente e use "Retirar" ou "Remarcar".</p>
+    <div class="row" style="margin:8px 0"><button class="btn s p" id="acAdd">${ic('target')}Adicionar marcação</button><button class="btn s" id="acRev">${ic('check')}Revisar marcações uma a uma</button></div>
+    ${Object.values(S.st.acidRev).some(x => x.v) ? `<h4 style="margin:12px 0 6px">Sinalizados para revisão</h4><div class="atl">${la.l.filter(l => S.st.acidRev[l.id] && S.st.acidRev[l.id].v).map(l => `<button class="chip" data-g="${l.id}">${esc(l.n)}</button>`).join('')}</div>` : ''}
     ${Object.entries(groups).map(([r, L]) => `<h4 style="margin:12px 0 6px">${esc(regN[r] || r)}</h4><div class="atl">${L.map(l => `<button class="chip ${P[l.id] ? '' : 'off'}" data-g="${l.id}" style="${P[l.id] ? '' : 'opacity:.6;border-style:dashed'}">${P[l.id] ? ic('target') : ''}${esc(l.n)}</button>`).join('')}</div>`).join('')}
-    <div class="row" style="margin-top:14px"><span class="xs mut" style="flex:1">${mine ? mine + ' marcação(ões) suas neste aparelho.' : 'Tracejado: ainda sem posição no modelo.'}</span>${mine ? `<button class="btn s" id="acExp">Exportar marcações</button>` : ''}</div>`, { wide: true });
+    <div class="row" style="margin-top:14px"><span class="xs mut" style="flex:1">${mine ? mine + ' marcação(ões) sua(s)' : ''}${mine && nOff ? ' e ' : ''}${nOff ? nOff + ' retirada(s)' : ''}${mine || nOff ? '.' : 'Tracejado: ainda sem posição no modelo.'}</span>${mine || nOff || Object.values(S.st.acidRev).some(x => x.v) ? `<button class="btn s" id="acExp">Exportar marcações</button>` : ''}</div>`, { wide: true });
     md.el.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => { md.close(); const id = b.dataset.g; if (acPos()[id]) await goAcid(id); else { await goAcid(id); startMark(id); } });
-    const ex = md.el.querySelector('#acExp'); if (ex) ex.onclick = async () => { const t = JSON.stringify(S.st.acid3d); try { await navigator.clipboard.writeText(t); toast('Marcações copiadas. Cole numa mensagem para a monitoria ou para o Claude.'); } catch { modal(`<h2>Marcações</h2><textarea class="in" rows="8" style="width:100%">${esc(t)}</textarea><div class="row"><span class="sp"></span><button class="btn" data-close>Fechar</button></div>`); } };
+    md.el.querySelector('#acAdd').onclick = () => { md.close(); pickAdd(); };
+    md.el.querySelector('#acRev').onclick = async () => { md.close(); const ids = la.l.filter(l => acPos()[l.id]).map(l => l.id); if (!ids.length) return; revisao = { ids, i: 0 }; await goAcid(ids[0]); };
+    const ex = md.el.querySelector('#acExp'); if (ex) ex.onclick = async () => { const t = JSON.stringify({ marcacoes: S.st.acid3d, retiradas: S.st.acidOff, revisar: S.st.acidRev }); try { await navigator.clipboard.writeText(t); toast('Marcações copiadas. Cole numa mensagem para a monitoria ou para o Claude.'); } catch { modal(`<h2>Marcações</h2><textarea class="in" rows="8" style="width:100%">${esc(t)}</textarea><div class="row"><span class="sp"></span><button class="btn" data-close>Fechar</button></div>`); } };
   };
   // Desafio de acidentes: o modelo pede um acidente e você toca no lugar do osso
   async function startAcidChal(d) {
     sysOn.esq = true; await loadGroup('esqueleto'); region = ''; $('#a3reg', v).value = ''; hidden.clear(); iso = null; transp.clear(); ghost.clear(); select(null); paintSys();
-    const P = ac3.a; const ids = shuffle(Object.keys(P).filter(k => LA[k] && !P[k].solto)); const n = [0, 8, 10, 12][d];
+    const P = acPos(); const ids = shuffle(Object.keys(P).filter(k => LA[k] && !P[k].solto)); const n = [0, 8, 10, 12][d];
     if (ids.length < 3) return toast('Poucos acidentes marcados');
     for (const x of meshes) if (x.userData.side === 'E') hidden.add(x.uuid);
     acChal = { show: null }; setAcid(true);
