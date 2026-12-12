@@ -126,7 +126,8 @@
 "Carpo proximal: escafoide, semilunar, piramidal, pisiforme. Distal: trapézio, trapezoide, capitato, hamato.",
 "Nervos em risco: axilar (colo cirúrgico), radial (sulco), ulnar (epicôndilo medial), mediano (supracondilar e túnel do carpo)."
 ],
-"fix": "acidentes-ms"
+"fix": "acidentes-ms",
+"doc": "data/teoria/ossos-ms.html"
 },
 {
 "id": "ossos-mi",
@@ -257,7 +258,8 @@
 "Mão: ulnar, exceto LOAF (mediano).",
 "Manguito: SITS. Dorsais abduzem (DAB), palmares aduzem (PAD)."
 ],
-"fix": "musculos-ms"
+"fix": "musculos-ms",
+"doc": "data/teoria/musculos-ms.html"
 },
 {
 "id": "musculos-mi",
@@ -466,7 +468,8 @@
 "Cerebral média: face e membro superior; anterior: membro inferior; posterior: visão.",
 "Extradural = arterial; subdural = venoso."
 ],
-"fix": "neuro-meninges"
+"fix": "neuro-meninges",
+"doc": "data/teoria/meninges-vasc.html"
 },
 {
 "id": "tronco-cerebelo",
@@ -604,7 +607,8 @@
 "Dor cardíaca referida em T1–T4 à esquerda; pericárdio inervado pelos frênicos.",
 "Tamponamento: o pericárdio fibroso não se distende."
 ],
-"fix": "cardio"
+"fix": "cardio",
+"doc": "data/teoria/cardio-coracao.html"
 },
 {
 "id": "cardio-vasos",

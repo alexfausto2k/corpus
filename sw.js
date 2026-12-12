@@ -1,6 +1,6 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-052024c14a";
+const CACHE = "corpus-ea12b3a56f";
 const FILES = {
 "./": "dc36eff8de",
 "icone-180.png": "3f74f64d56",
@@ -14,14 +14,14 @@ const FILES = {
 "atlas/neuro.txt": "34ea1faa90",
 "atlas/visceras.txt": "6ac0e5da53",
 "css/app.css": "56577f625e",
-"css/gu_base.css": "46fc33c5c0",
+"css/gu_base.css": "71ae23a14f",
 "data/acidentes3d.json": "d555858392",
 "data/cortes.json": "33091256d5",
 "data/encefalo.json": "4c3f197edd",
 "data/lab.json": "9226f236a2",
 "data/lab2.json": "c0d5d7fec0",
 "data/landmarks.json": "06e0f29b11",
-"data/modules.json": "91b43004bc",
+"data/modules.json": "528350f513",
 "data/muscles.json": "53d3c818ff",
 "data/neuro.json": "d39b3c1d8f",
 "data/pratica.json": "b04d8e5ce5",
@@ -34,6 +34,10 @@ const FILES = {
 "data/gu/gu.css": "cc70018112",
 "data/gu/masc.html": "3d86a4b25a",
 "data/gu/uri.html": "913d9ff278",
+"data/teoria/cardio-coracao.html": "d74a344478",
+"data/teoria/meninges-vasc.html": "62bb55e94f",
+"data/teoria/musculos-ms.html": "70177bc6e0",
+"data/teoria/ossos-ms.html": "72689d04ca",
 "data/teoria/teoria.css": "133cdc01e7",
 "docs/Resumo_Sistema_Genital_Feminino.pdf": "068bd107da",
 "docs/Resumo_Sistema_Genital_Masculino.pdf": "52b7533aba",
@@ -335,7 +339,7 @@ const FILES = {
 "js/views/lab.js": "2735eecc84",
 "js/views/progresso.js": "235d7d17ec",
 "js/views/simulados.js": "a212a57d96",
-"js/views/teoria.js": "957815cdb1",
+"js/views/teoria.js": "721b1d8448",
 "shots/resp-fix.png": "b79e3b7983",
 "shots/resp-loc.png": "6513ce7c20",
 "vendor/three/LICENSE.txt": "ab826c12f6",

@@ -14,10 +14,11 @@ try:
         b = p.chromium.launch()
         for dev, vp in [('desk', {'width': 1440, 'height': 900}), ('mob', {'width': 390, 'height': 844})]:
             for th in ['light', 'dark']:
-                pg = b.new_page(viewport=vp, color_scheme=th); errs = []
+                pg = b.new_context(viewport=vp, color_scheme=th, service_workers='block').new_page(); errs = []
                 pg.on('pageerror', lambda e: errs.append(str(e)))
                 if rota.startswith('teoria-') and os.path.exists(os.path.join(root, 'data/teoria', rota[7:] + '.html')):
-                    def mods(route, mid=rota[7:]):
+                    def mods(route):
+                        mid = rota[7:]
                         d = json.load(open(os.path.join(root, 'data/modules.json')))
                         for m in d['mods']:
                             if m['id'] == mid: m['doc'] = f'data/teoria/{mid}.html'

@@ -1,5 +1,5 @@
 // Anatomia Teórica: catálogo por sistemas e leitor de módulos.
-import { $, $$, esc, ic, load, loadText, toast, tile, ring, SECS as SECS0 } from '../core.js';
+import { $, $$, esc, ic, load, loadText, toast, tile, ring, SECS as SECS0, secsOf } from '../core.js';
 import { S, save, setLast, log } from '../store.js';
 import { fixation, guFixation } from '../quizgen.js';
 import { qHTML, bindQ, isRight } from '../qview.js';
@@ -22,7 +22,7 @@ function catalog(v, M) {
     <div class="seg" id="tf" role="group" aria-label="Filtrar módulos"><button class="on" data-f="todos" aria-pressed="true">Todos</button><button data-f="and" aria-pressed="false">Em andamento${emAnd ? ` (${emAnd})` : ''}</button><button data-f="ok" aria-pressed="false">Concluídos${concl ? ` (${concl})` : ''}</button></div></div>
   <div class="teo"><nav class="rail" id="rail" aria-label="Sistemas"><button class="on" data-c="">${ic('list')}<span>Todos os sistemas</span><em>${M.mods.length}</em></button>${cats.map(c => `<button data-c="${c.id}">${tile(c.id, 'xs')}<span>${esc(c.n.replace(/^Sistema /, '').replace(/^\w/, x => x.toUpperCase()))}</span><em>${nOf(c) || ''}</em></button>`).join('')}</nav>
   <div id="cl"></div></div>`;
-  const row = m => { const p = done(m.id); const secs = (m.html ? 3 : SECS.filter(([k]) => m[k]).length); const lidas = p >= 96 ? secs : Math.floor(p / 100 * secs);
+  const row = m => { const p = done(m.id); const secs = secsOf(m).length; const lidas = p >= 96 ? secs : Math.floor(p / 100 * secs);
     const stt = p >= 90 ? `<span class="mst ok">${ic('check')}</span>` : p ? `<span class="mst rg">${ring(p, 26, 3, '')}</span>` : '<span class="mst"></span>';
     return `<a class="mrow" href="#teoria-${m.id}">${stt}<div><b>${esc(m.t)}</b><div class="m"><span>${ic('list')}${p && p < 90 ? `${lidas} de ${secs}` : secs} seções</span><span>${ic('clock')}${m.min} min</span>${m.aula ? `<span>${ic('book')}${esc(m.aula)}</span>` : ''}</div></div>
       <div class="st">${p >= 90 ? `<span class="tag ok">${ic('check')}Concluído</span>` : p ? `<span class="bar"><i style="width:${p}%"></i></span>${p}%` : 'Não iniciado'}</div><span class="chev">${ic('chev')}</span></a>`; };
@@ -124,8 +124,9 @@ async function reader(v, m, M) {
   const gh = $('.gushadow', v);
   if (gh) {
     const sr = gh.attachShadow({ mode: 'open' });
-    sr.innerHTML = `<link rel="stylesheet" href="css/gu_base.css"><link rel="stylesheet" href="data/gu/gu.css">${m.doc ? '<link rel="stylesheet" href="data/teoria/teoria.css">' : ''}<div class="res">${guBody}</div>`;
+    sr.innerHTML = `<link rel="stylesheet" href="css/gu_base.css"><link rel="stylesheet" href="data/gu/gu.css">${m.doc ? '<link rel="stylesheet" href="data/teoria/teoria.css">' : ''}<div class="res" lang="pt-BR">${guBody}</div>`;
     // tabelas largas rolam na horizontal dentro da própria caixa
+    sr.querySelectorAll('figure.fig > svg').forEach(g => { const w = document.createElement('div'); w.className = 'sx'; g.before(w); w.append(g); });
     sr.querySelectorAll('table').forEach(t => { if (t.parentElement.classList.contains('tblwrap')) return; const w = document.createElement('div'); w.className = 'tblwrap'; t.before(w); w.append(t); });
   }
   // cortes seccionais interativos
