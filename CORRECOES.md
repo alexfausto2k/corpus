@@ -27,3 +27,7 @@ Erros encontrados no conteúdo e o que foi corrigido, para não voltarem. Format
 - `regioes.json`: acrescentado o trígono lombar superior (de Grynfeltt); o inferior (de Petit) já existia.
 - Seccional: L4 (bifurcação da aorta, cristas ilíacas) é nível de referência da tabela; o visualizador só tem cortes em L3 e L5.
 - Pendentes de conferência nos livros (escritos de memória nos resumos): intumescências da medula (C4–T1/T11–S1 em Moore × C5–T1/L1–S3 no app), planos das nove regiões do abdome, testes de Rinne e Weber, lateralidade do quilotórax, drenagem linfática do lobo inferior esquerdo. Detalhes em `oficina/teoria_notas/`.
+
+## 12/12/2026 · sincronização entre dispositivos
+- `js/merge.js`: mescla o progresso de dois aparelhos item a item (cartão pelo último uso, módulo pelo carimbo, histórico em união, tempo de estudo somado por aparelho, "Apagar tudo" cria uma época nova que vence). Simétrica e idempotente.
+- `js/store.js`: a conta agora é lida e mesclada ao abrir, ao voltar para a aba, ao reconectar e a cada minuto, em vez de o estado mais novo sobrescrever o outro. Importar backup também mescla.

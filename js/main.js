@@ -124,6 +124,8 @@ $('#aiBtn').onclick = () => toggleAI();
 
 async function refreshDue() { try { await buildBank(); dueCount = counts(allCards()).due; paintNav(); } catch { } }
 on(() => { paintNav(); });
+// outro aparelho trouxe progresso novo: atualiza as telas de resumo (nunca no meio de uma sessão de cartões ou de uma prova)
+addEventListener('corpus-sync', () => { const r = route(); if (['inicio', 'progresso', 'teoria', 'flashcards', 'simulados'].includes(r.name) && !r.arg) { refreshDue(); render(); } else refreshDue(); });
 render();
 refreshDue(); setInterval(refreshDue, 60000);
 // App instalável e offline (só fora do Claude, ex.: GitHub Pages)

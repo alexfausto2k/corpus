@@ -1,6 +1,6 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-77c2e23d2b";
+const CACHE = "corpus-b2c2b5521a";
 const FILES = {
 "./": "dc36eff8de",
 "icone-180.png": "3f74f64d56",
@@ -350,17 +350,18 @@ const FILES = {
 "js/ai.js": "a4b4c15a58",
 "js/answer.js": "54b4808106",
 "js/core.js": "9b83299882",
-"js/main.js": "79ae2453bd",
+"js/main.js": "6de3e7374b",
+"js/merge.js": "4e96dc33f8",
 "js/pins.js": "047a768b0f",
 "js/quizgen.js": "2025ba54ed",
 "js/qview.js": "f448626f24",
 "js/srs.js": "3de5a724f9",
-"js/store.js": "9bfc69d1ce",
+"js/store.js": "9d0e82c728",
 "js/views/atlas.js": "585258ef73",
 "js/views/atlas_corte.js": "86b15c473c",
 "js/views/atlas_neuro.js": "f8cf68e8c2",
 "js/views/biblioteca.js": "968c9506c5",
-"js/views/config.js": "37ed5eb3cd",
+"js/views/config.js": "5208c2f1f0",
 "js/views/cortes.js": "b6a23c5dec",
 "js/views/dashboard.js": "2aa12f3f50",
 "js/views/flashcards.js": "d2899cdc97",

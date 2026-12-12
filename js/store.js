@@ -1,28 +1,32 @@
 // Estado do estudante: progresso, repetição espaçada, histórico e metas.
 // Persistência: navegador (sempre) + banco do artifact por usuário (quando a conta está disponível).
 import { todayKey, uid } from './core.js';
+import { merge, ensureDev, sumDays } from './merge.js';
 
 const KEY = 'corpus-v1';
 const blank = () => ({
   v: 1, updatedAt: 0, created: Date.now(), name: '',
   settings: { theme: 'auto', newPerDay: 20, side: 'open' },
   goals: { min: 300, cards: 150, quiz: 3 },
-  srs: {}, log: [], days: {}, last: null, theory: {}, mastery: {},
+  srs: {}, log: [], days: {}, daysDev: null, epoch: 0, last: null, theory: {}, mastery: {},
   custom: { cards: [], decks: [] }, quizzes: [], challenges: [], labRuns: []
 });
 
 export const S = { st: blank(), db: null, user: null, uid: null, mode: 'local', canEdit: false, listeners: new Set(), dirty: false, me: null };
 
+const DEV = (() => { try { let d = localStorage.getItem('corpus-dev'); if (!d) { d = uid(); localStorage.setItem('corpus-dev', d); } return d; } catch { return 'dev'; } })();
 function readLocal() { try { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch { return null; } }
 function writeLocal() { try { localStorage.setItem(KEY, JSON.stringify(S.st)); } catch { } }
 function fix(st) { const b = blank(); for (const k in b) if (st[k] === undefined) st[k] = b[k]; for (const k in b.settings) if (st.settings[k] === undefined) st.settings[k] = b.settings[k]; for (const k in b.goals) if (st.goals[k] === undefined) st.goals[k] = b.goals[k]; return st; }
 
 export function initLocal() { const l = readLocal(); if (l) S.st = fix(l); }
+export function mergeIn(remote) { S.st = fix(merge(fix(S.st), fix(remote))); S.st.updatedAt = Date.now(); writeLocal(); scheduleSave(300); emit(); }
+export function resetAll() { const th = S.st.settings.theme; const b = blank(); b.settings.theme = th; b.name = S.st.name; b.epoch = Date.now(); b.updatedAt = Date.now(); S.st = b; writeLocal(); scheduleSave(300); emit(); }
 
 let refs = null, saveT = null, saving = false, again = false;
 const lastSent = {};
 // O estado é dividido em três documentos (limite de 256 KiB por documento).
-const parts = () => { const { srs, log, quizzes, ...rest } = S.st; return { estado: rest, srs: { srs }, log: { log: log.slice(0, 900) }, quiz: { quizzes } }; };
+const parts = (st = S.st) => { const { srs, log, quizzes, ...rest } = st; return { estado: rest, srs: { srs }, log: { log: log.slice(0, 900) }, quiz: { quizzes } }; };
 export async function connect() {
   if (!window.claude || !window.claude.use) { emit(); return; }
   try {
@@ -35,17 +39,37 @@ export async function connect() {
     if (!S.uid) { emit(); return; }
     const col = db.collection('data/users/' + S.uid);
     refs = { estado: col.doc('estado'), srs: col.doc('srs'), log: col.doc('log'), quiz: col.doc('quiz') };
-    const [a, b, c, d] = await Promise.all(['estado', 'srs', 'log', 'quiz'].map(k => withTimeout(refs[k].get(), 10000)));
-    const rd = s => (s && s.exists && s.data() && s.data().json) ? JSON.parse(s.data().json) : null;
-    const ra = rd(a), rb = rd(b), rc = rd(c), rq = rd(d);
-    if (ra && (ra.updatedAt || 0) > (S.st.updatedAt || 0)) {
-      S.st = fix({ ...ra, srs: (rb && rb.srs) || {}, log: (rc && rc.log) || [], quizzes: (rq && rq.quizzes) || [] }); writeLocal();
-      for (const [k, v] of Object.entries(parts())) lastSent[k] = JSON.stringify(v);
-    } else if (S.st.updatedAt) scheduleSave(300);
     S.mode = 'conta';
+    await pull(true);
+    // sincronização contínua: ao voltar para a aba, ao reconectar e a cada minuto com a aba aberta
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
+    addEventListener('online', () => pull());
+    setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 60000);
   } catch (e) { console.warn('Banco indisponível, usando o navegador', e); S.mode = 'local'; }
   emit();
 }
+// Lê o que está na conta, mescla com o estado deste aparelho e devolve a mescla para a conta.
+let pulling = false;
+async function pull(first) {
+  if (!refs || pulling) return; pulling = true;
+  try {
+    const [a, b, c, d] = await Promise.all(['estado', 'srs', 'log', 'quiz'].map(k => withTimeout(refs[k].get(), 10000)));
+    if (!a && !b && !c && !d) throw new Error('sem resposta');
+    const rd = s => (s && s.exists && s.data() && s.data().json) ? JSON.parse(s.data().json) : null;
+    const ra = rd(a), rb = rd(b), rc = rd(c), rq = rd(d);
+    const before = JSON.stringify(S.st);
+    if (ra) {
+      const remote = { ...ra, srs: (rb && rb.srs) || {}, log: (rc && rc.log) || [], quizzes: (rq && rq.quizzes) || [] };
+      for (const [k, v] of Object.entries(parts(remote))) lastSent[k] = JSON.stringify(v);
+      S.st = fix(merge(fix(S.st), fix(remote)));
+    }
+    S.mode = 'conta';
+    if (JSON.stringify(S.st) !== before) { writeLocal(); if (!first) dispatchEvent(new Event('corpus-sync')); }
+    scheduleSave(first ? 300 : 800);
+  } catch (e) { if (first) console.warn('Falha ao ler a conta', e); }
+  pulling = false; emit();
+}
+export const syncNow = () => pull();
 function withTimeout(p, ms) { return Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]); }
 
 function scheduleSave(ms = 1800) { clearTimeout(saveT); saveT = setTimeout(flush, ms); }
@@ -91,7 +115,7 @@ let lastAct = Date.now();
 ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(e => addEventListener(e, () => lastAct = Date.now(), { passive: true }));
 setInterval(() => {
   if (document.visibilityState !== 'visible' || Date.now() - lastAct > 120000) return;
-  const k = todayKey(); S.st.days[k] = (S.st.days[k] || 0) + 15;
+  const k = todayKey(); ensureDev(S.st); const dv = S.st.daysDev[DEV] || (S.st.daysDev[DEV] = {}); dv[k] = (dv[k] || 0) + 15; S.st.days = sumDays(S.st.daysDev);
   S.st.updatedAt = Date.now(); writeLocal(); scheduleSave(8000);
 }, 15000);
 
