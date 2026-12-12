@@ -152,7 +152,8 @@
 "Tíbia sustenta o peso; fíbula serve de fixação e estabiliza o tornozelo.",
 "Tálus não tem fixação muscular; calcâneo recebe o tendão do calcâneo."
 ],
-"fix": "acidentes-mi"
+"fix": "acidentes-mi",
+"doc": "data/teoria/ossos-mi.html"
 },
 {
 "id": "coluna-torax",
@@ -180,7 +181,8 @@
 "Costelas: 7 verdadeiras, 3 falsas, 2 flutuantes.",
 "Ângulo do esterno: 2ª cartilagem costal, T4–T5."
 ],
-"fix": "acidentes-tronco"
+"fix": "acidentes-tronco",
+"doc": "data/teoria/coluna-torax.html"
 },
 {
 "id": "cranio",
@@ -204,7 +206,8 @@
 "Forames da fossa média: canal óptico, fissura orbital superior, redondo (V2), oval (V3), espinhoso (meníngea média).",
 "Fossa posterior: meato acústico interno (VII, VIII), forame jugular (IX, X, XI), canal do hipoglosso (XII), forame magno."
 ],
-"fix": "acidentes-cabeca"
+"fix": "acidentes-cabeca",
+"doc": "data/teoria/cranio.html"
 },
 {
 "id": "articulacoes",
@@ -287,7 +290,8 @@
 "Perna anterior: fibular profundo. Lateral: fibular superficial. Posterior: tibial.",
 "Pata de ganso: sartório, grácil e semitendíneo."
 ],
-"fix": "musculos-mi"
+"fix": "musculos-mi",
+"doc": "data/teoria/musculos-mi.html"
 },
 {
 "id": "musculos-tronco",
@@ -313,7 +317,8 @@
 "Eretor da espinha: iliocostal, longuíssimo, espinal (lateral → medial).",
 "Suboccipitais: nervo suboccipital (ramo posterior de C1)."
 ],
-"fix": "musculos-tronco"
+"fix": "musculos-tronco",
+"doc": "data/teoria/musculos-tronco.html"
 },
 {
 "id": "musculos-cabeca",
@@ -339,7 +344,8 @@
 "Digástrico: anterior V3, posterior VII.",
 "ECM: unilateral inclina para o mesmo lado e gira a face para o oposto."
 ],
-"fix": "musculos-cabeca"
+"fix": "musculos-cabeca",
+"doc": "data/teoria/musculos-cabeca.html"
 },
 {
 "id": "sn-organizacao",
@@ -390,7 +396,8 @@
 "Corno lateral T1–L2: simpático; S2–S4: parassimpático.",
 "Espinal anterior (2/3 anteriores) e posteriores (1/3 posterior)."
 ],
-"fix": "neuro-medula"
+"fix": "neuro-medula",
+"doc": "data/teoria/medula.html"
 },
 {
 "id": "snp",
@@ -416,7 +423,8 @@
 "Radial: extensores; mediano: flexores e LOAF; ulnar: mão.",
 "Femoral: anterior da coxa; obturatório: medial; isquiático: posterior."
 ],
-"fix": "neuro-snp"
+"fix": "neuro-snp",
+"doc": "data/teoria/snp.html"
 },
 {
 "id": "nervos-mi",
@@ -493,7 +501,8 @@
 "Bulbo: IX, X, XI, XII; centros vitais; pirâmides.",
 "Cerebelo: coordenação, equilíbrio e tônus, ipsilateral."
 ],
-"fix": "neuro-tronco"
+"fix": "neuro-tronco",
+"doc": "data/teoria/tronco-cerebelo.html"
 },
 {
 "id": "diencefalo-telencefalo",
@@ -520,7 +529,8 @@
 "Motora primária 4 (pré-central); somestésica 3-1-2 (pós-central); visual 17; auditiva 41-42.",
 "Hipocampo: memória; amígdala: medo e emoção."
 ],
-"fix": "neuro-cortex"
+"fix": "neuro-cortex",
+"doc": "data/teoria/diencefalo-telencefalo.html"
 },
 {
 "id": "gu-urinario",
@@ -642,7 +652,8 @@
 "Anastomoses portocavas: esôfago, reto, umbigo, retroperitônio.",
 "Diafragma: VCI T8, esôfago T10, aorta T12."
 ],
-"fix": "cardio"
+"fix": "cardio",
+"doc": "data/teoria/cardio-vasos.html"
 },
 {
 "id": "respiratorio",
@@ -675,7 +686,8 @@
 "Pleura parietal sensível (intercostais e frênicos); visceral insensível.",
 "Toracocentese na margem superior da costela."
 ],
-"fix": "respiratorio"
+"fix": "respiratorio",
+"doc": "data/teoria/respiratorio.html"
 },
 {
 "id": "digestorio-tubo",
@@ -708,7 +720,8 @@
 "Linha pectinada separa a drenagem portal da sistêmica e a dor visceral da somática.",
 "Apendicite: dor periumbilical que migra para a fossa ilíaca direita."
 ],
-"fix": "digestorio"
+"fix": "digestorio",
+"doc": "data/teoria/digestorio-tubo.html"
 },
 {
 "id": "digestorio-anexos",
@@ -742,7 +755,8 @@
 "Pâncreas: retroperitoneal, L1–L2; vasos mesentéricos superiores entre colo e processo uncinado.",
 "Baço: costelas IX a XI; órgão mais lesado no trauma abdominal fechado."
 ],
-"fix": "digestorio"
+"fix": "digestorio",
+"doc": "data/teoria/digestorio-anexos.html"
 },
 {
 "id": "dg-parede",
@@ -931,7 +945,8 @@
 "Miose: parassimpático (III, gânglio ciliar); midríase: simpático.",
 "Lágrima: secreção comandada pelo facial (petroso maior, gânglio pterigopalatino)."
 ],
-"fix": "sentidos"
+"fix": "sentidos",
+"doc": "data/teoria/sentidos-olho.html"
 },
 {
 "id": "sentidos-orelha",
@@ -1015,7 +1030,8 @@
 "Fossa poplítea: artéria poplítea é a mais profunda.",
 "Abaixo do piriforme: isquiático, glúteos inferiores e pudendo."
 ],
-"fix": "topo"
+"fix": "topo",
+"doc": "data/teoria/topo-membros.html"
 },
 {
 "id": "topo-tronco",
@@ -1041,7 +1057,8 @@
 "Forame omental: à frente o ligamento hepatoduodenal, atrás a VCI.",
 "Mediastino superior e inferior separados no plano do ângulo do esterno (T4–T5)."
 ],
-"fix": "topo"
+"fix": "topo",
+"doc": "data/teoria/topo-tronco.html"
 },
 {
 "id": "seccional",
