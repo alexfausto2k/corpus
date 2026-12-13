@@ -537,8 +537,9 @@ if __name__ == '__main__':
     # correções da revisão de dez/2026 (oficina/acid_fix_*.py, base: Moore; detalhes em oficina/revisao/*.md); None = remover
     import importlib
     for lote in ('ms', 'mi', 'cranio', 'tronco'):
-        try: FIX = importlib.import_module('acid_fix_' + lote).FIX
+        try: mod = importlib.import_module('acid_fix_' + lote); FIX = mod.FIX
         except ImportError: continue
+        FALTAM.update(getattr(mod, 'FALTAM', {}))  # acidentes do lote sem posição segura (motivo)
         for k, v in FIX.items():
             if v is None: A.pop(k, None)
             else: A[k] = {**A.get(k, {}), **{kk: vv for kk, vv in v.items()}}

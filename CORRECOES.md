@@ -50,3 +50,8 @@ Quatro revisões (membro superior, inferior, crânio, tronco/pelve), notas compl
 ## 13/12/2026 · Materiais novos de tronco encefálico
 - `data/lab_tronco.json` + `img/aulas/tronco_m*.webp` (privado, só no artifact): 10 pranchas do "Modelo Anatômico 3D Tronco Encefálico e Cerebelo" (2B.3D.4U) com 266 alfinetes; o ponto de cada alfinete é a ponta da linha de chamada vetorial do PDF e a tarja cobre o rótulo (`oficina/materiais/tronco_pranchas.py`). Baralho "Tronco encefálico e cerebelo · modelo 3D".
 - `data/teoria/tronco-cerebelo.html`: seção "Roteiro da prática" com os limites, as vistas e as notas clínicas do roteiro do Prof. Erivan Façanha (UFC/UC) que faltavam (Foster Kennedy, Marcus Gunn, Bielschowsky, Dorello, hiperacusia, reflexo nauseoso, sinal da cortina). As fotos do roteiro têm rótulos em imagem de baixa resolução e não viraram pranchas.
+
+## 13/12/2026 · Acidentes do membro superior revisados no Sobotta (21ª ed., vol. 1, p. 167–180)
+- 54 existentes conferidos (nome e osso batem). "Processo coronoide e tuberosidade da ulna" virou dois acidentes (o Sobotta rotula separados); marca do coronoide levada à ponta. Tróclea do úmero marcada na face anterior.
+- 67 acidentes novos (clavícula 6, escápula 8, úmero 10, ulna 13, rádio 15, mão 15), texto do Moore ou da legenda do Sobotta; 63 com posição no Atlas 3D. Sem posição: forames nutrícios (clavícula, ulna, rádio) e sesamoides da mão (não existem no modelo).
+- Notas e dúvidas: `oficina/revisao/ms-sobotta.md`; novos em `oficina/acid_novos_ms_sobotta.py`, posições em `oficina/acid_fix_ms.py`.
