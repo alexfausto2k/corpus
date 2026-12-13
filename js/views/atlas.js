@@ -5,6 +5,7 @@ import { $, $$, esc, ic, load, norm, shuffle, toast, modal } from '../core.js';
 import { S, save, log, master, setLast } from '../store.js';
 import { makeCorte } from './atlas_corte.js';
 import { makeNeuro } from './atlas_neuro.js';
+import { makeTronco } from './atlas_tronco.js';
 
 const SYS = {
   esq: ['Esquelético', '#e6dccb', 'esqueleto'], art: ['Articular', '#b9d3d9', 'esqueleto'], mus: ['Muscular', '#b4544b', 'musculos'], ner: ['Nervoso', '#e6b5a3', 'neuro'], sen: ['Órgãos dos sentidos', '#eadbc8', 'neuro'],
@@ -24,6 +25,7 @@ function ambiente(renderer) {
 
 export async function render(v, arg) {
   const [man, mu, st, ne, la, ac3, EN] = await Promise.all([load('atlas/manifest.json'), load('data/muscles.json'), load('data/structures.json'), load('data/neuro.json'), load('data/landmarks.json'), load('data/acidentes3d.json'), load('data/encefalo.json').catch(() => null)]);
+  const TR = await load('data/tronco.json').catch(() => null);
   S.st.acid3d ||= {}; // marcações feitas pelo próprio estudante (valem mais que as calculadas)
   S.st.acidOff ||= {}; // marcações calculadas que o estudante retirou por estarem erradas: {id: {t, v}}
   S.st.acidRev ||= {}; // acidentes sinalizados para revisão: {id: {t, v, nota}}
@@ -507,7 +509,8 @@ export async function render(v, arg) {
   ctx.onCaps = list => labels('corte', $('#cutLab', v).checked ? list.slice().sort((a, b) => b.area - a.area).slice(0, 45).map(c => ({ p: c.p, t: lblName(c.mesh), cls: 'cut', onCut: true, pri: 1 + Math.min(.9, c.area / 5e4), test: () => c.mesh.visible, onClick: () => select(c.mesh, false) })) : []);
   corte = makeCorte(ctx); ctx.corte = corte;
   if (EN) neuro = makeNeuro(ctx, EN);
-  window.__atlas = { corte, neuro, ctx }; // para testes e depuração
+  const tronco = TR ? makeTronco(ctx, TR, neuro) : null;
+  window.__atlas = { corte, neuro, tronco, ctx }; // para testes e depuração
   function axisRange(ax) { const b = visBox(); const i = 'xyz'.indexOf(ax); return [b.min.getComponent(i), b.max.getComponent(i)]; }
   function setCorte(o, look) {
     if (!o.on) { corte.off(); } else corte.set(o);
@@ -527,6 +530,6 @@ export async function render(v, arg) {
   resize(); loop();
   await loadGroup('esqueleto');
   const b = visBox(); center.copy(b.getCenter(new THREE.Vector3())); frame(b, new THREE.Vector3(0, 0, 1));
-  if (arg === 'encefalo' && neuro) await neuro.entrar(); else if (arg && arg.startsWith('corte:') && neuro) { await neuro.entrar(); neuro.corteClassico(arg.slice(6)); } else if (arg && arg.startsWith('acid:')) await goAcid(arg.slice(5)); else if (arg) await goKey(arg);
+  if (arg && arg.startsWith('tronco') && tronco) await tronco.entrar(arg.split(':')[1]); else if (arg === 'encefalo' && neuro) await neuro.entrar(); else if (arg && arg.startsWith('corte:') && neuro) { await neuro.entrar(); neuro.corteClassico(arg.slice(6)); } else if (arg && arg.startsWith('acid:')) await goAcid(arg.slice(5)); else if (arg) await goKey(arg);
   return () => { cancelAnimationFrame(raf); labHost.remove(); clearInterval(ctimer); ro.disconnect(); ctr.dispose(); renderer.dispose(); for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); } };
 }

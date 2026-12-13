@@ -55,3 +55,8 @@ Quatro revisões (membro superior, inferior, crânio, tronco/pelve), notas compl
 - 54 existentes conferidos (nome e osso batem). "Processo coronoide e tuberosidade da ulna" virou dois acidentes (o Sobotta rotula separados); marca do coronoide levada à ponta. Tróclea do úmero marcada na face anterior.
 - 67 acidentes novos (clavícula 6, escápula 8, úmero 10, ulna 13, rádio 15, mão 15), texto do Moore ou da legenda do Sobotta; 63 com posição no Atlas 3D. Sem posição: forames nutrícios (clavícula, ulna, rádio) e sesamoides da mão (não existem no modelo).
 - Notas e dúvidas: `oficina/revisao/ms-sobotta.md`; novos em `oficina/acid_novos_ms_sobotta.py`, posições em `oficina/acid_fix_ms.py`.
+
+## 13/12/2026 · Modelo 3D próprio do tronco encefálico e cerebelo (público)
+- `data/lab_tronco.json` agora é PÚBLICO e vem do nosso modelo: 8 pranchas renderizadas (`img/tronco/*.webp`) com 82 alfinetes postos pela geometria (`oficina/tronco_pranchas.py`). Substitui as pranchas do 2B.3D.4U (nada de terceiros).
+- Atlas 3D: modo "Tronco encefálico e cerebelo" (`#atlas-tronco`, `js/views/atlas_tronco.js`, dados em `data/tronco.json` por `oficina/tronco3d.py`): raízes dos nervos II (coto) e III–XII dos dois lados saindo da origem aparente medida na malha (conferida em Machado, cap. 5), raiz espinal do XI, coto da medula cervical, fissuras horizontal e prima (prima aproximada, sem alfinete).
+- Fora por não estarem na malha ou sem segurança: colículo facial, trígonos, área vestibular, lóbulos do vérmis, fissura póstero-lateral, C1/C2, estruturas internas. Detalhes em `oficina/revisao/tronco3d.md`.

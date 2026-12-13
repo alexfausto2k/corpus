@@ -1,0 +1,519 @@
+{
+"fonte": "Pranchas renderizadas do modelo 3D do próprio Corpus (malhas BodyParts3D, CC BY-SA 2.1 JP, com nervos, medula e fissuras desenhados por oficina/tronco3d.py). Alfinetes posicionados pela geometria do modelo (oficina/tronco_pranchas.py).",
+"regioes": {
+"atlas-tronco": {
+"n": "Tronco encefálico e cerebelo (modelo 3D)",
+"c": "#6b5fb5",
+"sys": "nervoso"
+}
+},
+"pecas": [
+{
+"id": "tr_ant",
+"r": "atlas-tronco",
+"t": "Tronco encefálico: vista anterior",
+"v": "Vista anterior · modelo 3D do Corpus",
+"img": "img/tronco/ant.webp",
+"m": [
+{
+"n": "Quiasma óptico",
+"x": 47.4,
+"y": 8.1
+},
+{
+"n": "Trato óptico",
+"x": 28.8,
+"y": 8.2
+},
+{
+"n": "Ponte (parte basilar)",
+"x": 38.6,
+"y": 29.5
+},
+{
+"n": "Sulco basilar",
+"x": 48.5,
+"y": 28.8
+},
+{
+"n": "Sulco bulbopontino",
+"x": 41.4,
+"y": 44.6
+},
+{
+"n": "Pirâmide bulbar",
+"x": 47.4,
+"y": 52.0
+},
+{
+"n": "Fissura mediana anterior",
+"x": 48.7,
+"y": 57.9
+},
+{
+"n": "Decussação das pirâmides",
+"x": 49.0,
+"y": 72.8,
+"note": "Região: no terço inferior do bulbo as fibras das pirâmides cruzam a linha mediana e apagam a fissura mediana anterior."
+},
+{
+"n": "Oliva bulbar",
+"x": 35.9,
+"y": 51.2
+},
+{
+"n": "Nervo óptico (II)",
+"x": 43.8,
+"y": 9.9
+},
+{
+"n": "Raiz sensitiva do nervo trigêmeo (V)",
+"x": 17.5,
+"y": 30.5
+},
+{
+"n": "Raiz motora do nervo trigêmeo (V)",
+"x": 15.9,
+"y": 27.5
+},
+{
+"n": "Nervo abducente (VI)",
+"x": 44.9,
+"y": 36.4
+},
+{
+"n": "Nervo facial (VII)",
+"x": 26.7,
+"y": 44.0
+},
+{
+"n": "Nervo vestibulococlear (VIII)",
+"x": 30.9,
+"y": 47.0
+},
+{
+"n": "Nervo glossofaríngeo (IX)",
+"x": 19.5,
+"y": 50.2
+},
+{
+"n": "Nervo vago (X)",
+"x": 18.4,
+"y": 55.0
+},
+{
+"n": "Nervo hipoglosso (XII)",
+"x": 35.2,
+"y": 58.6
+},
+{
+"n": "Nervo acessório (XI)",
+"x": 18.7,
+"y": 60.2,
+"note": "Raiz craniana (bulbar) no sulco lateral posterior, abaixo do vago; raiz espinal sobe ao lado da medula e entra pelo forame magno."
+},
+{
+"n": "Raiz espinal do nervo acessório (XI)",
+"x": 39.6,
+"y": 77.4
+}
+]
+},
+{
+"id": "tr_inf",
+"r": "atlas-tronco",
+"t": "Diencéfalo e mesencéfalo: face inferior",
+"v": "Vista ântero-inferior (face inferior do diencéfalo) · modelo 3D do Corpus",
+"img": "img/tronco/inf.webp",
+"m": [
+{
+"n": "Quiasma óptico",
+"x": 46.7,
+"y": 8.5
+},
+{
+"n": "Trato óptico",
+"x": 32.1,
+"y": 18.5
+},
+{
+"n": "Túber cinéreo",
+"x": 47.8,
+"y": 19.8
+},
+{
+"n": "Corpo mamilar",
+"x": 46.2,
+"y": 24.4
+},
+{
+"n": "Pedúnculo cerebral",
+"x": 36.2,
+"y": 22.6
+},
+{
+"n": "Ponte (parte basilar)",
+"x": 37.9,
+"y": 36.6
+},
+{
+"n": "Pirâmide bulbar",
+"x": 46.0,
+"y": 67.8
+},
+{
+"n": "Nervo óptico (II)",
+"x": 44.2,
+"y": 9.2
+},
+{
+"n": "Nervo oculomotor (III)",
+"x": 38.8,
+"y": 21.3
+},
+{
+"n": "Raiz sensitiva do nervo trigêmeo (V)",
+"x": 17.1,
+"y": 46.6
+},
+{
+"n": "Nervo abducente (VI)",
+"x": 43.7,
+"y": 38.4
+}
+]
+},
+{
+"id": "tr_lat",
+"r": "atlas-tronco",
+"t": "Tronco encefálico: vista lateral",
+"v": "Vista lateral direita (cerebelo retirado) · modelo 3D do Corpus",
+"img": "img/tronco/lat.webp",
+"m": [
+{
+"n": "Pedúnculo cerebral",
+"x": 72.7,
+"y": 10.9
+},
+{
+"n": "Ponte (parte basilar)",
+"x": 67.2,
+"y": 28.0
+},
+{
+"n": "Pedúnculo cerebelar médio",
+"x": 31.3,
+"y": 32.5,
+"note": "Superfície de secção: o cerebelo foi retirado."
+},
+{
+"n": "Oliva bulbar",
+"x": 41.9,
+"y": 47.9
+},
+{
+"n": "Nervo óptico (II)",
+"x": 89.1,
+"y": 13.7
+},
+{
+"n": "Nervo oculomotor (III)",
+"x": 75.8,
+"y": 13.3
+},
+{
+"n": "Nervo troclear (IV)",
+"x": 53.6,
+"y": 17.4,
+"note": "Único nervo craniano que emerge da face posterior do tronco encefálico, logo abaixo do colículo inferior."
+},
+{
+"n": "Raiz sensitiva do nervo trigêmeo (V)",
+"x": 56.5,
+"y": 26.4
+},
+{
+"n": "Raiz motora do nervo trigêmeo (V)",
+"x": 60.0,
+"y": 23.5
+},
+{
+"n": "Nervo facial (VII)",
+"x": 44.8,
+"y": 40.3
+},
+{
+"n": "Nervo vestibulococlear (VIII)",
+"x": 37.8,
+"y": 39.7
+},
+{
+"n": "Nervo glossofaríngeo (IX)",
+"x": 49.1,
+"y": 46.7
+},
+{
+"n": "Nervo vago (X)",
+"x": 46.9,
+"y": 51.8
+},
+{
+"n": "Nervo hipoglosso (XII)",
+"x": 64.0,
+"y": 55.1
+},
+{
+"n": "Nervo acessório (XI)",
+"x": 44.7,
+"y": 57.3,
+"note": "Raiz craniana (bulbar) no sulco lateral posterior, abaixo do vago; raiz espinal sobe ao lado da medula e entra pelo forame magno."
+},
+{
+"n": "Raiz espinal do nervo acessório (XI)",
+"x": 23.3,
+"y": 75.6
+}
+]
+},
+{
+"id": "tr_post",
+"r": "atlas-tronco",
+"t": "Tronco encefálico: vista posterior",
+"v": "Vista posterior (cerebelo retirado) · modelo 3D do Corpus",
+"img": "img/tronco/post.webp",
+"m": [
+{
+"n": "Colículo superior",
+"x": 54.2,
+"y": 6.1
+},
+{
+"n": "Colículo inferior",
+"x": 53.9,
+"y": 11.6
+},
+{
+"n": "Braço do colículo inferior",
+"x": 63.2,
+"y": 9.4
+},
+{
+"n": "Pedúnculo cerebelar médio",
+"x": 76.7,
+"y": 29.0,
+"note": "Superfície de secção: o cerebelo foi retirado."
+},
+{
+"n": "Pedúnculo cerebelar superior",
+"x": 60.9,
+"y": 22.9
+},
+{
+"n": "Pedúnculo cerebelar inferior",
+"x": 63.2,
+"y": 38.6
+},
+{
+"n": "Assoalho do IV ventrículo (fossa romboide)",
+"x": 57.4,
+"y": 37.2
+},
+{
+"n": "Sulco mediano do IV ventrículo",
+"x": 53.5,
+"y": 30.6
+},
+{
+"n": "Óbex",
+"x": 52.1,
+"y": 44.3
+},
+{
+"n": "Tubérculo do núcleo grácil",
+"x": 53.1,
+"y": 46.5
+},
+{
+"n": "Tubérculo do núcleo cuneiforme",
+"x": 56.3,
+"y": 47.3
+},
+{
+"n": "Fascículo grácil",
+"x": 50.1,
+"y": 58.6
+},
+{
+"n": "Fascículo cuneiforme",
+"x": 55.0,
+"y": 59.2
+},
+{
+"n": "Sulco mediano posterior",
+"x": 50.5,
+"y": 63.8
+},
+{
+"n": "Nervo troclear (IV)",
+"x": 72.8,
+"y": 16.5,
+"note": "Único nervo craniano que emerge da face posterior do tronco encefálico, logo abaixo do colículo inferior."
+},
+{
+"n": "Nervo vago (X)",
+"x": 85.1,
+"y": 47.2
+},
+{
+"n": "Nervo acessório (XI)",
+"x": 85.2,
+"y": 52.1,
+"note": "Raiz craniana (bulbar) no sulco lateral posterior, abaixo do vago; raiz espinal sobe ao lado da medula e entra pelo forame magno."
+},
+{
+"n": "Raiz espinal do nervo acessório (XI)",
+"x": 63.5,
+"y": 71.5
+}
+]
+},
+{
+"id": "tr_csup",
+"r": "atlas-tronco",
+"t": "Cerebelo: face superior",
+"v": "Cerebelo, face superior · modelo 3D do Corpus",
+"img": "img/tronco/csup.webp",
+"m": [
+{
+"n": "Vérmis",
+"x": 50.4,
+"y": 47.7
+},
+{
+"n": "Hemisfério cerebelar",
+"x": 79.2,
+"y": 52.3
+},
+{
+"n": "Lobo anterior do cerebelo",
+"x": 60.8,
+"y": 18.8,
+"note": "À frente da fissura prima."
+},
+{
+"n": "Lobo posterior do cerebelo",
+"x": 72.3,
+"y": 72.0,
+"note": "Atrás da fissura prima."
+},
+{
+"n": "Fissura horizontal",
+"x": 52.1,
+"y": 79.3
+}
+]
+},
+{
+"id": "tr_cpost",
+"r": "atlas-tronco",
+"t": "Cerebelo: face posterior",
+"v": "Cerebelo, face posterior · modelo 3D do Corpus",
+"img": "img/tronco/cpost.webp",
+"m": [
+{
+"n": "Vérmis",
+"x": 50.4,
+"y": 7.3
+},
+{
+"n": "Hemisfério cerebelar",
+"x": 79.2,
+"y": 41.1
+},
+{
+"n": "Incisura posterior do cerebelo",
+"x": 50.8,
+"y": 68.0
+},
+{
+"n": "Lobo posterior do cerebelo",
+"x": 73.4,
+"y": 44.3,
+"note": "Atrás da fissura prima."
+},
+{
+"n": "Fissura horizontal",
+"x": 52.3,
+"y": 56.5
+}
+]
+},
+{
+"id": "tr_cinf",
+"r": "atlas-tronco",
+"t": "Cerebelo: face inferior",
+"v": "Cerebelo, face inferior · modelo 3D do Corpus",
+"img": "img/tronco/cinf.webp",
+"m": [
+{
+"n": "Tonsila do cerebelo",
+"x": 39.6,
+"y": 29.7
+},
+{
+"n": "Vérmis (face inferior)",
+"x": 49.4,
+"y": 45.4,
+"note": "Na face inferior o vérmis fica no fundo da valécula, entre as tonsilas."
+},
+{
+"n": "Hemisfério cerebelar",
+"x": 11.3,
+"y": 55.8
+},
+{
+"n": "Fissura horizontal",
+"x": 48.0,
+"y": 77.5
+}
+]
+},
+{
+"id": "tr_cant",
+"r": "atlas-tronco",
+"t": "Cerebelo: face anterior",
+"v": "Cerebelo, face anterior (tronco retirado) · modelo 3D do Corpus",
+"img": "img/tronco/cant.webp",
+"m": [
+{
+"n": "Flóculo",
+"x": 30.4,
+"y": 53.9,
+"note": "Lóbulo pequeno logo atrás do pedúnculo cerebelar inferior; com o nódulo forma o lobo floculonodular (equilíbrio)."
+},
+{
+"n": "Nódulo do vérmis",
+"x": 48.9,
+"y": 62.7,
+"note": "Último lóbulo do vérmis, logo abaixo do teto do IV ventrículo."
+},
+{
+"n": "Pedúnculos cerebelares (superfície de secção)",
+"x": 35.3,
+"y": 41.5
+}
+]
+}
+],
+"notas": {},
+"dicas": {
+"Nervo troclear (IV)": "Único que sai pela face posterior, abaixo do colículo inferior.",
+"Nervo abducente (VI)": "Sulco bulbopontino, junto à linha mediana (sobre a pirâmide).",
+"Nervo hipoglosso (XII)": "Sulco pré-olivar (lateral anterior): entre a pirâmide e a oliva.",
+"Nervo glossofaríngeo (IX)": "Sulco pós-olivar, o mais alto dos três (IX, X, XI).",
+"Nervo vestibulococlear (VIII)": "O mais lateral no ângulo pontocerebelar, perto do flóculo.",
+"Nervo facial (VII)": "Ângulo pontocerebelar, medial ao VIII.",
+"Nervo oculomotor (III)": "Sulco medial do pedúnculo cerebral, na fossa interpeduncular.",
+"Raiz sensitiva do nervo trigêmeo (V)": "Limite entre a ponte e o pedúnculo cerebelar médio; a raiz grossa."
+}
+}

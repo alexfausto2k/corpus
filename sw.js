@@ -1,6 +1,6 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-ef8969d343";
+const CACHE = "corpus-9540558350";
 const FILES = {
 "./": "dc36eff8de",
 "icone-180.png": "3f74f64d56",
@@ -20,6 +20,7 @@ const FILES = {
 "data/encefalo.json": "75de989073",
 "data/lab.json": "9226f236a2",
 "data/lab2.json": "c0d5d7fec0",
+"data/lab_tronco.json": "bfbd803afa",
 "data/landmarks.json": "ecd11f8a38",
 "data/modules.json": "fc6b5fbe57",
 "data/muscles.json": "53d3c818ff",
@@ -29,6 +30,7 @@ const FILES = {
 "data/questions_gu.json": "3730d21838",
 "data/regioes.json": "bd0c00687d",
 "data/structures.json": "85bf5e6c20",
+"data/tronco.json": "8c43dee9be",
 "data/visceras.json": "f2e7ee3b6a",
 "data/gu/fem.html": "8407dbd319",
 "data/gu/gu.css": "cc70018112",
@@ -347,6 +349,14 @@ const FILES = {
 "img/lab2/prc_14_3.webp": "e53e790dc9",
 "img/lab2/prc_14_4.webp": "5cdedcf129",
 "img/lab2/prc_15_1.webp": "2986380685",
+"img/tronco/ant.webp": "ee0a95d3b3",
+"img/tronco/cant.webp": "af6cb111da",
+"img/tronco/cinf.webp": "c8ce1acc60",
+"img/tronco/cpost.webp": "11b0743bf9",
+"img/tronco/csup.webp": "941875dbba",
+"img/tronco/inf.webp": "1a862787a6",
+"img/tronco/lat.webp": "7cfb997da6",
+"img/tronco/post.webp": "248dfd3e21",
 "js/ai.js": "a4b4c15a58",
 "js/answer.js": "54b4808106",
 "js/core.js": "9b83299882",
@@ -355,11 +365,12 @@ const FILES = {
 "js/pins.js": "047a768b0f",
 "js/quizgen.js": "2025ba54ed",
 "js/qview.js": "f448626f24",
-"js/srs.js": "355a248247",
+"js/srs.js": "b9e85ff3de",
 "js/store.js": "9d0e82c728",
-"js/views/atlas.js": "200f3fadeb",
+"js/views/atlas.js": "93a0f5b3ac",
 "js/views/atlas_corte.js": "86b15c473c",
 "js/views/atlas_neuro.js": "f8cf68e8c2",
+"js/views/atlas_tronco.js": "1baff27283",
 "js/views/biblioteca.js": "968c9506c5",
 "js/views/config.js": "5208c2f1f0",
 "js/views/cortes.js": "b6a23c5dec",

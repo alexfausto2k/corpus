@@ -66,10 +66,6 @@ export async function buildBank() {
   const PR = await extra('data/pratica.json');
   if (PR) for (const c of PR.cards) add({ id: c.id, cat: 'id', reg: 'pratica', grp: 'Prática 2 · ' + c.grp, sys: c.sys, k: norm(c.n), name: c.n,
     f: 'Qual é o nome no rótulo destacado? Siga a linha até a estrutura.', img: c.img, masks: c.masks, hi: c.hi, b: c.n, x: c.note || '', hint: '' });
-  // Tronco encefálico: fotos do modelo impresso da aula (Prof. Erivan), só na versão privada
-  const PT = await extra('data/pratica_tronco.json');
-  if (PT) for (const c of PT.cards) add({ id: c.id, cat: 'id', reg: 'tronco', grp: c.grp, sys: c.sys, k: norm(c.n), name: c.n,
-    f: 'Qual é o nome no rótulo destacado? Siga a seta até a estrutura.', img: c.img, masks: c.masks, hi: c.hi, b: c.n, x: c.note || '', hint: '' });
   // Gincana de neuroanatomia em texto (pública)
   const QS = await extra('data/questions.json');
   if (QS) for (const q of QS.filter(q => q.tema === 'gincana')) add({ id: 'gt:' + q.id, cat: 'gt', reg: 'neuro', grp: 'Gincana de neuroanatomia', k: norm(q.o[q.a]), sys: 'nervoso', name: q.o[q.a], f: q.q, b: q.o[q.a], x: q.c || '' });
