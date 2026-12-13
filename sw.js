@@ -1,8 +1,9 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-9540558350";
+const CACHE = "corpus-ea76725a9b";
 const FILES = {
 "./": "dc36eff8de",
+"firestore.rules": "a3f57daeeb",
 "icone-180.png": "3f74f64d56",
 "icone-192.png": "5976cd4084",
 "icone-512.png": "23e824f599",
@@ -359,20 +360,22 @@ const FILES = {
 "img/tronco/post.webp": "248dfd3e21",
 "js/ai.js": "a4b4c15a58",
 "js/answer.js": "54b4808106",
+"js/cloud.js": "4164e37568",
 "js/core.js": "9b83299882",
-"js/main.js": "6de3e7374b",
+"js/firebase-config.js": "7f7c12f742",
+"js/main.js": "a86e77fa56",
 "js/merge.js": "411f57bfad",
 "js/pins.js": "047a768b0f",
 "js/quizgen.js": "2025ba54ed",
 "js/qview.js": "f448626f24",
 "js/srs.js": "b9e85ff3de",
-"js/store.js": "9d0e82c728",
+"js/store.js": "aee874873e",
 "js/views/atlas.js": "93a0f5b3ac",
 "js/views/atlas_corte.js": "86b15c473c",
 "js/views/atlas_neuro.js": "f8cf68e8c2",
 "js/views/atlas_tronco.js": "1baff27283",
 "js/views/biblioteca.js": "968c9506c5",
-"js/views/config.js": "5208c2f1f0",
+"js/views/config.js": "54d4839a05",
 "js/views/cortes.js": "b6a23c5dec",
 "js/views/dashboard.js": "2aa12f3f50",
 "js/views/flashcards.js": "3d101c40eb",

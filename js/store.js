@@ -12,7 +12,7 @@ const blank = () => ({
   custom: { cards: [], decks: [] }, quizzes: [], challenges: [], labRuns: []
 });
 
-export const S = { st: blank(), db: null, user: null, uid: null, mode: 'local', canEdit: false, listeners: new Set(), dirty: false, me: null };
+export const S = { st: blank(), cloud: false, db: null, user: null, uid: null, mode: 'local', canEdit: false, listeners: new Set(), dirty: false, me: null };
 
 const DEV = (() => { try { let d = localStorage.getItem('corpus-dev'); if (!d) { d = uid(); localStorage.setItem('corpus-dev', d); } return d; } catch { return 'dev'; } })();
 function readLocal() { try { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch { return null; } }
@@ -27,8 +27,29 @@ let refs = null, saveT = null, saving = false, again = false;
 const lastSent = {};
 // O estado é dividido em três documentos (limite de 256 KiB por documento).
 const parts = (st = S.st) => { const { srs, log, quizzes, ...rest } = st; return { estado: rest, srs: { srs }, log: { log: log.slice(0, 900) }, quiz: { quizzes } }; };
+let loops = false;
+function startLoops() {
+  if (loops) return; loops = true;
+  // sincronização contínua: ao voltar para a aba, ao reconectar e a cada minuto com a aba aberta
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
+  addEventListener('online', () => pull());
+  setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 60000);
+}
+// Fora do Claude: login com Google (js/cloud.js). Ao entrar, mescla com a nuvem; ao sair, volta a salvar só no navegador.
+async function connectCloud() {
+  const { cloudOn, watch } = await import('./cloud.js');
+  if (!cloudOn()) { emit(); return; }
+  S.cloud = true;
+  await watch(async (u, r) => {
+    for (const k in lastSent) delete lastSent[k];
+    if (!u) { refs = null; S.uid = null; S.me = null; S.mode = 'local'; emit(); dispatchEvent(new Event('corpus-sync')); return; }
+    S.uid = u.uid; S.me = { name: u.name, email: u.email }; refs = r; S.mode = 'conta';
+    await pull(true); startLoops(); dispatchEvent(new Event('corpus-sync'));
+  });
+  emit();
+}
 export async function connect() {
-  if (!window.claude || !window.claude.use) { emit(); return; }
+  if (!window.claude || !window.claude.use) return connectCloud();
   try {
     const user = await withTimeout(window.claude.use('user'), 15000);
     S.user = user || null;
@@ -41,10 +62,7 @@ export async function connect() {
     refs = { estado: col.doc('estado'), srs: col.doc('srs'), log: col.doc('log'), quiz: col.doc('quiz') };
     S.mode = 'conta';
     await pull(true);
-    // sincronização contínua: ao voltar para a aba, ao reconectar e a cada minuto com a aba aberta
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
-    addEventListener('online', () => pull());
-    setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 60000);
+    startLoops();
   } catch (e) { console.warn('Banco indisponível, usando o navegador', e); S.mode = 'local'; }
   emit();
 }

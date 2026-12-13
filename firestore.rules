@@ -1,0 +1,9 @@
+rules_version = '2';
+// Cada pessoa só lê e grava o próprio progresso (users/{uid}/estado/...).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/estado/{doc} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

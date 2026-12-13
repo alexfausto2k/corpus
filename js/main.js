@@ -36,7 +36,7 @@ function paintNav() {
   $('#mnav').innerHTML = TABS.map(([id, n, i]) => `<a href="#${id}" class="${cur === id ? 'on' : ''}"${cur === id ? ' aria-current="page"' : ''}><span class="pi">${ic(i)}</span>${n}${id === 'flashcards' && dueCount ? `<em>${dueCount > 999 ? '999+' : dueCount}</em>` : ''}</a>`).join('');
   $('#menuBtn').classList.toggle('on', !TABS.some(t => t[0] === cur));
   const who = S.me && S.me.name ? S.me.name : (S.st.name || 'Estudante');
-  $('#sidefoot').innerHTML = `<b style="color:var(--ink);font-size:12.5px">${esc(who)}</b><br>${S.mode === 'conta' ? 'Progresso salvo na sua conta' : 'Progresso salvo neste navegador'}${S.canEdit ? ' · Monitor' : ''}${offline ? `<br><span style="color:var(--ok)">${offline}</span>` : ''}`;
+  $('#sidefoot').innerHTML = `<b style="color:var(--ink);font-size:12.5px">${esc(who)}</b><br>${S.mode === 'conta' ? (S.cloud ? 'Progresso salvo na nuvem' : 'Progresso salvo na sua conta') : S.cloud ? '<a href="#configuracoes">Entrar para sincronizar</a>' : 'Progresso salvo neste navegador'}${S.canEdit ? ' · Monitor' : ''}${offline ? `<br><span style="color:var(--ok)">${offline}</span>` : ''}`;
 }
 const openSheet = () => { $('#sheet').classList.add('on'); $('#sheetBg').classList.add('on'); $('#menuBtn').setAttribute('aria-expanded', 'true'); setTimeout(() => { const a = $('#snav a'); a && a.focus(); }, 60); };
 const closeSheet = () => { if (!$('#sheet').classList.contains('on')) return; $('#sheet').classList.remove('on'); $('#sheetBg').classList.remove('on'); $('#menuBtn').setAttribute('aria-expanded', 'false'); };
@@ -125,7 +125,7 @@ $('#aiBtn').onclick = () => toggleAI();
 async function refreshDue() { try { await buildBank(); dueCount = counts(allCards()).due; paintNav(); } catch { } }
 on(() => { paintNav(); });
 // outro aparelho trouxe progresso novo: atualiza as telas de resumo (nunca no meio de uma sessão de cartões ou de uma prova)
-addEventListener('corpus-sync', () => { const r = route(); if (['inicio', 'progresso', 'teoria', 'flashcards', 'simulados'].includes(r.name) && !r.arg) { refreshDue(); render(); } else refreshDue(); });
+addEventListener('corpus-sync', () => { const r = route(); if (['inicio', 'progresso', 'teoria', 'flashcards', 'simulados', 'configuracoes'].includes(r.name) && !r.arg) { refreshDue(); render(); } else refreshDue(); });
 render();
 refreshDue(); setInterval(refreshDue, 60000);
 // App instalável e offline (só fora do Claude, ex.: GitHub Pages)

@@ -29,6 +29,9 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
 - `data/lab_atlas.json`, `data/cards_atlas.json`, `img/aulas/`: imagens de atlas de terceiros (gincana com figuras do Netter, revisão de vasos com fotos de atlas). **Só no artifact privado** (estão no `.gitignore`; o app tolera a falta deles no GitHub).
 - Scripts usados para extrair/posicionar: `oficina/materiais/` (grades de coordenadas, detecção de setas e marcadores coloridos, gabaritos). O gabarito da osteologia (`os_ans.py`) é sugerido pelo assistente; páginas 25, 28 (parte), 35 e 37 e vários pontos ficaram sem resposta por incerteza.
 
+## Login fora do Claude
+- `js/cloud.js` + `js/firebase-config.js`: no GitHub Pages, "Entrar com Google" (Firebase Auth) e progresso em `users/{uid}/estado/{estado|srs|log|quiz}` no Firestore, mesclado por `js/merge.js` (mesma lógica da conta Claude). Sem `firebaseConfig` (null) o login some. Regras de segurança em `firestore.rules`. Dentro do Claude o login não aparece (a conta Claude já sincroniza).
+
 ## Publicação
 1. GitHub Pages (este repositório): commit + push na `main`.
 2. Artifact do Claude "Corpus · Anatomia" (slug `b803923c-9a63-4e6d-b0e2-4d40675730db`): publicar os mesmos arquivos (exceto `oficina/`, `*.md`, `.nojekyll`) com `publish_files` em modo patch. Lá o progresso vai para a conta (capabilities db/user/assets/sample); no GitHub fica no navegador e o assistente de IA não funciona.
