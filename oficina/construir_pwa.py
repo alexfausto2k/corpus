@@ -4,7 +4,7 @@ Rode da raiz do repositório depois de qualquer mudança:  python3 oficina/const
 import hashlib, os, json
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FORA = {'.git', 'oficina', '.github'}
-IGNORA = {'sw.js', 'README.md', 'CLAUDE.md', '.nojekyll', 'CORRECOES.md', 'data/lab_atlas.json', 'data/cards_atlas.json', 'data/lab_tronco.json', 'data/pratica_tronco.json'}  # os dois json e img/aulas: imagens de atlas, só no artifact privado
+IGNORA = {'sw.js', 'README.md', 'CLAUDE.md', '.nojekyll', 'CORRECOES.md', 'data/lab_atlas.json', 'data/cards_atlas.json'}  # os dois json e img/aulas: imagens de atlas, só no artifact privado
 files = {}
 for d, ds, fs in os.walk(RAIZ):
     ds[:] = sorted(x for x in ds if x not in FORA and not x.startswith('.'))
