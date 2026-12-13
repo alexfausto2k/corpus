@@ -66,6 +66,10 @@ export async function buildBank() {
   const PR = await extra('data/pratica.json');
   if (PR) for (const c of PR.cards) add({ id: c.id, cat: 'id', reg: 'pratica', grp: 'Prática 2 · ' + c.grp, sys: c.sys, k: norm(c.n), name: c.n,
     f: 'Qual é o nome no rótulo destacado? Siga a linha até a estrutura.', img: c.img, masks: c.masks, hi: c.hi, b: c.n, x: c.note || '', hint: '' });
+  // Tronco encefálico: fotos do modelo impresso da aula (Prof. Erivan), só na versão privada
+  const PT = await extra('data/pratica_tronco.json');
+  if (PT) for (const c of PT.cards) add({ id: c.id, cat: 'id', reg: 'tronco', grp: c.grp, sys: c.sys, k: norm(c.n), name: c.n,
+    f: 'Qual é o nome no rótulo destacado? Siga a seta até a estrutura.', img: c.img, masks: c.masks, hi: c.hi, b: c.n, x: c.note || '', hint: '' });
   // Gincana de neuroanatomia em texto (pública)
   const QS = await extra('data/questions.json');
   if (QS) for (const q of QS.filter(q => q.tema === 'gincana')) add({ id: 'gt:' + q.id, cat: 'gt', reg: 'neuro', grp: 'Gincana de neuroanatomia', k: norm(q.o[q.a]), sys: 'nervoso', name: q.o[q.a], f: q.q, b: q.o[q.a], x: q.c || '' });
@@ -106,7 +110,7 @@ export function decks() {
     { id: 'pecas2', n: 'Peças reais · vasos, coração e respiratório', d: 'Fotos da turma com as legendas cobertas', f: c => c.cat === 'id' && c.reg === 'lab2' },
     { id: 'osteo', n: 'Osteologia · pranchas da turma', d: 'Acidentes marcados nas fotos dos ossos (gabarito sugerido)', f: c => c.cat === 'id' && c.reg === 'osteo' },
     { id: 'vasos', n: 'Revisão de vasos · fotos da turma', d: 'Artérias e veias da cabeça, do pescoço e dos membros nas peças, com as legendas cobertas', f: c => c.cat === 'id' && c.reg === 'lab2' && c.sys === 'cardiovascular' && !/câmaras/.test(c.grp || '') },
-    { id: 'tronco', n: 'Tronco encefálico e cerebelo · modelo 3D', d: 'Pranchas do modelo 3D com os rótulos cobertos: faces, cortes, nervos cranianos, fissuras e lóbulos do cerebelo', f: c => c.cat === 'id' && c.reg === 'tronco' },
+    { id: 'tronco', n: 'Tronco encefálico e cerebelo · modelo 3D', d: 'Pranchas do modelo 3D e fotos do modelo da aula, com os rótulos cobertos: faces, cortes, nervos cranianos, fissuras e lóbulos do cerebelo', f: c => c.cat === 'id' && c.reg === 'tronco' },
     { id: 'gincana', n: 'Gincana de neuroanatomia', d: 'Perguntas da gincana com o gabarito revisado (com as figuras na versão privada)', f: c => c.cat === 'im' || c.cat === 'gt' },
     { id: 'inerv', n: 'Só inervação (todos os músculos)', d: 'Revisão transversal', f: c => c.cat === 'nv' }
   ];
