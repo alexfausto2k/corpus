@@ -1,6 +1,6 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-ea76725a9b";
+const CACHE = "corpus-0cc8e61539";
 const FILES = {
 "./": "dc36eff8de",
 "firestore.rules": "a3f57daeeb",
@@ -362,7 +362,7 @@ const FILES = {
 "js/answer.js": "54b4808106",
 "js/cloud.js": "4164e37568",
 "js/core.js": "9b83299882",
-"js/firebase-config.js": "7f7c12f742",
+"js/firebase-config.js": "3a05c6f678",
 "js/main.js": "a86e77fa56",
 "js/merge.js": "411f57bfad",
 "js/pins.js": "047a768b0f",
