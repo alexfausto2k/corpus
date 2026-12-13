@@ -48,4 +48,5 @@ Quatro revisões (membro superior, inferior, crânio, tronco/pelve), notas compl
 - Aplicação: `oficina/revisao/neuro_aplicar.py` e `oficina/encefalo_conteudo.py`. Falta rodar `python3 oficina/construir_pwa.py` antes do commit.
 
 ## 13/12/2026 · Materiais novos de tronco encefálico
+- `data/lab_tronco.json` + `img/aulas/tronco_m*.webp` (privado, só no artifact): 10 pranchas do "Modelo Anatômico 3D Tronco Encefálico e Cerebelo" (2B.3D.4U) com 266 alfinetes; o ponto de cada alfinete é a ponta da linha de chamada vetorial do PDF e a tarja cobre o rótulo (`oficina/materiais/tronco_pranchas.py`). Baralho "Tronco encefálico e cerebelo · modelo 3D".
 - `data/teoria/tronco-cerebelo.html`: seção "Roteiro da prática" com os limites, as vistas e as notas clínicas do roteiro do Prof. Erivan Façanha (UFC/UC) que faltavam (Foster Kennedy, Marcus Gunn, Bielschowsky, Dorello, hiperacusia, reflexo nauseoso, sinal da cortina). As fotos do roteiro têm rótulos em imagem de baixa resolução e não viraram pranchas.
