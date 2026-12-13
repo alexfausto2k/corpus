@@ -1,6 +1,6 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-155787cb15";
+const CACHE = "corpus-37b1a4042a";
 const FILES = {
 "./": "dc36eff8de",
 "icone-180.png": "3f74f64d56",
@@ -67,7 +67,7 @@ const FILES = {
 "data/teoria/topo-cabeca-pescoco.html": "6ab1d19d0a",
 "data/teoria/topo-membros.html": "89cf4ad600",
 "data/teoria/topo-tronco.html": "cdb452ad3d",
-"data/teoria/tronco-cerebelo.html": "5d5a8df11a",
+"data/teoria/tronco-cerebelo.html": "dabd0999c1",
 "docs/Resumo_Sistema_Genital_Feminino.pdf": "068bd107da",
 "docs/Resumo_Sistema_Genital_Masculino.pdf": "52b7533aba",
 "docs/Resumo_Sistema_Urinario.pdf": "7daf39e240",
@@ -355,7 +355,7 @@ const FILES = {
 "js/pins.js": "047a768b0f",
 "js/quizgen.js": "2025ba54ed",
 "js/qview.js": "f448626f24",
-"js/srs.js": "44e70d5dce",
+"js/srs.js": "3de5a724f9",
 "js/store.js": "9d0e82c728",
 "js/views/atlas.js": "200f3fadeb",
 "js/views/atlas_corte.js": "86b15c473c",
@@ -364,9 +364,9 @@ const FILES = {
 "js/views/config.js": "5208c2f1f0",
 "js/views/cortes.js": "b6a23c5dec",
 "js/views/dashboard.js": "2aa12f3f50",
-"js/views/flashcards.js": "3d101c40eb",
+"js/views/flashcards.js": "d2899cdc97",
 "js/views/insights.js": "33a0d475d6",
-"js/views/lab.js": "338a42b775",
+"js/views/lab.js": "2735eecc84",
 "js/views/progresso.js": "235d7d17ec",
 "js/views/simulados.js": "a212a57d96",
 "js/views/teoria.js": "721b1d8448",

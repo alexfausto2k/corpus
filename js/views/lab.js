@@ -15,7 +15,7 @@ async function idbDel(id) { const d = await idb(); return new Promise(r => { con
 async function loadAll() {
   LAB = await load('data/lab.json');
   // peças de outros módulos (fotos da turma com legendas escritas; atlas só na versão privada)
-  for (const f of ['data/lab2.json', 'data/lab_atlas.json', 'data/lab_tronco.json']) { try { const r = await fetch(f); if (!r.ok) continue; const x = await r.json(); Object.assign(LAB.regioes, x.regioes); LAB.pecas.push(...x.pecas.filter(p => !LAB.pecas.some(q => q.id === p.id))); Object.assign(LAB.notas, x.notas || {}); Object.assign(LAB.dicas, x.dicas || {}); } catch { } }
+  for (const f of ['data/lab2.json', 'data/lab_atlas.json']) { try { const r = await fetch(f); if (!r.ok) continue; const x = await r.json(); Object.assign(LAB.regioes, x.regioes); LAB.pecas.push(...x.pecas.filter(p => !LAB.pecas.some(q => q.id === p.id))); Object.assign(LAB.notas, x.notas || {}); Object.assign(LAB.dicas, x.dicas || {}); } catch { } }
   const base = LAB.pecas.map(p => ({ ...p, sys: LAB.regioes[p.r].sys, rn: LAB.regioes[p.r].n, src: 'gu' }));
   EXTRA = [];
   if (S.db) {

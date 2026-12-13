@@ -56,10 +56,10 @@ export async function buildBank() {
   }
   // Identificação em fotos reais (um cartão por alfinete); peças de outros módulos e do atlas privado entram se existirem
   const extra = async f => { try { const r = await fetch(f); return r.ok ? await r.json() : null; } catch { return null; } };
-  const L2 = [lab, await extra('data/lab2.json'), await extra('data/lab_atlas.json'), await extra('data/lab_tronco.json')].filter(Boolean);
+  const L2 = [lab, await extra('data/lab2.json'), await extra('data/lab_atlas.json')].filter(Boolean);
   for (const L of L2) for (const pc of L.pecas.filter(x => x.src2 !== 'pratica')) { const masks = pc.m.filter(m => m.box).map(m => m.box); pc.m.forEach((m, i) => {
     const R = L.regioes[pc.r];
-    add({ id: `lab:${pc.id}:${i}`, cat: 'id', reg: L === lab ? 'gu' : pc.src2 === 'osteo' ? 'osteo' : pc.r === 'atlas-tronco' ? 'tronco' : 'lab2', grp: R ? R.n : 'Peças', sys: R ? R.sys : 'urinario', k: norm(m.n), name: m.n,
+    add({ id: `lab:${pc.id}:${i}`, cat: 'id', reg: L === lab ? 'gu' : pc.src2 === 'osteo' ? 'osteo' : 'lab2', grp: R ? R.n : 'Peças', sys: R ? R.sys : 'urinario', k: norm(m.n), name: m.n,
       f: 'Qual estrutura está marcada?', img: pc.img, pin: [m.x, m.y], masks, b: m.n, x: m.note || (L.notas || {})[m.n] || lab.notas[m.n] || '', hint: lab.dicas[m.n] || '' });
   }); }
   // Prova prática · Prática 2: pranchas da turma recortadas por foto, rótulos cobertos e um destacado
@@ -106,13 +106,12 @@ export function decks() {
     { id: 'pecas2', n: 'Peças reais · vasos, coração e respiratório', d: 'Fotos da turma com as legendas cobertas', f: c => c.cat === 'id' && c.reg === 'lab2' },
     { id: 'osteo', n: 'Osteologia · pranchas da turma', d: 'Acidentes marcados nas fotos dos ossos (gabarito sugerido)', f: c => c.cat === 'id' && c.reg === 'osteo' },
     { id: 'vasos', n: 'Revisão de vasos · fotos da turma', d: 'Artérias e veias da cabeça, do pescoço e dos membros nas peças, com as legendas cobertas', f: c => c.cat === 'id' && c.reg === 'lab2' && c.sys === 'cardiovascular' && !/câmaras/.test(c.grp || '') },
-    { id: 'tronco', n: 'Tronco encefálico e cerebelo · modelo 3D', d: 'Pranchas do modelo 3D com os rótulos cobertos: faces, cortes, nervos cranianos, fissuras e lóbulos do cerebelo', f: c => c.cat === 'id' && c.reg === 'tronco' },
     { id: 'gincana', n: 'Gincana de neuroanatomia', d: 'Perguntas da gincana com o gabarito revisado (com as figuras na versão privada)', f: c => c.cat === 'im' || c.cat === 'gt' },
     { id: 'inerv', n: 'Só inervação (todos os músculos)', d: 'Revisão transversal', f: c => c.cat === 'nv' }
   ];
   for (const d of S.st.custom.decks) D.push({ id: 'c:' + d.id, n: d.n, d: 'Baralho personalizado', custom: d, f: c => (d.cats || []).includes(c.cat) && (!d.regs || !d.regs.length || d.regs.includes(c.reg)) || (d.ids || []).includes(c.id) || (c.cat === 'cu' && c.deck === d.n) });
   if (S.st.custom.cards.length) D.push({ id: 'meus', n: 'Meus cartões', d: 'Criados por você', f: c => c.cat === 'cu' });
-  return D.map(d => ({ ...d, cards: cs.filter(d.f) })).filter(d => d.cards.length || d.id !== 'tronco');
+  return D.map(d => ({ ...d, cards: cs.filter(d.f) }));
 }
 
 // ---------- SM-2 ----------
