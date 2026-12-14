@@ -26,7 +26,7 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
 ## Materiais da turma (dez/2026)
 - `data/lab2.json` + `img/lab2/`: fotos da turma com legendas escritas à mão cobertas por tarjas (`box` em %, por alfinete), pranchas da prática 2 e pranchas de osteologia (`osteo_*`, `src2: 'osteo'`). Público: a turma confirmou que as fotos são material próprio e podem ser publicadas.
 - `data/pratica.json` + `img/lab2/prc_*.webp`: cartões da Prática 2 (prova prática), um recorte por foto da prancha, com todos os rótulos cobertos e o pedido destacado (`hi`); gerados por `oficina/materiais/prat_pins.py` (acha a foto de cada rótulo seguindo a linha) e `prat_cards.py`. Nos flashcards, os baralhos "Prova prática" aceitam resposta digitada (`js/answer.js` corrige) e tempo de estação.
-- `data/lab_atlas.json`, `data/cards_atlas.json`, `img/aulas/`: imagens de atlas de terceiros (gincana com figuras do Netter, revisão de vasos com fotos de atlas). **Só no artifact privado** (estão no `.gitignore`; o app tolera a falta deles no GitHub).
+- Imagens de terceiros (Netter, atlas, guia do modelo 2B.3D.4U, fotos do roteiro do professor) NÃO entram nem no site nem no artifact (decisão do estudante, dez/2026). Figuras só nossas: renders do Atlas 3D, SVG próprio e fotos da turma. `data/lab_atlas.json`/`cards_atlas.json` foram retirados; o app tolera a falta deles.
 - Scripts usados para extrair/posicionar: `oficina/materiais/` (grades de coordenadas, detecção de setas e marcadores coloridos, gabaritos). O gabarito da osteologia (`os_ans.py`) é sugerido pelo assistente; páginas 25, 28 (parte), 35 e 37 e vários pontos ficaram sem resposta por incerteza.
 
 ## Login fora do Claude
