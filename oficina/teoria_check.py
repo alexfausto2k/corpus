@@ -11,6 +11,8 @@ atlas = {m['k'] for g in J('atlas/manifest.json')['groups'].values() for m in g[
 atlas |= {k + s for k in list(atlas) for s in ('D', 'E')}
 try: atlas |= set(J('data/encefalo.json').get('giros', {})) | {'sulco:' + s['id'] for s in J('data/encefalo.json').get('sulcos', [])}
 except Exception: pass
+try: atlas |= {'corte:' + c['id'] for c in J('data/encefalo.json').get('cortes', [])} | {'tronco', 'tronco:ant', 'tronco:post', 'tronco:lat', 'tronco:inf', 'tronco:csup', 'tronco:cinf', 'tronco:cant', 'tronco:cpost'} | {'acid:' + k for k in J('data/acidentes3d.json')['a']}
+except Exception: pass
 mods = {m['id'] for m in J('data/modules.json')['mods']}
 lab = {p['id'] for f in ('data/lab.json', 'data/lab2.json') for p in J(f)['pecas']}
 VOC = set('''tag plain box key prova clin deep mnem grid2 sec flow newpage num dense master sm img fig tight chip o mini note toc2 toc sub

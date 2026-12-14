@@ -526,6 +526,108 @@ export async function render(v, arg) {
   $('#cutLook', v).onclick = () => lookCut();
   $('#cutLab', v).onchange = () => ctx.onCaps(corte.cortadas);
 
+  // ---------- modo de captura (figuras dos resumos: oficina/figuras3d.py) ----------
+  // Só é chamado por script; não muda nada do uso normal. Esconde a interface, deixa o canvas com fundo claro
+  // e desenha rótulos com linhas-guia, apenas para os pontos da estrutura que estão visíveis no render.
+  window.__corpusCapture = async (o = {}) => {
+    const W = o.w || 1000, H = o.h || 700, rot = o.rotulos || [], gut = rot.length ? Math.round(W * (o.margem ?? .2)) : 0;
+    if (o.sys) { for (const s of Object.keys(sysOn)) sysOn[s] = false; for (const s of o.sys) { sysOn[s] = true; await loadGroup(SYS[s][2]); } }
+    hidden.clear(); transp.clear(); ghost.clear(); iso = null; select(null); region = o.regiao || '';
+    const sideOk = m => !o.lado || !m.userData.side || m.userData.side === o.lado;
+    const pick = (spec) => { const [k, sd, sd2] = String(spec).split('|'); return (byKey[k] || []).filter(m => (sd ? (m.userData.side === sd || m.userData.n === sd) : sideOk(m)) && (!sd2 || m.userData.side === sd2)); };
+    const dest = (o.ids || []).flatMap(pick), viz = (o.viz || []).flatMap(pick);
+    for (const m of meshes) if (!sideOk(m)) hidden.add(m.uuid);
+    for (const k of o.ocultar || []) for (const m of pick(k)) hidden.add(m.uuid);
+    if (o.isolar) iso = new Set(dest.concat(viz).map(m => m.uuid));
+    if (o.fantasma) { const keep = new Set(dest.concat(viz).map(m => m.uuid)); for (const m of meshes) if (!keep.has(m.uuid) && (o.fantasma === true || o.fantasma.includes(m.userData.s))) ghost.add(m.uuid); }
+    for (const k of o.transp || []) for (const m of pick(k)) transp.add(m.uuid);
+    if (o.opM != null) opM = o.opM; if (o.opE != null) opE = o.opE;
+    const cores = o.cores || {}; const cor = o.cor === undefined ? '#2aa6b8' : o.cor; // cor null: destaque sem mudar a cor
+    if (!o.manterCores) for (const m of meshes) m.userData.base = m.userData.base0.clone(); // modo neuro: mantém as cores de lobos/giros
+    if (cor) for (const m of dest) m.userData.base = new THREE.Color(cor);
+    for (const [k, c] of Object.entries(cores)) for (const m of pick(k)) m.userData.base = new THREE.Color(c);
+    highlight(); applyVis();
+    // área do canvas: centro da imagem; as margens laterais ficam para os rótulos
+    let st0 = document.getElementById('__cap'); if (!st0) { st0 = document.createElement('style'); st0.id = '__cap'; document.head.appendChild(st0); }
+    st0.textContent = `html,body{overflow:hidden!important}#__capbg{position:fixed;inset:0;width:${W}px;height:${H}px;background:${o.fundo || '#f4f1ea'};z-index:2147482000}
+      #a3c{position:fixed!important;left:0!important;top:0!important;width:${W}px!important;height:${H}px!important;z-index:2147482500!important;background:transparent!important}
+      #a3c>:not(canvas):not(.a3labs){display:none!important}#a3c .a3labs{display:${o.rotulosApp ? 'block' : 'none'}!important}#__capsvg{position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none}`;
+    if (!document.getElementById('__capbg')) { const d = document.createElement('div'); d.id = '__capbg'; document.body.appendChild(d); }
+    resize();
+    if (o.corte) { const c = o.corte; let pos = c.pos; if (c.ref && c.ref.startsWith('acid:')) pos = ac3.a[c.ref.slice(5)].p['xyz'.indexOf(c.eixo)] + (c.off || 0); else if (c.ref) { const b = boxOf(pick(c.ref)); const i = 'xyz'.indexOf(c.eixo); pos = (b.min.getComponent(i) + b.max.getComponent(i)) / 2 + (c.off || 0); } $('#cutLab', v).checked = !!c.nomes; setCorte({ on: true, eixo: c.eixo, pos, manter: c.manter || -1 }); }
+    if (o.neuro && neuro) Object.assign(neuro.st, o.neuro);
+    const DV = { ...DIRS, antlat: [-.6, 0, .8], antmed: [.6, 0, .8], postlat: [-.6, 0, -.8], postmed: [.6, 0, -.8], antsup: [0, .5, .86], postsup: [0, .5, -.86], antinf: [0, -.5, .86], med: [1, 0, 0] };
+    const dir = Array.isArray(o.vista) ? new THREE.Vector3(...o.vista) : o.vista ? new THREE.Vector3(...DV[o.vista]) : null;
+    if (dir || o.enquadrar || o.foco || dest.length) {
+      const fc = o.foco && (o.foco.k.startsWith('acid:') ? (ac3.a[o.foco.k.slice(5)] && new THREE.Vector3(...ac3.a[o.foco.k.slice(5)].p)) : boxOf(pick(o.foco.k)).getCenter(new THREE.Vector3()));
+      let box = fc ? new THREE.Box3().setFromCenterAndSize(fc, new THREE.Vector3(o.foco.r * 2, o.foco.r * 2, o.foco.r * 2)) : o.enquadrar ? boxOf(o.enquadrar.flatMap(pick)) : o.corte ? (() => { const cb = new THREE.Box3(); for (const c of corte.capG.children) { c.geometry.computeBoundingBox(); cb.union(c.geometry.boundingBox); } return cb.isEmpty() ? visBox() : cb; })() : dest.length && !o.todo ? boxOf(dest) : visBox();
+      if (o.zoom) { const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()).multiplyScalar(1 / o.zoom / 2); box = new THREE.Box3(c.clone().sub(s), c.clone().add(s)); }
+      cam.aspect = (W - 2 * gut) / H; frame(box, (dir || cam.position.clone().sub(ctr.target)).normalize()); cam.aspect = W / H; cam.updateProjectionMatrix(); // o modelo cabe no centro; as margens ficam para os rótulos
+      if (o.pan) { const r = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), u = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1); const d = cam.position.distanceTo(ctr.target) * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); const off = r.multiplyScalar(o.pan[0] * d).add(u.multiplyScalar(o.pan[1] * d)); cam.position.add(off); ctr.target.add(off); ctr.update(); }
+    }
+    ctr.enableDamping = false; ctr.update(); corte && corte.update();
+    await new Promise(r => setTimeout(r, 400)); renderer.render(scene, cam); scene.updateMatrixWorld(true); occPass();
+    // rótulos: ponto visível da estrutura (vértices não ocultos pela profundidade) mais próximo do centro do que se vê
+    const cw = W, out = [], faltam = [], idLab = [], idOf = new Map();
+    for (const r of rot) {
+      const [spec, txt] = Array.isArray(r) ? r : [r.k, r.t];
+      if (String(spec).startsWith('acid:')) { // acidente ósseo: ponto de data/acidentes3d.json (lado direito), só se estiver à vista
+        const a = ac3.a[spec.slice(5)]; let p = null;
+        if (a) { const q = new THREE.Vector3(...a.p); if (!corte || !corte.st.on || corte.keeps(q)) { const dirC = cam.position.clone().sub(q).normalize(); for (const d of [0, 2, 4]) { const pp = q.clone().addScaledVector(dirC, d).project(cam); if (Math.abs(pp.x) < .97 && Math.abs(pp.y) < .97 && !occluded(pp)) { p = q.clone().project(cam); break; } } } }
+        if (!p) { faltam.push(txt); continue; }
+        out.push({ t: txt, x: (p.x + 1) / 2 * cw, y: (1 - p.y) / 2 * H, lado: Array.isArray(r) ? r[2] : r.lado }); continue;
+      }
+      const li = idLab.length + 1; idLab.push({ t: txt, lado: Array.isArray(r) ? r[2] : r.lado, min: r.min || 30 });
+      for (const m of pick(spec)) if (m.visible && m.material.opacity > .3) idOf.set(m, li);
+    }
+    // passe de identificação: cada estrutura rotulada numa cor; o rótulo vai no ponto mais interno da maior mancha visível
+    if (idLab.length) {
+      const rw = 480, rh = Math.round(480 * H / cw), rt = new THREE.WebGLRenderTarget(rw, rh), buf = new Uint8Array(rw * rh * 4), sw = [], bm = {};
+      const mat = i => bm[i] ||= new THREE.MeshBasicMaterial({ color: new THREE.Color(i * 8 / 255, 0, 0), side: THREE.DoubleSide });
+      scene.traverse(x => { if (!x.isMesh || !x.visible) return; const src = x.userData.cap ? x.userData.src : x; const op = x.material && !Array.isArray(x.material) ? x.material.opacity : 1;
+        if (x.material && x.material.transparent && op < .5 && !x.userData.cap) { x.visible = false; sw.push([x, null]); return; }
+        const m2 = mat(idOf.get(src) || 0).clone(); m2.clippingPlanes = x.material.clippingPlanes || null; sw.push([x, x.material]); x.material = m2; });
+      const bgc = renderer.getClearColor(new THREE.Color()), bga = renderer.getClearAlpha();
+      renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam); renderer.readRenderTargetPixels(rt, 0, 0, rw, rh, buf);
+      renderer.setRenderTarget(null); renderer.setClearColor(bgc, bga); rt.dispose();
+      for (const [x, m] of sw) { if (m === null) x.visible = true; else { x.material.dispose(); x.material = m; } }
+      idLab.forEach((L, k) => {
+        const id = k + 1, D = new Float32Array(rw * rh); let n = 0;
+        for (let i = 0; i < rw * rh; i++) if (Math.round(buf[i * 4] / 8) === id) { D[i] = 1e9; n++; }
+        if (n < L.min * (rw / 480) ** 2) { faltam.push(L.t); return; }
+        // distância até a borda (chanfro 3-4, duas passadas)
+        for (let y = 0; y < rh; y++) for (let x = 0; x < rw; x++) { const i = y * rw + x; if (!D[i]) continue; let v = D[i]; if (x && y) v = Math.min(v, D[i - rw - 1] + 4); if (y) v = Math.min(v, D[i - rw] + 3); if (y && x < rw - 1) v = Math.min(v, D[i - rw + 1] + 4); if (x) v = Math.min(v, D[i - 1] + 3); if (!x || !y || x === rw - 1) v = Math.min(v, 3); D[i] = v; }
+        let bi = 0, bv = -1; for (let y = rh - 1; y >= 0; y--) for (let x = rw - 1; x >= 0; x--) { const i = y * rw + x; if (!D[i]) continue; let v = D[i]; if (x < rw - 1 && y < rh - 1) v = Math.min(v, D[i + rw + 1] + 4); if (y < rh - 1) v = Math.min(v, D[i + rw] + 3); if (y < rh - 1 && x) v = Math.min(v, D[i + rw - 1] + 4); if (x < rw - 1) v = Math.min(v, D[i + 1] + 3); if (y === rh - 1) v = Math.min(v, 3); D[i] = v; if (v > bv) { bv = v; bi = i; } }
+        const px = bi % rw, py = Math.floor(bi / rw);
+        out.push({ t: L.t, x: (px + .5) / rw * cw, y: (1 - (py + .5) / rh) * H, lado: L.lado });
+      });
+    }
+    // extensão do modelo na tela (pelo mapa de profundidade), para os rótulos ficarem logo ao lado dele
+    let bx0 = OCC, bx1 = -1; for (let y = 0; y < OCC; y++) for (let x = 0; x < OCC; x++) { const i = (y * OCC + x) * 4; if (occBuf[i] + occBuf[i + 1] + occBuf[i + 2] + occBuf[i + 3] < 1020) { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; } }
+    const mL = bx1 < 0 ? gut : bx0 / OCC * cw, mR = bx1 < 0 ? W - gut : (bx1 + 1) / OCC * cw;
+    // distribuição nas margens, sem sobreposição
+    const fs = o.fonte || 17, gap = fs + 9; let svg = '';
+    for (const lado of ['e', 'd']) {
+      const L = out.filter(l => (l.lado || (l.x < W / 2 ? 'e' : 'd')) === lado).sort((a, b) => a.y - b.y);
+      let y = 0; for (const l of L) { l.ty = Math.max(l.y, y + gap, fs); y = l.ty; }
+      for (let i = L.length - 1, lim = H - 6; i >= 0; i--) { L[i].ty = Math.min(L[i].ty, lim); lim = L[i].ty - gap; }
+      for (const l of L) { const tw = l.t.length * fs * .55 + 14; l.ex = lado === 'e' ? Math.min(mL - 14, l.x - 10) : Math.max(mR + 14, l.x + 10); l.ex = lado === 'e' ? Math.max(l.ex, tw) : Math.min(l.ex, W - tw); }
+      // desfaz cruzamentos de linhas-guia trocando as posições dos textos vizinhos
+      const cruza = (a, b) => { const d = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); const A = [a.x, a.y], B = [a.ex, a.ty], C = [b.x, b.y], D = [b.ex, b.ty]; return d(A, B, C) * d(A, B, D) < 0 && d(C, D, A) * d(C, D, B) < 0; };
+      for (let it = 0; it < 4; it++) for (let i = 0; i + 1 < L.length; i++) for (let j = i + 1; j < Math.min(L.length, i + 4); j++) if (cruza(L[i], L[j])) { const t = L[i].ty; L[i].ty = L[j].ty; L[j].ty = t; }
+      for (const l of L) {
+        const ex = l.ex, tx = lado === 'e' ? ex - 6 : ex + 6;
+        svg += `<path d="M${l.x.toFixed(1)},${l.y.toFixed(1)} L${ex.toFixed(1)},${l.ty.toFixed(1)}" fill="none" stroke="#2b3436" stroke-width="1.3" opacity=".85"/><circle cx="${l.x.toFixed(1)}" cy="${l.y.toFixed(1)}" r="3.6" fill="#fff" stroke="#1b2224" stroke-width="1.6"/>`;
+        svg += `<text x="${tx.toFixed(1)}" y="${(l.ty + fs * .35).toFixed(1)}" text-anchor="${lado === 'e' ? 'end' : 'start'}" font-family="Figtree, Inter, Helvetica, Arial, sans-serif" font-size="${fs}" font-weight="600" fill="#1b2224" paint-order="stroke" stroke="${o.fundo || '#f4f1ea'}" stroke-width="4">${esc(l.t)}</text>`;
+      }
+    }
+    let sv = document.getElementById('__capsvg'); if (!sv) { sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.id = '__capsvg'; document.body.appendChild(sv); }
+    sv.setAttribute('width', W); sv.setAttribute('height', H); sv.setAttribute('viewBox', `0 0 ${W} ${H}`); sv.innerHTML = svg;
+    if (o.rotulosApp) placeLabels();
+    renderer.render(scene, cam);
+    return { faltam, ok: out.map(l => l.t) };
+  };
+
   // ---------- início ----------
   resize(); loop();
   await loadGroup('esqueleto');

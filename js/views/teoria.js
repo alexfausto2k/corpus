@@ -1,5 +1,5 @@
 // Anatomia Teórica: catálogo por sistemas e leitor de módulos.
-import { $, $$, esc, ic, load, loadText, toast, tile, ring, SECS as SECS0, secsOf } from '../core.js';
+import { $, $$, esc, ic, load, loadText, toast, tile, ring, modal, SECS as SECS0, secsOf } from '../core.js';
 import { S, save, setLast, log } from '../store.js';
 import { fixation, guFixation } from '../quizgen.js';
 import { qHTML, bindQ, isRight } from '../qview.js';
@@ -127,6 +127,8 @@ async function reader(v, m, M) {
     sr.innerHTML = `<link rel="stylesheet" href="css/gu_base.css"><link rel="stylesheet" href="data/gu/gu.css">${m.doc ? '<link rel="stylesheet" href="data/teoria/teoria.css">' : ''}<div class="res" lang="pt-BR">${guBody}</div>`;
     // tabelas largas rolam na horizontal dentro da própria caixa
     sr.querySelectorAll('figure.fig > svg').forEach(g => { const w = document.createElement('div'); w.className = 'sx'; g.before(w); w.append(g); });
+    // figuras do atlas: tocar amplia (no celular os rótulos ficam pequenos)
+    sr.querySelectorAll('figure img').forEach(im => { im.style.cursor = 'zoom-in'; im.onclick = () => { const cap = im.closest('figure').querySelector('figcaption'); const md = modal(`<div class="row"><span class="sp"></span><button class="ibtn" data-close aria-label="Fechar">${ic('x')}</button></div><div style="overflow:auto;max-height:78vh;touch-action:pinch-zoom"><img src="${im.getAttribute('src')}" alt="${esc(im.alt)}" style="width:100%;min-width:min(1000px,160vw);height:auto;display:block"></div>${cap ? `<p class="sm mut" style="margin-top:8px">${cap.innerHTML}</p>` : ''}`, { wide: true }); md.el.querySelectorAll('a.atl').forEach(a => a.addEventListener('click', () => md.close())); }; });
     sr.querySelectorAll('table').forEach(t => { if (t.parentElement.classList.contains('tblwrap')) return; const w = document.createElement('div'); w.className = 'tblwrap'; t.before(w); w.append(t); });
   }
   // cortes seccionais interativos
