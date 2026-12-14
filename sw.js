@@ -1,6 +1,6 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-acccd22866";
+const CACHE = "corpus-6ab7fc9009";
 const FILES = {
 "./": "dc36eff8de",
 "firestore.rules": "a3f57daeeb",
@@ -14,7 +14,7 @@ const FILES = {
 "atlas/musculos.txt": "3db6626696",
 "atlas/neuro.txt": "34ea1faa90",
 "atlas/visceras.txt": "6ac0e5da53",
-"css/app.css": "56577f625e",
+"css/app.css": "03df39e85d",
 "css/gu_base.css": "bfec610765",
 "data/acidentes3d.json": "9bf1615de8",
 "data/cortes.json": "899ea17d4e",
@@ -485,7 +485,7 @@ const FILES = {
 "js/ai.js": "a4b4c15a58",
 "js/answer.js": "54b4808106",
 "js/cloud.js": "4164e37568",
-"js/core.js": "9b83299882",
+"js/core.js": "14934dba70",
 "js/firebase-config.js": "3a05c6f678",
 "js/main.js": "a86e77fa56",
 "js/merge.js": "411f57bfad",
@@ -501,7 +501,7 @@ const FILES = {
 "js/views/biblioteca.js": "968c9506c5",
 "js/views/config.js": "54d4839a05",
 "js/views/cortes.js": "b6a23c5dec",
-"js/views/dashboard.js": "2aa12f3f50",
+"js/views/dashboard.js": "b23707e66d",
 "js/views/flashcards.js": "3d101c40eb",
 "js/views/insights.js": "33a0d475d6",
 "js/views/lab.js": "338a42b775",

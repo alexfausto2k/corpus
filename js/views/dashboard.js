@@ -115,12 +115,30 @@ export async function render(v) {
       <div class="list">${st.log.slice(0, 4).map(l => { const [i, k] = KIND[l.k] || ['info', l.k]; return `<div class="li"><span class="ic">${ic(i)}</span><div class="tx"><b>${esc(l.title || l.name || k)}</b><span>${esc(k)}${l.score !== undefined ? ` · ${l.score}%` : ''}${l.ok !== undefined ? (l.ok ? ' · acertou' : ' · errou') : ''}</span></div><span class="mut xs nowrap">${fmtAgo(l.t)}</span></div>`; }).join('')}</div></div>
   </div>`;
 
+  // conta: convite para entrar (site fora do Claude) ou selo de sincronizado
+  const G = `<svg class="gmark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>`;
+  let skip = 0; try { skip = +localStorage.getItem('corpus-login-skip') || 0; } catch { }
+  const convite = S.cloud && !S.uid && Date.now() - skip > 5 * 864e5 ? `<div class="loginc" role="region" aria-label="Entrar">
+    <div class="lc-ic">${ic('sync')}</div>
+    <div class="lc-tx"><b>Seu progresso em todos os aparelhos</b><span>Entre com o Google e continue no iPad, no computador ou no celular de onde parou. O que você já estudou aqui é mantido.</span></div>
+    <div class="lc-act"><button class="gbtn" id="lcIn">${G}<span>Entrar com Google</span></button><button class="btn g s" id="lcNo">Agora não</button></div></div>` : '';
+  const selo = S.cloud && S.uid ? `<button class="acct" id="acct" title="Conta e sincronização"><span class="av">${esc(((S.me && (S.me.name || S.me.email)) || '?').trim()[0].toUpperCase())}</span><span class="acc-t"><b>${esc((S.me && S.me.name ? S.me.name.split(' ')[0] : 'Conectado'))}</b><span>${ic('check')}Sincronizado</span></span></button>` : '';
   v.innerHTML = `<div class="head dhead"><div class="t"><h1>${hi}${name ? ', ' + esc(name) : ''}.</h1><p>${isNew ? 'Este painel se preenche com os seus próprios resultados à medida que você estuda.' : `${H.total ? `Você tem <b>${H.total}</b> cartões para hoje` : 'Seus cartões estão em dia'}${sq ? ` e está há <b>${sq} dia${sq > 1 ? 's' : ''}</b> seguidos estudando` : ''}.`}</p></div>
-    ${isNew ? '' : `<a class="btn" href="#progresso">${ic('chart')}Ver progresso</a>`}</div>
+    <div class="dh-act">${selo}${isNew ? '' : `<a class="btn" href="#progresso">${ic('chart')}Ver progresso</a>`}</div></div>
+  ${convite}
   <div class="dgrid">${trilha}${hojeHTML}</div>
   <div class="dgrid" style="margin-top:20px">${sistemas}${revisao}</div>
   ${desempenho}`;
 
+  const lcIn = v.querySelector('#lcIn'); if (lcIn) lcIn.onclick = async () => { lcIn.disabled = true; lcIn.querySelector('span').textContent = 'Abrindo o Google…'; try { const { signIn } = await import('../cloud.js'); await signIn(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message || e)); lcIn.disabled = false; lcIn.querySelector('span').textContent = 'Entrar com Google'; } };
+  const lcNo = v.querySelector('#lcNo'); if (lcNo) lcNo.onclick = () => { try { localStorage.setItem('corpus-login-skip', Date.now()); } catch { } const c = v.querySelector('.loginc'); c.classList.add('out'); setTimeout(() => c.remove(), 220); toast('Dá para entrar depois em Configurações.'); };
+  const acct = v.querySelector('#acct'); if (acct) acct.onclick = () => {
+    const m = modal(`<div class="row"><span class="av lg">${esc(((S.me.name || S.me.email || '?').trim()[0]).toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(S.me.name || 'Sua conta')}</b><div class="mut sm" style="overflow:hidden;text-overflow:ellipsis">${esc(S.me.email || '')}</div></div><button class="ibtn" data-close aria-label="Fechar">${ic('x')}</button></div>
+      <p class="sm mut" style="margin:14px 0">Seu progresso é salvo na nuvem e mesclado com o deste aparelho ao abrir o site, ao voltar para a aba e a cada minuto.</p>
+      <div class="row"><button class="btn g" id="acOut">Sair</button><span class="sp"></span><button class="btn p" id="acSy">${ic('sync')}Sincronizar agora</button></div>`);
+    m.el.querySelector('#acSy').onclick = async () => { const { syncNow } = await import('../store.js'); await syncNow(); toast('Sincronizado.'); m.close(); };
+    m.el.querySelector('#acOut').onclick = async () => { const { signOut } = await import('../cloud.js'); await signOut(); m.close(); toast('Você saiu. O progresso continua neste aparelho.'); };
+  };
   // seção escolhida na trilha: o leitor rola até ela
   v.querySelectorAll('[data-sec]').forEach(a => a.addEventListener('click', () => sessionStorage.setItem('corpus-sec', a.dataset.sec)));
   v.querySelectorAll('[data-cat]').forEach(a => a.addEventListener('click', () => sessionStorage.setItem('corpus-cat', a.dataset.cat)));

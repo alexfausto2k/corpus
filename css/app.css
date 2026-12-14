@@ -735,3 +735,31 @@ body:has(.view.full) .gsearch{display:none}
 }
 .nseg button{padding:6px 4px;font-size:12.5px;min-height:32px}
 .doc:has(.gushadow){max-width:1000px}
+
+/* conta (login com Google) no Início */
+.dhead .dh-act{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-left:auto}
+.loginc{display:flex;align-items:center;gap:16px;padding:16px 18px;margin:-6px 0 20px;border-radius:var(--rl);background:linear-gradient(135deg,var(--pr-soft),var(--sf));border:1px solid var(--line);box-shadow:var(--sh1);transition:opacity .2s,transform .2s}
+.loginc.out{opacity:0;transform:translateY(-6px)}
+.loginc .lc-ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--pr);color:var(--pr-on)}
+.loginc .lc-ic svg{width:22px;height:22px}
+.loginc .lc-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.loginc .lc-tx b{font-size:16px;letter-spacing:-.01em}
+.loginc .lc-tx span{color:var(--mut);font-size:13.5px;line-height:1.45}
+.loginc .lc-act{display:flex;gap:8px;align-items:center;flex:none}
+.gbtn{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 18px 0 14px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:#1f1f1f;font:600 14.5px var(--fu);cursor:pointer;box-shadow:0 1px 2px rgb(0 0 0/.08);transition:box-shadow .15s,transform .1s}
+.gbtn:hover{box-shadow:0 2px 8px rgb(0 0 0/.14)}.gbtn:active{transform:scale(.98)}.gbtn:disabled{opacity:.7;cursor:wait}
+.gbtn .gmark{width:20px;height:20px;flex:none}
+.acct{display:inline-flex;align-items:center;gap:10px;padding:5px 14px 5px 5px;border-radius:999px;border:1px solid var(--line);background:var(--sf);color:var(--ink);cursor:pointer;font:inherit}
+.acct:hover{background:var(--sf2)}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--pr);color:var(--pr-on);font-weight:700;font-size:15px;flex:none}
+.av.lg{width:46px;height:46px;font-size:19px;margin-right:12px}
+.acct .acc-t{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.acct .acc-t b{font-size:13.5px}
+.acct .acc-t span{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;color:var(--ok)}
+.acct .acc-t span svg{width:12px;height:12px}
+@media (max-width:640px){
+  .loginc{flex-wrap:wrap;padding:14px}
+  .loginc .lc-act{width:100%}
+  .loginc .gbtn{flex:1;justify-content:center}
+  .dhead .dh-act{margin-left:0;width:100%}
+}
