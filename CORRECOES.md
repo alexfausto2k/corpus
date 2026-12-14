@@ -60,3 +60,18 @@ Quatro revisões (membro superior, inferior, crânio, tronco/pelve), notas compl
 - `data/lab_tronco.json` agora é PÚBLICO e vem do nosso modelo: 8 pranchas renderizadas (`img/tronco/*.webp`) com 82 alfinetes postos pela geometria (`oficina/tronco_pranchas.py`). Substitui as pranchas do 2B.3D.4U (nada de terceiros).
 - Atlas 3D: modo "Tronco encefálico e cerebelo" (`#atlas-tronco`, `js/views/atlas_tronco.js`, dados em `data/tronco.json` por `oficina/tronco3d.py`): raízes dos nervos II (coto) e III–XII dos dois lados saindo da origem aparente medida na malha (conferida em Machado, cap. 5), raiz espinal do XI, coto da medula cervical, fissuras horizontal e prima (prima aproximada, sem alfinete).
 - Fora por não estarem na malha ou sem segurança: colículo facial, trígonos, área vestibular, lóbulos do vérmis, fissura póstero-lateral, C1/C2, estruturas internas. Detalhes em `oficina/revisao/tronco3d.md`.
+
+## 14/12/2026 · Revisão de texto completa dos resumos (`data/teoria/`, 33 módulos)
+Todos os resumos (menos os gu-*) relidos por inteiro e conferidos no Moore 7ª ed. (e Machado 4ª ed. nos de neuro). Lista completa, com trecho antes → depois e página, em `oficina/revisao/texto-teoria.md`. Correções (14, em 9 módulos):
+- articulacoes: atlantoaxiais laterais são sinoviais planas (só a mediana é trocoide).
+- musculos-ms: arco doloroso do supraespinal 50°–130° (Moore), não 60°–120° (texto, figura, pontos, resposta).
+- ossos-mi: crista ilíaca sem glúteo médio e ilíaco (como já corrigido em landmarks.json).
+- nervos-mi: obturatório lateral aos vasos ilíacos internos e ao ureter (o texto dizia medial ao ureter); mnemônico do plantar medial LOAF → LAFF.
+- respiratorio: drenagem linfática do lobo inferior esquerdo (muitos vasos vão aos traqueobronquiais superiores direitos; pendência antiga resolvida); istmo da tireoide nos anéis 2 e 3 (não 2 a 4).
+- digestorio-tubo: mnemônico “1, 1, 3” → “12-1-3”; SAD PUCER com o R valendo por Reto e Rins.
+- linfatico: ducto torácico cruza para a esquerda em T4–T6 (não T4–T5); lateralidade do quilotórax reescrita a partir desse cruzamento.
+- topo-cabeca-pescoco: mnemônico do seio cavernoso “OTO-V1-V2” → “O-T-O-M”; istmo nos anéis 2 e 3.
+- sentidos-orelha: miringotomia anteroinferior (Moore), com `var` para a versão posteroinferior.
+- Pendências antigas: nove regiões do abdome (texto já seguia Moore p. 246); Rinne/Weber e lateralidade do quilotórax não constam no Moore: mantidos (corretos pela semiologia e pelo trajeto do ducto); mnemônicos autorais conferidos com as listas (corrigidos os quatro acima).
+- Observação: o eixo do baço “quase paralelo à costela X” está no Moore (p. 333); a retirada em visceras.json (07/12) não era necessária.
+- 2026-12-14 · visceras.json (baço): devolvido "eixo longo quase paralelo à costela X" (Moore p. 333).
