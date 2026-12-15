@@ -1,11 +1,11 @@
 """O artifact do Claude aceita no máximo 512 arquivos por versão. Para caber, as figuras dos resumos
 (img/teoria/** e img/gu/**) vão embutidas como data URI dentro dos próprios HTML (data/teoria/*.html, data/gu/*.html)
 SÓ na cópia publicada no artifact; no GitHub elas continuam arquivos separados.
-Uso: python3 oficina/artifact_stage.py [saida=/tmp/stage]  → grava as cópias e imprime a lista de 'as' para publish_files.
+Uso: python3 oficina/artifact_stage.py [saida=/home/claude/stage]  → grava as cópias e imprime a lista de 'as' para publish_files.
 Depois publique essas cópias e remova img/teoria/** e img/gu/** do artifact."""
 import os, re, sys, base64, json
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/stage'
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/stage'
 MIME = {'.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml'}
 files = []
 for d in ('data/teoria', 'data/gu'):

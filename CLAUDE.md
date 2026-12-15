@@ -35,7 +35,7 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
 - `js/cloud.js` + `js/firebase-config.js`: no GitHub Pages, "Entrar com Google" (Firebase Auth) e progresso em `users/{uid}/estado/{estado|srs|log|quiz}` no Firestore, mesclado por `js/merge.js` (mesma lógica da conta Claude). Sem `firebaseConfig` (null) o login some. Regras de segurança em `firestore.rules`. Dentro do Claude o login não aparece (a conta Claude já sincroniza).
 
 ## Publicação
-- O artifact aceita no máximo 512 arquivos: as figuras de `img/teoria/**` e `img/gu/**` vão embutidas nos HTML só na cópia do artifact (`python3 oficina/artifact_stage.py` grava em /tmp/stage; publique `data/teoria/*.html` e `data/gu/*.html` de lá) e esses arquivos de imagem não são enviados ao artifact.
+- O artifact aceita no máximo 512 arquivos: as figuras de `img/teoria/**` e `img/gu/**` vão embutidas nos HTML só na cópia do artifact (`python3 oficina/artifact_stage.py` grava em /home/claude/stage; publique `data/teoria/*.html` e `data/gu/*.html` de lá) e esses arquivos de imagem não são enviados ao artifact.
 1. GitHub Pages (este repositório): commit + push na `main`.
 2. Artifact do Claude "Corpus · Anatomia" (slug `b803923c-9a63-4e6d-b0e2-4d40675730db`): publicar os mesmos arquivos (exceto `oficina/`, `*.md`, `.nojekyll`) com `publish_files` em modo patch. Lá o progresso vai para a conta (capabilities db/user/assets/sample); no GitHub fica no navegador e o assistente de IA não funciona.
 
