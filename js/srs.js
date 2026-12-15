@@ -56,10 +56,10 @@ export async function buildBank() {
   }
   // Identificação em fotos reais (um cartão por alfinete); peças de outros módulos e do atlas privado entram se existirem
   const extra = async f => { try { const r = await fetch(f); return r.ok ? await r.json() : null; } catch { return null; } };
-  const L2 = [lab, await extra('data/lab2.json'), await extra('data/lab_atlas.json'), await extra('data/lab_tronco.json')].filter(Boolean);
+  const L2 = [lab, await extra('data/lab2.json'), await extra('data/lab3.json'), await extra('data/lab_atlas.json'), await extra('data/lab_tronco.json')].filter(Boolean);
   for (const L of L2) for (const pc of L.pecas.filter(x => x.src2 !== 'pratica')) { const masks = pc.m.filter(m => m.box).map(m => m.box); pc.m.forEach((m, i) => {
     const R = L.regioes[pc.r];
-    add({ id: `lab:${pc.id}:${i}`, cat: 'id', reg: L === lab ? 'gu' : pc.src2 === 'osteo' ? 'osteo' : pc.r === 'atlas-tronco' ? 'tronco' : 'lab2', grp: R ? R.n : 'Peças', sys: R ? R.sys : 'urinario', k: norm(m.n), name: m.n,
+    add({ id: `lab:${pc.id}:${i}`, cat: 'id', reg: L === lab ? 'gu' : pc.src2 === 'osteo' ? 'osteo' : pc.src2 === 'cadernos' ? 'cadernos' : pc.r === 'atlas-tronco' ? 'tronco' : 'lab2', grp: R ? R.n : 'Peças', sys: R ? R.sys : 'urinario', k: norm(m.n), name: m.n,
       f: 'Qual estrutura está marcada?', img: pc.img, pin: [m.x, m.y], masks, b: m.n, x: m.note || (L.notas || {})[m.n] || lab.notas[m.n] || '', hint: lab.dicas[m.n] || '' });
   }); }
   // Prova prática · Prática 2: pranchas da turma recortadas por foto, rótulos cobertos e um destacado
@@ -102,6 +102,7 @@ export function decks() {
     { id: 'irrig', n: 'Irrigação e drenagem das vísceras', d: 'Revisão transversal de artérias e veias', f: c => c.cat === 'ir' },
     { id: 'pratica', n: 'Prova prática · todas as estações', d: 'Todas as fotos de peças e pranchas da prática, para treinar como na prova (dá para responder digitando)', f: c => c.cat === 'id' },
     { id: 'pratica2', n: 'Prova prática · Prática 2 (pranchas)', d: 'Seios da face, faringe, laringe, pulmões, pleuras, carótidas e vasos do membro superior', f: c => c.cat === 'id' && c.reg === 'pratica' },
+    { id: 'cadernos', n: 'Prova prática · fotos dos cadernos', d: 'Peças da turma anotadas nos cadernos: coração, vasos, respiratório, digestório, ossos e articulações, neuroanatomia, histologia e gênito-urinário (dá para responder digitando)', f: c => c.cat === 'id' && c.reg === 'cadernos' },
     { id: 'pecas', n: 'Peças reais · Gênito-urinário', d: 'Fotos da prática com alfinetes', f: c => c.cat === 'id' && c.reg === 'gu' },
     { id: 'pecas2', n: 'Peças reais · vasos, coração e respiratório', d: 'Fotos da turma com as legendas cobertas', f: c => c.cat === 'id' && c.reg === 'lab2' },
     { id: 'osteo', n: 'Osteologia · pranchas da turma', d: 'Acidentes marcados nas fotos dos ossos (gabarito sugerido)', f: c => c.cat === 'id' && c.reg === 'osteo' },
