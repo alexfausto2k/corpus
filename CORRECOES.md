@@ -76,3 +76,4 @@ Todos os resumos (menos os gu-*) relidos por inteiro e conferidos no Moore 7ª e
 - Observação: o eixo do baço “quase paralelo à costela X” está no Moore (p. 333); a retirada em visceras.json (07/12) não era necessária.
 - 2026-12-14 · visceras.json (baço): devolvido "eixo longo quase paralelo à costela X" (Moore p. 333).
 - 2026-12-15 · cadernos do estudante (data/lab3.json) · anotações ajustadas ao entrar, com nota na ficha: "linha terminal" → sulco terminal da língua; "seio sigmoide/transverso" no crânio seco → sulco do seio; "ramo profundo da a. dorsal do pé" → ramo plantar profundo; "ligamento de Treitz" → músculo suspensor do duodeno; "metacarpos" escrito no pé → ponto retirado (seriam metatarsos). Detalhes e pontos deixados de fora em oficina/revisao/cadernos.md.
+- 2026-12-15 · data/gu/*.html: retiradas 7 figuras de atlas de terceiros (Netter/Sobotta) dos resumos de GU, pela regra de imagens.

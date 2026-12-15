@@ -1,6 +1,6 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-db6a96a238";
+const CACHE = "corpus-f7f751baac";
 const FILES = {
 "./": "dc36eff8de",
 "firestore.rules": "a3f57daeeb",
@@ -34,9 +34,9 @@ const FILES = {
 "data/structures.json": "85bf5e6c20",
 "data/tronco.json": "8c43dee9be",
 "data/visceras.json": "9c8198b688",
-"data/gu/fem.html": "8407dbd319",
+"data/gu/fem.html": "9b44c3f629",
 "data/gu/gu.css": "cc70018112",
-"data/gu/masc.html": "3d86a4b25a",
+"data/gu/masc.html": "88c7c01368",
 "data/gu/uri.html": "913d9ff278",
 "data/teoria/articulacoes.html": "ed0560dccf",
 "data/teoria/cardio-coracao.html": "f20e214b48",
@@ -86,20 +86,13 @@ const FILES = {
 "img/gu/fem/ovario_corte.webp": "3180146cc0",
 "img/gu/fem/perineo.webp": "03c988b46e",
 "img/gu/fem/sagital.webp": "55d3f6e553",
-"img/gu/fem/tuba_frontal.webp": "e85be78cf2",
 "img/gu/fem/utero_idades.webp": "7cb3343cb9",
 "img/gu/fem/vulva.webp": "57fb1435a3",
 "img/gu/masc/camadas_diag.webp": "fd5f54f1ac",
-"img/gu/masc/descida.webp": "235d306e94",
-"img/gu/masc/epididimo_frontal.webp": "b1aa8a5f4f",
-"img/gu/masc/escroto_netter.webp": "3edfef5b07",
 "img/gu/masc/irrigacao.webp": "21eaebccca",
 "img/gu/masc/penis_face.webp": "d11db8ee95",
-"img/gu/masc/penis_vasos.webp": "37ce20c4c1",
 "img/gu/masc/posterior_bexiga.webp": "f3e84e3f42",
 "img/gu/masc/prostata_cortes.webp": "153a8408dc",
-"img/gu/masc/prostata_frontal.webp": "13e632ba6b",
-"img/gu/masc/vesiculas_netter.webp": "9cbb29d6c5",
 "img/gu/masc/visao.webp": "6d567bae36",
 "img/gu/uri/acessorias.webp": "edbe2d40d1",
 "img/gu/uri/bexiga_config.webp": "7ca851fe38",
