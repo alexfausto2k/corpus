@@ -237,8 +237,10 @@ export async function render(v, arg) {
     const ai = fx.querySelector('[data-ai]'); if (ai) ai.onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Explique a estrutura "${m.userData.n}" (${SYS[m.userData.s][0]}): localização, relações, irrigação, inervação e correlação clínica.`); };
     if (focus) frame(boxOf(group(m)));
   }
+  // fichas próprias de malhas que dividem a mesma chave (ex.: cada osso do carpo dentro de 'carpo'): campo nm em structures.json
+  const porNome = Object.fromEntries(Object.values(st.s).filter(x => x.nm).map(x => [x.nm, x]));
   function ficha(d) {
-    const M = mu.m.find(x => x.id === d.k); const s = st.s[d.k] || {}; const r = s.ref ? ne.p.find(p => p.id === s.ref) : null;
+    const M = mu.m.find(x => x.id === d.k); const s = porNome[d.n] || st.s[d.k] || {}; const r = s.ref ? ne.p.find(p => p.id === s.ref) : null;
     const side = d.side === 'D' ? 'direito' : d.side === 'E' ? 'esquerdo' : '';
     const row = (l, t) => t ? `<div><b>${l}</b>${esc(t)}</div>` : '';
     let body = '';

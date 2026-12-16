@@ -106,6 +106,8 @@ NOVOS = [
 ]
 
 d = json.load(open(F))
+# os ossos do carpo inteiros são ossos (data/structures.json), não acidentes (pedido do estudante, 16/12)
+NOVOS = [x for x in NOVOS if x['id'] not in ('escafoide', 'semilunar', 'piramidal', 'pisiforme', 'trapezio', 'trapezoide', 'capitato', 'hamato')]
 ids = {x['id'] for x in NOVOS}
 velhos = {x['id'] for x in d['l']}
 rep = ids & velhos - {x['id'] for x in NOVOS if x['id'] in velhos and False}

@@ -1,6 +1,6 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-0bdb183968";
+const CACHE = "corpus-f3e62b2280";
 const FILES = {
 "./": "dc36eff8de",
 "firestore.rules": "a3f57daeeb",
@@ -16,14 +16,14 @@ const FILES = {
 "atlas/visceras.txt": "6ac0e5da53",
 "css/app.css": "03df39e85d",
 "css/gu_base.css": "bfec610765",
-"data/acidentes3d.json": "9bf1615de8",
+"data/acidentes3d.json": "acc038468b",
 "data/cortes.json": "899ea17d4e",
 "data/encefalo.json": "75de989073",
 "data/lab.json": "9226f236a2",
 "data/lab2.json": "c0d5d7fec0",
 "data/lab3.json": "9ffabe2d1f",
 "data/lab_tronco.json": "bfbd803afa",
-"data/landmarks.json": "ecd11f8a38",
+"data/landmarks.json": "b6b8ad960b",
 "data/modules.json": "fc6b5fbe57",
 "data/muscles.json": "53d3c818ff",
 "data/neuro.json": "189376fa85",
@@ -31,7 +31,7 @@ const FILES = {
 "data/questions.json": "b8effb1bfb",
 "data/questions_gu.json": "3730d21838",
 "data/regioes.json": "bd0c00687d",
-"data/structures.json": "85bf5e6c20",
+"data/structures.json": "4a44526a01",
 "data/tronco.json": "8c43dee9be",
 "data/visceras.json": "9c8198b688",
 "data/gu/fem.html": "9b44c3f629",
@@ -637,9 +637,9 @@ const FILES = {
 "js/pins.js": "047a768b0f",
 "js/quizgen.js": "0a1cc570c9",
 "js/qview.js": "f448626f24",
-"js/srs.js": "56ab617365",
+"js/srs.js": "8e6ca9dcb0",
 "js/store.js": "aee874873e",
-"js/views/atlas.js": "19a702b010",
+"js/views/atlas.js": "d8f17bffc8",
 "js/views/atlas_corte.js": "86b15c473c",
 "js/views/atlas_neuro.js": "f8cf68e8c2",
 "js/views/atlas_tronco.js": "1baff27283",

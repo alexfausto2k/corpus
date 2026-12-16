@@ -165,11 +165,11 @@ def regras():
     A['processo-coronoide-ulna'] = contato('ulna', ['braquial'], faixa=(.75, 1), escolha='ant', rmax=9)
     A['tuberosidade-do-radio'] = contato('radio', ['biceps-braquial'], faixa=(.7, 1), escolha='maior', rmax=9)
     A['processo-estiloide-radio'] = extremo('radio', 'inf+0.6lat', r=6)
-    A['pisiforme'] = centro('carpo', name='Pisiforme', r=7)
+    P_PIS = centro('carpo', name='Pisiforme', r=7)  # o pisiforme é osso (structures.json); o ponto só serve para o canal ulnar
     A['hamulo-hamato'] = extremo('carpo', 'ant', name='Hamato', r=5)
     ret = verts('retinaculo-flexores', 'D', None, E).mean(0); cap = bone('carpo', name='Capitato')['V'].mean(0)
     A['tunel-do-carpo'] = dict(m=bone('carpo', name='Capitato')['meta']['id'], p=[round(float(x), 1) for x in (ret + cap) / 2], r=9, como='entre o retináculo dos flexores e o capitato', solto=True)
-    A['canal-ulnar'] = dict(m=bone('carpo', name='Pisiforme')['meta']['id'], p=[round(float(x), 1) for x in (P(A['pisiforme']) + P(A['hamulo-hamato'])) / 2], r=7, como='entre pisiforme e hâmulo do hamato', solto=True)
+    A['canal-ulnar'] = dict(m=bone('carpo', name='Pisiforme')['meta']['id'], p=[round(float(x), 1) for x in (P(P_PIS) + P(A['hamulo-hamato'])) / 2], r=7, como='entre pisiforme e hâmulo do hamato', solto=True)
     A['tabaqueira-anatomica'] = extremo('carpo', 'lat+0.7post', name='Escafoide', r=9)
     ep = (P(A['epicondilo-medial']) + P(A['epicondilo-lateral'])) / 2
     A['fossa-cubital'] = entao(ponto('umero', ep), [0, -12, 22], r=20, como='+ deslocado à frente da prega do cotovelo')
@@ -285,8 +285,6 @@ def regras():
     A['incisura-troclear'] = encosta('ulna', 'umero', escolha='maior', d=4, rmax=9)
     A['incisura-radial'] = encosta('ulna', 'radio', faixa=(.75, 1), escolha='maior', d=4, rmax=6)
     A['cabeca-radio'] = extremo('radio', 'sup', r=8)
-    A['escafoide'] = centro('carpo', name='Escafoide', r=8)
-    A['semilunar'] = centro('carpo', name='Semilunar', r=7)
     A['trapezio-osso'] = extremo('carpo', 'ant', name='Trapézio (osso)', r=6)
     A['eips'] = extremo('osso-do-quadril', 'post', faixa=(.6, .85), r=8)
     QV = bone('osso-do-quadril')['V']; wb = QV[band(QV, .62, .88)]; cy, cz = np.median(wb[:, 1]), np.quantile(wb[:, 2], .68)
@@ -544,6 +542,7 @@ if __name__ == '__main__':
             if v is None: A.pop(k, None)
             else: A[k] = {**A.get(k, {}), **{kk: vv for kk, vv in v.items()}}
     ids = [l['id'] for l in json.load(open(f'{R}/data/landmarks.json'))['l']]
+    A = {k: v for k, v in A.items() if k in ids}  # só o que é acidente em landmarks.json (os ossos do carpo são ossos)
     sem = [i for i in ids if i not in A]
     print(len(A), 'marcados;', len(sem), 'sem marcação:', sem)
     json.dump({'nota': 'Gerado por oficina/acidentes3d.py. Lado direito. p em mm (x=esquerda, y=cima, z=frente); r = raio do destaque.', 'a': A, 'faltam': {k: v for k, v in FALTAM.items() if k in sem}}, open(f'{R}/data/acidentes3d.json', 'w'), ensure_ascii=False, separators=(',', ':'))
