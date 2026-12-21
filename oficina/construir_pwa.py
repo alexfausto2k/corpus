@@ -10,18 +10,19 @@ for d, ds, fs in os.walk(RAIZ):
     ds[:] = sorted(x for x in ds if x not in FORA and not x.startswith('.'))
     for f in sorted(fs):
         rel = os.path.relpath(os.path.join(d, f), RAIZ)
-        if rel in IGNORA or f.startswith('.') or rel.startswith('img/aulas/') or '__pycache__' in rel: continue
+        if rel in IGNORA or f.startswith('.') or rel.startswith(('img/aulas/', 'img/cadaver/')) or '__pycache__' in rel: continue
         files[rel] = hashlib.sha1(open(os.path.join(d, f), 'rb').read()).hexdigest()[:10]
 files = {'./': files['index.html'], **files}
 cache = 'corpus-' + hashlib.sha1(json.dumps(files, sort_keys=True).encode()).hexdigest()[:10]
 sw = f'''// Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
 const CACHE = "{cache}";
+const EXTRA = 'corpus-cadaver'; // imagens da aba Cadáver: guardadas conforme o uso
 const FILES = {json.dumps(files, indent=0, ensure_ascii=False)};
 const tell = m => self.clients.matchAll({{ includeUncontrolled: true }}).then(cs => cs.forEach(c => c.postMessage(m)));
 self.addEventListener('install', e => e.waitUntil((async () => {{
   // baixa em paralelo; um arquivo que falhar não trava a atualização (vai pela rede depois)
-  const c = await caches.open(CACHE); const old = (await caches.keys()).filter(k => k !== CACHE); const urls = Object.keys(FILES); let n = 0;
+  const c = await caches.open(CACHE); const old = (await caches.keys()).filter(k => k !== CACHE && k !== EXTRA); const urls = Object.keys(FILES); let n = 0;
   const one = async u => {{
     try {{
       let hit = null;
@@ -36,7 +37,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {{
   await self.skipWaiting();
 }})()));
 self.addEventListener('activate', e => e.waitUntil((async () => {{
-  for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+  for (const k of await caches.keys()) if (k !== CACHE && k !== EXTRA) await caches.delete(k);
   await self.clients.claim(); tell({{ t: 'pronto' }});
 }})()));
 self.addEventListener('fetch', e => {{
@@ -45,6 +46,10 @@ self.addEventListener('fetch', e => {{
   const base = new URL('./', self.registration.scope).pathname;
   let rel = decodeURIComponent(u.pathname.slice(base.length)) || './';
   if (e.request.mode === 'navigate') rel = './';
+  if (rel.startsWith('img/cadaver/')) {{
+    e.respondWith((async () => {{ const c = await caches.open(EXTRA); const hit = await c.match(rel); const net = fetch(e.request).then(r => {{ if (r.ok) c.put(rel, r.clone()); return r; }}); if (hit) {{ net.catch(() => {{ }}); return hit; }} return net; }})());
+    return;
+  }}
   if (!(rel in FILES)) return;
   const key = rel + '#' + FILES[rel];
   // página, código e dados: rede primeiro (sempre a versão nova), cache se estiver sem internet

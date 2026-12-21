@@ -556,6 +556,7 @@ export async function render(v, arg) {
       #a3c>:not(canvas):not(.a3labs){display:none!important}#a3c .a3labs{display:${o.rotulosApp ? 'block' : 'none'}!important}#__capsvg{position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none}`;
     if (!document.getElementById('__capbg')) { const d = document.createElement('div'); d.id = '__capbg'; document.body.appendChild(d); }
     resize();
+    if (!o.corte && corte && corte.st.on) setCorte({ on: false });
     if (o.corte) { const c = o.corte; let pos = c.pos; if (c.ref && c.ref.startsWith('acid:')) pos = ac3.a[c.ref.slice(5)].p['xyz'.indexOf(c.eixo)] + (c.off || 0); else if (c.ref) { const b = boxOf(pick(c.ref)); const i = 'xyz'.indexOf(c.eixo); pos = (b.min.getComponent(i) + b.max.getComponent(i)) / 2 + (c.off || 0); } $('#cutLab', v).checked = !!c.nomes; setCorte({ on: true, eixo: c.eixo, pos, manter: c.manter || -1 }); }
     if (o.neuro && neuro) Object.assign(neuro.st, o.neuro);
     const DV = { ...DIRS, antlat: [-.6, 0, .8], antmed: [.6, 0, .8], postlat: [-.6, 0, -.8], postmed: [.6, 0, -.8], antsup: [0, .5, .86], postsup: [0, .5, -.86], antinf: [0, -.5, .86], med: [1, 0, 0] };
@@ -563,6 +564,19 @@ export async function render(v, arg) {
     if (dir || o.enquadrar || o.foco || dest.length) {
       const fc = o.foco && (o.foco.k.startsWith('acid:') ? (ac3.a[o.foco.k.slice(5)] && new THREE.Vector3(...ac3.a[o.foco.k.slice(5)].p)) : boxOf(pick(o.foco.k)).getCenter(new THREE.Vector3()));
       let box = fc ? new THREE.Box3().setFromCenterAndSize(fc, new THREE.Vector3(o.foco.r * 2, o.foco.r * 2, o.foco.r * 2)) : o.enquadrar ? boxOf(o.enquadrar.flatMap(pick)) : o.corte ? (() => { const cb = new THREE.Box3(); for (const c of corte.capG.children) { c.geometry.computeBoundingBox(); cb.union(c.geometry.boundingBox); } return cb.isEmpty() ? visBox() : cb; })() : dest.length && !o.todo ? boxOf(dest) : visBox();
+      if (o.minBox) { const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()).multiplyScalar(1.25).max(new THREE.Vector3(o.minBox, o.minBox, o.minBox)); box = new THREE.Box3().setFromCenterAndSize(c, s); }
+      // o.vistas: testa várias direções e fica com a que mostra mais do destaque (cartões de identificação)
+      if (o.vistas && dest.length) {
+        const rw = 320, rh = Math.round(320 * H / W), rt = new THREE.WebGLRenderTarget(rw, rh), buf = new Uint8Array(rw * rh * 4), D = new Set(dest), sw = [];
+        const M1 = new THREE.MeshBasicMaterial({ color: 0xff0000, side: THREE.DoubleSide }), M0 = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
+        const conta = () => { renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam); renderer.readRenderTargetPixels(rt, 0, 0, rw, rh, buf); let n = 0; for (let i = 0; i < rw * rh; i++) if (buf[i * 4] > 128) n++; return n; };
+        const bgc = renderer.getClearColor(new THREE.Color()), bga = renderer.getClearAlpha(); cam.aspect = W / H;
+        for (const m of meshes) { sw.push([m, m.material, m.visible]); const fosco = m.material.transparent && m.material.opacity < .5; if (!D.has(m) && fosco) m.visible = false; m.material = D.has(m) ? M1 : M0; }
+        o.teste = [];
+        for (const w of o.vistas) { frame(box, new THREE.Vector3(...(Array.isArray(w) ? w : DV[w])).normalize()); cam.updateProjectionMatrix(); scene.updateMatrixWorld(true); const n = conta(); const v0 = meshes.map(m => m.visible); for (const m of meshes) if (!D.has(m)) m.visible = false; const t = conta(); meshes.forEach((m, i) => { m.visible = v0[i]; }); o.teste.push([w, n, t]); }
+        for (const [m, mt, vi] of sw) { m.material = mt; m.visible = vi; } renderer.setRenderTarget(null); renderer.setClearColor(bgc, bga); rt.dispose(); M0.dispose(); M1.dispose();
+        const best = o.teste.reduce((a, b) => b[1] * ((o.pesos || {})[b[0]] || 1) > a[1] * ((o.pesos || {})[a[0]] || 1) * 1.05 ? b : a); o.escolhida = best; dir.set(...(Array.isArray(best[0]) ? best[0] : DV[best[0]])).normalize();
+      }
       if (o.zoom) { const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()).multiplyScalar(1 / o.zoom / 2); box = new THREE.Box3(c.clone().sub(s), c.clone().add(s)); }
       cam.aspect = (W - 2 * gut) / H; frame(box, (dir || cam.position.clone().sub(ctr.target)).normalize()); cam.aspect = W / H; cam.updateProjectionMatrix(); // o modelo cabe no centro; as margens ficam para os rótulos
       if (o.pan) { const r = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), u = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1); const d = cam.position.distanceTo(ctr.target) * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); const off = r.multiplyScalar(o.pan[0] * d).add(u.multiplyScalar(o.pan[1] * d)); cam.position.add(off); ctr.target.add(off); ctr.update(); }
@@ -627,7 +641,7 @@ export async function render(v, arg) {
     sv.setAttribute('width', W); sv.setAttribute('height', H); sv.setAttribute('viewBox', `0 0 ${W} ${H}`); sv.innerHTML = svg;
     if (o.rotulosApp) placeLabels();
     renderer.render(scene, cam);
-    return { faltam, ok: out.map(l => l.t) };
+    return { faltam, ok: out.map(l => l.t), escolhida: o.escolhida };
   };
 
   // ---------- início ----------

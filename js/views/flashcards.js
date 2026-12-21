@@ -17,11 +17,11 @@ export async function render(v, arg) {
 const TILE = { 'cad-cardio': 'cardiovascular', 'cad-resp': 'respiratorio', 'cad-dig': 'digestorio', 'cad-osso': 'esqueletico', 'cad-neuro': 'neuroanatomia', 'cad-histo': 'neuroanatomia', 'cad-gu': 'urinario', tronco: 'neuroanatomia', 'ms-mus': 'muscular', 'mi-mus': 'muscular', 'tr-mus': 'muscular', 'cp-mus': 'muscular', inerv: 'muscular', acid: 'esqueletico', 'acid-ms': 'esqueletico', 'acid-mi': 'esqueletico', 'acid-cr': 'esqueletico', 'acid-tr': 'esqueletico', osteo: 'esqueletico', embrio: 'neuroanatomia', neurofn: 'neuroanatomia', nervos: 'nervoso', gincana: 'neuroanatomia', cardio: 'cardiovascular', resp: 'respiratorio', diges: 'digestorio', endo: 'endocrino', linf: 'linfatico', sent: 'sentidos', topo: 'topografica', irrig: 'cardiovascular' };
 const GRUPOS = [['Prova prática e peças reais', ['pratica', 'pratica2', 'cadernos', 'cad-cardio', 'cad-resp', 'cad-dig', 'cad-osso', 'cad-neuro', 'cad-histo', 'cad-gu', 'pecas', 'pecas2', 'vasos']], ['Músculos', ['ms-mus', 'mi-mus', 'tr-mus', 'cp-mus', 'inerv']], ['Ossos', ['acid-ms', 'acid-mi', 'acid-cr', 'acid-tr', 'acid', 'osteo']], ['Sistema nervoso', ['tronco', 'nervos', 'neurofn', 'embrio', 'gincana']], ['Sistemas e vísceras', ['cardio', 'resp', 'diges', 'endo', 'linf', 'sent', 'irrig', 'topo']]];
 // Revisar / Aprendendo / Novos, como no Anki
-function tres(cards) { const now = Date.now(); let rv = 0, ap = 0, nw = 0; for (const c of cards) { const s = S.st.srs[c.id]; if (!s) nw++; else if (s.d <= now) { if (s.s === 'learn') ap++; else rv++; } } return { rv, ap, nw }; }
-const lgd = t => `<div class="lgd"><span class="r">Revisar <b>${t.rv}</b></span><span class="a">Aprendendo <b>${t.ap}</b></span><span class="n">Novos <b>${t.nw}</b></span></div>`;
+export function tres(cards) { const now = Date.now(); let rv = 0, ap = 0, nw = 0; for (const c of cards) { const s = S.st.srs[c.id]; if (!s) nw++; else if (s.d <= now) { if (s.s === 'learn') ap++; else rv++; } } return { rv, ap, nw }; }
+export const lgd = t => `<div class="lgd"><span class="r">Revisar <b>${t.rv}</b></span><span class="a">Aprendendo <b>${t.ap}</b></span><span class="n">Novos <b>${t.nw}</b></span></div>`;
 
 function home(v) {
-  const D = decks(); const all = counts(allCards()); const T = tres(allCards());
+  const D0 = decks(), D = D0.filter(d => !d.aba), CV = D0.filter(d => d.aba === 'cadaver'); const all = counts(allCards()); const T = tres(allCards());
   const left = Math.max(0, S.st.settings.newPerDay - newToday()); const nwHoje = Math.min(T.nw, left); const tot = T.rv + T.ap + nwHoje; const w = tot || 1;
   const focus = sessionStorage.getItem('corpus-focus'); sessionStorage.removeItem('corpus-focus');
   const tileOf = d => d.custom || d.id === 'meus' ? `<span class="tile s-pr">${ic('cards')}</span>` : TILE[d.id] ? tile(TILE[d.id]) : `<span class="tile s-lab">${ic('lab')}</span>`;
@@ -35,6 +35,7 @@ function home(v) {
     <div class="stackbar" aria-hidden="true">${T.rv ? `<i class="r" style="width:${100 * T.rv / w}%"></i>` : ''}${T.ap ? `<i class="a" style="width:${100 * T.ap / w}%"></i>` : ''}${nwHoje ? `<i class="n" style="width:${100 * nwHoje / w}%"></i>` : ''}</div>
     ${lgd({ rv: T.rv, ap: T.ap, nw: nwHoje })}<div class="row"><a class="btn p lg" href="#flashcards-tudo">${ic('play')}Começar revisão</a></div>`
     : `<div class="big"><span class="num" style="color:var(--ok)">${ic('check')}</span><div><b>Tudo em dia</b><span>${T.nw ? `Você já fez os novos de hoje. Ainda há ${T.nw} cartões novos nos baralhos abaixo.` : 'Nenhum cartão pendente.'}</span></div></div>`}</div>
+  ${CV.length ? `<a class="card pad cvlink" href="#cadaver">${tile('topografica')}<div><b>Cadáver</b><span>${CV.reduce((a, d) => a + d.cards.length, 0)} cartões em aba própria: identificação, acidentes ósseos, embriologia, forames e níveis medulares</span></div>${ic('arrowr')}</a>` : ''}
   ${grupos.map(([n, ds]) => `<div class="sec"><h2>${esc(n)}</h2><span class="sp"></span><span class="mut sm">${ds.length} baralho${ds.length > 1 ? 's' : ''}</span></div><div class="card decklist">${ds.map(drow).join('')}</div>`).join('')}`;
   $('#newCard', v).onclick = () => cardForm(() => home(v));
   $('#newDeck', v).onclick = () => deckForm(() => home(v));
@@ -43,19 +44,24 @@ function home(v) {
   if (focus) { try { const f = JSON.parse(focus); const c = allCards().find(c => c.k === f.key); if (c) browse({ n: 'Resultado da busca', cards: allCards().filter(x => x.k === f.key) }); } catch { } }
 }
 
+// no artifact as imagens da aba Cadáver vêm em pacotes ("pk:arquivo:chave"); no site são arquivos comuns
+const packs = {};
+const imgTag = u => u.startsWith('pk:') ? `<img data-pk="${esc(u)}" alt="Imagem do cartão">` : `<img src="${esc(u)}" alt="Imagem do cartão">`;
+const unpack = v => $$('img[data-pk]', v).forEach(async im => { const [, f, k] = im.dataset.pk.split(':'); try { const p = await (packs[f] ||= fetch(f).then(r => r.json())); im.src = p[k]; } catch { delete packs[f]; im.alt = 'Imagem indisponível sem internet'; } });
+
 function cardHTML(c, flip) {
-  const imgw = rev => c.img ? `<div class="imgw"><div style="position:relative;display:inline-block"><img src="${esc(c.img)}" alt="Imagem do cartão">${(c.masks || []).map((b, i) => `<span class="cmask ${i === c.hi ? 'hi' + (rev ? ' rev' : '') : ''}" style="left:${b[0]}%;top:${b[1]}%;${rev && i === c.hi ? `min-width:${b[2]}%;min-height:${b[3]}%;max-width:60%` : `width:${b[2]}%;height:${b[3]}%`}">${i === c.hi ? (rev ? esc(c.b) : '?') : ''}</span>`).join('')}${c.pin ? pinPct(c.pin[0], c.pin[1], rev ? '' : '?') : ''}</div></div>` : '';
+  const imgw = rev => c.img ? `<div class="imgw"><div style="position:relative;display:inline-block">${imgTag((rev && c.img2) || c.img)}${(c.masks || []).map((b, i) => `<span class="cmask ${i === c.hi ? 'hi' + (rev ? ' rev' : '') : ''}" style="left:${b[0]}%;top:${b[1]}%;${rev && i === c.hi ? `min-width:${b[2]}%;min-height:${b[3]}%;max-width:60%` : `width:${b[2]}%;height:${b[3]}%`}">${i === c.hi ? (rev ? esc(c.b) : '?') : ''}</span>`).join('')}${c.pin ? pinPct(c.pin[0], c.pin[1], rev ? '' : '?') : ''}</div></div>` : '';
   const pin = imgw(false).replace('<div class="imgw">', `<div class="imgw"><button class="zoomb" data-zoom="0" aria-label="Ampliar imagem" title="Ampliar">${ic('zin')}</button>`);
   return `<div class="fc ${flip ? 'flip' : ''} ${c.img ? 'tall' : ''}" id="fc" tabindex="0" role="button" aria-label="Virar cartão"><div class="in">
     <div class="face front"><span class="cat">${esc(CATS[c.cat] || '')} · ${esc(c.grp || '')}</span>${pin}<div class="q">${esc(c.f)}</div><div class="hintx">${ic('reset')}Toque ou pressione espaço para virar</div></div>
-    <div class="face back"><span class="cat">${esc(CATS[c.cat] || '')} · ${esc(c.grp || '')}</span>${c.img ? imgw(true).replace('<div class="imgw">', `<div class="imgw"><button class="zoomb" data-zoom="1" aria-label="Ampliar imagem" title="Ampliar">${ic('zin')}</button>`) : `<div class="q" style="font-size:16px;color:var(--mut)">${esc(c.f)}</div>`}${c.img ? `<div class="q">${esc(c.b)}</div>` : `<div class="a">${esc(c.b).replace(/\n/g, '<br>')}</div>`}${c.x ? `<div class="a"><small>${esc(c.x)}</small></div>` : ''}${c.hint ? `<div class="a"><small>Dica: ${esc(c.hint)}</small></div>` : ''}${c.go ? `<a class="btn s" href="${c.go}" onclick="event.stopPropagation()" style="align-self:flex-start">${ic('cube')}Ver no Atlas 3D</a>` : ''}</div>
+    <div class="face back"><span class="cat">${esc(CATS[c.cat] || '')} · ${esc(c.grp || '')}</span>${c.img ? imgw(true).replace('<div class="imgw">', `<div class="imgw"><button class="zoomb" data-zoom="1" aria-label="Ampliar imagem" title="Ampliar">${ic('zin')}</button>`) : `<div class="q" style="font-size:16px;color:var(--mut)">${esc(c.f)}</div>`}${c.img ? `<div class="q">${esc(c.b)}</div>` : `<div class="a">${esc(c.b).replace(/\n/g, '<br>')}</div>`}${c.x ? `<div class="a"><small>${esc(c.x)}</small></div>` : ''}${c.hint ? `<div class="a"><small>Dica: ${esc(c.hint)}</small></div>` : ''}${c.cr ? `<div class="credito">Imagem: ${c.cr.u ? `<a href="${esc(c.cr.u)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(c.cr.t)}</a>` : esc(c.cr.t)}</div>` : ''}${c.go ? `<a class="btn s" href="${c.go}" onclick="event.stopPropagation()" style="align-self:flex-start">${ic('cube')}Ver no Atlas 3D</a>` : ''}</div>
   </div></div>`;
 }
 
-function study(v, d) {
+export function study(v, d, volta = '#flashcards') {
   const all = d.id === 'tudo' ? allCards() : d.cards;
   let q = queue(all); let cram = false;
-  setLast('flashcards-' + d.id, d.n, 'Flashcards');
+  setLast(volta.slice(1) + '-' + d.id.replace(/^cv-/, volta === '#cadaver' ? '' : 'cv-'), d.n, volta === '#cadaver' ? 'Cadáver' : 'Flashcards');
   let i = 0, flip = false, done = 0, ok = 0;
   // modo prova prática: responder digitando e, se quiser, com tempo por estação (como na prova)
   const P = (S.st.settings.prova ||= { typed: false, timer: false, secs: 60 });
@@ -65,17 +71,18 @@ function study(v, d) {
   const paint = () => {
     if (i >= q.length) {
       const c = counts(all);
-      v.innerHTML = `<div class="study"><a href="#flashcards" class="btn g s" style="align-self:flex-start">${ic('arrowl')}Baralhos</a><div class="card pad empty" style="padding:40px">${ic('check')}<h2 style="color:var(--ink)">${done ? 'Sessão concluída' : 'Nada pendente neste baralho'}</h2><p>${done ? `${done} cartões revisados, ${ok} marcados como bom ou fácil.` : 'Você está em dia.'} ${c.nw ? `Ainda há ${c.nw} cartões novos.` : ''}</p><div class="row" style="justify-content:center">${c.nw ? `<button class="btn p" id="cram">${ic('plus')}Estudar mais novos</button>` : ''}<a class="btn" href="#flashcards">Outros baralhos</a></div></div></div>`;
+      v.innerHTML = `<div class="study"><a href="${volta}" class="btn g s" style="align-self:flex-start">${ic('arrowl')}Baralhos</a><div class="card pad empty" style="padding:40px">${ic('check')}<h2 style="color:var(--ink)">${done ? 'Sessão concluída' : 'Nada pendente neste baralho'}</h2><p>${done ? `${done} cartões revisados, ${ok} marcados como bom ou fácil.` : 'Você está em dia.'} ${c.nw ? `Ainda há ${c.nw} cartões novos.` : ''}</p><div class="row" style="justify-content:center">${c.nw ? `<button class="btn p" id="cram">${ic('plus')}Estudar mais novos</button>` : ''}<a class="btn" href="${volta}">Outros baralhos</a></div></div></div>`;
       const cb = $('#cram', v); if (cb) cb.onclick = () => { q = queue(all, { cram: true }); i = 0; cram = true; paint(); };
       return;
     }
     const c = q[i];
     const t3 = tres(q.slice(i));
-    v.innerHTML = `<div class="study"><div class="studyhd"><a href="#flashcards" class="btn g s">${ic('arrowl')}Baralhos</a><div class="t"><b>${esc(d.n)}</b><span>${i + 1} de ${q.length}</span></div><span class="tag">${i + 1}/${q.length}</span></div>${lgd(t3)}
+    v.innerHTML = `<div class="study"><div class="studyhd"><a href="${volta}" class="btn g s">${ic('arrowl')}Baralhos</a><div class="t"><b>${esc(d.n)}</b><span>${i + 1} de ${q.length}</span></div><span class="tag">${i + 1}/${q.length}</span></div>${lgd(t3)}
     ${hasImg ? `<div class="row provabar"><label class="sm row" style="gap:6px;cursor:pointer"><input type="checkbox" id="ptyped" ${P.typed ? 'checked' : ''}>Responder digitando</label><label class="sm row" style="gap:6px;cursor:pointer"><input type="checkbox" id="ptimer" ${P.timer ? 'checked' : ''}>Tempo de estação (${P.secs} s)</label>${P.timer && !flip && c.img ? `<span class="sp"></span><span class="tag ${left <= 10 ? 'bad' : ''}" id="pclock">${left} s</span>` : ''}</div>` : ''}
     <div class="bar"><i style="width:${100 * i / q.length}%"></i></div>${cardHTML(c, flip)}
     ${flip && res ? `<div class="pres ${res}">${res === 'ok' ? `${ic('check')}<b>Certo.</b>` : res === 'quase' ? `<b>Quase.</b> Confira a grafia ou o complemento.` : res === 'tempo' ? `<b>Tempo esgotado.</b>` : `<b>Não é isso.</b>`}${typed ? ` <span class="mut">Você escreveu: ${esc(typed)}</span>` : ''}</div>` : ''}
     <div id="gr">${flip ? `<div class="grades">${[['g0', 'Errei'], ['g1', 'Difícil'], ['g2', 'Bom'], ['g3', 'Fácil']].map(([k, n], g) => `<button class="${k}" data-g="${g}"><kbd>${g + 1}</kbd>${n}<small>volta em ${fmtIvl(preview(c.id, g))}</small></button>`).join('')}</div><p class="xs mut" style="text-align:center;margin-top:8px">Teclado: espaço vira o cartão · 1 a 4 avaliam</p>` : P.typed && c.img ? `<form class="ansf" id="ansf" autocomplete="off"><input id="ans" placeholder="Escreva o nome da estrutura" aria-label="Sua resposta" autocapitalize="off" spellcheck="false"><button class="btn p" type="submit">Conferir</button><button class="btn g" type="button" id="show">Não sei</button></form>` : `<button class="btn p lg" style="width:100%" id="show">Mostrar resposta</button>`}</div></div>`;
+    unpack(v);
     if (flip && res) { const sug = res === 'ok' ? 2 : res === 'quase' ? 1 : 0; const b = $(`[data-g="${sug}"]`, v); if (b) b.classList.add('sug'); }
     const pt = $('#ptyped', v); if (pt) pt.onchange = () => { P.typed = pt.checked; save(); paint(); };
     const pm = $('#ptimer', v); if (pm) pm.onchange = () => { P.timer = pm.checked; save(); stopT(); startT(); paint(); };
@@ -100,7 +107,7 @@ function study(v, d) {
   return () => { removeEventListener('keydown', key); stopT(); };
 }
 
-function browse(d) {
+export function browse(d) {
   const m = modal(`<div class="row"><h2 style="flex:1">${esc(d.n)}</h2><button class="ibtn" data-close aria-label="Fechar">${ic('x')}</button></div><p class="mut sm">${d.cards.length} cartões. Toque para ver a resposta.</p><div class="list" style="max-height:62vh;overflow:auto">${d.cards.slice(0, 400).map(c => { const s = S.st.srs[c.id]; return `<details class="li" style="display:block"><summary style="cursor:pointer;display:flex;gap:10px;align-items:center"><span class="tag">${esc(CATS[c.cat] || '')}</span><b class="sm" style="flex:1">${esc(c.f)}</b><span class="xs mut nowrap">${s ? (s.d <= Date.now() ? 'pendente' : 'em ' + fmtIvl(s.d - Date.now())) : 'novo'}</span></summary><div class="sm" style="padding:8px 0 4px 4px">${esc(c.b)}${c.x ? `<div class="mut xs" style="margin-top:4px">${esc(c.x)}</div>` : ''}</div></details>`; }).join('')}${d.cards.length > 400 ? `<p class="mut sm">Mostrando os primeiros 400.</p>` : ''}</div>`, { wide: true });
   return m;
 }

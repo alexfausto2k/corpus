@@ -6,12 +6,12 @@ import { openAI, toggleAI } from './ai.js';
 
 const NAV = [
   ['inicio', 'Início', 'home'], ['teoria', 'Anatomia teórica', 'book'], ['laboratorio', 'Laboratório prático', 'lab'],
-  ['atlas', 'Atlas 3D', 'cube'], ['flashcards', 'Flashcards', 'cards'], ['simulados', 'Simulados', 'exam'],
+  ['atlas', 'Atlas 3D', 'cube'], ['flashcards', 'Flashcards', 'cards'], ['cadaver', 'Cadáver', 'layers'], ['simulados', 'Simulados', 'exam'],
   ['progresso', 'Meu progresso', 'chart'], ['biblioteca', 'Materiais e biblioteca', 'library'], ['configuracoes', 'Configurações', 'gear']
 ];
 const VIEWS = {
   inicio: () => import('./views/dashboard.js'), teoria: () => import('./views/teoria.js'), laboratorio: () => import('./views/lab.js'),
-  atlas: () => import('./views/atlas.js'), flashcards: () => import('./views/flashcards.js'), simulados: () => import('./views/simulados.js'),
+  atlas: () => import('./views/atlas.js'), flashcards: () => import('./views/flashcards.js'), cadaver: () => import('./views/cadaver.js'), simulados: () => import('./views/simulados.js'),
   progresso: () => import('./views/progresso.js'), biblioteca: () => import('./views/biblioteca.js'), configuracoes: () => import('./views/config.js')
 };
 
@@ -25,7 +25,7 @@ if (S.st.settings.side === 'col') app.classList.add('col');
 
 const TABS = [['inicio', 'Início', 'home'], ['teoria', 'Teoria', 'book'], ['laboratorio', 'Lab', 'lab'], ['atlas', 'Atlas 3D', 'cube'], ['flashcards', 'Flashcards', 'cards']];
 function navHTML(cur, due, list = NAV) {
-  return list.map(([id, n, i], k) => `${list === NAV && k === 6 ? '<div class="sep"></div>' : ''}<a href="#${id}" class="${cur === id ? 'on' : ''}"${cur === id ? ' aria-current="page"' : ''} title="${n}">${ic(i)}<span>${n}</span>${id === 'flashcards' && due ? `<em class="badge">${due > 999 ? '999+' : due}</em>` : ''}</a>`).join('');
+  return list.map(([id, n, i], k) => `${list === NAV && k === 7 ? '<div class="sep"></div>' : ''}<a href="#${id}" class="${cur === id ? 'on' : ''}"${cur === id ? ' aria-current="page"' : ''} title="${n}">${ic(i)}<span>${n}</span>${id === 'flashcards' && due ? `<em class="badge">${due > 999 ? '999+' : due}</em>` : ''}</a>`).join('');
 }
 let dueCount = 0;
 function paintNav() {
@@ -56,7 +56,7 @@ async function render() {
   if (cleanup) { try { cleanup(); } catch { } cleanup = null; }
   paintNav(); closeSheet(); gres.classList.remove('on');
   // modo foco: sessão de cartões e prova sem a barra inferior
-  document.body.classList.toggle('focus', (r.name === 'flashcards' && !!r.arg) || (r.name === 'laboratorio' && r.arg === 'prova'));
+  document.body.classList.toggle('focus', (['flashcards', 'cadaver'].includes(r.name) && !!r.arg) || (r.name === 'laboratorio' && r.arg === 'prova'));
   const v = $('#view');
   v.className = 'view' + (r.name === 'atlas' ? ' full' : '');
   app.classList.toggle('col', r.name === 'atlas' || S.st.settings.side === 'col');
@@ -125,7 +125,7 @@ $('#aiBtn').onclick = () => toggleAI();
 async function refreshDue() { try { await buildBank(); dueCount = counts(allCards()).due; paintNav(); } catch { } }
 on(() => { paintNav(); });
 // outro aparelho trouxe progresso novo: atualiza as telas de resumo (nunca no meio de uma sessão de cartões ou de uma prova)
-addEventListener('corpus-sync', () => { const r = route(); if (['inicio', 'progresso', 'teoria', 'flashcards', 'simulados', 'configuracoes'].includes(r.name) && !r.arg) { refreshDue(); render(); } else refreshDue(); });
+addEventListener('corpus-sync', () => { const r = route(); if (['inicio', 'progresso', 'teoria', 'flashcards', 'cadaver', 'simulados', 'configuracoes'].includes(r.name) && !r.arg) { refreshDue(); render(); } else refreshDue(); });
 render();
 refreshDue(); setInterval(refreshDue, 60000);
 // App instalável e offline (só fora do Claude, ex.: GitHub Pages)

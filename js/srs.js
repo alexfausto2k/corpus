@@ -4,7 +4,7 @@ import { S, save, log, master } from './store.js';
 
 export const CATS = {
   oi: 'Origem e inserção', nv: 'Inervação', fn: 'Função', ac: 'Acidentes ósseos', id: 'Identificação de estruturas',
-  em: 'Embriologia do SN', ne: 'Neuroanatomia', nc: 'Nervos cranianos', px: 'Plexos e nervos', vi: 'Vísceras e vasos', tp: 'Anatomia topográfica', gt: 'Gincana (texto)', ir: 'Irrigação e drenagem', cl: 'Correlações clínicas', im: 'Questões com imagem', cu: 'Meus cartões'
+  em: 'Embriologia do SN', ne: 'Neuroanatomia', nc: 'Nervos cranianos', px: 'Plexos e nervos', vi: 'Vísceras e vasos', tp: 'Anatomia topográfica', gt: 'Gincana (texto)', ir: 'Irrigação e drenagem', cl: 'Correlações clínicas', im: 'Questões com imagem', cv: 'Cadáver', cu: 'Meus cartões'
 };
 const REG = { ms: 'Membro superior', mi: 'Membro inferior', tr: 'Tronco', pc: 'Pescoço', cb: 'Cabeça' };
 
@@ -76,12 +76,48 @@ export async function buildBank() {
   if (QS) for (const q of QS.filter(q => q.tema === 'gincana')) add({ id: 'gt:' + q.id, cat: 'gt', reg: 'neuro', grp: 'Gincana de neuroanatomia', k: norm(q.o[q.a]), sys: 'nervoso', name: q.o[q.a], f: q.q, b: q.o[q.a], x: q.c || '' });
   // Questões com imagem das aulas (gincana etc.), só na versão privada
   const CA = await extra('data/cards_atlas.json'); if (CA) for (const c of CA.cards) add(c);
+  // Aba Cadáver (roteiro do baralho ComprehensiveCadaver): textos e imagens próprias, mais fotos de licença aberta com crédito
+  const CV = await extra('data/cadaver.json');
+  if (CV) for (const L of [CV, ...(await Promise.all((CV.pacotes || []).map(extra))).filter(Boolean)]) for (const c of L.cards) {
+    const base = { reg: 'cadaver', dk: c.dk, grp: c.g, sys: c.sys || 'topografica', k: c.k || c.id, name: c.n || c.b.slice(0, 60), x: c.x || '' };
+    add({ ...base, id: c.id, cat: c.img ? 'id' : 'cv', f: c.f, b: c.b, ...(c.img ? { img: c.img, img2: c.img2 || '', cr: (CV.creditos || {})[c.cr] || null } : {}), go: c.go || '' });
+  }
   bank = cards;
   return cards;
 }
 export const allCards = () => [...(bank || []), ...S.st.custom.cards.map(c => ({ ...c, cat: 'cu', reg: c.reg || 'cu', grp: c.deck || 'Meus cartões', sys: c.sys || 'custom' }))];
 
 // ---------- Baralhos ----------
+// ordem embaralhada, mas sempre a mesma (senão L1, L2, L3... entregam a resposta)
+const hsh = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };
+export const mistura = l => l.map(c => [hsh(c.id), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+// aba Cadáver: [id, nome, descrição, grupo]
+const FT = 'Fotos de peças e exames', AT = 'Identificação · Atlas 3D', OS = 'Acidentes ósseos', TX = 'Conteúdo';
+export const CADAVER = [
+  ['fotos', 'Encéfalo e angiografia coronária', 'Fotos de licença aberta: face medial do encéfalo e coronária esquerda', FT],
+  ['bl-cab', 'Peças · Cabeça e pescoço', 'Órbita, faringe, cavidade nasal, boca, fossa infratemporal e pescoço', FT],
+  ['bl-tor', 'Peças · Coração e grandes vasos', 'Câmaras, coronárias e veias do coração', FT],
+  ['bl-abd', 'Peças · Abdome', 'Tronco celíaco, mesentéricas, parede e vísceras', FT],
+  ['bl-pel', 'Peças · Pelve e períneo', 'Diafragma da pelve, vasos, nervos, vísceras e períneo', FT],
+  ['bl-ms', 'Peças · Membro superior e dorso', 'Ombro, axila, braço, punho e dorso', FT],
+  ['at-ms', 'Membro superior', 'Ossos e músculos do membro superior', AT],
+  ['at-mi', 'Membro inferior', 'Ossos e músculos do membro inferior', AT],
+  ['at-tr', 'Tronco', 'Coluna, costelas e músculos do dorso, tórax, abdome e pelve', AT],
+  ['at-cp', 'Cabeça e pescoço', 'Ossos do crânio e músculos da cabeça e do pescoço', AT],
+  ['at-ne', 'Encéfalo', 'Giros, núcleos, ventrículos e tronco encefálico', AT],
+  ['at-vi', 'Vísceras e vasos', 'Coração, vasos e órgãos do tórax, do abdome e da pelve', AT],
+  ['ac-cr', 'Crânio e hioide', 'Forames, fossas, processos e linhas', OS],
+  ['ac-ms', 'Membro superior', 'Clavícula, escápula, úmero, rádio, ulna e mão', OS],
+  ['ac-mi', 'Membro inferior e quadril', 'Osso do quadril, fêmur, tíbia, fíbula e pé', OS],
+  ['ac-tr', 'Coluna, tórax e sacro', 'Vértebras, sacro, costelas e esterno', OS],
+  ['embrio', 'Embriologia dos sistemas', 'Coração e vasos, tubo digestório, arcos e bolsas faríngeos, urinário e genital', TX],
+  ['forames', 'Forames e canais do crânio', 'O que passa em cada um', TX],
+  ['musculos', 'Músculos da faringe, palato, língua e períneo', 'Fixações, inervação e ação', TX],
+  ['fibras', 'Nervos cranianos: tipo de fibra', 'Motor, sensitivo, parassimpático e gustação', TX],
+  ['niveis', 'Níveis medulares', 'Raízes de cada nervo e plexo', TX],
+  ['auton', 'Autônomo e sensibilidade', 'Gânglios, nervos esplâncnicos, língua e laringe', TX],
+  ['clinica', 'Relações e clínica', 'Hérnias, seios da face, diafragma, fraturas e mais', TX]
+];
 export function decks() {
   const cs = allCards();
   const D = [
@@ -105,7 +141,7 @@ export function decks() {
     { id: 'sent', n: 'Órgãos dos sentidos', d: 'Olho, órbita, orelha, olfato e paladar', f: c => (c.sys === 'sentidos' && ['vi', 'ir', 'cl'].includes(c.cat)) || c.grp === 'Cabeça · Extrínsecos do bulbo do olho' },
     { id: 'topo', n: 'Anatomia topográfica', d: 'Limites e conteúdo de trígonos, fossas, canais e túneis', f: c => c.cat === 'tp' },
     { id: 'irrig', n: 'Irrigação e drenagem das vísceras', d: 'Revisão transversal de artérias e veias', f: c => c.cat === 'ir' },
-    { id: 'pratica', n: 'Prova prática · todas as estações', d: 'Todas as fotos de peças e pranchas da prática, para treinar como na prova (dá para responder digitando)', f: c => c.cat === 'id' },
+    { id: 'pratica', n: 'Prova prática · todas as estações', d: 'Todas as fotos de peças e pranchas da prática, para treinar como na prova (dá para responder digitando)', f: c => c.cat === 'id' && c.reg !== 'cadaver' },
     { id: 'pratica2', n: 'Prova prática · Prática 2 (pranchas)', d: 'Seios da face, faringe, laringe, pulmões, pleuras, carótidas e vasos do membro superior', f: c => c.cat === 'id' && c.reg === 'pratica' },
     { id: 'cadernos', n: 'Prova prática · fotos dos cadernos', d: 'Peças da turma anotadas nos cadernos: coração, vasos, respiratório, digestório, ossos e articulações, neuroanatomia, histologia e gênito-urinário (dá para responder digitando)', f: c => c.cat === 'id' && c.reg === 'cadernos' },
     ...[['cad-cardio', 'Cardiovascular', 'Coração, coronárias, artérias e veias', c => c.sys === 'cardiovascular'],
@@ -124,9 +160,10 @@ export function decks() {
     { id: 'gincana', n: 'Gincana de neuroanatomia', d: 'Perguntas da gincana com o gabarito revisado (com as figuras na versão privada)', f: c => c.cat === 'im' || c.cat === 'gt' },
     { id: 'inerv', n: 'Só inervação (todos os músculos)', d: 'Revisão transversal', f: c => c.cat === 'nv' }
   ];
+  for (const [id, n, d, g] of CADAVER) D.push({ id: 'cv-' + id, n, d, aba: 'cadaver', grupo: g, f: c => c.reg === 'cadaver' && c.dk === id });
   for (const d of S.st.custom.decks) D.push({ id: 'c:' + d.id, n: d.n, d: 'Baralho personalizado', custom: d, f: c => (d.cats || []).includes(c.cat) && (!d.regs || !d.regs.length || d.regs.includes(c.reg)) || (d.ids || []).includes(c.id) || (c.cat === 'cu' && c.deck === d.n) });
   if (S.st.custom.cards.length) D.push({ id: 'meus', n: 'Meus cartões', d: 'Criados por você', f: c => c.cat === 'cu' });
-  return D.map(d => ({ ...d, cards: cs.filter(d.f) })).filter(d => d.cards.length || d.id !== 'tronco');
+  return D.map(d => ({ ...d, cards: d.aba && d.grupo !== TX ? mistura(cs.filter(d.f)) : cs.filter(d.f) })).filter(d => d.cards.length || (d.id !== 'tronco' && d.aba !== 'cadaver'));
 }
 
 // ---------- SM-2 ----------

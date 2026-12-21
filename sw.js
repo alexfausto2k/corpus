@@ -1,6 +1,7 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-f3e62b2280";
+const CACHE = "corpus-ec9f66c491";
+const EXTRA = 'corpus-cadaver'; // imagens da aba Cadáver: guardadas conforme o uso
 const FILES = {
 "./": "dc36eff8de",
 "firestore.rules": "a3f57daeeb",
@@ -10,14 +11,15 @@ const FILES = {
 "index.html": "dc36eff8de",
 "manifest.json": "4d1472d4b2",
 "atlas/esqueleto.txt": "db81b4c7d5",
-"atlas/manifest.json": "7bd5ccc941",
+"atlas/manifest.json": "a76a82b977",
 "atlas/musculos.txt": "3db6626696",
 "atlas/neuro.txt": "34ea1faa90",
 "atlas/visceras.txt": "6ac0e5da53",
-"css/app.css": "03df39e85d",
+"css/app.css": "c0831771c9",
 "css/gu_base.css": "bfec610765",
 "data/acidentes3d.json": "acc038468b",
-"data/cortes.json": "899ea17d4e",
+"data/cadaver.json": "d120a0d7d5",
+"data/cortes.json": "5b3bd3753f",
 "data/encefalo.json": "75de989073",
 "data/lab.json": "9226f236a2",
 "data/lab2.json": "c0d5d7fec0",
@@ -632,22 +634,23 @@ const FILES = {
 "js/cloud.js": "4164e37568",
 "js/core.js": "14934dba70",
 "js/firebase-config.js": "3a05c6f678",
-"js/main.js": "a86e77fa56",
+"js/main.js": "c86b72f83c",
 "js/merge.js": "411f57bfad",
 "js/pins.js": "047a768b0f",
 "js/quizgen.js": "0a1cc570c9",
 "js/qview.js": "f448626f24",
-"js/srs.js": "8e6ca9dcb0",
+"js/srs.js": "6750c1c5e4",
 "js/store.js": "aee874873e",
-"js/views/atlas.js": "d8f17bffc8",
+"js/views/atlas.js": "be91b972d3",
 "js/views/atlas_corte.js": "86b15c473c",
 "js/views/atlas_neuro.js": "f8cf68e8c2",
 "js/views/atlas_tronco.js": "1baff27283",
 "js/views/biblioteca.js": "968c9506c5",
+"js/views/cadaver.js": "b56dbb390b",
 "js/views/config.js": "54d4839a05",
 "js/views/cortes.js": "b6a23c5dec",
 "js/views/dashboard.js": "b23707e66d",
-"js/views/flashcards.js": "9459b51eaf",
+"js/views/flashcards.js": "3947edb84d",
 "js/views/insights.js": "33a0d475d6",
 "js/views/lab.js": "0140cccaa0",
 "js/views/progresso.js": "235d7d17ec",
@@ -662,7 +665,7 @@ const FILES = {
 const tell = m => self.clients.matchAll({ includeUncontrolled: true }).then(cs => cs.forEach(c => c.postMessage(m)));
 self.addEventListener('install', e => e.waitUntil((async () => {
   // baixa em paralelo; um arquivo que falhar não trava a atualização (vai pela rede depois)
-  const c = await caches.open(CACHE); const old = (await caches.keys()).filter(k => k !== CACHE); const urls = Object.keys(FILES); let n = 0;
+  const c = await caches.open(CACHE); const old = (await caches.keys()).filter(k => k !== CACHE && k !== EXTRA); const urls = Object.keys(FILES); let n = 0;
   const one = async u => {
     try {
       let hit = null;
@@ -677,7 +680,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+  for (const k of await caches.keys()) if (k !== CACHE && k !== EXTRA) await caches.delete(k);
   await self.clients.claim(); tell({ t: 'pronto' });
 })()));
 self.addEventListener('fetch', e => {
@@ -686,6 +689,10 @@ self.addEventListener('fetch', e => {
   const base = new URL('./', self.registration.scope).pathname;
   let rel = decodeURIComponent(u.pathname.slice(base.length)) || './';
   if (e.request.mode === 'navigate') rel = './';
+  if (rel.startsWith('img/cadaver/')) {
+    e.respondWith((async () => { const c = await caches.open(EXTRA); const hit = await c.match(rel); const net = fetch(e.request).then(r => { if (r.ok) c.put(rel, r.clone()); return r; }); if (hit) { net.catch(() => { }); return hit; } return net; })());
+    return;
+  }
   if (!(rel in FILES)) return;
   const key = rel + '#' + FILES[rel];
   // página, código e dados: rede primeiro (sempre a versão nova), cache se estiver sem internet

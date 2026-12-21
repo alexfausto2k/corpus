@@ -565,7 +565,7 @@ input[type=checkbox]{accent-color:var(--pr-fill)}
 .trailcard .btn.p{background:#a9d2b0;border-color:#a9d2b0;color:#14211b}
 .hoje{display:flex;flex-direction:column;gap:14px}
 .hoje .big{display:flex;align-items:center;gap:14px}
-.hoje .big .num{font-size:clamp(48px,5vw,60px);font-weight:760;letter-spacing:-.045em;line-height:.9;font-variant-numeric:tabular-nums}
+.hoje .big .num{flex:none;font-size:clamp(48px,5vw,60px);font-weight:760;letter-spacing:-.045em;line-height:.9;font-variant-numeric:tabular-nums}
 .hoje .big b{display:block;font-size:15px}.hoje .big span{font-size:13.5px;color:var(--mut)}
 .hoje .acts{display:flex;flex-wrap:wrap;gap:10px}.hoje .acts .btn{flex:1 1 auto;justify-content:center;white-space:nowrap}
 .examc{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:var(--rm);background:var(--sf2);border:1px solid var(--line)}
@@ -763,3 +763,8 @@ body:has(.view.full) .gsearch{display:none}
   .loginc .gbtn{flex:1;justify-content:center}
   .dhead .dh-act{margin-left:0;width:100%}
 }
+
+/* aba Cadáver */
+.cvlink{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;margin-top:14px;color:inherit;text-decoration:none}
+.cvlink b{display:block;font-size:15px;font-weight:640}.cvlink span{font-size:12.5px;color:var(--mut)}
+.credito{font-size:11.5px;color:var(--mut);line-height:1.35}.credito a{color:inherit;text-decoration:underline}
