@@ -6,7 +6,7 @@ MU = {m['id']: m for m in json.load(open(f'{R}/data/muscles.json'))['m']}; ST = 
 CR = {'atlas': dict(t='Atlas 3D do Corpus, malhas BodyParts3D (CC BY-SA 2.1 JP)', u='https://lifesciencedb.jp/bp3d/'),
       'ubc': dict(t='modificada de University of British Columbia, neuroanatomy.ca, via ComprehensiveCadaver (CC BY-NC-SA)', u='https://www.neuroanatomy.ca/'),
       'wikidoc': dict(t='modificada de C. Michael Gibson, WikiDoc.org, via ComprehensiveCadaver (CC BY-SA)', u='https://www.wikidoc.org/'),
-      'bluelink': dict(t='modificada de BlueLink, University of Michigan Medical School, © B. Kathleen Alsup e Glenn M. Fox, via ComprehensiveCadaver', u='https://sites.google.com/a/umich.edu/bluelink/')}
+      'bluelink': dict(t='BlueLink, University of Michigan Medical School, © B. Kathleen Alsup e Glenn M. Fox; modificada por ComprehensiveCadaver e recortada, uso educacional não comercial', u='https://sites.google.com/a/umich.edu/bluelink/')}
 REGN = dict(ms='Membro superior', mi='Membro inferior', dorso='Dorso e coluna', torax='Tórax', abdome='Abdome', pelve='Pelve', cabeca='Cabeça', pescoco='Pescoço')
 SY = dict(esq='esqueletico', art='esqueletico', mus='muscular', ner='nervoso', car='cardiovascular', dig='digestorio', res='respiratorio', uri='urinario', gen='genital-masc', end='endocrino', lin='linfatico', sen='sentidos', acid='esqueletico')
 SYN = dict(car='Vasos e coração', dig='Digestório', res='Respiratório', uri='Urinário', gen='Genital masculino', end='Endócrino', lin='Linfático', sen='Sentidos')
@@ -35,5 +35,5 @@ ids = collections.Counter(c['id'] for c in out); assert max(ids.values()) == 1, 
 for c in out:
     if not c.get('x'): c.pop('x', None)
     if 'img' in c: assert os.path.exists(f"{R}/{c['img']}"), c['img']
-json.dump(dict(fonte='Roteiro: baralho ComprehensiveCadaver (Mark Abbott). Textos próprios.', pacotes=[], creditos=CR, cards=out), open(f'{R}/data/cadaver.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump(dict(fonte='Roteiro: baralho ComprehensiveCadaver (Mark Abbott). Textos próprios.', pacotes=['data/cadaver_bl.json'], creditos=CR, cards=out), open(f'{R}/data/cadaver.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(out), dict(collections.Counter(c['dk'] for c in out)))

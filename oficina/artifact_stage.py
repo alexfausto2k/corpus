@@ -22,10 +22,14 @@ for d in ('data/teoria', 'data/gu'):
         os.makedirs(f'{OUT}/{d}', exist_ok=True); open(f'{OUT}/{d}/{f}', 'w', encoding='utf-8').write(s2)
         files.append(dict(**{'as': f'{d}/{f}', 'path': f'{OUT}/{d}/{f}'}))
 # aba Cadáver: ~700 imagens viram poucos pacotes JSON {chave: data URI}; o cartão aponta para "pk:<pacote>:<chave>"
-cv = json.load(open(f'{R}/data/cadaver.json')); N = 8; pk = [{} for _ in range(N)]; onde = {}
-imgs = sorted({c[k] for c in cv['cards'] for k in ('img', 'img2') if c.get(k)}, key=lambda p: next(i for i, c in enumerate(cv['cards']) if p in (c.get('img'), c.get('img2'))))
-for i, p in enumerate(imgs):
-    j = i * N // len(imgs); k = os.path.basename(p)[:-5]; pk[j][k] = 'data:image/webp;base64,' + base64.b64encode(open(f'{R}/{p}', 'rb').read()).decode(); onde[p] = f'pk:data/cadaver-img{j}.json:{k}'
+cv = json.load(open(f'{R}/data/cadaver.json'))
+for f in cv['pacotes']: cv['cards'] += json.load(open(f'{R}/{f}'))['cards']
+cv['pacotes'] = []; N = 14  # limite de 512 arquivos
+pk = [{} for _ in range(N)]; onde = {}
+imgs = list(dict.fromkeys(c[k] for c in cv['cards'] for k in ('img', 'img2') if c.get(k)))
+ac, tot = 0, sum(os.path.getsize(f'{R}/{p}') for p in imgs)
+for p in imgs:
+    j = min(N - 1, ac * N // tot); ac += os.path.getsize(f'{R}/{p}'); k = os.path.basename(p)[:-5]; pk[j][k] = 'data:image/webp;base64,' + base64.b64encode(open(f'{R}/{p}', 'rb').read()).decode(); onde[p] = f'pk:data/cadaver-img{j}.json:{k}'
 for c in cv['cards']:
     for k in ('img', 'img2'):
         if c.get(k): c[k] = onde[c[k]]
