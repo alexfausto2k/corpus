@@ -65,6 +65,10 @@ async function expand(html) {
   });
 }
 
+// baralho que corresponde ao módulo, para o botão Praticar
+const DECK = { 'musculos-ms': 'ms-mus', 'musculos-mi': 'mi-mus', 'musculos-tronco': 'tr-mus', 'musculos-cabeca': 'cp-mus', 'ossos-ms': 'acid-ms', 'ossos-mi': 'acid-mi', 'coluna-torax': 'acid-tr', cranio: 'acid-cr', 'tronco-cerebelo': 'tronco', 'diencefalo-telencefalo': 'neurofn', snp: 'nervos', 'nervos-mi': 'nervos', 'sn-organizacao': 'embrio', medula: 'neurofn' };
+const CATD = { cardiovascular: 'cardio', respiratorio: 'resp', digestorio: 'diges', endocrino: 'endo', linfatico: 'linf', sentidos: 'sent', topografica: 'topo', urinario: 'pecas', 'genital-masc': 'pecas', 'genital-fem': 'pecas' };
+const deck = m => DECK[m.id] || CATD[m.cat] || '';
 async function reader(v, m, M) {
   const cat = M.cats.find(c => c.id === m.cat);
   setLast('teoria-' + m.id, m.t, `${cat.n} · ${m.aula}`);
@@ -78,7 +82,7 @@ async function reader(v, m, M) {
     secs = [['doc', 'Resumo completo'], ['imagens', 'Fotos das peças'], ['fix', 'Questões de prova']];
     guBody = body;
     html = `<section id="s-doc"><div class="gushadow"></div></section>
-    <section id="s-imagens"><h2>Fotos das peças da prática</h2><p class="sm mut">${ps.length} fotografias reais com alfinetes, do seu Módulo Gênito-Urinário. Abra uma para estudar no Laboratório.</p><div class="gallery">${ps.map(p => `<a href="#laboratorio-${p.id}" title="${esc(p.t)}"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.t)}"></a>`).join('')}</div></section>
+    <section id="s-imagens"><h2>Fotos das peças da prática</h2><p class="sm mut">${ps.length} fotos com alfinetes.</p><div class="gallery">${ps.map(p => `<a href="#laboratorio-${p.id}" title="${esc(p.t)}"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.t)}"></a>`).join('')}</div></section>
     <section id="s-fix"><h2>Questões de prova</h2><div class="fixq" id="fixq"></div></section>`;
   } else if (m.doc) {
     // módulo com resumo completo: o texto corrido vem do HTML; ficam as tabelas geradas dos dados, as imagens e as questões
@@ -108,12 +112,19 @@ async function reader(v, m, M) {
   const p0 = (S.st.theory[m.id] || {}).p || 0;
   const prox = M.mods[M.mods.indexOf(m) + 1];
   v.innerHTML = `<div class="reader"><nav class="toc" id="toc" aria-label="Seções"></nav><article class="doc" id="doc"><a class="volta" href="#teoria">Teoria</a><h1>${esc(m.t)}</h1><p class="mut">${esc(m.aula || cat.n)}</p>${html}
-    <footer class="fim"><button class="btn ${p0 >= 90 ? '' : 'p'}" id="done">${p0 >= 90 ? 'Lido' : 'Marcar como lido'}</button><a class="btn g" href="#flashcards">Praticar</a><button class="btn g" id="askai" data-ai>Perguntar ao assistente</button>${prox ? `<a class="lin" href="#teoria-${prox.id}"><span>A seguir</span><b>${esc(prox.t)}</b><span class="num">${prox.min} min</span></a>` : ''}</footer></article></div>`;
+    <footer class="fim"><button class="btn ${p0 >= 90 ? '' : 'p'}" id="done">${p0 >= 90 ? 'Lido' : 'Marcar como lido'}</button><a class="btn g" href="#flashcards${deck(m) ? '-' + deck(m) : ''}">Praticar</a><button class="btn g" id="askai" data-ai>Perguntar ao assistente</button>${prox ? `<a class="lin" href="#teoria-${prox.id}"><span>A seguir</span><b>${esc(prox.t)}</b><span class="num">${prox.min} min</span></a>` : ''}</footer></article></div>`;
   // resumos do GU: ficam num shadow DOM com o próprio CSS, para as classes deles (.sec, .toc, .chip, .tag...) não se misturarem com as do app
   const gh = $('.gushadow', v);
   if (gh) {
     const sr = gh.attachShadow({ mode: 'open' });
     sr.innerHTML = `<link rel="stylesheet" href="css/gu_base.css"><link rel="stylesheet" href="data/gu/gu.css">${m.doc ? '<link rel="stylesheet" href="data/teoria/teoria.css">' : ''}<div class="res" lang="pt-BR">${guBody}</div>`;
+    // a capa do resumo: fontes vão para o fim, e somem o modo de usar e o sumário (já existe a lista de seções)
+    const cp = sr.querySelector('.cover'), fo = cp && cp.querySelector('.meta');
+    if (cp) cp.querySelectorAll('.box.key').forEach(b => { const t = b.querySelector('.tag'); if (t && /^como usar/i.test(t.textContent.trim())) b.remove(); });
+    sr.querySelectorAll('section').forEach(x => { const h = x.querySelector('h2'); if (h && /^sum[áa]rio$/i.test(h.textContent.trim())) x.remove(); });
+    if (fo) { const d = document.createElement('details'); d.className = 'fontes'; d.innerHTML = '<summary>Fontes deste resumo</summary>'; d.append(fo); sr.querySelector('.res').append(d); }
+    // tabelas: no celular cada linha vira um bloco com o nome da coluna
+    sr.querySelectorAll('table').forEach(t => { const hs = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim()); if (!hs.length || t.querySelector('[rowspan],[colspan]')) return; t.classList.add('stack'); t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (i && hs.length > 2 && hs[i]) td.dataset.l = hs[i]; })); });
     // tabelas largas rolam na horizontal dentro da própria caixa
     sr.querySelectorAll('figure.fig > svg').forEach(g => { const w = document.createElement('div'); w.className = 'sx'; g.before(w); w.append(g); });
     // figuras do atlas: tocar amplia (no celular os rótulos ficam pequenos)
@@ -123,7 +134,7 @@ async function reader(v, m, M) {
   // cortes seccionais interativos
   $$('.cortesApp', v).forEach(el => import('./cortes.js').then(m => m.mount(el)));
   // rótulos das colunas para as tabelas empilhadas no celular
-  $$('table.stack', v).forEach(t => { const hs = $$('thead th', t).map(th => th.textContent.trim()); $$('tbody tr', t).forEach(tr => [...tr.children].forEach((td, i) => { if (hs[i] && !td.dataset.l) td.dataset.l = hs[i]; })); });
+  $$('table.stack', v).forEach(t => { const hs = $$('thead th', t).map(th => th.textContent.trim()); $$('tbody tr', t).forEach(tr => [...tr.children].forEach((td, i) => { if (hs[i] && hs.length > 2 && !td.dataset.l) td.dataset.l = hs[i]; })); });
   const sm = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
   // sumário: as seções do próprio resumo e, depois, tabelas, imagens e questões
   const itens = [];
@@ -131,9 +142,11 @@ async function reader(v, m, M) {
   $$('#doc>section', v).forEach(x => { if (x.id !== 's-doc') { const h = x.querySelector('h2'); if (h) { const n = h.querySelector('.n'); itens.push([x, h.textContent.replace(n ? n.textContent : '', '').trim()]); } } });
   const lst = () => itens.map(([, t], i) => `<button data-i="${i}">${esc(t)}</button>`).join('');
   $('#toc', v).innerHTML = `<b>${esc(m.t)}</b>${lst()}`;
-  const vai = i => scrollTo({ top: itens[i][0].getBoundingClientRect().top + scrollY - 90, behavior: sm() });
+  const vai = i => { const y = () => itens[i][0].getBoundingClientRect().top + scrollY - (innerWidth > 1000 ? 40 : 70), t0 = scrollY; scrollTo({ top: y(), behavior: Math.abs(y() - t0) > 4000 ? 'auto' : sm() });
+    // figuras que carregam no caminho mudam a altura: confere quando a rolagem para
+    let n = 0; const ok = () => { if (n++ > 6 || !v.isConnected) return; if (Math.abs(y() - scrollY) > 8 && y() < document.documentElement.scrollHeight - innerHeight) scrollTo({ top: y() }); }; if ('onscrollend' in window) addEventListener('scrollend', () => { ok(); setTimeout(ok, 350); }, { once: true }); setTimeout(ok, 900); };
   $('#toc', v).onclick = e => { const b = e.target.closest('[data-i]'); if (b) vai(+b.dataset.i); };
-  v.insertAdjacentHTML('beforeend', '<button class="btn p tocfab" id="tocfab">Seções</button>');
+  v.insertAdjacentHTML('afterbegin', '<div class="barl"><a class="volta" href="#teoria">Teoria</a><button id="tocfab">Seções</button></div>');
   $('#tocfab', v).onclick = () => { const mm = modal(`<div class="row"><h2 style="flex:1">Seções</h2><button class="btn g" data-close>Fechar</button></div><nav class="tocsheet">${lst()}</nav>`); mm.el.querySelector('.tocsheet').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { mm.close(); vai(+b.dataset.i); } }; };
   const pedida = sessionStorage.getItem('corpus-sec'); sessionStorage.removeItem('corpus-sec');
   if (pedida) setTimeout(() => document.getElementById(pedida)?.scrollIntoView({ behavior: 'auto' }), 120);
@@ -146,7 +159,7 @@ async function reader(v, m, M) {
     const cur = S.st.theory[m.id] || { p: 0 };
     if (p > cur.p + 4) { S.st.theory[m.id] = { p: p >= 96 ? 100 : p, t: Date.now() }; save(); }
     let on = -1; itens.forEach(([el], i) => { if (el.getBoundingClientRect().top < 160) on = i; });
-    $$('#toc button', v).forEach((b, i) => { const era = b.classList.contains('on'); b.classList.toggle('on', i === on); if (i === on && !era) b.scrollIntoView({ block: 'nearest' }); });
+    $$('#toc button', v).forEach((b, i) => { const era = b.classList.contains('on'); b.classList.toggle('on', i === on); if (i === on && !era) { const t = $('#toc', v), a = b.offsetTop; if (a < t.scrollTop || a + b.offsetHeight > t.scrollTop + t.clientHeight) t.scrollTop = a - t.clientHeight / 2; } });
   };
   addEventListener('scroll', onScroll, { passive: true }); setTimeout(onScroll, 400);
   // questões de fixação

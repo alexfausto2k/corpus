@@ -51,15 +51,17 @@ export async function render(v, arg) {
     <section data-p="vistas"><div class="a3v" id="a3v">${[['ant', 'Anterior'], ['post', 'Posterior'], ['latd', 'Lateral direita'], ['late', 'Lateral esquerda'], ['sup', 'Superior'], ['inf', 'Inferior']].map(([k, n]) => `<button data-v="${k}">${n}</button>`).join('')}</div></section>
     <section data-p="corte"><div class="seg nseg" id="cutAx">${[['', 'Sem corte'], ['x', 'Sagital'], ['z', 'Coronal'], ['y', 'Horizontal']].map(([k, n]) => `<button data-v="${k}" class="${k ? '' : 'on'}">${n}</button>`).join('')}</div>
       <div id="cutCtl" style="display:none"><input type="range" class="range" id="cutPos" min="0" max="1" step="0.5" value="0" aria-label="Posição do corte"><div class="row" style="gap:20px;margin-top:8px"><button class="btn g s" id="cutInv">Inverter lado</button><button class="btn g s" id="cutLook">Olhar de frente</button></div><label class="chk"><input type="checkbox" id="cutLab" checked><span>Nomes das estruturas cortadas</span></label></div></section>
+    <section data-p="mais"><div class="a3v" style="grid-template-columns:1fr"><button data-ir="encefalo">Encéfalo e tronco</button><button data-ir="desafio">Desafio</button></div></section>
     <section data-p="encefalo" id="a3neu"></section>
     <section data-p="desafio"><p>Encontre no modelo a estrutura pedida, contra o relógio.</p><button class="btn p" id="chalBtn" style="justify-self:start">Montar desafio</button><div id="rank"></div></section></div>
-  <div class="a3bar" id="a3bar" role="toolbar" aria-label="Ferramentas do Atlas">${[['camadas', 'Camadas'], ['vistas', 'Vistas'], ['corte', 'Cortar'], ['encefalo', 'Encéfalo'], ['desafio', 'Desafio']].map(([k, n]) => `<button data-pn="${k}" aria-expanded="false">${n}</button>`).join('')}</div>
+  <div class="a3bar" id="a3bar" role="toolbar" aria-label="Ferramentas do Atlas">${[['camadas', 'Camadas'], ['vistas', 'Vistas'], ['corte', 'Cortar'], ['encefalo', 'Encéfalo'], ['desafio', 'Desafio'], ['mais', 'Mais']].map(([k, n]) => `<button data-pn="${k}" aria-expanded="false">${n}</button>`).join('')}</div>
   <aside class="a3fx" id="a3f"></aside></div>`;
   const atl = $('#atl', v), cvs = $('#cv', v), host = $('#a3c', v), fx = $('#a3f', v), side = $('#a3s', v), neu = $('#a3neu', v);
   atl.classList.add('nofx'); fx.style.display = 'none';
   // painel de ferramentas: um por vez, aberto pela barra de baixo
   const painel = k => { const ab = side.classList.contains('on') && side.dataset.p === k; side.classList.toggle('on', !!k && !ab); side.dataset.p = k || ''; $$('section', side).forEach(x => x.classList.toggle('on', x.dataset.p === k)); $$('#a3bar button', v).forEach(b => { const o = b.dataset.pn === k && !ab; b.classList.toggle('on', o); b.setAttribute('aria-expanded', o); }); };
   $('#a3bar', v).onclick = e => { const b = e.target.closest('[data-pn]'); if (b) painel(b.dataset.pn); };
+  side.addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) painel(b.dataset.ir); });
   side.querySelector('[data-fecha]').onclick = () => painel('');
   // no celular a lista de sistemas mora dentro de Camadas
   const mqA = matchMedia('(max-width:1000px)'), lugar = () => (mqA.matches ? $('#a3sm', v) : $('#a3sw', v)).append($('#a3sys', v)); lugar(); mqA.addEventListener('change', lugar);
@@ -76,7 +78,10 @@ export async function render(v, arg) {
   const fill = new THREE.DirectionalLight(0xe8f0ff, .45); fill.position.set(-900, 400, -1200); scene.add(fill);
   const ctr = new OrbitControls(cam, cvs); ctr.enableDamping = true; ctr.dampingFactor = .09; ctr.screenSpacePanning = true; ctr.rotateSpeed = .8; ctr.zoomSpeed = 1.1;
   let need = true; const req = () => need = true; ctr.addEventListener('change', req);
-  const resize = () => { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); req(); };
+  const resize = () => { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; desloca(); };
+  // com a ficha aberta no computador, o modelo vai um pouco para a esquerda
+  const desloca = () => { const w = host.clientWidth, h = host.clientHeight; if (w > 1000 && fx.classList.contains('on')) cam.setViewOffset(w, h, Math.round(w * .1), 0, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); req(); };
+  new MutationObserver(desloca).observe(fx, { attributes: true, attributeFilter: ['class'] });
   const ro = new ResizeObserver(resize); ro.observe(host);
   let raf = 0, occDirty = false, lastChg = 0;
   const loop = () => {
@@ -125,8 +130,8 @@ export async function render(v, arg) {
       if (ok) { pv.copy(l.p).project(cam); ok = pv.z < 1 && Math.abs(pv.x) < 1.02 && Math.abs(pv.y) < 1.02; }
       if (ok && occOk && occluded(pv)) ok = false;
       if (ok) {
-        const x = (pv.x + 1) / 2 * w, y = (1 - pv.y) / 2 * h, r = [x - l.w / 2 - 2, x + l.w / 2 + 2, y - 11, y + 11];
-        if (placed.some(q => !(r[1] < q[0] || r[0] > q[1] || r[3] < q[2] || r[2] > q[3]))) ok = false;
+        const x = Math.max(l.w / 2 + 8, Math.min(w - l.w / 2 - 8, (pv.x + 1) / 2 * w)), y = (1 - pv.y) / 2 * h, r = [x - l.w / 2 - 2, x + l.w / 2 + 2, y - 11, y + 11];
+        if (w < 760 && placed.length >= 6) ok = false; else if (placed.some(q => !(r[1] < q[0] || r[0] > q[1] || r[3] < q[2] || r[2] > q[3]))) ok = false;
         else { placed.push(r); l.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; }
       }
       l.el.style.display = ok ? '' : 'none';
@@ -167,7 +172,7 @@ export async function render(v, arg) {
   }
 
   // ---------- visibilidade ----------
-  const hooks = {}; let corte = null, neuro = null;
+  const hooks = {}; let corte = null, neuro = null, tronco = null;
   const hidden = new Set(); let iso = null; const transp = new Set(); const ghost = new Set(); let opM = 1, opE = 1;
   function applyVis() {
     for (const m of meshes) {
@@ -188,7 +193,7 @@ export async function render(v, arg) {
   function paintSys() {
     const cnt = {}; for (const g of Object.values(man.groups)) for (const m of g.meshes) cnt[m.s] = (cnt[m.s] || 0) + 1;
     $('#a3sys', v).innerHTML = Object.entries(SYS).filter(([k]) => cnt[k]).map(([k, [n, c, g]]) => `<label><input type="checkbox" data-s="${k}" ${sysOn[k] ? 'checked' : ''}>${n}</label>`).join('');
-    $$('#a3sys input', v).forEach(i => i.onchange = async () => { const s = i.dataset.s; sysOn[s] = i.checked; if (i.checked) await loadGroup(SYS[s][2]); applyVis(); });
+    $$('#a3sys input', v).forEach(i => i.onchange = async () => { const s = i.dataset.s, liga = i.checked; if (liga && s !== 'ner' && tronco && tronco.st.on) { tronco.sair(); } sysOn[s] = liga; paintSys(); if (liga) await loadGroup(SYS[s][2]); applyVis(); });
   }
 
   // ---------- câmera ----------
@@ -278,7 +283,7 @@ export async function render(v, arg) {
     if (b.dataset.a === 'tr') { const on = !transp.has(g[0].uuid); g.forEach(m => on ? transp.add(m.uuid) : transp.delete(m.uuid)); b.textContent = on ? 'Opaco' : 'Transparente'; applyVis(); }
     if (b.dataset.a === 'focus') frame(boxOf(g));
   });
-  $('#showAll', v).onclick = () => { hidden.clear(); transp.clear(); ghost.clear(); iso = null; applyVis(); frame(visBox()); };
+  $('#showAll', v).onclick = () => { region = ''; $('#a3reg', v).value = ''; hidden.clear(); transp.clear(); ghost.clear(); iso = null; applyVis(); frame(visBox()); };
   $('#natu', v).onchange = e => { S.st.settings.natural = e.target.checked; save(); for (const m of meshes) if (m.userData.s === 'mus') m.userData.base = e.target.checked ? m.userData.base0.clone() : new THREE.Color(GESSO); highlight(); };
   $('#opM', v).oninput = e => { opM = +e.target.value; applyVis(); };
   $('#opE', v).oninput = e => { opE = +e.target.value; applyVis(); };
@@ -293,9 +298,10 @@ export async function render(v, arg) {
   async function goKey(k) {
     if (k.startsWith('sulco:')) return neuro && neuro.goSulco(k.slice(6));
     if (k === 'encefalo') return neuro && neuro.entrar();
-    const g = Object.entries(man.groups).find(([, i]) => i.meshes.some(m => m.k === k)); if (!g) return toast('Estrutura não encontrada no modelo');
+    const g = Object.entries(man.groups).find(([, i]) => i.meshes.some(m => m.k === k)); if (!g) return toast('Estrutura não encontrada no modelo'); if (tronco && tronco.st.on) tronco.sair();
     const s = g[1].meshes.find(m => m.k === k).s; sysOn[s] = true; await loadGroup(g[0]); region = ''; $('#a3reg', v).value = ''; paintSys(); applyVis();
-    const list = byKey[k] || []; const big = a => a.slice().sort((x, y) => y.geometry.boundingSphere.radius - x.geometry.boundingSphere.radius)[0];
+    const list = byKey[k] || []; iso = null; for (const x of list) { hidden.delete(x.uuid); transp.delete(x.uuid); }
+    const big = a => a.slice().sort((x, y) => y.geometry.boundingSphere.radius - x.geometry.boundingSphere.radius)[0];
     const b0 = big(list); const right = b0 && b0.userData.side ? list.filter(x => x.userData.side === 'D') : [];
     const m = right.length ? big(right) : b0;
     if (m) {
@@ -307,7 +313,10 @@ export async function render(v, arg) {
   }
 
   // ---------- Desafio 3D ----------
-  let chal = null, ctimer = null;
+  let chal = null, ctimer = null, espera = 0, morto = false;
+  // pausa entre uma pergunta e outra: o relógio para e os toques não contam
+  const depois = (fn, ms) => { clearInterval(ctimer); clearTimeout(espera); if (chal) chal.pausa = true; espera = setTimeout(() => { if (!chal || morto) return; chal.pausa = false; fn(); }, ms); };
+  const soCorpo = () => { if (tronco && tronco.st.on) tronco.sair(); if (neuro && neuro.st.on) neuro.sair(); };
   const paintRank = () => { const R = [...S.st.challenges].sort((a, b) => b.score - a.score).slice(0, 5); $('#rank', v).innerHTML = R.length ? `<b>Seu ranking</b><ol style="margin:6px 0 0;padding-left:18px">${R.map(r => `<li class="num">${r.score} pts · ${esc(r.label)} · ${r.ok}/${r.n}</li>`).join('')}</ol>` : '<span class="mut">Sem desafios ainda.</span>'; };
   paintRank();
   $('#chalBtn', v).onclick = () => {
@@ -320,6 +329,7 @@ export async function render(v, arg) {
     m.el.querySelector('#cgo').onclick = async () => { const s = m.el.querySelector('#cs .on').dataset.v, r = m.el.querySelector('#cr').value, d = +m.el.querySelector('#cd .on').dataset.v; m.close(); await startChal(s, r, d); };
   };
   async function startChal(s, r, d) {
+    painel(''); soCorpo(); closeFx();
     if (s === 'acid') return startAcidChal(d);
     const sysSet = new Set(s === 'vis' ? ['car', 'res', 'dig', 'uri', 'gen', 'end', 'lin'] : s === 'esq' ? ['esq'] : s === 'mus' ? ['mus'] : ['ner']);
     for (const x of sysSet) { sysOn[x] = true; await loadGroup(SYS[x][2]); }
@@ -339,7 +349,7 @@ export async function render(v, arg) {
   }
   const nameOf = k => (mu.m.find(x => x.id === k) ? 'M. ' + mu.m.find(x => x.id === k).n : (st.s[k] || {}).n) || byKey[k][0].userData.n;
   function nextTarget() {
-    clearInterval(ctimer);
+    clearInterval(ctimer); if (!chal || morto) return;
     if (chal.i >= chal.targets.length) return endChal();
     chal.tries = [0, 3, 2, 1][chal.d]; chal.left = [0, 45, 30, 20][chal.d];
     paintChal();
@@ -352,13 +362,13 @@ export async function render(v, arg) {
   }
   function flash(list, color) { for (const m of list) { m.material.emissive.set(color); m.material.emissive.multiplyScalar(.7); } req(); setTimeout(() => { for (const m of list) m.material.emissive.setHex(0); req(); }, 900); }
   function chalClick(m) {
-    if (!chal || !m) return; const t = chal.targets[chal.i];
+    if (!chal || !m || chal.pausa) return; const t = chal.targets[chal.i];
     if (chal.acid) return acidClick(t);
     if (m.userData.k === t.k) {
       chal.streak++; chal.best = Math.max(chal.best, chal.streak); chal.ok++;
       const pts = Math.round((100 + chal.left * 4) * (1 + .1 * (chal.streak - 1)) * [0, 1, 1.2, 1.5][chal.d]); chal.score += pts;
       flash(t.ms, '#1d7f55'); master(t.k, true, { name: nameOf(t.k), src: '3d' }); log('3d', { name: nameOf(t.k), ok: true });
-      toast(`Correto: +${pts} pontos`); chal.i++; setTimeout(nextTarget, 500);
+      toast(`Correto: +${pts} pontos`); chal.i++; depois(nextTarget, 500);
     } else { chal.tries--; flash([m], '#b83a35'); if (chal.tries <= 0) miss(false, m); else paintChal(`Você clicou em: ${m.userData.n}`); }
   }
   function miss(timeout, m) {
@@ -367,15 +377,15 @@ export async function render(v, arg) {
     master(t.k, false, { name: nameOf(t.k), src: '3d' }); log('3d', { name: nameOf(t.k), ok: false });
     flash(t.ms, '#1d7f55'); frame(boxOf(t.ms));
     toast(timeout ? `Tempo esgotado. Esta é: ${nameOf(t.k)}` : `Era esta: ${nameOf(t.k)}`);
-    chal.i++; setTimeout(() => { frame(visBox(), new THREE.Vector3(0, 0, 1)); nextTarget(); }, 1800);
+    chal.i++; depois(() => { frame(visBox(), new THREE.Vector3(0, 0, 1)); nextTarget(); }, 1800);
   }
   function endChal(quit) {
-    clearInterval(ctimer); const c = chal; chal = null; $('#chal', v)?.remove(); acChal = null; if (c && c.acid) hidden.clear(); applyVis();
+    clearInterval(ctimer); clearTimeout(espera); const c = chal; chal = null; $('#chal', v)?.remove(); acChal = null; if (c && c.acid) hidden.clear(); applyVis();
     if (!c) return;
     const rec = { t: Date.now(), label: c.label, score: c.score, ok: c.ok, n: quit ? c.i : c.targets.length, best: c.best, dur: Math.round((Date.now() - c.t0) / 1000) };
     if (rec.n) { S.st.challenges.unshift(rec); S.st.challenges.length = Math.min(S.st.challenges.length, 50); log('chal', { title: 'Desafio 3D · ' + c.label, score: c.score }); save(); }
     paintRank();
-    if (rec.n) modal(`<h2>Desafio concluído</h2><div class="score" style="margin:14px 0"><div class="ring" style="--p:${Math.round(100 * c.ok / rec.n)}" data-v="${c.ok}/${rec.n}"></div><div><div class="kpi" style="padding:0"><span class="l">Pontuação</span><span class="v num">${c.score}</span></div><div class="sm mut">Maior sequência: ${c.best} · ${Math.floor(rec.dur / 60)} min ${rec.dur % 60} s</div><div class="sm mut">${esc(c.label)}</div></div></div><div class="row"><span class="sp"></span><button class="btn p" data-close>Fechar</button></div>`);
+    if (rec.n) modal(`<h2>${c.ok} de ${rec.n}</h2><p class="mut">${c.score} pontos, maior sequência ${c.best}, ${Math.floor(rec.dur / 60)} min ${rec.dur % 60} s</p><p class="mut">${esc(c.label)}</p><div class="row"><span class="sp"></span><button class="btn p" data-close>Fechar</button></div>`);
   }
 
 
@@ -430,14 +440,14 @@ export async function render(v, arg) {
   // direção de câmera que olha a marcação de frente (do centro do osso para o ponto)
   function viewDir(a) { const bm = byId[a.m]; if (!bm) return [0, 0, 1]; const c = bm.geometry.boundingBox.getCenter(new THREE.Vector3()); const d = new THREE.Vector3(...a.p).sub(c); d.y = 0; if (d.length() < 3) d.set(bm.userData.side === 'E' ? 1 : -1, 0, 0); d.normalize(); return [d.x, .3, d.z]; }
   async function goAcid(id) {
-    const a = acPos()[id]; sysOn.esq = true; sysOn.art = true; await loadGroup('esqueleto'); region = ''; $('#a3reg', v).value = ''; paintSys();
+    soCorpo(); const a = acPos()[id]; sysOn.esq = true; sysOn.art = true; await loadGroup('esqueleto'); region = ''; $('#a3reg', v).value = ''; paintSys();
     setAcid(true); ghost.clear(); hidden.clear(); iso = null;
     if (a && byId[a.m]) { const keep = new Set((byKey[byId[a.m].userData.k] || []).filter(x => x.userData.side === byId[a.m].userData.side || !x.userData.side).map(x => x.uuid)); for (const x of meshes) if (!keep.has(x.uuid)) ghost.add(x.uuid); }
     applyVis(); showAcid(id, true);
   }
   // marcação feita pelo estudante (fica no seu progresso; "Exportar" copia para enviar à monitoria)
   function startMark(id) {
-    marking = id; setAcid(true);
+    marking = id; setAcid(true); if (mqA.matches) closeFx();
     host.insertAdjacentHTML('beforeend', `<div class="chal" id="mk"><div class="q"><span>Marcar no modelo</span><b>${esc(LA[id].n)}</b><span class="xs mut">Toque no ponto exato do osso.</span></div><button class="btn s" id="mkx">Cancelar</button></div>`);
     $('#mkx', v).onclick = () => { marking = null; $('#mk', v)?.remove(); };
   }
@@ -497,13 +507,13 @@ export async function render(v, arg) {
       chal.streak++; chal.best = Math.max(chal.best, chal.streak); chal.ok++;
       const pts = Math.round((100 + chal.left * 4) * (1 + .1 * (chal.streak - 1)) * [0, 1, 1.2, 1.5][chal.d]); chal.score += pts;
       acChal.show = t.k; paintAcid(); master('acid:' + t.k, true, { name: LA[t.k].n, src: '3d' }); log('3d', { name: LA[t.k].n, ok: true });
-      clearInterval(ctimer); toast(`Correto: +${pts} pontos`); chal.i++; setTimeout(acidNext, 900);
+      clearInterval(ctimer); toast(`Correto: +${pts} pontos`); chal.i++; depois(acidNext, 900);
     } else { chal.tries--; if (chal.tries <= 0) miss(false); else paintChal(`Errou por ${Math.round(dist - tol + 1)} mm. Tente de novo.`); }
   }
   function acidMiss(t, timeout) {
     master('acid:' + t.k, false, { name: LA[t.k].n, src: '3d' }); log('3d', { name: LA[t.k].n, ok: false });
     acChal.show = t.k; paintAcid(); { const c = new THREE.Vector3(...t.a.p); frame(new THREE.Box3().setFromCenterAndSize(c, new THREE.Vector3(120, 120, 120)), new THREE.Vector3(...viewDir(t.a)).normalize()); } toast(timeout ? 'Tempo esgotado. Veja onde fica (em laranja).' : 'Veja onde fica (em laranja).');
-    chal.i++; setTimeout(acidNext, 2200);
+    chal.i++; depois(acidNext, 2200);
   }
 
   // ---------- cortes e modo neuroanatomia ----------
@@ -513,7 +523,7 @@ export async function render(v, arg) {
   ctx.onCaps = list => labels('corte', $('#cutLab', v).checked ? list.slice().sort((a, b) => b.area - a.area).slice(0, 45).map(c => ({ p: c.p, t: lblName(c.mesh), cls: 'cut', onCut: true, pri: 1 + Math.min(.9, c.area / 5e4), test: () => c.mesh.visible, onClick: () => select(c.mesh, false) })) : []);
   corte = makeCorte(ctx); ctx.corte = corte;
   if (EN) neuro = makeNeuro(ctx, EN);
-  const tronco = TR ? makeTronco(ctx, TR, neuro) : null;
+  tronco = TR ? makeTronco(ctx, TR, neuro) : null;
   window.__atlas = { corte, neuro, tronco, ctx }; // para testes e depuração
   function axisRange(ax) { const b = visBox(); const i = 'xyz'.indexOf(ax); return [b.min.getComponent(i), b.max.getComponent(i)]; }
   function setCorte(o, look) {
@@ -652,5 +662,5 @@ export async function render(v, arg) {
   await loadGroup('esqueleto');
   const b = visBox(); center.copy(b.getCenter(new THREE.Vector3())); frame(b, new THREE.Vector3(0, 0, 1));
   if (arg && arg.startsWith('tronco') && tronco) await tronco.entrar(arg.split(':')[1]); else if (arg === 'encefalo' && neuro) await neuro.entrar(); else if (arg && arg.startsWith('corte:') && neuro) { await neuro.entrar(); neuro.corteClassico(arg.slice(6)); } else if (arg && arg.startsWith('acid:')) await goAcid(arg.slice(5)); else if (arg) await goKey(arg);
-  return () => { cancelAnimationFrame(raf); labHost.remove(); clearInterval(ctimer); ro.disconnect(); ctr.dispose(); renderer.dispose(); for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); } };
+  return () => { morto = true; clearTimeout(espera); chal = null; neuro && neuro.parar(); mqA.removeEventListener('change', lugar); cancelAnimationFrame(raf); labHost.remove(); clearInterval(ctimer); ro.disconnect(); ctr.dispose(); renderer.dispose(); for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); } };
 }

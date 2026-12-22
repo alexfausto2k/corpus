@@ -332,7 +332,7 @@
 .res.res a.atl{background:none;padding:0;border-radius:0;font:600 14px/1.3 var(--fu);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--bd)}.res.res a.atl::before{display:none}
 .res.res .var{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:14px 0 0;color:var(--ink2);font:450 16px/1.55 var(--fr)}.res.res .var::before{font:640 15px/1.4 var(--fu);letter-spacing:0;text-transform:none;color:var(--ink)}
 .res.res figure.fig{margin:30px 0;border:0;background:none;padding:0;box-shadow:none}.res.res figure.fig>img{border:0;border-radius:0;max-height:620px;background:#f4f1ea}.res.res .fig svg{border-radius:0}.res.res figcaption{font:450 14px/1.5 var(--fu);color:var(--mut);text-align:left!important;margin-top:10px;max-width:70ch}
-.res.res .ideias{border:0;background:none;padding-left:1.2em}
+.res.res .ideias{border:0;background:none;padding:0;margin:0}.res.res .ideias ol{padding-left:1.25em}.res.res .cover-grid:empty{display:none}
 .res.res .note{font:450 15px/1.5 var(--fu);color:var(--mut)}
 @media (max-width:720px){.res.res{font-size:17.5px}.res.res h2{font-size:25px}.res.res .box.key{padding:16px 18px;font-size:17px}}
 .res.res table th,.res.res table.dense th,.res.res.neutro table.dense th{background:none;color:var(--mut);border:0;border-bottom:1px solid var(--line2);padding:10px 14px 10px 0;border-radius:0}
@@ -340,3 +340,6 @@
 .res.res table td:first-child{line-height:1.45}
 .res.res a.atl,.res.res figure.fig figcaption a.atl{display:inline;font:inherit;font-weight:600;margin:0;padding:0;text-decoration:underline;text-decoration-color:var(--dot);text-underline-offset:4px;text-decoration-thickness:1px}
 .res.res figcaption a.atl{white-space:nowrap;margin-left:6px}
+.res.res figure.fig .sx,.res.res figure.img .ib{background:#f7f3ea;border:0;border-radius:0;padding:14px}
+.res.res .fontes{border-top:1px solid var(--line);font:450 14px/1.55 var(--fu);color:var(--mut);padding:14px 0}.res.res .fontes summary{cursor:pointer;font-weight:600;color:var(--ink)}.res.res .fontes .meta{margin:10px 0 0;font:inherit;max-width:70ch}
+@media (max-width:640px){.res.res table.stack thead{display:none}.res.res table.stack,.res.res table.stack tbody{display:block}.res.res table.stack tr{display:block;padding:14px 0;border-bottom:1px solid var(--line)}.res.res table.stack td{display:block;border:0;padding:3px 0;width:auto}.res.res table.stack td:first-child{font-size:16.5px;padding-bottom:4px}.res.res table.stack td[data-l]::before{content:attr(data-l);display:block;color:var(--mut);font-size:13px;margin-top:5px}.res.res table.stack td:empty{display:none}}

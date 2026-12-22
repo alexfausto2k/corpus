@@ -540,7 +540,7 @@
 "id": "gu-urinario",
 "cat": "urinario",
 "t": "Sistema urinário",
-"aula": "Reaproveitado do seu Módulo Gênito-Urinário",
+"aula": "Aula do módulo Gênito-Urinário",
 "min": 40,
 "tags": [
 "gu",
@@ -559,7 +559,7 @@
 "id": "gu-masc",
 "cat": "genital-masc",
 "t": "Sistema genital masculino",
-"aula": "Reaproveitado do seu Módulo Gênito-Urinário",
+"aula": "Aula do módulo Gênito-Urinário",
 "min": 40,
 "tags": [
 "gu",
@@ -575,7 +575,7 @@
 "id": "gu-fem",
 "cat": "genital-fem",
 "t": "Sistema genital feminino",
-"aula": "Reaproveitado do seu Módulo Gênito-Urinário",
+"aula": "Aula do módulo Gênito-Urinário",
 "min": 35,
 "tags": [
 "gu",

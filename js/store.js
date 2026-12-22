@@ -6,7 +6,7 @@ import { merge, ensureDev, sumDays } from './merge.js';
 const KEY = 'corpus-v1';
 const blank = () => ({
   v: 1, updatedAt: 0, created: Date.now(), name: '',
-  settings: { theme: 'auto', cor: 'verde', newPerDay: 20, side: 'open' },
+  settings: { theme: 'auto', cor: 'preto', newPerDay: 20, side: 'open' },
   goals: { min: 300, cards: 150, quiz: 3 },
   srs: {}, log: [], days: {}, daysDev: null, epoch: 0, last: null, theory: {}, mastery: {},
   custom: { cards: [], decks: [] }, quizzes: [], challenges: [], labRuns: []

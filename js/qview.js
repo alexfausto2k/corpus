@@ -26,10 +26,10 @@ export function qHTML(q, a, reveal) {
     body = `<div class="opts">${q.o.map((o, i) => { const cls = reveal ? (i === q.a ? 'ok' : a === i ? 'bad' : '') : (a === i ? 'on' : ''); const ex = reveal && q.w && q.w[i] ? `<span class="ex">${esc(q.w[i])}</span>` : ''; return `<button class="opt ${cls}" data-i="${i}"><span class="L">${L[i]}</span><span>${esc(o)}${ex}</span></button>`; }).join('')}</div>`;
   }
   const cm = reveal ? `<div class="fb ${isRight(q, a) ? 'ok' : 'bad'}"><b>${isRight(q, a) ? 'Resposta correta' : isAnswered(q, a) ? 'Resposta incorreta' : 'Não respondida'}</b><span style="color:var(--ink2)">${esc(q.c || '')}</span></div>` : '';
-  return `<div class="qtext">${esc(q.q)}</div>${img}${body}${cm}<div class="row xs mut">${q.src ? `<span>${esc(q.src)}</span>` : ''}</div>`;
+  return `<div class="qtext">${esc(q.q)}</div>${img}${body}${cm}<div class="row xs mut">${reveal && q.src ? `<span>Fonte: ${esc(q.src.replace(/^Gerada do banco \((.*)\)$/, '$1').replace(/^COMP (.*)$/, 'compilado da turma, $1'))}</span>` : ''}</div>`;
 }
 export function bindQ(root, q, get, set) {
   root.querySelectorAll('.opt[data-i]').forEach(b => b.onclick = () => set(+b.dataset.i));
   root.querySelectorAll('.opt[data-v]').forEach(b => b.onclick = () => set(b.dataset.v === 'true'));
-  root.querySelectorAll('select[data-i]').forEach(s => s.onchange = () => { const a = [...(get() || q.pares.map(() => ''))]; a[+s.dataset.i] = s.value; set(a); });
+  root.querySelectorAll('select[data-i]').forEach(s => s.onchange = () => { const a = [...(get() || q.pares.map(() => ''))]; a[+s.dataset.i] = s.value; const i = s.dataset.i; set(a); root.querySelector(`select[data-i="${i}"]`)?.focus(); });
 }

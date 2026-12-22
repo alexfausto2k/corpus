@@ -37,6 +37,6 @@ for nome, o in [('data/cadaver.json', cv), *((f'data/cadaver-img{j}.json', pk[j]
     json.dump(o, open(f'{OUT}/{nome}', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': nome, 'path': f'{OUT}/{nome}'})
 # figuras da interface (img/fig): embutidas no próprio JSON
 fg = json.load(open(f'{R}/data/figuras.json'))
-for f in fg.values(): f['src'] = 'data:image/webp;base64,' + base64.b64encode(open(f"{R}/{f['src']}", 'rb').read()).decode()
+for f in fg.values(): f['img'] = 'data:image/webp;base64,' + base64.b64encode(open(f"{R}/{f['img']}", 'rb').read()).decode()
 json.dump(fg, open(f'{OUT}/data/figuras.json', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': 'data/figuras.json', 'path': f'{OUT}/data/figuras.json'})
 json.dump(files, open(f'{OUT}/files.json', 'w')); print(len(files), 'HTML preparados em', OUT)

@@ -84,3 +84,8 @@ Todos os resumos (menos os gu-*) relidos por inteiro e conferidos no Moore 7ª e
 - Erros do baralho ComprehensiveCadaver que não foram copiados: oblíquo superior como NC III (é NC IV); redondo maior inserido na escápula (é no lábio medial do sulco intertubercular do úmero); hipoglosso como motor visceral (é somático); tireoide como 4ª bolsa faríngea (só as células C).
 - Divergências anotadas no cartão: nervo cutâneo femoral posterior (S2–S3 no Moore; S1–S3 em outras fontes), subescapulares (C5/C6), acessório (somático ou branquial), origem da vagina e do utrículo prostático.
 - 22/12/2026 · Imagens dos ossos da aba Cadáver refeitas (216 acidentes e 119 ossos): vistas anatômicas padrão, enquadramento no osso, contexto dos vizinhos e miniatura do osso inteiro nos ossos longos. Posições corrigidas em `data/acidentes3d.json`: linhas nucais superior e inferior (estavam baixas), protuberância occipital interna, arco zigomático (estava no corpo do zigomático), forame intervertebral e forame transversário (agora no centro da abertura) e cabeça do rádio.
+
+## 22/12/2026 · visual novo
+- Retirados os 7 avisos de "Figura retirada" dos resumos de genital masculino e feminino.
+- Esquemas dos resumos com texto que passava da borda (10 SVGs) foram alargados; nenhum texto anatômico mudou.
+- Simulados: pergunta de acidente ósseo reescrita ("O que se fixa neste acidente ósseo: …") sem repetir o nome do osso.

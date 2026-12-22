@@ -43,5 +43,5 @@ export function pinHTML({ i, px, py, bx, by, txt, cls = '', label = '', W = Infi
 // Alfinete único sobre uma imagem em % (flashcards e questões): número afastado em direção ao centro da imagem
 export function pinPct(x, y, txt = '?') {
   const sx = x < 50 ? 1 : -1, sy = y < 50 ? 1 : -1, ang = Math.atan2(sy, sx) * 180 / Math.PI;
-  return `<span class="pk-one" style="left:${x}%;top:${y}%"><span class="pk-ln" style="width:31px;transform:rotate(${ang}deg)"></span><span class="pk-dot"></span><span class="pin" style="left:${22 * sx}px;top:${22 * sy}px">${txt}</span></span>`;
+  return `<span class="pk-one" style="left:${x}%;top:${y}%">${txt ? `<span class="pk-ln" style="width:31px;transform:rotate(${ang}deg)"></span>` : ''}<span class="pk-dot"></span>${txt ? `<span class="pin" style="left:${22 * sx}px;top:${22 * sy}px">${txt}</span>` : ''}</span>`;
 }

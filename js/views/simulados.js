@@ -20,34 +20,38 @@ const PRESETS = [
   { t: 'Acidentes ósseos', d: '15 questões · difícil', cfg: { n: 15, sys: ['esqueletico'], regs: [], types: ['mc', 'clin'], dif: 3 } }
 ];
 
-export async function render(v, arg) {
+let parar = null; // para o relógio e devolve o menu, seja qual for a tela que começou o simulado
+export async function render(v, arg) { tela(v, arg); return () => { parar && parar(); parar = null; }; }
+function tela(v, arg) {
   if (arg && arg.startsWith('h')) { const q = S.st.quizzes.find(x => x.id === arg.slice(1)); if (q) return review(v, q); }
   return builder(v);
 }
 
 const cfg = { n: 20, s: [], r: [], t: [], dif: 2, tempo: 0, modo: 'fim' };
 function builder(v, tudo) {
-  const H = S.st.quizzes; let fim = null; const low = L => L.map(([k, n]) => [k, n.charAt(0).toLowerCase() + n.slice(1)]);
+  const H = S.st.quizzes; const low = L => L.map(([k, n]) => [k, n.charAt(0).toLowerCase() + n.slice(1)]);
   v.innerHTML = `<h1>Praticar</h1>${abas('simulados')}<div class="sim"><section id="fr"></section><aside><h2>Prontos</h2>${(tudo ? PRESETS : PRESETS.slice(0, 5)).map((p, i) => `<button class="lin" data-p="${i}"><b>${esc(p.t)}</b><span class="num">${p.cfg.n}</span></button>`).join('')}${tudo ? '' : `<button class="btn g s" id="mais">Ver os ${PRESETS.length}</button>`}
     ${H.length ? `<h2 style="margin-top:40px">Feitos</h2>${H.slice(0, 6).map(q => `<a class="lin" href="#simulados-h${q.id}"><b>${esc(q.title)}</b><span class="num">${q.ok} de ${q.n}</span></a>`).join('')}` : ''}</aside></div>`;
   const paint = () => {
     frase($('#fr', v), ['Quero ', { k: 'n', ops: [10, 20, 30, 50].map(n => [n, `${n} questões`]) }, ' de ', { k: 's', multi: true, vazio: 'todos os sistemas', ops: SYSTEMS.map(([k, n]) => [k, k === 'sentidos' || k === 'topografica' ? n.toLowerCase() : 'sistema ' + n.toLowerCase()]) }, ' e ', { k: 'r', multi: true, vazio: 'todas as regiões', nome: 'regiões', ops: low(REGIONS) }, ', em ', { k: 't', multi: true, vazio: 'todos os formatos', nome: 'formatos', ops: low(TYPES) }, ', nível ', { k: 'dif', ops: [[1, 'fácil'], [2, 'médio'], [3, 'difícil']] }, ', ', { k: 'tempo', ops: [[0, 'sem tempo'], [60, '1 minuto por questão'], [90, '1 minuto e meio por questão']] }, ', com gabarito ', { k: 'modo', ops: [['fim', 'no final'], ['ja', 'a cada questão']] }, '.'], cfg, paint);
     $('#fr', v).insertAdjacentHTML('beforeend', '<button class="btn p lg" id="go">Começar simulado</button>');
-    $('#go', v).onclick = async () => { fim = await start(v, { n: cfg.n, sys: cfg.s, regs: cfg.r, types: cfg.t.length ? cfg.t : TYPES.map(t => t[0]), dif: cfg.dif }, cfg.tempo, cfg.modo, 'Simulado personalizado'); };
+    $('#go', v).onclick = async () => { await start(v, { n: cfg.n, sys: cfg.s, regs: cfg.r, types: cfg.t.length ? cfg.t : TYPES.map(t => t[0]), dif: cfg.dif }, cfg.tempo, cfg.modo, 'Simulado personalizado'); };
   };
   paint(); const m = $('#mais', v); if (m) m.onclick = () => builder(v, true);
-  $$('aside [data-p]', v).forEach(b => b.onclick = async () => { const p = PRESETS[+b.dataset.p]; fim = await start(v, p.cfg, 0, 'fim', p.t); });
-  return () => fim && fim();
+  $$('aside [data-p]', v).forEach(b => b.onclick = async () => { const p = PRESETS[+b.dataset.p]; await start(v, p.cfg, 0, 'fim', p.t); });
 }
 
 async function start(v, cfg, perQ, mode, title) {
-  v.innerHTML = '<p class="mut" style="margin-top:20vh;text-align:center">Montando o simulado…</p>';
-  const qs = await generate(cfg);
-  if (!qs.length) { toast('Não há questões para essa combinação'); return builder(v); }
+  parar && parar(); let fora = false; parar = () => { fora = true; };
+  v.innerHTML = '<p class="mut" style="margin-top:20vh;text-align:center">Montando o simulado…</p>'; document.body.classList.add('quiz');
+  const qs = await generate(cfg); if (fora) return;
+  if (!qs.length) { toast('Não há questões para essa combinação'); document.body.classList.remove('quiz'); return builder(v); }
   setLast('simulados', title, `${qs.length} questões`);
-  const ans = {}; let i = 0, t0 = Date.now(), limit = perQ ? perQ * qs.length : 0, timer = null; const checked = {};
+  const ans = {}; let i = 0, t0 = Date.now(), limit = perQ ? perQ * qs.length : 0, timer = null, jan = null; const checked = {};
+  parar = () => { clearInterval(timer); jan && jan.close(); document.body.classList.remove('quiz'); };
+  let acabou = false;
   const finish = () => {
-    clearInterval(timer);
+    if (acabou) return; acabou = true; parar();
     const items = qs.map((q, j) => ({ qid: q.id, ok: isRight(q, ans[j]), tema: q.tema, sys: q.sys, reg: q.reg, q: q.q.slice(0, 200), ans: answerText(q, ans[j]), cor: correctText(q) }));
     const ok = items.filter(x => x.ok).length; const score = Math.round(100 * ok / qs.length);
     const rec = { id: Date.now().toString(36), t: Date.now(), title, n: qs.length, ok, score, dur: Math.round((Date.now() - t0) / 1000), cfg, items, qs, ans: qs.map((_, j) => ans[j] === undefined ? null : ans[j]) };
@@ -76,20 +80,20 @@ async function start(v, cfg, perQ, mode, title) {
     const miss = qs.filter((q, j) => !isAnswered(q, ans[j])).length;
     if (!miss) return finish();
     const { modal } = await import('../core.js');
-    const m = modal(`<h2>Finalizar simulado?</h2><p class="mut">${miss > 1 ? `${miss} questões sem resposta contam` : '1 questão sem resposta conta'} como erro.</p><div class="row"><span class="sp"></span><button class="btn" data-close>Continuar respondendo</button><button class="btn p" id="ok">Finalizar</button></div>`);
+    const m = jan = modal(`<h2>Finalizar simulado?</h2><p class="mut">${miss > 1 ? `${miss} questões sem resposta contam` : '1 questão sem resposta conta'} como erro.</p><div class="row"><button class="btn g" id="sai">Sair sem salvar</button><span class="sp"></span><button class="btn" data-close>Continuar</button><button class="btn p" id="ok">Finalizar</button></div>`);
+    m.el.querySelector('#sai').onclick = () => { acabou = true; parar(); builder(v); };
     m.el.querySelector('#ok').onclick = () => { m.close(); finish(); };
   };
   if (limit) timer = setInterval(() => { const left = limit - Math.round((Date.now() - t0) / 1000); const tm = $('#tm', v); if (tm) { tm.textContent = `${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, '0')}`; tm.classList.toggle('low', left < 60); } if (left <= 0) finish(); }, 1000);
   paint();
-  return () => clearInterval(timer);
 }
 
 function review(v, q) {
   const temas = {}; for (const it of q.items) { const k = it.tema || 'geral'; (temas[k] ||= [0, 0]); temas[k][1]++; if (it.ok) temas[k][0]++; }
-  const TN = { inervacao: 'Inervação', origem: 'Origem', insercao: 'Inserção', funcao: 'Função', acidentes: 'Acidentes ósseos', embriologia: 'Embriologia', identificacao: 'Identificação em imagem', clinica: 'Clínica / prova', relacoes: 'Relações' };
+  const TN = { inervacao: 'Inervação', origem: 'Origem', insercao: 'Inserção', funcao: 'Função', acidentes: 'Acidentes ósseos', embriologia: 'Embriologia', identificacao: 'Identificação em imagem', clinica: 'Clínica / prova', relacoes: 'Relações', irrigacao: 'Irrigação', morfologia: 'Morfologia', gincana: 'Gincana', topografia: 'Topografia', localizacao: 'Localização', drenagem: 'Drenagem', geral: 'Geral' };
   v.innerHTML = `<a class="volta" href="#simulados">Simulados</a><h1>${q.ok} de ${q.n}</h1><p class="mut" style="margin:10px 0 24px">${esc(q.title)}, ${new Date(q.t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}, ${Math.max(1, Math.round(q.dur / 60))} min</p>
   <div class="row"><button class="btn p" id="redo">Fazer outro igual</button><button class="btn g" id="ai" data-ai>Explicar meus erros</button></div>
-  <div class="temas-r">${Object.entries(temas).map(([k, [a, b]]) => `<div class="lin"><b>${esc(TN[k] || k)}</b><span class="num">${a} de ${b}</span></div>`).join('')}</div>
+  <div class="temas-r">${Object.entries(temas).map(([k, [a, b]]) => `<div class="lin"><b>${esc(TN[k] || k.replace(/^./, x => x.toUpperCase()))}</b><span class="num">${a} de ${b}</span></div>`).join('')}</div>
   <h2 style="margin:48px 0 8px">Gabarito comentado</h2>
   <div class="gabq">${q.qs ? q.qs.map((x, j) => `<article><p class="${q.items[j].ok ? 'ok' : 'bad'}">Questão ${j + 1}, ${q.items[j].ok ? 'certa' : 'errada'}</p>${qHTML(x, q.ans[j] === null ? undefined : q.ans[j], true)}</article>`).join('') : q.items.map((it, j) => `<article><p class="${it.ok ? 'ok' : 'bad'}">Questão ${j + 1}, ${it.ok ? 'certa' : 'errada'}</p><p>${esc(it.q || '')}</p><p class="sm">Sua resposta: ${esc(it.ans || 'em branco')}<br>Correta: <b>${esc(it.cor || '')}</b></p></article>`).join('')}</div>`;
   $('#redo', v).onclick = () => start(v, q.cfg, 0, 'fim', q.title);

@@ -66,7 +66,7 @@ export function makeTronco(ctx, TR, neuro) {
 
   // ---------- visibilidade ----------
   ctx.hooks.vis = m => {
-    if (st.on && neuro && neuro.st.on) { st.on = false; panel(); }
+    if (st.on && neuro && neuro.st.on) { st.on = false; ctx.labels('tronco', []); linG.visible = false; panel(); }
     const d = m.userData;
     if (!st.on) return d.tronco ? false : (prev.vis ? prev.vis(m) : true);
     if (d.tronco) return d.nervo ? st.nervos && !st.so : !st.so;
@@ -115,7 +115,7 @@ export function makeTronco(ctx, TR, neuro) {
     }
     const chk = (k, t) => `<label class="nchk"><input type="checkbox" data-o="${k}" ${st[k] ? 'checked' : ''}><span>${t}</span></label>`;
     box.innerHTML = `<div class="ncard on">
-      <div class="row"><b style="flex:1;font-size:17px"> Tronco e cerebelo</b><button class="btn s g" data-tr="sair">Sair</button></div>
+      <div class="row"><b style="flex:1;font-size:17px"> Tronco e cerebelo</b><button class="btn s g" data-tr="sair">Sair do tronco</button></div>
       <div class="nsec"><span class="nl">Vistas</span><div class="nviews">${[['ant', 'Anterior'], ['post', 'Posterior'], ['lat', 'Lateral'], ['inf', 'Base (diencéfalo)'], ['csup', 'Cerebelo sup.'], ['cinf', 'Cerebelo inf.'], ['cant', 'Cerebelo ant.'], ['cpost', 'Cerebelo post.']].map(([k, n]) => `<button data-vw="${k}">${n}</button>`).join('')}</div></div>
       <div class="nsec"><span class="nl">Mostrar</span>${chk('cer', 'Cerebelo')}${chk('nervos', 'Nervos cranianos')}${chk('fis', 'Fissuras do cerebelo (linhas azuis)')}${chk('rot', 'Nomes')}${chk('ventr', 'Molde do IV ventrículo e do aqueduto')}</div>
       <details class="xs mut"><summary>Sobre o modelo</summary><p style="margin:6px 0 0">Tronco, diencéfalo e cerebelo: malhas do BodyParts3D (um indivíduo). Nervos, coto da medula e fissuras: geometria feita para o Corpus a partir dessas malhas (origens aparentes medidas na superfície; trajetos esquemáticos). A fissura prima é aproximada: a malha do cerebelo não tem as fissuras profundas.</p></details>

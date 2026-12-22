@@ -11,7 +11,6 @@ export async function render(v) {
     <section><h2>Aparência</h2><div id="tema"></div></section>
     <section><h2>Ritmo de estudo</h2><div class="grid">
       <label class="f">Flashcards novos por dia<input class="in" type="number" min="0" max="200" id="np" value="${st.settings.newPerDay}"></label>
-      <div class="grid g3"><label class="f">Minutos/semana<input class="in" type="number" min="10" step="10" id="gm" value="${st.goals.min}"></label><label class="f">Cartões/semana<input class="in" type="number" min="10" step="10" id="gc" value="${st.goals.cards}"></label><label class="f">Simulados/semana<input class="in" type="number" min="1" id="gq" value="${st.goals.quiz}"></label></div>
       <button class="btn p" id="sv" style="justify-self:start">Salvar</button></div></section>
     <section><h2>Conta e acesso</h2><div class="kv">
       ${S.cloud ? `<div><b>Login</b>${S.uid ? `Conectado como ${esc((S.me && (S.me.email || S.me.name)) || 'você')}. O progresso deste aparelho é mesclado com o da nuvem (ao abrir, ao voltar para a aba e a cada minuto). <div class="row" style="margin-top:8px"><button class="btn" id="syn">Sincronizar agora</button><button class="btn g" id="lo">Sair</button></div>` : `Entre com o Google para ter o mesmo progresso no iPad, no computador e no celular. O que você já estudou neste aparelho é mantido e juntado à conta. <div style="margin-top:8px"><button class="btn p" id="li">Entrar com Google</button></div>`}</div>` : ''}
@@ -21,7 +20,7 @@ export async function render(v) {
     <section><h2>Sobre</h2><p class="sm">Corpus, plataforma de estudos de anatomia humana. Conteúdo conferido com Moore (7ª ed.), Machado (4ª ed.) e as aulas de Anatomia da UFC. O conteúdo do sistema gênito-urinário, as fotos das peças e as questões de prova vêm do seu Módulo Gênito-Urinário.</p><p class="xs mut">Atlas 3D: BodyParts3D, © The Database Center for Life Science, licença Creative Commons Atribuição-CompartilhaIgual 2.1 Japão. Mitsuhashi N et al. Nucleic Acids Res. 2009;37:D782-5. Malhas simplificadas e traduzidas para esta plataforma. Renderização com Three.js (MIT).</p></section>
   </div>`;
   seletor($('#tema', v));
-  $('#sv', v).onclick = () => { S.st.name = $('#nm', v).value.trim(); S.st.settings.newPerDay = Math.max(0, +$('#np', v).value || 0); S.st.goals.min = +$('#gm', v).value || S.st.goals.min; S.st.goals.cards = +$('#gc', v).value || S.st.goals.cards; S.st.goals.quiz = +$('#gq', v).value || S.st.goals.quiz; save(); toast('Configurações salvas'); };
+  $('#sv', v).onclick = () => { S.st.name = $('#nm', v).value.trim(); S.st.settings.newPerDay = Math.min(200, Math.max(0, Math.round(+$('#np', v).value || 0))); save(); toast('Configurações salvas'); };
   const li = $('#li', v); if (li) li.onclick = async () => { try { const { signIn } = await import('../cloud.js'); await signIn(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message || e)); } };
   const lo = $('#lo', v); if (lo) lo.onclick = async () => { const { signOut } = await import('../cloud.js'); await signOut(); toast('Você saiu. O progresso continua neste navegador.'); };
   const sy = $('#syn', v); if (sy) sy.onclick = async () => { await syncNow(); toast('Progresso sincronizado'); };

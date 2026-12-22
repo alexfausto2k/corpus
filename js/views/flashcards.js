@@ -62,30 +62,31 @@ export function study(v, d, volta = '#flashcards') {
   // modo prova prática: responder digitando e, se quiser, com tempo por estação (como na prova)
   const P = (S.st.settings.prova ||= { typed: false, timer: false, secs: 60 });
   let res = null, typed = '', tmr = null, left = 0;
+  const mmss = x => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
   const stopT = () => { if (tmr) { clearInterval(tmr); tmr = null; } };
-  const vira = () => { flip = true; stopT(); paint(); };
+  let tv = 0; const vira = () => { tv = performance.now(); flip = true; stopT(); paint(); };
   const opcoes = () => {
     const c = q[i];
     const m = modal(`<div class="row"><h2 style="flex:1">${esc(d.n)}</h2><button class="btn g" data-close>Fechar</button></div><div class="ops"><label class="chk"><input type="checkbox" id="ptyped" ${P.typed ? 'checked' : ''}><span>Responder digitando nos cartões com imagem</span></label><label class="chk"><input type="checkbox" id="ptimer" ${P.timer ? 'checked' : ''}><span>Tempo de estação, ${P.secs} segundos por imagem</span></label><button class="lin" id="verT"><b>Ver todos os cartões</b><span class="num">${all.length}</span></button>${ant ? '<button class="lin" id="desf"><b>Desfazer a última resposta</b><span></span></button>' : ''}</div>`);
     const L = x => m.el.querySelector(x);
     L('#ptyped').onchange = e => { P.typed = e.target.checked; save(); paint(); }; L('#ptimer').onchange = e => { P.timer = e.target.checked; save(); startT(); paint(); };
     L('#verT').onclick = () => { m.close(); browse({ n: d.n, cards: all }); };
-    if (ant) L('#desf').onclick = () => { m.close(); if (ant.s) S.st.srs[ant.id] = ant.s; else delete S.st.srs[ant.id]; save(); q = ant.q; i = ant.i; done--; if (ant.g >= 2) ok--; ant = null; flip = false; res = null; startT(); paint(); };
+    if (ant) L('#desf').onclick = () => { m.close(); if (ant.s) S.st.srs[ant.id] = ant.s; else delete S.st.srs[ant.id]; if (ant.k) { if (ant.m) S.st.mastery[ant.k] = ant.m; else delete S.st.mastery[ant.k]; } const lg = S.st.log.findIndex(x => x.k === 'card' && x.id === ant.id); if (lg >= 0) S.st.log.splice(lg, 1); save(); q = ant.q; i = ant.i; done--; if (ant.g >= 2) ok--; ant = null; flip = false; res = null; startT(); paint(); };
     return c;
   };
   const paint = () => {
     ro && ro.disconnect(); ro = null;
     if (i >= q.length) {
       const c = counts(all); document.body.classList.remove('sess');
-      v.innerHTML = `<div class="fimc"><h1>${done ? 'Sessão concluída' : 'Nada pendente aqui'}</h1><p class="mut">${done ? `${done} ${done === 1 ? 'cartão revisado' : 'cartões revisados'}, ${ok} com “bom” ou “fácil”.` : 'Você está em dia com este baralho.'}</p><div class="row">${c.nw ? '<button class="btn p" id="cram">Estudar mais 20 novos</button>' : ''}<a class="btn ${c.nw ? 'g' : 'p'}" href="${volta}">Voltar aos baralhos</a></div></div>`;
-      const cb = $('#cram', v); if (cb) cb.onclick = () => { q = queue(all, { cram: true }).slice(0, 20); i = 0; done = 0; ok = 0; startT(); paint(); };
+      v.innerHTML = `<div class="fimc"><h1>${done ? 'Sessão concluída' : c.nw ? 'Você já viu os novos de hoje' : 'Baralho em dia'}</h1><p class="mut">${done ? `${done} ${done === 1 ? 'cartão revisado' : 'cartões revisados'}, ${ok} com “bom” ou “fácil”.` : c.nw ? `Este baralho ainda tem ${c.nw} cartões que você não viu.` : 'Nenhum cartão para revisar agora.'}</p><div class="row">${c.nw ? '<button class="btn p" id="cram">Estudar mais 20 novos</button>' : ''}<a class="btn ${c.nw ? 'g' : 'p'}" href="${volta}">Voltar aos baralhos</a></div></div>`;
+      const cb = $('#cram', v); if (cb) cb.onclick = () => { q = queue(all, { cram: true }).slice(0, 20); i = 0; done = 0; ok = 0; ant = null; startT(); paint(); };
       return;
     }
     const c = q[i], dig = P.typed && c.img; document.body.classList.add('sess');
     const verso = c.img ? `<p class="mut">${esc(c.f)}</p><div class="r">${esc(c.b)}</div>` : `<p class="mut">${esc(c.f)}</p><div class="r t">${esc(c.b).replace(/\n/g, '<br>')}</div>`;
-    v.innerHTML = `<div class="sess-g ${c.img ? '' : 'sem'}"><i class="prg" style="width:${100 * i / q.length}%"></i>${c.img ? `<div class="sess-f ${/cadaver\/atlas|cva-|cvo-/.test(c.img) ? 'at' : 'fo'}">${foto(c, flip)}<button class="rb zoomb" id="zoom" aria-label="Ampliar imagem">${ic('zin')}</button></div>` : ''}
-      <div class="sess-t"><header><span class="num">${i + 1} de ${q.length}</span>${P.timer && !flip && c.img ? `<span class="rel num ${left <= 10 ? 'low' : ''}" id="pclock">0:${String(left).padStart(2, '0')}</span>` : ''}<span class="sp"></span><button class="btn g s" id="ops">Opções</button><a class="btn g s" href="${volta}">Encerrar</a></header>
-      <div class="cx" ${flip ? 'aria-live="polite"' : ''}>${flip ? `${res ? `<p class="jul ${res}">${{ ok: 'Certo', quase: 'Quase: confira a grafia ou o complemento', tempo: 'Tempo esgotado', erro: 'Não é isso' }[res]}${typed ? `<span>Você escreveu “${esc(typed)}”</span>` : ''}</p>` : ''}${verso}${c.x ? `<p>${esc(c.x)}</p>` : ''}${c.hint ? `<p>${esc(c.hint)}</p>` : ''}${c.go ? `<a class="btn g s" href="${c.go}">Ver no Atlas</a>` : ''}${c.cr ? `<p class="credito">Imagem: ${c.cr.u ? `<a href="${esc(c.cr.u)}" target="_blank" rel="noopener">${esc(c.cr.t)}</a>` : esc(c.cr.t)}</p>` : ''}`
+    v.innerHTML = `<div class="sess-g ${c.img ? '' : 'sem'} ${flip ? 'verso' : ''}"><i class="prg" style="width:${100 * i / q.length}%"></i>${c.img ? `<div class="sess-f ${/cadaver\/atlas|cva-|cvo-/.test(c.img) ? 'at' : 'fo'}">${foto(c, flip)}<button class="rb zoomb" id="zoom" aria-label="Ampliar imagem">${ic('zin')}</button></div>` : ''}
+      <div class="sess-t"><header><span class="num">${i + 1} de ${q.length}</span>${P.timer && !flip && c.img ? `<span class="rel num ${left <= 10 ? 'low' : ''}" id="pclock">${mmss(left)}</span>` : ''}<span class="sp"></span><button class="btn g s" id="ops">Opções</button><a class="btn g s" href="${volta}">Encerrar</a></header>
+      <div class="cx" ${flip ? 'aria-live="polite"' : ''}>${flip ? `${res ? `<p class="jul ${res}">${{ ok: 'Certo', quase: 'Quase: confira a grafia ou o complemento', tempo: 'Tempo esgotado', erro: 'Não é isso' }[res]}${typed ? `<span>Você escreveu “${esc(typed)}”</span>` : ''}</p>` : ''}${verso}${c.x ? `<p>${esc(c.x)}</p>` : ''}${c.hint ? `<p>${esc(c.hint)}</p>` : ''}${c.go ? `<a class="btn g s" href="${c.go}">Ver no Atlas</a>` : ''}${c.cr && !/Atlas 3D do Corpus/.test(JSON.stringify(c.cr)) ? `<p class="credito">Imagem: ${c.cr.u ? `<a href="${esc(c.cr.u)}" target="_blank" rel="noopener">${esc(c.cr.t)}</a>` : esc(c.cr.t)}</p>` : ''}`
       : `<h1>${esc(c.f)}</h1>${c.grp && !c.img ? `<p class="mut">${esc(c.grp)}</p>` : ''}`}</div>
       <footer>${flip ? `<div class="notas">${['Errei', 'Difícil', 'Bom', 'Fácil'].map((n, g) => `<button data-g="${g}" class="${res && g === (res === 'ok' ? 2 : res === 'quase' ? 1 : 0) ? 'sug' : ''}">${n}<span>${fmtIvl(preview(c.id, g))}</span></button>`).join('')}</div>`
       : dig ? `<form class="ansf" id="ansf" autocomplete="off"><input id="ans" placeholder="Nome da estrutura" aria-label="Sua resposta" autocapitalize="off" spellcheck="false"><button class="btn p" type="submit">Conferir</button><button class="btn g" type="button" id="show">Não sei</button></form>` : `<button class="btn p lg" id="show">Mostrar resposta</button>`}</footer></div></div>`;
@@ -94,25 +95,28 @@ export function study(v, d, volta = '#flashcards') {
     const z = $('#zoom', v); if (z) z.onclick = () => { const m = modal(`<div class="row"><h2 style="flex:1">Imagem</h2><button class="btn g" data-close>Fechar</button></div><div class="amp">${foto(c, flip)}</div>`, { wide: true }); unpack(m.el); };
     const s = $('#show', v); if (s) s.onclick = () => { if (dig) { res = 'erro'; typed = ''; } vira(); };
     $('#ops', v).onclick = opcoes;
+    const nt = $('.notas', v); if (nt) nt.addEventListener('pointermove', () => nt.classList.add('mv'), { once: true });
     $$('[data-g]', v).forEach(b => b.onclick = () => grade(+b.dataset.g));
   };
   const grade = g => {
-    const c = q[i]; ant = { id: c.id, s: S.st.srs[c.id] ? { ...S.st.srs[c.id] } : null, i, q: [...q], g }; answer(c, g); done++; if (g >= 2) ok++;
+    if (performance.now() - tv < 350) return; // o clique duplo em Mostrar resposta não pode virar nota
+    const c = q[i]; ant = { id: c.id, s: S.st.srs[c.id] ? { ...S.st.srs[c.id] } : null, i, q: [...q], g, k: c.k, m: S.st.mastery[c.k] ? { ...S.st.mastery[c.k] } : null }; answer(c, g); done++; if (g >= 2) ok++;
     if (g === 0) q.push(c); // volta ainda nesta sessão
     i++; flip = false; res = null; typed = ''; startT(); paint();
   };
   function startT() {
     stopT(); const c = q[i]; if (!P.timer || !c || !c.img || flip) return; left = P.secs;
-    tmr = setInterval(() => { left--; const el = $('#pclock', v); if (el) { el.textContent = `0:${String(Math.max(0, left)).padStart(2, '0')}`; el.classList.toggle('low', left <= 10); } if (left <= 0) { stopT(); if (!flip) { res = 'tempo'; const inp = $('#ans', v); typed = inp ? inp.value.trim() : ''; if (typed && judge(typed, c.b) === 'ok') res = 'ok'; vira(); } } }, 1000);
+    tmr = setInterval(() => { if (document.querySelector('.modal')) return; left--; const el = $('#pclock', v); if (el) { el.textContent = mmss(Math.max(0, left)); el.classList.toggle('low', left <= 10); } if (left <= 0) { stopT(); if (!flip) { res = 'tempo'; const inp = $('#ans', v); typed = inp ? inp.value.trim() : ''; if (typed && judge(typed, c.b) === 'ok') res = 'ok'; vira(); } } }, 1000);
   }
-  const key = e => { if (/input|textarea/i.test(document.activeElement.tagName) || document.querySelector('.modal')) return; if (e.code === 'Space' && !flip) { e.preventDefault(); if (q[i] && !(P.typed && q[i].img)) vira(); } else if (flip && '1234'.includes(e.key)) grade(+e.key - 1); };
+  const key = e => { if (/input|textarea/i.test(document.activeElement.tagName) || document.querySelector('.modal')) return; if (e.code === 'Space' && document.activeElement.closest('button,a')) return; if (e.code === 'Space' && !flip) { e.preventDefault(); if (q[i] && !(P.typed && q[i].img)) vira(); } else if (flip && '1234'.includes(e.key)) grade(+e.key - 1); };
   addEventListener('keydown', key);
   startT(); paint();
   return () => { removeEventListener('keydown', key); stopT(); ro && ro.disconnect(); document.body.classList.remove('sess'); };
 }
 
 export function browse(d) {
-  const m = modal(`<div class="row"><h2 style="flex:1">${esc(d.n)}</h2><button class="btn g" data-close>Fechar</button></div><p class="mut sm">${d.cards.length} cartões. Toque para ver a resposta.</p><div class="list" style="max-height:62vh;overflow:auto">${d.cards.slice(0, 400).map(c => { const s = S.st.srs[c.id]; return `<details class="li" style="display:block"><summary style="cursor:pointer;display:flex;gap:16px;align-items:baseline"><span style="flex:1">${esc(c.f)}</span><span class="xs mut nowrap">${s ? (s.d <= Date.now() ? 'pendente' : 'em ' + fmtIvl(s.d - Date.now())) : 'novo'}</span></summary><div class="sm" style="padding:8px 0 4px 4px">${esc(c.b)}${c.x ? `<div class="mut xs" style="margin-top:4px">${esc(c.x)}</div>` : ''}</div></details>`; }).join('')}${d.cards.length > 400 ? `<p class="mut sm">Mostrando os primeiros 400.</p>` : ''}</div>`, { wide: true });
+  const m = modal(`<div class="row"><h2 style="flex:1">${esc(d.n)}</h2><button class="btn g" data-close>Fechar</button></div><p class="mut sm">${d.cards.length} cartões. Toque para ver a resposta.</p><div class="list" style="max-height:62vh;overflow:auto">${d.cards.slice(0, 400).map(c => { const s = S.st.srs[c.id]; return `<details class="li" style="display:block"><summary style="cursor:pointer;display:flex;gap:16px;align-items:baseline"><span style="flex:1">${esc(c.f)}</span><span class="xs mut nowrap">${s ? (s.d <= Date.now() ? 'pendente' : 'em ' + fmtIvl(s.d - Date.now())) : 'novo'}</span></summary><div class="sm" style="padding:8px 0 4px 4px">${esc(c.b)}${c.x ? `<div class="mut xs" style="margin-top:4px">${esc(c.x)}</div>` : ''}${c.id.startsWith('u:') ? `<button class="btn g s badl" data-exc="${esc(c.id)}" style="margin-top:10px">Excluir cartão</button>` : ''}</div></details>`; }).join('')}${d.cards.length > 400 ? `<p class="mut sm">Mostrando os primeiros 400.</p>` : ''}</div>`, { wide: true });
+  m.el.querySelectorAll('[data-exc]').forEach(b => b.onclick = () => { S.st.custom.cards = S.st.custom.cards.filter(c => c.id !== b.dataset.exc); delete S.st.srs[b.dataset.exc]; save(); b.closest('details').remove(); toast('Cartão excluído'); });
   return m;
 }
 

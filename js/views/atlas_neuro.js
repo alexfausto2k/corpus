@@ -190,7 +190,7 @@ export function makeNeuro(ctx, EN) {
     const cortes = EN.cortes.map(c => `<button class="chip ${st.corte === c.id ? 'on' : ''}" data-ct="${c.id}">${esc(c.n)}</button>`).join('');
     const cd = st.corte ? EN.cortes.find(c => c.id === st.corte) : null;
     box.innerHTML = `<div class="ncard on">
-      <div class="row"><b style="flex:1;font-size:17px"> Encéfalo</b><button class="btn s g" data-nr="sair">Sair</button></div>
+      <div class="row"><b style="flex:1;font-size:17px"> Encéfalo</b><button class="btn s g" data-nr="sair">Sair do encéfalo</button></div>
       <div class="nsec"><span class="nl">Cores</span>${seg('cor', [['natural', 'Natural'], ['lobos', 'Lobos'], ['giros', 'Giros'], ['funcional', 'Áreas']], st.cor)}${legenda()}</div>
       <div class="nsec"><span class="nl">Hemisférios</span>${seg('hemi', [['ambos', 'Ambos'], ['D', 'Direito'], ['E', 'Esquerdo']], st.hemi)}
         <label class="f sm" style="font-weight:520;margin-top:8px">Afastar os hemisférios<input type="range" class="range" id="nsep" min="0" max="45" step="1" value="${st.sep}"></label></div>
@@ -253,14 +253,17 @@ export function makeNeuro(ctx, EN) {
   // ---------- desafio dos sulcos ----------
   let chal = null, tmr = null;
   function startChal() {
+    ctx.painel('');
     endChal(true);
     const alvos = shuffle(EN.sulcos.filter(s => s.lado === 'D' && s.face !== 'profundo')).slice(0, 8);
     st.hemi = 'D'; st.sulcos = false; st.rotS = false; st.rotG = false; st.foco = null; st.cor = 'natural'; st.opC = 1; paint(); ctx.applyVis(); visSulcos(); rotulos(); panel();
     chal = { alvos, i: 0, score: 0, ok: 0, streak: 0, t0: Date.now() };
     ctx.host.insertAdjacentHTML('beforeend', '<div class="chal" id="nchal"></div>'); prox();
   }
+  let espera = 0; const depois = ms => { clearInterval(tmr); chal.pausa = true; clearTimeout(espera); espera = setTimeout(() => { if (chal) { chal.pausa = false; prox(); } }, ms); };
+  function parar() { clearInterval(tmr); clearTimeout(espera); chal = null; }
   function prox() {
-    clearInterval(tmr); if (chal.i >= chal.alvos.length) return endChal();
+    clearInterval(tmr); if (!chal) return; if (chal.i >= chal.alvos.length) return endChal();
     chal.left = 40; chal.tries = 2; pintaChal();
     const s = chal.alvos[chal.i]; vista(s.face === 'medial' ? 'med' : s.face === 'inferior' ? 'inf' : 'lat');
     tmr = setInterval(() => { chal.left--; pintaChal(); if (chal.left <= 0) erro(true); }, 1000);
@@ -270,20 +273,20 @@ export function makeNeuro(ctx, EN) {
     el.innerHTML = `<div class="q"><span>Toque sobre o sulco (${chal.i + 1}/${chal.alvos.length})</span><b>${esc(s.n)}</b>${msg ? `<span style="color:var(--bad);margin-top:2px">${esc(msg)}</span>` : ''}</div><div class="st"><span class="${chal.left <= 5 ? 'timer low' : 'timer'}">${chal.left}s</span><span>${chal.score} pts</span><span>x${chal.streak}</span><span>${'●'.repeat(chal.tries)}</span></div><button class="btn s" id="ncq">Sair</button>`;
     el.querySelector('#ncq').onclick = () => endChal(true);
   }
-  function mostra(s) { st.sel = s; st.sulcos = true; visSulcos(); setTimeout(() => { st.sulcos = false; st.sel = null; visSulcos(); }, 1500); }
+  function mostra(s) { st.sel = s; st.sulcos = true; visSulcos(); setTimeout(() => { if (chal) st.sulcos = false; st.sel = null; visSulcos(); }, 1500); }
   function chalClick(hit) {
-    if (!hit) return; const s = chal.alvos[chal.i]; const d = distSulco(s, hit);
+    if (!hit || !chal || chal.pausa) return; const s = chal.alvos[chal.i]; const d = distSulco(s, hit);
     if (d <= 4.5) {
       chal.streak++; chal.ok++; const pts = Math.round((100 + chal.left * 4) * (1 + .1 * (chal.streak - 1))); chal.score += pts;
-      master('sulco:' + s.id, true, { name: s.n, src: '3d' }); log('3d', { name: s.n, ok: true }); toast(`Correto: +${pts} pontos`); mostra(s); clearInterval(tmr); chal.i++; setTimeout(prox, 1200);
+      master('sulco:' + s.id, true, { name: s.n, src: '3d' }); log('3d', { name: s.n, ok: true }); toast(`Correto: +${pts} pontos`); mostra(s); clearInterval(tmr); chal.i++; depois(1200);
     } else { chal.tries--; const o = perto(hit, 6); if (chal.tries <= 0) erro(false); else pintaChal(o && o.id !== s.id ? `Esse é o ${o.n}` : `Longe ${Math.round(d)} mm. Tente de novo.`); }
   }
   function erro(timeout) {
     clearInterval(tmr); const s = chal.alvos[chal.i]; chal.streak = 0; master('sulco:' + s.id, false, { name: s.n, src: '3d' }); log('3d', { name: s.n, ok: false });
-    toast(timeout ? 'Tempo esgotado. Veja o sulco em laranja.' : 'Veja o sulco em laranja.'); mostra(s); chal.i++; setTimeout(prox, 1900);
+    toast(timeout ? 'Tempo esgotado. Veja o sulco em laranja.' : 'Veja o sulco em laranja.'); mostra(s); chal.i++; depois(1900);
   }
   function endChal(quit) {
-    clearInterval(tmr); $('#nchal', ctx.v)?.remove(); if (!chal) return; const c = chal; chal = null;
+    clearInterval(tmr); clearTimeout(espera); $('#nchal', ctx.v)?.remove(); if (!chal) return; const c = chal; chal = null;
     st.sulcos = true; visSulcos(); panel();
     const n = quit ? c.i : c.alvos.length; if (!n) return;
     S.st.challenges.unshift({ t: Date.now(), label: 'Sulcos do cérebro', score: c.score, ok: c.ok, n, best: c.streak, dur: Math.round((Date.now() - c.t0) / 1000) }); S.st.challenges.length = Math.min(S.st.challenges.length, 50); save();
@@ -292,5 +295,5 @@ export function makeNeuro(ctx, EN) {
   }
 
   panel();
-  return { st, entrar, sair, goSulco, corteClassico, nomes: () => Object.values(SUL).map(L => L[0]) };
+  return { st, parar, entrar, sair, goSulco, corteClassico, nomes: () => Object.values(SUL).map(L => L[0]) };
 }

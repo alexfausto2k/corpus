@@ -45,7 +45,7 @@ function library(v, all) {
     const wrong = reviewList(all).length;
   const D = decks(), fl = FOTOS.map(id => D.find(d => d.id === id)).filter(Boolean);
   v.innerHTML = `<h1>Praticar</h1>${abas('laboratorio')}
-  <div class="hj"><p class="g">Treine como na bancada</p><a class="btn p" href="#laboratorio-prova">Montar prova</a>${wrong ? `<a class="btn g" href="#laboratorio-revisao">Refazer ${wrong} ${wrong === 1 ? 'erro' : 'erros'}</a>` : ''}</div>
+  <div class="hj"><p class="g">${all.length} peças</p><a class="btn p" href="#laboratorio-prova">Montar prova</a>${wrong ? `<a class="btn g" href="#laboratorio-revisao">Refazer ${wrong} ${wrong === 1 ? 'erro' : 'erros'}</a>` : ''}</div>
   <h2>Flashcards com fotos</h2><div class="fl2">${fl.map(d => linha(d, '#flashcards-' + d.id)).join('')}</div>
   <div class="cab"><h2>Peças</h2><input class="in" id="lq" type="search" placeholder="Buscar peça ou estrutura" aria-label="Buscar peça ou estrutura" autocomplete="off"><select class="in" id="lf" aria-label="Sistema"><option value="">Todos os sistemas</option>${[...new Set(all.map(p => p.sys))].map(s => `<option value="${s}">${esc(SYS[s] || s)}</option>`).join('')}</select></div>
   <div id="lg"></div>
@@ -116,17 +116,17 @@ async function viewer(v, p, all) {
   const key3d = n => { const k = norm(n); const s = Object.entries(st.s).find(([, x]) => norm(x.n) === k); return s ? s[0] : (mu.m.find(m => norm(m.n) === k) || {}).id; };
   const idx = all.indexOf(p); const prev = all[(idx - 1 + all.length) % all.length], next = all[(idx + 1) % all.length];
   let mode = 'estudo', cur = null; const done = {};
-  v.innerHTML = `<div class="vz"><a class="volta" href="#laboratorio">Peças</a><h1>${esc(p.t)}</h1><nav><a class="btn g s" href="#laboratorio-${esc(prev.id)}">Anterior</a><a class="btn g s" href="#laboratorio-${esc(next.id)}">Próxima</a>${p.src !== 'gu' && (S.canEdit || p.src === 'local') ? '<button class="btn g s" id="delp">Remover</button>' : ''}</nav></div>
+  v.innerHTML = `<div class="vz"><a class="volta" href="#laboratorio">Peças</a><h1 id="pt">${esc(p.t)}</h1><nav><a class="btn g s" href="#laboratorio-${esc(prev.id)}">Anterior</a><a class="btn g s" href="#laboratorio-${esc(next.id)}">Próxima</a>${p.src !== 'gu' && (S.canEdit || p.src === 'local') ? '<button class="btn g s" id="delp">Remover</button>' : ''}</nav></div>
   <div class="lab"><div id="stg"></div><div class="panel" id="pn"></div></div>`;
   const S2 = stage($('#stg', v), p, { onPin: i => { cur = i; S2.T.sel = i; if (mode === 'estudo') { const R = (S2.T.reveal ||= {}); const c = $('#stg .stagecap', v);
     // segundo toque no mesmo número: esconde o nome de novo
-    if (R[i]) { delete R[i]; S2.T.sel = null; if (c) { c.textContent = p.v || ''; c.classList.remove('on'); } S2.place(); paint(); return; }
+    if (R[i]) { delete R[i]; S2.T.sel = null; cur = null; if (c) { c.textContent = p.v || ''; c.classList.remove('on'); } S2.place(); paint(); return; }
     R[i] = true; if (c) { c.innerHTML = `<b>${i + 1}. ${esc(p.m[i].n)}</b>${innerWidth < 1000 ? ' · <a href="#" data-goinfo style="color:inherit;text-decoration:underline">ver explicação</a>' : ''}`; c.classList.add('on'); const g = c.querySelector('[data-goinfo]'); if (g) g.onclick = e => { e.preventDefault(); $('#pn', v).scrollIntoView({ behavior: 'smooth', block: 'start' }); }; } } S2.place(); paint(); } });
   const paint = () => {
-    const pn = $('#pn', v);
+    const pn = $('#pn', v); $('#pt', v).textContent = mode === 'quiz' ? p.rn : p.t; v.querySelector('.lab').classList.toggle('testando', mode === 'quiz');
     const head = `<div class="seg"><button class="${mode === 'estudo' ? 'on' : ''}" data-m="estudo">Estudar</button><button class="${mode === 'quiz' ? 'on' : ''}" data-m="quiz">Testar</button></div>`;
     if (mode === 'estudo') {
-      pn.innerHTML = head + (p.nota && cur === null ? `<div class="fb" style="border-left-color:var(--pr)"><b>Nota da prancha</b>${esc(p.nota)}</div>` : '') + (cur === null ? `<p class="sm mut">Toque num número${p.m.some(m => m.box) ? ' ou numa tarja' : ''} para ver o nome.</p><div class="list">${p.m.map((m, i) => `<button class="li" data-i="${i}" style="border-left:0;border-right:0;border-top:0;background:none;text-align:left;width:100%"><span class="num mut">${i + 1}</span><b>${S2.T.show || S2.T.reveal?.[i] ? esc(m.n) : 'Ver nome'}</b></button>`).join('')}</div>` : info(cur));
+      pn.innerHTML = head + (p.nota && cur === null ? `<div class="fb"><b>Nota da prancha</b>${esc(p.nota)}</div>` : '') + (cur === null ? `<p class="sm mut">Toque num número${p.m.some(m => m.box) ? ' ou numa tarja' : ''} para ver o nome.</p><div class="list">${p.m.map((m, i) => `<button class="li" data-i="${i}" style="border-left:0;border-right:0;border-top:0;background:none;text-align:left;width:100%"><span class="num mut">${i + 1}</span><b>${S2.T.show || S2.T.reveal?.[i] ? esc(m.n) : 'Ver nome'}</b></button>`).join('')}</div>` : info(cur));
       pn.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { cur = +b.dataset.i; S2.T.sel = cur; S2.place(); paint(); });
     } else {
       const left = p.m.map((_, i) => i).filter(i => done[i] === undefined);
@@ -153,14 +153,14 @@ async function viewer(v, p, all) {
         };
       }
     }
-    pn.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; cur = null; S2.T.show = false; S2.T.reveal = {}; S2.T.marks = mode === 'quiz' ? {} : {}; S2.place(); paint(); });
+    pn.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; cur = null; S2.T.show = false; const lb = $('#stg [data-a=lab]', v); if (lb) { lb.classList.remove('on'); lb.setAttribute('aria-pressed', 'false'); } S2.T.reveal = {}; S2.T.marks = mode === 'quiz' ? {} : {}; S2.place(); paint(); });
     const k = $('[data-k3]', pn); if (k) k.onclick = () => location.hash = 'atlas-' + k.dataset.k3;
     const ai = $('[data-ai]', pn); if (ai) ai.onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Explique a estrutura "${ai.dataset.ai}" (${p.rn}): localização, função, relações anatômicas e como reconhecê-la em uma peça cadavérica.`); };
   };
   const info = (i, fb) => {
     const m = p.m[i], k3 = key3d(m.n);
     return `${fb || ''}<div><div class="xs mut">Número ${i + 1}</div><h3 class="nome">${esc(m.n)}</h3></div>
-    <div class="kv"><div><b>Explicação anatômica</b>${esc(note(p, m.n) || 'Sem nota cadastrada para esta estrutura.')}</div>
+    <div class="kv"><div><b>O que é</b>${esc(note(p, m.n) || 'Sem nota cadastrada para esta estrutura.')}</div>
     <div><b>Localização</b>${esc(p.rn)} · ${esc(p.t)}${p.v ? ` (${esc(p.v)})` : ''}</div>
     ${hint(m.n) ? `<div><b>Dica para reconhecer na peça</b>${esc(hint(m.n))}</div>` : ''}</div>
     <div class="row">${k3 ? `<button class="btn s" data-k3="${k3}">Ver no Atlas</button>` : ''}<button class="btn s" data-ai="${esc(m.n)}">Função e relações</button></div>
@@ -171,7 +171,7 @@ async function viewer(v, p, all) {
     done[i] = ok; S2.T.marks[i] = ok ? 'ok' : 'bad'; (S2.T.reveal ||= {})[i] = true; S2.place();
     log('lab', { name: m.n, ok, ans: val, peca: p.id, title: p.t }); master(norm(m.n), ok, { name: m.n, sys: p.sys, reg: 'gu', src: 'lab' });
     const pn = $('#pn', v);
-    pn.innerHTML = info(i, `<div class="fb ${ok ? 'ok' : 'bad'}"><b>${ok ? 'Correto' : 'Não foi dessa vez'}</b>${ok ? 'Boa identificação.' : `Você respondeu: ${esc(val || '(em branco)')}`}</div>`) + `<button class="btn p" id="nx">${Object.keys(done).length < p.m.length ? 'Próximo' : 'Ver resultado'}</button>`;
+    pn.innerHTML = info(i, `<div class="fb ${ok ? 'ok' : 'bad'}"><b>${ok ? 'Correto' : 'Não foi dessa vez'}</b>${ok ? '' : `Você respondeu: ${esc(val || '(em branco)')}`}</div>`) + `<button class="btn p" id="nx">${Object.keys(done).length < p.m.length ? 'Próximo' : 'Ver resultado'}</button>`;
     $('#nx', pn).onclick = () => { cur = null; paint(); };
     const k = $('[data-k3]', pn); if (k) k.onclick = () => location.hash = 'atlas-' + k.dataset.k3;
     const ai = $('[data-ai]', pn); if (ai) ai.onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Explique a estrutura "${m.n}": função, relações anatômicas e como reconhecê-la em uma peça.`); };
@@ -230,11 +230,12 @@ function stations(v, items, secs, title) {
   const finish = () => {
     clearInterval(timer);
     const ok = res.filter(r => r.ok).length; const sc = res.length ? Math.round(100 * ok / res.length) : 0;
-    S.st.labRuns.unshift({ t: Date.now(), title, n: res.length, ok, score: sc, dur: Math.round((Date.now() - t0) / 1000) }); S.st.labRuns.length = Math.min(S.st.labRuns.length, 60); save();
+    if (res.length) S.st.labRuns.unshift({ t: Date.now(), title, n: res.length, ok, score: sc, dur: Math.round((Date.now() - t0) / 1000) }); S.st.labRuns.length = Math.min(S.st.labRuns.length, 60); save();
     document.body.classList.remove('sess'); scrollTo(0, 0);
     v.innerHTML = `<a class="volta" href="#laboratorio">Prova prática</a><h1>${res.length ? `${ok} de ${res.length}` : 'Prova encerrada'}</h1><p class="mut" style="margin:10px 0 24px">${res.length ? `${sc}% de acerto. Erros pequenos de digitação e falta de acento são aceitos.` : 'Nenhuma estação respondida.'}</p>
-    <div class="row">${ok < res.length ? '<a class="btn p" href="#laboratorio-revisao">Refazer os erros</a>' : ''}<a class="btn ${ok < res.length ? 'g' : 'p'}" href="#laboratorio">Voltar às peças</a></div>
+    <div class="row">${ok < res.length ? '<button class="btn p" id="rfz">Refazer os erros</button>' : ''}<a class="btn ${ok < res.length ? 'g' : 'p'}" href="#laboratorio">Voltar às peças</a></div>
     <div class="gab">${res.map(r => `<article><img src="${esc(r.p.img)}" alt=""><div><b class="nome">${esc(r.p.m[r.i].n)}</b><p class="${r.ok ? 'ok' : 'bad'}">${r.ok ? 'Certo' : 'Errado'}<span>${r.val ? `Você escreveu “${esc(r.val)}”` : 'Sem resposta'}</span></p>${note(r.p, r.p.m[r.i].n) ? `<p>${esc(note(r.p, r.p.m[r.i].n))}</p>` : ''}</div></article>`).join('')}</div>`;
+    const rf = $('#rfz', v); if (rf) rf.onclick = () => { if (location.hash === '#laboratorio-revisao') dispatchEvent(new Event('hashchange')); else location.hash = 'laboratorio-revisao'; };
   };
   show();
   return () => { clearInterval(timer); S2 && S2.destroy(); document.body.classList.remove('sess'); };
