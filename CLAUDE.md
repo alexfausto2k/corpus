@@ -22,6 +22,7 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
 - `img/lab/`, `img/gu/`, `docs/`: fotos das peças, figuras e PDFs dos resumos.
 - `vendor/three/`: Three.js 0.160.0 local (o app funciona offline).
 - Conteúdo novo de sistemas e módulos: `oficina/sistemas_novos.py` (vísceras e músculos do olho) e `oficina/modulos_novos.py` (módulos de endócrino, linfático, sentidos e topografia); podem rodar de novo.
+- Logo (aprovada em 22/12/2026): coluna vertebral em C com o sistema nervoso em coral. `oficina/logo/gerar.py` gera os ícones PNG, o favicon e a marca do menu no `index.html`. Ícone do app e da aba: preto com coral; menu: preto com branco, em qualquer cor do app. Nome "Corpus" em Source Serif 4.
 - `sw.js`: gerado. Depois de QUALQUER mudança rode `python3 oficina/construir_pwa.py` antes do commit.
 
 ## Materiais da turma (dez/2026)

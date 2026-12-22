@@ -450,8 +450,9 @@ h2{font-weight:700}h3{font-weight:650}
 .skip:focus{top:12px}
 /* menu lateral */
 .side{background:var(--sf);border-right:1px solid var(--line);padding:16px 12px}
-.brand .lg{width:34px;height:34px;border-radius:11px;background:var(--deep);color:var(--tr-ac)}
-.brand b{font-size:17px;font-weight:720}
+/* marca: sempre preta com branca, em qualquer cor do app (gerada por oficina/logo/gerar.py) */
+.brand .lg{width:36px;height:36px;border-radius:11px;background:#1c1b1a;color:#fff;box-shadow:0 0 0 1px var(--line2)}.brand .lg svg{width:36px;height:36px;display:block}
+.brand b{font:680 20px/1.1 var(--fr);letter-spacing:-.02em}
 .nav{gap:3px}
 .nav a{min-height:42px;padding:9px 12px;border-radius:12px;font-size:14.5px;font-weight:550;gap:12px}
 .nav a .i{width:20px;height:20px}

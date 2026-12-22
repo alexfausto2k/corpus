@@ -1,21 +1,21 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-a517f44234";
+const CACHE = "corpus-74d327e882";
 const EXTRA = 'corpus-cadaver-2'; // imagens da aba Cadáver: guardadas conforme o uso
 const FILES = {
-"./": "ffcd92ed7c",
+"./": "45fef25e63",
 "firestore.rules": "a3f57daeeb",
-"icone-180.png": "3f74f64d56",
-"icone-192.png": "5976cd4084",
-"icone-512.png": "23e824f599",
-"index.html": "ffcd92ed7c",
-"manifest.json": "7cf2726607",
+"icone-180.png": "3dab0af4e0",
+"icone-192.png": "c60e9c53cb",
+"icone-512.png": "e9ff5ea9d7",
+"index.html": "45fef25e63",
+"manifest.json": "97a73e5c90",
 "atlas/esqueleto.txt": "db81b4c7d5",
 "atlas/manifest.json": "a76a82b977",
 "atlas/musculos.txt": "3db6626696",
 "atlas/neuro.txt": "34ea1faa90",
 "atlas/visceras.txt": "6ac0e5da53",
-"css/app.css": "d17d584e1c",
+"css/app.css": "3e0f9f5a48",
 "css/gu_base.css": "bfec610765",
 "data/acidentes3d.json": "30b7449f66",
 "data/cadaver.json": "80e3f5b8e8",
