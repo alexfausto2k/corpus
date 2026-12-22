@@ -20,7 +20,7 @@ def estruturas():
     for x in MS: vis.setdefault((x['n']), x)
     for n, x in vis.items():
         if FORA.match(n): continue
-        s, r = x['s'], x['r']; o = dict(ids=[f"{x['k']}|{n}" + ('|D' if any(m['n'] == n and m['side'] == 'D' for m in MS) else '')], lado='D' if any(m['n'] == n and m['side'] == 'D' for m in MS) and s in ('esq', 'art', 'mus') else None, opM=1, opE=1, pesos=PESOS, vistas=SEIS, vista='ant', cor='#12a5b5')
+        s, r = x['s'], x['r']; o = dict(ids=[f"{x['k']}|{n}" + ('|D' if any(m['n'] == n and m['side'] == 'D' for m in MS) else '')], lado='D' if any(m['n'] == n and m['side'] == 'D' for m in MS) and s in ('esq', 'art', 'mus') else None, opM=1, opE=1, pesos=PESOS, vistas=SEIS, vista='ant', cor='#dc6a45', palido='#e2cabf')
         if s in ('esq', 'art'): o.update(sys=['esq'] if s == 'esq' else ['esq', 'art'], minBox=230)
         elif s == 'mus': o.update(sys=['esq', 'mus'], viz=OSSOS, isolar=True, minBox=200)
         elif s == 'ner': o.update(sys=['ner'], minBox=95)
@@ -121,8 +121,8 @@ def acidentes():
         if 'cx' in ex: o['corte'] = dict(eixo='x', pos=ex['cx'], manter=-1)
         if k == 'esterno': o.pop('lado', None)
         # ossos vizinhos de contexto: o osso da pergunta fica num tom de areia
-        if viz and k in viz and len(viz) > 1 or k in MAO + PE and k != 'calcaneo': o['cores'] = {f"{k}|{x['n']}|D": '#d9b98a'} if x['side'] else {k: '#d9b98a'}
-        elif viz and len(viz) > 1 and not cr: o['cores'] = {k: '#d9b98a'}
+        if viz and k in viz and len(viz) > 1 or k in MAO + PE and k != 'calcaneo': o['cores'] = {f"{k}|{x['n']}|D": '#e8b498'} if x['side'] else {k: '#e8b498'}
+        elif viz and len(viz) > 1 and not cr: o['cores'] = {k: '#e8b498'}
         if l['id'] in SEMCOR: o.pop('cores', None)
         yield dict(id='cvo:' + l['id'], n=l['n'], k=l['id'], s='acid', r=l['reg'], osso=l['osso'], c=l['c'], o=o, vs=vs, mini=k if k in INTEIRO else None, fixa=bool(vista))
 from PIL import ImageDraw, ImageFont
@@ -139,19 +139,19 @@ def marcar(im, pt, esc=2):
     W, H = im.size; g = im.resize((W * esc, H * esc), Image.LANCZOS); d = ImageDraw.Draw(g); x, y = pt; a = np.abs(np.asarray(im).astype(int) - BG).max(2) > 9
     fa = lambda x0, x1: a[max(0, int(y) - 14):int(y) + 14, max(0, int(x0)):int(x1)].mean() if x1 > x0 else 1
     esq = fa(0, x) * x < fa(x, W) * (W - x); bx = 40 if esq else W - 40; by = min(max(y, 40), H - 40)
-    for cor, l in (((255, 255, 255), 9), ((178, 44, 84), 4)): d.line([x * esc, y * esc, bx * esc, by * esc], fill=cor, width=l * esc // 2)
-    for r, cor in ((11, (255, 255, 255)), (8, (178, 44, 84)), (3, (255, 255, 255))): d.ellipse([(x - r) * esc, (y - r) * esc, (x + r) * esc, (y + r) * esc], fill=cor)
-    d.ellipse([(bx - 26) * esc, (by - 26) * esc, (bx + 26) * esc, (by + 26) * esc], fill=(178, 44, 84), outline=(255, 255, 255), width=3 * esc); d.text((bx * esc, by * esc), '?', fill='white', font=FT, anchor='mm')
+    for cor, l in (((255, 255, 255), 9), ((178, 72, 40), 4)): d.line([x * esc, y * esc, bx * esc, by * esc], fill=cor, width=l * esc // 2)
+    for r, cor in ((11, (255, 255, 255)), (8, (178, 72, 40)), (3, (255, 255, 255))): d.ellipse([(x - r) * esc, (y - r) * esc, (x + r) * esc, (y + r) * esc], fill=cor)
+    d.ellipse([(bx - 26) * esc, (by - 26) * esc, (bx + 26) * esc, (by + 26) * esc], fill=(178, 72, 40), outline=(255, 255, 255), width=3 * esc); d.text((bx * esc, by * esc), '?', fill='white', font=FT, anchor='mm')
     return g.resize((W, H), Image.LANCZOS), esq
 def mini(im, sm, pt, esq):
     """Osso inteiro no canto, com o mesmo ponto."""
     bb = ImageChops.difference(sm, Image.new('RGB', sm.size, BG)).convert('L').point(lambda v: 255 if v > 9 else 0).getbbox(); m = 14; bb = (bb[0] - m, bb[1] - m, bb[2] + m, bb[3] + m); c = sm.crop(bb); px, py = pt[0] - bb[0], pt[1] - bb[1]
-    k = min(110 / c.width, 270 / c.height); c = tons(c).resize((round(c.width * k), round(c.height * k)), Image.LANCZOS); d = ImageDraw.Draw(c); px *= k; py *= k; d.ellipse([px - 6, py - 6, px + 6, py + 6], fill=(178, 44, 84), outline='white', width=2)
+    k = min(110 / c.width, 270 / c.height); c = tons(c).resize((round(c.width * k), round(c.height * k)), Image.LANCZOS); d = ImageDraw.Draw(c); px *= k; py *= k; d.ellipse([px - 6, py - 6, px + 6, py + 6], fill=(178, 72, 40), outline='white', width=2)
     w = max(c.width, 90) + 12; q = Image.new('RGB', (w, c.height + 12), (255, 253, 249)); q.paste(c, ((w - c.width) // 2, 6)); ImageDraw.Draw(q).rounded_rectangle([0, 0, q.width - 1, q.height - 1], 10, outline=(200, 190, 172), width=2)
-    x = im.width - q.width - 12 if esq else 12; y = im.height - q.height - 12 if pt_y[0] < im.height / 2 else 12; im.paste(q, (x, y)); return im
+    x = im.width - q.width - 12 if esq else 12; y = im.height - q.height - 12 if pt_y[0] < im.height / 2 else 12; im.paste(q, (x, y)); MQ[0] = (x, y, x + q.width, y + q.height); return im
 def recorte_osso(im, cid, W=800, H=640):
     """Render em dobro -> recorte 5:4 em volta do osso azul, sem sobra de fundo em volta do contexto."""
-    a = np.asarray(im).astype(int); az = (a[:, :, 2] > a[:, :, 0] + 45)
+    a = np.asarray(im).astype(int); az = (a[:, :, 0] > a[:, :, 2] + 75)
     def cx_(m):
         c = np.flatnonzero(m.sum(0) > 3); l = np.flatnonzero(m.sum(1) > 3); return c[0], l[0], c[-1], l[-1]
     t = cx_(az); b = cx_(np.abs(a - np.array(BG)).max(2) > 9)
@@ -160,7 +160,7 @@ def recorte_osso(im, cid, W=800, H=640):
     def pos(c, lo, hi, L):  # janela centrada no alvo, sem passar do contexto; contexto menor que a janela fica no centro
         return (lo + hi) / 2 - L / 2 if hi - lo + 60 <= L else min(max(c - L / 2, lo - 30), hi + 30 - L)
     x, y = pos((t[0] + t[2]) / 2, b[0], b[2], w), pos((t[1] + t[3]) / 2, b[1], b[3], h)
-    c = Image.new('RGB', (round(w), round(h)), BG); c.paste(im, (-round(x), -round(y))); return c.resize((W, H), Image.LANCZOS)
+    GEO[0] = (x, y, w, h); c = Image.new('RGB', (round(w), round(h)), BG); c.paste(im, (-round(x), -round(y))); return c.resize((W, H), Image.LANCZOS)
 pt_y = [0]
 def recorte(im, pt, W=800, H=640):
     """Render em dobro -> recorte 5:4 em volta do osso visível e do ponto (sem sobra de fundo)."""
@@ -169,15 +169,28 @@ def recorte(im, pt, W=800, H=640):
     w = max(x1 - x0 + 2 * mx, (y1 - y0 + 2 * mx) * W / H, 620); w = min(w, im.width); h = w * H / W; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     a = min(max(cx - w / 2, 0), im.width - w); b = min(max(cy - h / 2, 0), im.height - h)
     a = min(max(a, pt[0] - w * .88), pt[0] - w * .12); b = min(max(b, pt[1] - h * .9), pt[1] - h * .1)
-    c = Image.new('RGB', (round(w), round(h)), BG); c.paste(im, (-round(a), -round(b))); return c.resize((W, H), Image.LANCZOS), ((pt[0] - a) * W / w, (pt[1] - b) * H / h)
+    GEO[0] = (a, b, w, h); c = Image.new('RGB', (round(w), round(h)), BG); c.paste(im, (-round(a), -round(b))); return c.resize((W, H), Image.LANCZOS), ((pt[0] - a) * W / w, (pt[1] - b) * H / h)
+GEO = [None]
+def sobre(png):
+    """PNG transparente sobre o fundo de trabalho (as medidas usam o fundo) + canal alfa à parte."""
+    q = Image.open(io.BytesIO(png)).convert('RGBA'); b = Image.new('RGBA', q.size, BG + (255,)); b.alpha_composite(q); return b.convert('RGB'), q.getchannel('A')
 def salvar(png, dest, pt=None, sm=None, spt=None, osso=None):
-    im = Image.open(io.BytesIO(png)).convert('RGB')
+    """Grava com fundo transparente, para valer no modo claro e nos escuros."""
+    im, al = sobre(png); GEO[0] = None
     if osso: im = recorte_osso(im, osso)
+    if pt: im, pt = recorte(im, pt)
+    if GEO[0]: x, y, w, h = GEO[0]; c = Image.new('L', (round(w), round(h)), 0); c.paste(al, (-round(x), -round(y))); al = c.resize(im.size, Image.LANCZOS)
     if pt:
-        im, pt = recorte(im, pt); im = tons(im)
+        im = tons(im); antes = np.asarray(im).astype(int)
         pt_y[0] = pt[1]; im, esq = marcar(im, pt)
-        if sm: im = mini(im, Image.open(io.BytesIO(sm)).convert('RGB'), spt, esq)
-    im.thumbnail((800, 640), Image.LANCZOS); im.save(dest, 'WEBP', quality=74, method=5)
+        if sm: im = mini(im, sobre(sm)[0], spt, esq)
+        m = np.abs(np.asarray(im).astype(int) - antes).max(2) > 26; m = np.asarray(Image.fromarray((m * 255).astype('uint8')).filter(ImageFilter.MaxFilter(3)))
+        if sm: q = MQ[0]; m = m.copy(); m[q[1]:q[3], q[0]:q[2]] = 255
+        al = Image.fromarray(np.maximum(np.asarray(al), m))
+    a = np.asarray(al).astype(np.float32)[..., None] / 255; r = np.asarray(im).astype(np.float32); r = np.where(a > .02, (r - np.array(BG) * (1 - a)) / np.maximum(a, .02), 0)
+    im = Image.fromarray(np.concatenate([np.clip(r, 0, 255), a * 255], 2).astype('uint8'), 'RGBA')
+    im.thumbnail((800, 640), Image.LANCZOS); im.save(dest, 'WEBP', quality=76, method=5, alpha_quality=80)
+MQ = [None]
 def main():
     so = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--so=')), None); parte = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--parte=')), '0/1')
     i0, n0 = map(int, parte.split('/')); W, H = 800, 640
@@ -190,10 +203,11 @@ def main():
             b = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
             pg = b.new_context(viewport={'width': W, 'height': H}, color_scheme='light', service_workers='block').new_page()
             pg.goto(f'http://localhost:{port}/index.html#atlas'); pg.wait_for_function('window.__corpusCapture && document.querySelector("#a3l").style.display=="none"', timeout=120000)
+            pg.add_style_tag(content='html,body{background:transparent!important}body *{visibility:hidden!important}#a3c canvas{visibility:visible!important}#__capsvg{display:none!important}')
             for t in T:
                 f = f"img/cadaver/atlas/{t['id'].replace(':', '-')}.webp"; meta = {k: t[k] for k in ('id', 'n', 'k', 's', 'r', 'osso', 'c') if k in t} | dict(img=f)
                 if '--faltantes' in sys.argv and os.path.exists(f'{R}/{f}'): out.append(meta); continue
-                o = {**t['o'], 'w': W, 'h': H}; o = {k: v for k, v in o.items() if v is not None or k == 'cor'}; t0 = time.time()
+                o = {**t['o'], 'w': W, 'h': H, 'fundo': 'transparent'}; o = {k: v for k, v in o.items() if v is not None or k == 'cor'}; t0 = time.time()
                 esc = 2 if t['s'] in ('acid', 'esq') else 1
                 if pg.viewport_size['width'] != W * esc: pg.set_viewport_size({'width': W * esc, 'height': H * esc})
                 o['w'], o['h'] = W * esc, H * esc
@@ -203,10 +217,10 @@ def main():
                         res = pg.evaluate('o=>window.__corpusCapture(o)', {**o, 'vista': v_})
                         if not res['faltam']: ok = True; break
                     if not ok: v_ = t['vs'][0]; res = pg.evaluate('o=>window.__corpusCapture(o)', {**o, 'vista': v_, 'forca': True}); ok = bool(res['pts']); t['forc'] = 1
-                    pg.evaluate(limpa); img = pg.screenshot(); pt = res['pts'][0] if ok else None; sm = spt = None
+                    pg.evaluate(limpa); img = pg.screenshot(omit_background=True); pt = res['pts'][0] if ok else None; sm = spt = None
                     if ok and t['mini']:
                         o2 = {q: w for q, w in o.items() if q not in ('foco', 'cores')} | dict(viz=[t['mini']], ids=[t['mini']], enquadrar=[t['mini']], vista=[v_[0], 0, v_[2]] if abs(v_[0]) + abs(v_[2]) > .5 else [0, 0, 1], forca=True)
-                        r2 = pg.evaluate('o=>window.__corpusCapture(o)', o2); pg.evaluate(limpa); sm = pg.screenshot(); spt = r2['pts'][0]
+                        r2 = pg.evaluate('o=>window.__corpusCapture(o)', o2); pg.evaluate(limpa); sm = pg.screenshot(omit_background=True); spt = r2['pts'][0]
                     if ok: salvar(img, f'{R}/{f}', pt, sm, spt); out.append(meta)
                     print(t['id'], 'FORCADO' if t.get('forc') else 'auto' if v_ is not t['vs'][0] or not t['fixa'] else 'ok', round(time.time() - t0, 1), flush=True); continue
                 else:
@@ -214,7 +228,7 @@ def main():
                     if not o.get('opaco') and (e[1] < .4 * max(1, e[2]) or e[1] < 120): res = pg.evaluate('o=>window.__corpusCapture(o)', {**o, 'fantasma': True}); e = res['escolhida']; t['fant'] = 1
                     ok = 'corte' in o or e[1] >= (15 if o.get('opaco') else 60); info = f"{e} {'fant' if t.get('fant') else ''}"
                 if ok:
-                    salvar(pg.screenshot(), f'{R}/{f}', osso=t['id'] if t['s'] == 'esq' else None); out.append(meta)
+                    salvar(pg.screenshot(omit_background=True), f'{R}/{f}', osso=t['id'] if t['s'] == 'esq' else None); out.append(meta)
                 print(t['id'], info, round(time.time() - t0, 1), flush=True)
             b.close()
     finally: srv.terminate()

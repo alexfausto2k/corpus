@@ -38,10 +38,10 @@ function errorsContext() {
 
 function paint() {
   const el = $('#ai');
-  el.innerHTML = `<div class="hd">${ic('sparkle')}<b style="flex:1">Assistente de estudos</b><button class="ibtn" data-x aria-label="Fechar">${ic('x')}</button></div>
+  el.innerHTML = `<div class="hd"><b style="flex:1">Assistente</b><button class="btn g s" data-x>Fechar</button></div>
   <div class="bd" id="aibd">${msgs.length ? '' : `<div class="mut sm">Pergunte sobre qualquer estrutura. As respostas consultam o banco da plataforma (músculos, acidentes ósseos, neuroanatomia) antes de responder.</div>`}${msgs.map(m => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${esc(m.content)}</div>`).join('')}</div>
   <div class="ft"><div class="chips">${MODES.map((m, i) => `<button class="chip" data-m="${i}">${m[0]}</button>`).join('')}</div>
-  <div class="row"><textarea class="in" id="aiin" placeholder="Ex.: diferença entre m. braquial e braquiorradial"></textarea><button class="btn p" id="aisend" aria-label="Enviar">${ic('send')}</button></div>
+  <div class="row"><textarea class="in" id="aiin" placeholder="Ex.: diferença entre m. braquial e braquiorradial"></textarea><button class="btn p" id="aisend" >Enviar</button></div>
   <div class="xs mut">${ready ? 'Respostas geradas por IA: confira nas referências.' : 'O assistente usa a IA do Claude; o primeiro uso pede sua autorização.'}</div></div>`;
   el.querySelector('[data-x]').onclick = () => el.classList.remove('on');
   const inp = $('#aiin');

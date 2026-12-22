@@ -1,37 +1,33 @@
-// Meu Progresso: domínio por sistema, repetição espaçada, histórico de simulados, laboratório e Desafio 3D.
-import { esc, ic, tile, load, fmtMin, fmtAgo, pct, lastDays, todayKey } from '../core.js';
+// Progresso: quanto estudou, onde erra e o que já leu. O detalhe (cartões, simulados, provas, desafios) fica recolhido.
+import { $, esc, load, fmtMin, lastDays } from '../core.js';
 import { S, totalTime, streak, dominated } from '../store.js';
-import { buildBank, allCards, counts, CATS } from '../srs.js';
+import { buildBank, allCards, CATS } from '../srs.js';
 import { accByTopic } from './insights.js';
 
 export async function render(v) {
   await buildBank();
-  const st = S.st; const cs = allCards(); const MJ = await load('data/modules.json'), mods = MJ.mods;
-  const W = 26, wd = new Date().getDay(), days = lastDays((W - 1) * 7 + wd + 1); const mx = Math.max(300, ...days.map(d => st.days[d] || 0));
-  const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], tom = a => a ? `background:color-mix(in oklab,var(--pr) ${a}%,var(--sf3))` : '';
-  const heat = `<div class="heatw"><div class="hm" style="--w:${W}" role="img" aria-label="Dias estudados nas últimas ${W} semanas">${['seg', 'qua', 'sex'].map((n, i) => `<span class="l" style="grid-area:${2 * i + 3}/1">${n}</span>`).join('')}${days.map((d, i) => { const s = st.days[d] || 0, c = Math.floor(i / 7) + 2, r = i % 7 + 2, m = +d.slice(5, 7) - 1, ini = i % 7 === 0 && (i === 0 ? +d.slice(8) < 20 : m !== +days[i - 7].slice(5, 7) - 1); return `${ini ? `<span class="l" style="grid-area:1/${c}">${MES[m]}</span>` : ''}<div class="d ${d === todayKey() ? 'hj' : ''}" title="${d.split('-').reverse().join('/')}: ${fmtMin(s)}" style="grid-area:${r}/${c};${tom(s ? Math.round(25 + 75 * Math.min(1, s / mx)) : 0)}"></div>`; }).join('')}</div></div>`;
-  const nd = days.filter(d => st.days[d]).length;
-  const bySys = {}; for (const c of cs) { const k = CATS[c.cat]; (bySys[k] ||= { t: 0, seen: 0, mat: 0 }); bySys[k].t++; const s = st.srs[c.id]; if (s) { bySys[k].seen++; if (s.i >= 21) bySys[k].mat++; } }
-  const topics = accByTopic(3);
-  const dom = Object.values(st.mastery).filter(m => m.st >= 2 && m.ok / m.n >= .7).sort((a, b) => (b.last || 0) - (a.last || 0)).slice(0, 18);
-  const lin = ([k, x]) => `<div style="padding:7px 0"><div class="row sm"><span>${esc(k)}</span><span class="sp"></span><span class="num mut">${x.seen} de ${x.t} vistos${x.mat ? ` · ${x.mat} maduros` : ''}</span></div><div class="bar" style="margin-top:5px;position:relative"><i style="width:${pct(x.seen, x.t)}%;opacity:.45"></i><i style="width:${pct(x.mat, x.t)}%;position:absolute;left:0;top:0;background:var(--ok)"></i></div></div>`;
-  const ini = Object.entries(bySys).filter(x => x[1].seen), nao = Object.entries(bySys).filter(x => !x[1].seen);
-  const catsHTML = (ini.map(lin).join('') || '<p class="mut sm">Você ainda não começou nenhuma categoria.</p>') + (nao.length ? `<details class="mais"><summary>Ainda não começadas (${nao.length})</summary>${nao.map(lin).join('')}</details>` : '');
-  const teo = MJ.cats.map(c => { const ms = mods.filter(m => m.cat === c.id); if (!ms.length) return ''; const pp = m => Math.min(100, (st.theory[m.id] || {}).p || 0), p = Math.round(ms.reduce((a, m) => a + pp(m), 0) / ms.length), ok = ms.filter(m => pp(m) >= 90).length; return `<a href="#teoria" data-cat="${c.id}" style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:8px 0;text-decoration:none;color:inherit">${tile(c.id, 'sm')}<span><span class="row sm"><span>${esc(c.n)}</span><span class="sp"></span><span class="num mut">${ok} de ${ms.length} módulo${ms.length > 1 ? 's' : ''}</span></span><span class="bar thin ${p >= 90 ? 'ok' : ''}" style="margin-top:6px;display:block"><i style="width:${p}%"></i></span></span></a>`; }).join('');
-  v.innerHTML = `<div class="head"><div class="t"><h1>Meu progresso</h1><p>Tudo aqui vem das suas respostas e do tempo que você passou estudando nesta plataforma.</p></div></div>
-  <div class="grid g4"><div class="card kpi"><span class="l">${ic('clock')}Tempo total</span><span class="v num">${fmtMin(totalTime())}</span></div><div class="card kpi"><span class="l">${ic('flame')}Sequência atual</span><span class="v num">${streak()}<small>${streak() === 1 ? 'dia' : 'dias'}</small></span></div><div class="card kpi"><span class="l">${ic('check')}Estruturas dominadas</span><span class="v num">${dominated()}</span></div><div class="card kpi"><span class="l">${ic('cards')}Cartões revisados</span><span class="v num">${st.log.filter(l => l.k === 'card').length}</span></div></div>
-  <div class="sec"><h2>Constância</h2><span class="sp"></span><span class="mut sm">${nd} dia${nd === 1 ? '' : 's'} de estudo em ${W} semanas</span></div>
-  <div class="card pad">${heat}<div class="hml" style="margin-top:14px;justify-content:flex-end">Menos ${[0, 30, 55, 80, 100].map(a => `<i style="background:var(--sf3);${tom(a)}"></i>`).join('')} Mais tempo</div></div>
-  <div class="grid g2" style="margin-top:16px;align-items:start"><div class="grid">
-    <div class="card pad"><h2 style="margin-bottom:10px">Flashcards por categoria</h2>${catsHTML}</div>
-    <div class="card pad"><h2 style="margin-bottom:10px">Acerto por tema</h2>${topics.length ? topics.map(t => `<div style="padding:7px 0"><div class="row sm"><span>${esc(t.n)}</span><span class="sp"></span><span class="num mut">${t.p}% · ${t.ok}/${t.n_}</span></div><div class="bar ${t.p >= 70 ? 'ok' : 'ac'}" style="margin-top:5px"><i style="width:${t.p}%"></i></div></div>`).join('') : '<div class="empty">Responda flashcards, simulados ou o laboratório para ver os temas.</div>'}</div>
-      <div class="card pad"><h2 style="margin-bottom:6px">Simulados</h2>${st.quizzes.length ? `<div class="scroll"><table class="t"><thead><tr><th>Simulado</th><th>Nota</th><th>Quando</th></tr></thead><tbody>${st.quizzes.slice(0, 10).map(q => `<tr><td>${q.qs ? `<a href="#simulados-h${q.id}">${esc(q.title)}</a>` : esc(q.title)}</td><td class="num"><b>${q.score}%</b> <span class="mut">${q.ok}/${q.n}</span></td><td class="mut nowrap">${fmtAgo(q.t)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="mut sm">Nenhum ainda.</div>'}</div>
-      <div class="card pad"><h2 style="margin-bottom:6px">Laboratório</h2>${st.labRuns.length ? `<div class="scroll"><table class="t"><thead><tr><th>Sessão</th><th>Acertos</th><th>Quando</th></tr></thead><tbody>${st.labRuns.slice(0, 8).map(r => `<tr><td>${esc(r.title)}</td><td class="num"><b>${r.score}%</b> <span class="mut">${r.ok}/${r.n}</span></td><td class="mut nowrap">${fmtAgo(r.t)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="mut sm">${st.log.filter(l => l.k === 'lab').length} respostas por marcador; nenhuma prova prática ainda.</div>`}</div>
-      <div class="card pad"><h2 style="margin-bottom:6px">Desafio 3D</h2>${st.challenges.length ? `<div class="scroll"><table class="t"><thead><tr><th>Desafio</th><th>Pontos</th><th>Acertos</th><th>Quando</th></tr></thead><tbody>${st.challenges.slice(0, 8).map(c => `<tr><td>${esc(c.label)}</td><td class="num"><b>${c.score}</b></td><td class="num">${c.ok}/${c.n}</td><td class="mut nowrap">${fmtAgo(c.t)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="mut sm">Nenhum ainda.</div>'}</div>
-    </div>
-    <div class="card pad"><h2 style="margin-bottom:10px">Teoria por sistema</h2>${teo}</div>
-  </div>
-  <div class="sec"><h2>Estruturas dominadas recentemente</h2></div>
-  <div class="chips">${dom.length ? dom.map(m => `<span class="chip">${ic('check')}${esc(m.name || '')}</span>`).join('') : '<span class="mut sm">Acerte a mesma estrutura duas vezes seguidas (em flashcards, laboratório, atlas ou simulado) para ela aparecer aqui.</span>'}</div>`;
-  v.querySelectorAll('[data-cat]').forEach(a => a.addEventListener('click', () => sessionStorage.setItem('corpus-cat', a.dataset.cat)));
+  const st = S.st, MJ = await load('data/modules.json'), days = lastDays(28), seg = days.map(d => st.days[d] || 0), tot = seg.reduce((a, b) => a + b, 0), mx = Math.max(1800, ...seg);
+  const dt = d => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+  const erros = accByTopic(3).map(t => ({ ...t, e: t.n_ - t.ok })).filter(t => t.e > 0).sort((a, b) => b.e / b.n_ - a.e / a.n_).slice(0, 5);
+  const p = m => Math.min(100, (st.theory[m.id] || {}).p || 0);
+  const lidos = MJ.cats.map(c => { const ms = MJ.mods.filter(m => m.cat === c.id); return { c, n: ms.length, ok: ms.filter(m => p(m) >= 90).length, a: ms.some(m => p(m) > 0) }; }).filter(x => x.n), com = lidos.filter(x => x.a), L = com.length ? com : lidos.slice(0, 4);
+  const lin = (a, b, h, x = '') => `<${h ? `a href="${h}"` : 'div'} class="lin" ${x}><b>${esc(a)}</b><span class="num">${b}</span></${h ? 'a' : 'div'}>`;
+  const teo = xs => xs.map(x => lin(x.c.n, `${x.ok} de ${x.n}`, '#teoria', `data-cat="${x.c.id}"`)).join('');
+  const cs = allCards(), sis = {}; for (const c of cs) { const k = CATS[c.cat], s = st.srs[c.id]; (sis[k] ||= [0, 0]); sis[k][1]++; if (s) sis[k][0]++; }
+  const vistos = Object.values(sis).reduce((a, x) => a + x[0], 0), sq = streak();
+  const bloco = (t, h) => h ? `<details class="mais"><summary>${t}</summary>${h}</details>` : '';
+  v.innerHTML = `<h1>Progresso</h1>
+  <div class="tmp"><div><p class="gg num">${fmtMin(tot)}</p><p class="mut">nas últimas quatro semanas</p></div>
+    <figure><div class="brs" role="img" aria-label="Minutos de estudo por dia nas últimas quatro semanas">${seg.map((s, i) => `<i class="${s ? '' : 'z'} ${i === 27 ? 'hoje' : ''}" style="height:${s ? Math.max(4, 100 * s / mx) : 1}%" title="${dt(days[i])}: ${fmtMin(s)}"></i>`).join('')}</div><figcaption><span>${dt(days[0])}</span><span>hoje, ${fmtMin(seg[27])}</span></figcaption></figure></div>
+  <div class="duas"><section><h2>Onde você mais erra</h2>${erros.length ? erros.map(t => lin(t.n.charAt(0).toUpperCase() + t.n.slice(1), `${t.e} ${t.e === 1 ? 'erro' : 'erros'} em ${t.n_}`)).join('') + '<a class="btn p" href="#simulados" style="margin-top:22px">Treinar num simulado</a>' : '<p class="mut">Aparece depois das primeiras respostas em cartões, provas e simulados.</p><a class="btn p" href="#flashcards-tudo" style="margin-top:18px">Revisar cartões</a>'}</section>
+    <section><h2>Módulos lidos</h2><div id="ml">${teo(L)}</div>${L.length < lidos.length ? `<button class="btn g s" id="mt" style="margin-top:16px">Ver os ${lidos.length} sistemas</button>` : ''}</section></div>
+  <section class="det"><h2>Em detalhe</h2>
+    ${bloco('Resumo geral', lin('Tempo total', fmtMin(totalTime())) + lin('Dias seguidos', sq) + lin('Estruturas dominadas', dominated()) + lin('Cartões vistos', `${vistos} de ${cs.length}`))}
+    ${bloco('Cartões por assunto', Object.entries(sis).map(([k, x]) => lin(k, `${x[0]} de ${x[1]}`)).join(''))}
+    ${bloco('Simulados', st.quizzes.slice(0, 12).map(q => lin(q.title, `${q.ok} de ${q.n}`, q.items ? '#simulados-h' + q.id : '')).join(''))}
+    ${bloco('Provas práticas', st.labRuns.slice(0, 12).map(r => lin(r.title, `${r.ok} de ${r.n}`)).join(''))}
+    ${bloco('Desafios no Atlas', st.challenges.slice(0, 12).map(c => lin(c.label, `${c.score} pontos`)).join(''))}
+  </section>`;
+  const cat = () => v.querySelectorAll('[data-cat]').forEach(a => a.onclick = () => sessionStorage.setItem('corpus-cat', a.dataset.cat)); cat();
+  const mt = $('#mt', v); if (mt) mt.onclick = () => { $('#ml', v).innerHTML = teo(lidos); mt.remove(); cat(); };
 }

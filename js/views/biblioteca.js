@@ -1,5 +1,5 @@
 // Materiais e Biblioteca: resumos, módulos, materiais enviados pela monitoria e arquivos pessoais.
-import { $, $$, esc, ic, tile, load, toast, modal, uid, fmtAgo } from '../core.js';
+import { $, $$, esc, toast, modal, uid, fmtAgo } from '../core.js';
 import { S } from '../store.js';
 
 const TIPOS = ['PDF', 'Resumo', 'Apostila', 'Atlas de imagens', 'Material de monitoria', 'Roteiro de aula prática', 'Material do professor'];
@@ -16,21 +16,19 @@ async function idbPut(o) { const d = await idb(); return new Promise((r, j) => {
 async function idbDel(id) { const d = await idb(); return new Promise(r => { const t = d.transaction('m', 'readwrite'); t.objectStore('m').delete(id); t.oncomplete = r; }); }
 
 export async function render(v) {
-  const mods = (await load('data/modules.json')).mods;
   let shared = [];
   if (S.db) { try { const s = await Promise.race([S.db.collection('materiais').get(), new Promise(r => setTimeout(() => r(null), 8000))]); if (s) shared = s.docs.map(d => { const x = d.data() || {}; const url = String(x.url || ''); return { id: d.id, t: String(x.t || 'Material'), tipo: String(x.tipo || 'PDF'), sis: String(x.sis || 'Geral'), reg: String(x.reg || ''), assunto: String(x.assunto || ''), url: url.startsWith('/_blob/') || url.startsWith('https://') ? url : '', size: +x.size || 0, t0: +x.t0 || 0, src: 'db' }; }).filter(x => x.url); } catch (e) { console.warn(e); } }
   const local = (await idbAll()).map(x => ({ ...x, url: URL.createObjectURL(x.blob), src: 'local' }));
   const items = [...BUILT.map(b => ({ ...b, src: 'built' })), ...shared, ...local];
-  v.innerHTML = `<div class="head"><div class="t"><h1>Materiais e biblioteca</h1><p>Resumos, apostilas, roteiros de prática e materiais de professores e monitores, organizados por sistema, região e assunto.</p></div><button class="btn p" id="up">${ic('upload')}Enviar material</button></div>
-  <div class="bibf"><input class="in" id="bq" placeholder="Filtrar por título ou assunto"><select class="in" id="bt"><option value="">Todos os tipos</option>${TIPOS.map(t => `<option>${t}</option>`).join('')}</select><select class="in" id="bs"><option value="">Todos os sistemas</option>${SIST.map(t => `<option>${t}</option>`).join('')}</select></div>
+  v.innerHTML = `<h1>Biblioteca</h1>
+  <div class="cab" style="margin-top:28px"><input class="in" id="bq" type="search" placeholder="Buscar material" aria-label="Buscar material"><select class="in" id="bt" aria-label="Tipo"><option value="">Todos os tipos</option>${TIPOS.map(t => `<option>${t}</option>`).join('')}</select><select class="in" id="bs" aria-label="Sistema"><option value="">Todos os sistemas</option>${SIST.map(t => `<option>${t}</option>`).join('')}</select><button class="btn p" id="up">Enviar material</button></div>
   <div id="bl"></div>
-  <div class="sec"><h2>Módulos teóricos da plataforma</h2></div><div class="catgrid">${mods.map(m => `<a class="card mcard" href="#teoria-${m.id}">${tile(m.cat, 'sm')}<h3>${esc(m.t)}</h3><div class="meta">${ic('book')}<span>${esc(m.aula)}</span></div></a>`).join('')}</div>
-  <div class="sec"><h2>Referências usadas no conteúdo</h2></div>
-  <div class="card pad sm"><ul style="margin:0;padding-left:18px;line-height:1.8"><li>Moore KL, Dalley AF, Agur AMR. <i>Anatomia Orientada para a Clínica</i>. 7ª ed. Guanabara Koogan.</li><li>Machado A, Haertel LM. <i>Neuroanatomia Funcional</i>. 4ª ed. Atheneu.</li><li>Sobotta. <i>Atlas de Anatomia Humana</i>, vol. 2. Guanabara Koogan.</li><li>Netter FH. <i>Atlas de Anatomia Humana</i>. 7ª ed. Elsevier (citado nas aulas).</li><li>Aulas de Anatomia Humana da Faculdade de Medicina da UFC (Profs. Erivan Façanha, Miguel Leitão, Delane Gondim e equipe).</li><li>BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japão (modelos do Atlas 3D).</li></ul><p class="xs mut" style="margin:10px 0 0">Os livros não são redistribuídos aqui; use seus exemplares.</p></div>`;
+  <h2 style="margin:56px 0 10px">Referências</h2>
+  <ul class="refs"><li>Moore KL, Dalley AF, Agur AMR. <i>Anatomia Orientada para a Clínica</i>. 7ª ed. Guanabara Koogan.</li><li>Machado A, Haertel LM. <i>Neuroanatomia Funcional</i>. 4ª ed. Atheneu.</li><li>Sobotta. <i>Atlas de Anatomia Humana</i>, vol. 2. Guanabara Koogan.</li><li>Netter FH. <i>Atlas de Anatomia Humana</i>. 7ª ed. Elsevier (citado nas aulas).</li><li>Aulas de Anatomia Humana da Faculdade de Medicina da UFC (Profs. Erivan Façanha, Miguel Leitão, Delane Gondim e equipe).</li><li>BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japão (modelos do Atlas 3D).</li></ul><p class="mut sm">Os livros não são redistribuídos aqui; use seus exemplares.</p>`;
   const paint = () => {
     const q = $('#bq', v).value.toLowerCase(), t = $('#bt', v).value, s = $('#bs', v).value;
     const f = items.filter(x => (!q || (x.t + ' ' + (x.assunto || '') + ' ' + (x.reg || '')).toLowerCase().includes(q)) && (!t || x.tipo === t) && (!s || x.sis === s));
-    $('#bl', v).innerHTML = f.length ? `<div class="card"><div class="list" style="padding:4px 16px">${f.map(x => `<div class="li"><span class="ic">${ic(x.tipo === 'Atlas de imagens' ? 'eye' : 'file')}</span><div class="tx"><b>${esc(x.t)}</b><span>${esc(x.tipo)} · ${esc(x.sis)}${x.reg ? ' · ' + esc(x.reg) : ''}${x.assunto ? ' · ' + esc(x.assunto) : ''}${x.src === 'db' ? ' · monitoria' : x.src === 'local' ? ' · só neste navegador' : ''}${x.t0 ? ' · ' + fmtAgo(x.t0) : ''}</span></div><a class="btn s" href="${esc(x.url)}" target="_blank" rel="noopener">${ic('eye')}Abrir</a>${(x.src === 'db' && S.canEdit) || x.src === 'local' ? `<button class="ibtn" data-del="${esc(x.id)}" data-src="${x.src}" aria-label="Excluir">${ic('trash')}</button>` : ''}</div>`).join('')}</div></div>` : '<div class="card empty">Nenhum material com esses filtros.</div>';
+    $('#bl', v).innerHTML = f.length ? f.map(x => `<div class="dk"><a class="lin" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.t.replace(/^Resumo · /, ''))}</b><span>${esc(x.tipo)}${x.src === 'db' ? ', da monitoria' : x.src === 'local' ? ', só neste navegador' : ''}</span></a>${(x.src === 'db' && S.canEdit) || x.src === 'local' ? `<button class="btn g s" data-del="${esc(x.id)}" data-src="${x.src}" aria-label="Excluir ${esc(x.t)}">Excluir</button>` : ''}</div>`).join('') : '<p class="mut" style="margin:20px 0">Nenhum material com esses filtros.</p>';
     $$('[data-del]', v).forEach(b => b.onclick = async () => { try { if (b.dataset.src === 'db') await S.db.doc('materiais/' + b.dataset.del).delete(); else await idbDel(b.dataset.del); toast('Material removido'); render(v); } catch { toast('Não foi possível remover'); } });
   };
   ['bq', 'bt', 'bs'].forEach(id => $('#' + id, v).oninput = paint);

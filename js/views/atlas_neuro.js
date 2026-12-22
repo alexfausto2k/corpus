@@ -140,11 +140,11 @@ export function makeNeuro(ctx, EN) {
     const L = SUL[id]; if (!L) return; const s = L.find(x => x.lado === lado) || L[0]; const f = EN.fichas_sulcos[id] || {};
     st.sel = s; visSulcos(); ctx.select(null);
     const sep = s.separa.map(k => `<button class="chip" data-giro="${k}">${esc(curto(nomeK(k)))}</button>`).join('');
-    const fx = ctx.showFx(`<div class="row"><span class="tag pr">Sulco</span><span class="sp"></span><button class="ibtn" data-x aria-label="Fechar ficha">${ic('x')}</button></div>
+    const fx = ctx.showFx(`<div class="row"><span class="tag pr">Sulco</span><span class="sp"></span><button class="btn g s" data-x>Fechar</button></div>
       <div><h2 style="font-size:20px">${esc(s.n)}</h2><div class="sm mut">Face ${esc({ superolateral: 'súpero-lateral', medial: 'medial', inferior: 'inferior', profundo: 'da ínsula (profundo)' }[s.face] || s.face)} · lado ${s.lado === 'D' ? 'direito' : 'esquerdo'}</div></div>
       <div class="kv"><div><b>Separa</b><div class="atl" style="margin-top:4px">${sep}</div></div>${f.d ? `<div><b>Descrição</b>${esc(f.d)}</div>` : ''}${f.cl ? `<div><b>Correlação clínica</b>${esc(f.cl)}</div>` : ''}
       <div><b>Como foi traçado</b><span class="xs mut">${s.face === 'profundo' ? 'Borda da malha da ínsula onde ela encosta nos opérculos.' : 'Fronteira, na superfície do modelo, entre os giros que ele separa (cada giro do BodyParts3D é uma malha própria).'}</span></div></div>
-      <div class="row"><button class="btn s" data-ai>${ic('sparkle')}Explicar com o assistente</button></div>`);
+      <div class="row"><button class="btn s" data-ai>Explicar com o assistente</button></div>`);
     fx.querySelector('[data-x]').onclick = () => { st.sel = null; visSulcos(); ctx.closeFx(); };
     fx.querySelectorAll('[data-giro]').forEach(b => b.onclick = () => { const m = (byKey[b.dataset.giro] || []).find(x => x.userData.side === s.lado || !x.userData.side); if (m) { st.sel = null; visSulcos(); ctx.select(m, false); } });
     fx.querySelector('[data-ai]').onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Explique o ${s.n}: onde fica, o que separa, como identificá-lo no cérebro e a importância clínica.`); };
@@ -181,29 +181,29 @@ export function makeNeuro(ctx, EN) {
   // ---------- painel ----------
   let box = null;
   function panel() {
-    if (!box) { box = document.createElement('div'); box.className = 'npanel'; ctx.side.insertBefore(box, ctx.side.children[2]); }
+    if (!box) { box = document.createElement('div'); box.className = 'npanel'; ctx.neu.append(box); }
     if (!st.on) {
-      box.innerHTML = `<div class="card pad ncard"><b class="sm">${ic('brain')} Neuroanatomia</b><p class="xs mut" style="margin:6px 0 10px">Encéfalo em alta resolução: giros, sulcos, lobos, áreas funcionais, estruturas profundas e cortes.</p><button class="btn p s" data-nr="go">${ic('play')}Explorar o encéfalo</button></div>`;
+      box.innerHTML = `<div class="ncard"><b>Neuroanatomia</b><p class="mut" style="margin:4px 0 12px">Encéfalo em alta resolução: giros, sulcos, lobos, áreas funcionais, estruturas profundas e cortes.</p><button class="btn p s" data-nr="go">Explorar o encéfalo</button></div>`;
       box.querySelector('[data-nr=go]').onclick = () => entrar(); return;
     }
     const seg = (id, opts, cur) => `<div class="seg nseg" data-g="${id}">${opts.map(([k, n]) => `<button data-v="${k}" class="${cur === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
     const cortes = EN.cortes.map(c => `<button class="chip ${st.corte === c.id ? 'on' : ''}" data-ct="${c.id}">${esc(c.n)}</button>`).join('');
     const cd = st.corte ? EN.cortes.find(c => c.id === st.corte) : null;
-    box.innerHTML = `<div class="card pad ncard on">
-      <div class="row"><b class="sm" style="flex:1">${ic('brain')} Encéfalo</b><button class="btn s g" data-nr="sair">Sair</button></div>
-      <div class="nsec"><span class="nl">CORES</span>${seg('cor', [['natural', 'Natural'], ['lobos', 'Lobos'], ['giros', 'Giros'], ['funcional', 'Áreas']], st.cor)}${legenda()}</div>
-      <div class="nsec"><span class="nl">HEMISFÉRIOS</span>${seg('hemi', [['ambos', 'Ambos'], ['D', 'Direito'], ['E', 'Esquerdo']], st.hemi)}
+    box.innerHTML = `<div class="ncard on">
+      <div class="row"><b style="flex:1;font-size:17px"> Encéfalo</b><button class="btn s g" data-nr="sair">Sair</button></div>
+      <div class="nsec"><span class="nl">Cores</span>${seg('cor', [['natural', 'Natural'], ['lobos', 'Lobos'], ['giros', 'Giros'], ['funcional', 'Áreas']], st.cor)}${legenda()}</div>
+      <div class="nsec"><span class="nl">Hemisférios</span>${seg('hemi', [['ambos', 'Ambos'], ['D', 'Direito'], ['E', 'Esquerdo']], st.hemi)}
         <label class="f sm" style="font-weight:520;margin-top:8px">Afastar os hemisférios<input type="range" class="range" id="nsep" min="0" max="45" step="1" value="${st.sep}"></label></div>
-      <div class="nsec"><span class="nl">VISTAS</span><div class="nviews">${[['lat', 'Lateral'], ['med', 'Medial'], ['sup', 'Superior'], ['inf', 'Inferior (base)'], ['ant', 'Anterior'], ['post', 'Posterior']].map(([k, n]) => `<button data-vw="${k}">${n}</button>`).join('')}</div></div>
-      <div class="nsec"><span class="nl">MOSTRAR</span>
-        <label class="row sm nchk"><input type="checkbox" data-o="sulcos" ${st.sulcos ? 'checked' : ''}><span>Sulcos (linhas azuis)</span></label>
-        <label class="row sm nchk"><input type="checkbox" data-o="rotS" ${st.rotS ? 'checked' : ''}><span>Nomes dos sulcos</span></label>
-        <label class="row sm nchk"><input type="checkbox" data-o="rotG" ${st.rotG ? 'checked' : ''}><span>Nomes dos giros</span></label></div>
-      <div class="nsec"><span class="nl">CAMADAS</span>${EN.camadas.map(c => `<label class="row sm nchk"><input type="checkbox" data-cam="${c.id}" ${st.cam.has(c.id) ? 'checked' : ''}><span>${esc(c.n)}</span></label>`).join('')}
+      <div class="nsec"><span class="nl">Vistas</span><div class="nviews">${[['lat', 'Lateral'], ['med', 'Medial'], ['sup', 'Superior'], ['inf', 'Inferior (base)'], ['ant', 'Anterior'], ['post', 'Posterior']].map(([k, n]) => `<button data-vw="${k}">${n}</button>`).join('')}</div></div>
+      <div class="nsec"><span class="nl">Mostrar</span>
+        <label class="nchk"><input type="checkbox" data-o="sulcos" ${st.sulcos ? 'checked' : ''}><span>Sulcos (linhas azuis)</span></label>
+        <label class="nchk"><input type="checkbox" data-o="rotS" ${st.rotS ? 'checked' : ''}><span>Nomes dos sulcos</span></label>
+        <label class="nchk"><input type="checkbox" data-o="rotG" ${st.rotG ? 'checked' : ''}><span>Nomes dos giros</span></label></div>
+      <div class="nsec"><span class="nl">Camadas</span>${EN.camadas.map(c => `<label class="nchk"><input type="checkbox" data-cam="${c.id}" ${st.cam.has(c.id) ? 'checked' : ''}><span>${esc(c.n)}</span></label>`).join('')}
         <label class="f sm" style="font-weight:520;margin-top:6px">Opacidade do córtex<input type="range" class="range" id="nopc" min="0.08" max="1" step="0.02" value="${st.opC}"></label>
-        <button class="btn s" data-nr="profundas" style="margin-top:6px">${ic('layers')}Ver estruturas profundas</button></div>
-      <div class="nsec"><span class="nl">CORTES CLÁSSICOS</span><div class="atl">${cortes}</div>${cd ? `<p class="xs mut" style="margin:6px 0 0">${esc(cd.d)}</p>` : '<p class="xs mut" style="margin:6px 0 0">Ou use o controle de corte livre logo abaixo, em CORTE.</p>'}</div>
-      <div class="nsec"><span class="nl">DESAFIO</span><button class="btn s" data-nr="chal">${ic('trophy')}Desafio dos sulcos</button></div>
+        <button class="btn s" data-nr="profundas" style="margin-top:6px">Ver estruturas profundas</button></div>
+      <div class="nsec"><span class="nl">Cortes clássicos</span><div class="atl">${cortes}</div>${cd ? `<p class="xs mut" style="margin:6px 0 0">${esc(cd.d)}</p>` : '<p class="xs mut" style="margin:6px 0 0">Ou use o controle de corte livre em Cortar.</p>'}</div>
+      <div class="nsec"><span class="nl">Desafio</span><button class="btn s" data-nr="chal">Desafio dos sulcos</button></div>
       <details class="xs mut"><summary>Limites do modelo</summary><p style="margin:6px 0 0">${Object.entries(EN.faltam).map(([k, t]) => `<b>${esc(k.replace(/-/g, ' '))}</b>: ${esc(t)}.`).join(' ')} Os sulcos traçados são a fronteira entre as malhas dos giros do modelo (um único indivíduo).</p></details>
     </div>`;
     box.querySelectorAll('.nseg').forEach(sg => sg.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const g = sg.dataset.g; st[g] = b.dataset.v; if (g === 'cor') { st.foco = null; paint(); } ctx.applyVis(); panel(); if (g === 'hemi') { ctx.corte.update(); } });

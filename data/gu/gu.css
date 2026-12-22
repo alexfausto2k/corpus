@@ -311,3 +311,32 @@
 .res .fig svg,.res img{max-width:100%;height:auto}
 .res table{width:100%;border-collapse:collapse;font:14px/1.5 var(--fu)}
 .res td,.res th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+
+/* GESSO E CORAL (dez/2026): os resumos seguem a interface nova: sem caixas coloridas, sem caixa-alta, texto na coluna e tabelas em fios */
+.res.res{font:450 18px/1.6 var(--fr);color:var(--ink)}
+.res.res section{background:none;border:0;border-radius:0;padding:0;margin:0 0 60px}
+.res.res .toc,.res.res .legend,.res.res .cover .sub{display:none}
+.res.res .cover{margin-bottom:44px}.res.res .cover .meta{font:450 15px/1.55 var(--fu);color:var(--mut);max-width:66ch;margin-bottom:22px}
+.res.res .cover-grid{display:block}
+.res.res h2{font:620 28px/1.2 var(--fu);letter-spacing:-.02em;text-transform:none;display:block;margin:0 0 18px;scroll-margin-top:90px}.res.res .num{display:none}
+.res.res h3{font:620 21px/1.3 var(--fu);letter-spacing:-.012em;text-transform:none;margin:32px 0 10px}.res.res h4{font:620 17px/1.35 var(--fu);margin:28px 0 8px}
+.res.res p,.res.res ul,.res.res ol{max-width:66ch;margin-bottom:.75em}.res.res li{margin:5px 0}
+.res.res .tag{font:640 15px/1.4 var(--fu);letter-spacing:0;text-transform:none;color:var(--ink)!important;margin-bottom:4px}
+.res.res .box{background:none!important;border:0;border-radius:0;padding:14px 0 0;border-top:1px solid var(--line);margin:26px 0;font-size:17px;color:var(--ink2)}
+.res.res .box.key{background:var(--fig)!important;border:0;padding:20px 24px;color:var(--ink);font-size:18px}
+.res.res .grid2,.res.res .grid3{gap:0 40px}
+.res.res table{font:450 14.5px/1.45 var(--fu);width:100%;background:none;border:0}.res.res th{background:none;color:var(--mut);font:600 14px/1.35 var(--fu);text-transform:none;letter-spacing:0;text-align:left;border:0;border-bottom:1px solid var(--line2);padding:10px 14px 10px 0}
+.res.res td,.res.res td[class^="g-"]{background:none;border:0;border-bottom:1px solid var(--line);padding:12px 14px 12px 0;vertical-align:top;color:var(--ink)}.res.res td:first-child{font-weight:620}
+.res.res .tblwrap{border:0;border-radius:0;margin:14px 0 26px}
+.res.res .chip,.res.res .mini{background:none;border:0;padding:0;color:inherit;font:inherit}
+.res.res a.atl{background:none;padding:0;border-radius:0;font:600 14px/1.3 var(--fu);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--bd)}.res.res a.atl::before{display:none}
+.res.res .var{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:14px 0 0;color:var(--ink2);font:450 16px/1.55 var(--fr)}.res.res .var::before{font:640 15px/1.4 var(--fu);letter-spacing:0;text-transform:none;color:var(--ink)}
+.res.res figure.fig{margin:30px 0;border:0;background:none;padding:0;box-shadow:none}.res.res figure.fig>img{border:0;border-radius:0;max-height:620px;background:#f4f1ea}.res.res .fig svg{border-radius:0}.res.res figcaption{font:450 14px/1.5 var(--fu);color:var(--mut);text-align:left!important;margin-top:10px;max-width:70ch}
+.res.res .ideias{border:0;background:none;padding-left:1.2em}
+.res.res .note{font:450 15px/1.5 var(--fu);color:var(--mut)}
+@media (max-width:720px){.res.res{font-size:17.5px}.res.res h2{font-size:25px}.res.res .box.key{padding:16px 18px;font-size:17px}}
+.res.res table th,.res.res table.dense th,.res.res.neutro table.dense th{background:none;color:var(--mut);border:0;border-bottom:1px solid var(--line2);padding:10px 14px 10px 0;border-radius:0}
+.res.res table td,.res.res table.dense td{padding:12px 14px 12px 0;line-height:1.45}
+.res.res table td:first-child{line-height:1.45}
+.res.res a.atl,.res.res figure.fig figcaption a.atl{display:inline;font:inherit;font-weight:600;margin:0;padding:0;text-decoration:underline;text-decoration-color:var(--dot);text-underline-offset:4px;text-decoration-thickness:1px}
+.res.res figcaption a.atl{white-space:nowrap;margin-left:6px}

@@ -1,15 +1,13 @@
 // Casca do aplicativo: navegação, rotas, busca global, tema e assistente.
-import { $, $$, esc, ic, load, norm, toast } from './core.js';
-import { aplicar as aplicarTema, abrirPop } from './tema.js';
+import { $, $$, esc, ic, load, norm, toast, peca } from './core.js';
+import { aplicar as aplicarTema, abrirPop, seletor } from './tema.js';
 import { S, initLocal, connect, on, save } from './store.js';
 import { buildBank, counts, allCards } from './srs.js';
 import { openAI, toggleAI } from './ai.js';
 
-const NAV = [
-  ['inicio', 'Início', 'home'], ['teoria', 'Anatomia teórica', 'book'], ['laboratorio', 'Laboratório prático', 'lab'],
-  ['atlas', 'Atlas 3D', 'cube'], ['flashcards', 'Flashcards', 'cards'], ['cadaver', 'Cadáver', 'layers'], ['simulados', 'Simulados', 'exam'],
-  ['progresso', 'Meu progresso', 'chart'], ['biblioteca', 'Materiais e biblioteca', 'library'], ['configuracoes', 'Configurações', 'gear']
-];
+const NAV = [['inicio', 'Início', 'home'], ['teoria', 'Teoria', 'book'], ['praticar', 'Praticar', 'cards'], ['atlas', 'Atlas', 'cube'], ['progresso', 'Progresso', 'chart']];
+const PRATICA = ['flashcards', 'laboratorio', 'cadaver', 'simulados'];
+const TIT = { inicio: 'Início', teoria: 'Teoria', flashcards: 'Flashcards', laboratorio: 'Prova prática', cadaver: 'Cadáver', simulados: 'Simulados', atlas: 'Atlas', progresso: 'Progresso', biblioteca: 'Biblioteca', configuracoes: 'Configurações' };
 const VIEWS = {
   inicio: () => import('./views/dashboard.js'), teoria: () => import('./views/teoria.js'), laboratorio: () => import('./views/lab.js'),
   atlas: () => import('./views/atlas.js'), flashcards: () => import('./views/flashcards.js'), cadaver: () => import('./views/cadaver.js'), simulados: () => import('./views/simulados.js'),
@@ -22,32 +20,32 @@ aplicarTema();
 const app = $('#app');
 // o assistente de IA só funciona dentro do Claude: fora dele os botões somem
 document.documentElement.classList.toggle('noai', !window.claude);
-if (S.st.settings.side === 'col') app.classList.add('col');
-
-const TABS = [['inicio', 'Início', 'home'], ['teoria', 'Teoria', 'book'], ['laboratorio', 'Lab', 'lab'], ['atlas', 'Atlas 3D', 'cube'], ['flashcards', 'Flashcards', 'cards']];
-function navHTML(cur, due, list = NAV) {
-  return list.map(([id, n, i], k) => `${list === NAV && k === 7 ? '<div class="sep"></div>' : ''}<a href="#${id}" class="${cur === id ? 'on' : ''}"${cur === id ? ' aria-current="page"' : ''} title="${n}">${ic(i)}<span>${n}</span>${id === 'flashcards' && due ? `<em class="badge">${due > 999 ? '999+' : due}</em>` : ''}</a>`).join('');
-}
 let dueCount = 0;
 function paintNav() {
-  const cur = route().name;
-  $('#nav').innerHTML = navHTML(cur, dueCount);
-  // menu do celular: só o que não está na barra inferior
-  $('#snav').innerHTML = navHTML(cur, dueCount, NAV.filter(n => !TABS.some(t => t[0] === n[0])));
-  $('#mnav').innerHTML = TABS.map(([id, n, i]) => `<a href="#${id}" class="${cur === id ? 'on' : ''}"${cur === id ? ' aria-current="page"' : ''}><span class="pi">${ic(i)}</span>${n}${id === 'flashcards' && dueCount ? `<em>${dueCount > 999 ? '999+' : dueCount}</em>` : ''}</a>`).join('');
-  $('#menuBtn').classList.toggle('on', !TABS.some(t => t[0] === cur));
-  const who = S.me && S.me.name ? S.me.name : (S.st.name || 'Estudante');
-  $('#sidefoot').innerHTML = `<b style="color:var(--ink);font-size:12.5px">${esc(who)}</b><br>${S.mode === 'conta' ? (S.cloud ? 'Progresso salvo na nuvem' : 'Progresso salvo na sua conta') : S.cloud ? '<a href="#configuracoes">Entrar para sincronizar</a>' : 'Progresso salvo neste navegador'}${S.canEdit ? ' · Monitor' : ''}${offline ? `<br><span style="color:var(--ok)">${offline}</span>` : ''}`;
+  const r = route().name, cur = PRATICA.includes(r) ? 'praticar' : r, at = id => `href="#${id === 'praticar' ? 'flashcards' : id}" class="${cur === id ? 'on' : ''}"${cur === id ? ' aria-current="page"' : ''}`;
+  $('#nav').innerHTML = NAV.map(([id, n]) => `<a ${at(id)}>${n}</a>`).join('');
+  $('#mnav').innerHTML = NAV.map(([id, n, i]) => `<a ${at(id)}>${ic(i)}${n}</a>`).join('');
+  $('#ctaBtn').textContent = ((S.me && (S.me.name || S.me.email)) || S.st.name || 'E').trim()[0].toUpperCase();
 }
-const openSheet = () => { $('#sheet').classList.add('on'); $('#sheetBg').classList.add('on'); $('#menuBtn').setAttribute('aria-expanded', 'true'); setTimeout(() => { const a = $('#snav a'); a && a.focus(); }, 60); };
-const closeSheet = () => { if (!$('#sheet').classList.contains('on')) return; $('#sheet').classList.remove('on'); $('#sheetBg').classList.remove('on'); $('#menuBtn').setAttribute('aria-expanded', 'false'); };
-$('#menuBtn').onclick = openSheet; $('#sheetX').onclick = closeSheet;
-$('#sheetBg').onclick = closeSheet; $('#snav').addEventListener('click', closeSheet);
-addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
-$('#collapse').onclick = () => { app.classList.toggle('col'); S.st.settings.side = app.classList.contains('col') ? 'col' : 'open'; save(); };
+// conta: quem está usando, onde o progresso fica salvo, aparência e as telas menos usadas
+$('#ctaBtn').onclick = e => {
+  const quem = (S.me && (S.me.name || S.me.email)) || S.st.name || 'Estudante', onde = S.mode === 'conta' ? (S.cloud ? 'Progresso salvo na nuvem' : 'Progresso salvo na sua conta') : 'Progresso salvo só neste navegador';
+  abrirPop(e.currentTarget, `<div class="pq"><b>${esc(quem)}</b><span>${onde}${offline ? `<br>${offline}` : ''}</span></div>${S.cloud ? (S.uid ? '<div class="row"><button class="btn s" data-c="sync">Sincronizar</button><button class="btn g s" data-c="sair">Sair</button></div>' : '<button class="btn p" data-c="entrar">Entrar com Google</button>') : ''}<div id="popT"></div><nav><a href="#biblioteca">Biblioteca</a><a href="#configuracoes">Configurações</a></nav>`, p => {
+    seletor(p.querySelector('#popT'));
+    p.addEventListener('click', async ev => {
+      const c = ev.target.closest('[data-c]')?.dataset.c; if (ev.target.closest('nav a')) return p._x(); if (!c) return;
+      try {
+        if (c === 'sync') { const { syncNow } = await import('./store.js'); await syncNow(); toast('Progresso sincronizado'); }
+        const m = c === 'sync' ? null : await import('./cloud.js');
+        if (c === 'entrar') await m.signIn(); if (c === 'sair') { await m.signOut(); toast('Você saiu. O progresso continua neste aparelho.'); }
+      } catch (x) { toast('Não foi possível: ' + (x.code || x.message || x)); } p._x && p.isConnected && p._x();
+    });
+  });
+};
 
 export function route() {
   const h = decodeURIComponent(location.hash.slice(1)) || 'inicio';
+  if (h === 'praticar') return { name: 'flashcards', arg: '' };
   const name = Object.keys(VIEWS).find(v => h === v || h.startsWith(v + '-')) || 'inicio';
   return { name, arg: h.length > name.length ? h.slice(name.length + 1) : '' };
 }
@@ -55,29 +53,24 @@ let cleanup = null, token = 0;
 async function render() {
   const r = route(); const my = ++token;
   if (cleanup) { try { cleanup(); } catch { } cleanup = null; }
-  paintNav(); closeSheet(); gres.classList.remove('on');
+  paintNav(); fechaBusca();
   // modo foco: sessão de cartões e prova sem a barra inferior
-  document.body.classList.toggle('focus', (['flashcards', 'cadaver'].includes(r.name) && !!r.arg) || (r.name === 'laboratorio' && r.arg === 'prova'));
+  document.body.classList.toggle('focus', ['flashcards', 'cadaver'].includes(r.name) && !!r.arg); document.body.classList.remove('sess');
   const v = $('#view');
   v.className = 'view' + (r.name === 'atlas' ? ' full' : '');
-  app.classList.toggle('col', r.name === 'atlas' || S.st.settings.side === 'col');
-  const title = NAV.find(n => n[0] === r.name)[1];
-  $('#crumb').innerHTML = `Corpus <span>/</span> <b>${esc(title)}</b>`;
-  document.title = `${title} · Corpus`;
+  document.body.dataset.v = r.name + (r.arg ? '-x' : '');
+  document.title = `${TIT[r.name]} · Corpus`;
   try {
     const mod = await VIEWS[r.name]();
     if (my !== token) return;
     v.innerHTML = '';
     window.scrollTo(0, 0);
     cleanup = (await mod.render(v, r.arg)) || null;
-  } catch (e) { console.error(e); v.innerHTML = `<div class="card pad"><h3>Não foi possível abrir esta tela</h3><p class="mut">${esc(e.message)}</p></div>`; }
+  } catch (e) { console.error(e); v.innerHTML = `<h1>Esta tela não abriu</h1><p class="mut" style="margin:12px 0 20px">${esc(e.message)}</p><button class="btn p" onclick="location.reload()">Tentar de novo</button>`; }
 }
 addEventListener('hashchange', render);
 
-// Tema: modo e cor (js/tema.js)
-$('#themeBtn').onclick = e => abrirPop(e.currentTarget);
 addEventListener('corpus-sync', aplicarTema);
-if (innerWidth < 620) $('#gq').placeholder = 'Buscar no Corpus';
 
 // Busca global
 let IDX = null;
@@ -98,25 +91,27 @@ async function index() {
   ];
   return IDX;
 }
-const gq = $('#gq'), gres = $('#gres'); let hl = 0, hits = [];
+const gq = $('#gq'), gres = $('#gres'), bus = $('#busca'); let hl = 0, hits = [], volta = null;
+function abreBusca() { volta = document.activeElement; bus.hidden = false; document.body.classList.add('travado'); gq.value = ''; gres.innerHTML = ''; gq.focus(); index().catch(() => { }); peca($('#busP'), 'esqueletico', { nome: false }); }
+function fechaBusca() { if (bus.hidden) return; bus.hidden = true; document.body.classList.remove('travado'); volta && volta.isConnected && volta.focus({ preventScroll: true }); }
 async function doSearch() {
-  const q = norm(gq.value); if (!q) { gres.classList.remove('on'); return; }
-  const ix = await index();
+  const q = norm(gq.value); if (!q) { gres.innerHTML = ''; return; }
+  const ix = await index(); if (q !== norm(gq.value)) return;
   hits = ix.map(x => ({ x, sc: x.s === q ? 0 : x.s.startsWith(q) ? 1 : x.s.includes(q) ? 2 : q.split(' ').every(w => x.s.includes(w)) ? 3 : 9 })).filter(h => h.sc < 9).sort((a, b) => a.sc - b.sc || a.x.n.length - b.x.n.length).slice(0, 12).map(h => h.x);
   hl = 0;
-  gres.innerHTML = hits.length ? hits.map((h, i) => `<button data-i="${i}" class="${i === 0 ? 'hl' : ''}"><span><b>${esc(h.n)}</b></span><span class="k">${esc(h.t)}</span></button>`).join('') : '<div class="empty sm">Nada encontrado.</div>';
-  gres.classList.add('on');
+  gres.innerHTML = hits.length ? hits.map((h, i) => `<button data-i="${i}" class="lin ${i === 0 ? 'hl' : ''}"><b>${esc(h.n)}</b><span>${esc(h.t)}</span></button>`).join('') : '<p class="mut">Nada encontrado. Tente outra grafia ou só uma parte do nome.</p>';
 }
-function goHit(h) { if (!h) return; gres.classList.remove('on'); gq.value = ''; gq.blur(); location.hash = h.go; if (h.kind === 'm' || h.kind === 'l' || h.kind === 'n') sessionStorage.setItem('corpus-focus', JSON.stringify({ kind: h.kind, key: h.key })); }
+function goHit(h) { if (!h) return; fechaBusca(); location.hash = h.go; if (h.kind === 'm' || h.kind === 'l' || h.kind === 'n') sessionStorage.setItem('corpus-focus', JSON.stringify({ kind: h.kind, key: h.key })); }
 gq.addEventListener('input', doSearch);
-gq.addEventListener('keydown', e => {
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hl = (hl + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % Math.max(1, hits.length); $$('button', gres).forEach((b, i) => b.classList.toggle('hl', i === hl)); }
-  if (e.key === 'Enter') goHit(hits[hl]);
-  if (e.key === 'Escape') { gres.classList.remove('on'); gq.blur(); }
+bus.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hl = (hl + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % Math.max(1, hits.length); $$('button', gres).forEach((b, i) => { b.classList.toggle('hl', i === hl); if (i === hl) b.scrollIntoView({ block: 'nearest' }); }); }
+  if (e.key === 'Enter' && e.target === gq) goHit(hits[hl]);
+  if (e.key === 'Escape') fechaBusca();
+  if (e.key === 'Tab') { const f = $$('input,button', bus); if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } }
 });
 gres.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) goHit(hits[+b.dataset.i]); });
-addEventListener('click', e => { if (!e.target.closest('.gsearch')) gres.classList.remove('on'); });
-addEventListener('keydown', e => { if (e.key === '/' && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); gq.focus(); } });
+$('#busBtn').onclick = abreBusca; $('#busX').onclick = fechaBusca;
+addEventListener('keydown', e => { if (e.key === '/' && bus.hidden && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); abreBusca(); } });
 
 $('#aiBtn').onclick = () => toggleAI();
 

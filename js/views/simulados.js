@@ -1,5 +1,6 @@
 // Simulados: criação personalizada, prova com cronômetro opcional, gabarito comentado e histórico.
-import { $, $$, esc, ic, toast, fmtAgo } from '../core.js';
+import { $, $$, esc, toast, fmtAgo, abas } from '../core.js';
+import { frase } from '../frase.js';
 import { S, save, log, master, setLast } from '../store.js';
 import { generate, SYSTEMS, REGIONS, TYPES } from '../quizgen.js';
 import { qHTML, bindQ, isRight, isAnswered, answerText, correctText } from '../qview.js';
@@ -24,31 +25,23 @@ export async function render(v, arg) {
   return builder(v);
 }
 
-function builder(v) {
-  const H = S.st.quizzes;
-  v.innerHTML = `<div class="head"><div class="t"><h1>Simulados</h1><p>Monte avaliações por sistema, região e tipo de questão. Questões geradas do banco anatômico, questões clínicas comentadas e questões das provas do módulo gênito-urinário, sempre com gabarito comentado alternativa por alternativa.</p></div></div>
-  <div class="grid g2" style="align-items:start">
-  <div class="card pad"><h2 style="margin-bottom:14px">Simulado personalizado</h2><div class="grid">
-    <label class="f">Sistemas<div class="chips" id="ss">${SYSTEMS.map(([k, n]) => `<button class="chip" data-v="${k}">${n}</button>`).join('')}</div><span class="xs mut">Nenhum marcado = todos.</span></label>
-    <label class="f">Regiões<div class="chips" id="sr">${REGIONS.map(([k, n]) => `<button class="chip" data-v="${k}">${n}</button>`).join('')}</div></label>
-    <label class="f">Tipos de questão<div class="chips" id="st">${TYPES.map(([k, n]) => `<button class="chip on" data-v="${k}">${n}</button>`).join('')}</div></label>
-    <div class="grid g2"><label class="f">Número de questões<div class="seg" id="sn">${[10, 20, 30, 50].map((n, i) => `<button class="${i === 1 ? 'on' : ''}" data-v="${n}">${n}</button>`).join('')}</div></label>
-    <label class="f">Dificuldade<div class="seg" id="sd">${[[1, 'Fácil'], [2, 'Médio'], [3, 'Difícil']].map(([n, l]) => `<button class="${n === 2 ? 'on' : ''}" data-v="${n}">${l}</button>`).join('')}</div></label></div>
-    <label class="f">Cronômetro<div class="seg" id="sc">${[[0, 'Sem tempo'], [60, '1 min por questão'], [90, '1 min 30 por questão']].map(([n, l], i) => `<button class="${i === 0 ? 'on' : ''}" data-v="${n}">${l}</button>`).join('')}</div></label>
-    <label class="f">Correção<div class="seg" id="sm"><button class="on" data-v="fim">No final (modo prova)</button><button data-v="ja">A cada questão (estudo)</button></div></label>
-    <button class="btn p lg" id="go">${ic('play')}Gerar simulado</button>
-  </div></div>
-  <div class="simsug"><div class="card pad"><h2 style="margin-bottom:10px">Sugestões rápidas</h2><div class="list">${PRESETS.map((p, i) => `<button class="li" data-p="${i}" style="border-left:0;border-right:0;border-top:0;background:none;text-align:left;width:100%"><span class="ic">${ic('exam')}</span><div class="tx"><b>${esc(p.t)}</b><span>${esc(p.d)}</span></div>${ic('arrowr')}</button>`).join('')}</div></div>
-  <div class="card pad" style="margin-top:16px"><h2 style="margin-bottom:10px">Histórico</h2>${H.length ? `<div class="list">${H.slice(0, 12).map(q => `<a class="li" href="#simulados-h${q.id}" style="text-decoration:none;color:inherit"><span class="ic" style="color:${q.score >= 70 ? 'var(--ok)' : q.score >= 50 ? 'var(--warn)' : 'var(--bad)'}"><b class="num">${q.score}</b></span><div class="tx"><b>${esc(q.title)}</b><span>${q.n} questões · ${Math.round(q.dur / 60)} min · ${fmtAgo(q.t)}</span></div>${ic('arrowr')}</a>`).join('')}</div>` : '<div class="empty">Nenhum simulado feito ainda.</div>'}</div></div></div>`;
-  $$('#ss .chip,#sr .chip,#st .chip', v).forEach(b => b.onclick = () => b.classList.toggle('on'));
-  ['sn', 'sd', 'sc', 'sm'].forEach(id => $$('#' + id + ' button', v).forEach(b => b.onclick = () => $$('#' + id + ' button', v).forEach(x => x.classList.toggle('on', x === b))));
-  const sel = id => $$('#' + id + ' .chip.on', v).map(b => b.dataset.v); const one = id => $('#' + id + ' .on', v).dataset.v;
-  $('#go', v).onclick = () => start(v, { n: +one('sn'), sys: sel('ss'), regs: sel('sr'), types: sel('st'), dif: +one('sd') }, +one('sc'), one('sm'), 'Simulado personalizado');
-  $$('[data-p]', v).forEach(b => b.onclick = () => { const p = PRESETS[+b.dataset.p]; start(v, p.cfg, 0, 'fim', p.t); });
+const cfg = { n: 20, s: [], r: [], t: [], dif: 2, tempo: 0, modo: 'fim' };
+function builder(v, tudo) {
+  const H = S.st.quizzes; let fim = null; const low = L => L.map(([k, n]) => [k, n.charAt(0).toLowerCase() + n.slice(1)]);
+  v.innerHTML = `<h1>Praticar</h1>${abas('simulados')}<div class="sim"><section id="fr"></section><aside><h2>Prontos</h2>${(tudo ? PRESETS : PRESETS.slice(0, 5)).map((p, i) => `<button class="lin" data-p="${i}"><b>${esc(p.t)}</b><span class="num">${p.cfg.n}</span></button>`).join('')}${tudo ? '' : `<button class="btn g s" id="mais">Ver os ${PRESETS.length}</button>`}
+    ${H.length ? `<h2 style="margin-top:40px">Feitos</h2>${H.slice(0, 6).map(q => `<a class="lin" href="#simulados-h${q.id}"><b>${esc(q.title)}</b><span class="num">${q.ok} de ${q.n}</span></a>`).join('')}` : ''}</aside></div>`;
+  const paint = () => {
+    frase($('#fr', v), ['Quero ', { k: 'n', ops: [10, 20, 30, 50].map(n => [n, `${n} questões`]) }, ' de ', { k: 's', multi: true, vazio: 'todos os sistemas', ops: SYSTEMS.map(([k, n]) => [k, k === 'sentidos' || k === 'topografica' ? n.toLowerCase() : 'sistema ' + n.toLowerCase()]) }, ' e ', { k: 'r', multi: true, vazio: 'todas as regiões', nome: 'regiões', ops: low(REGIONS) }, ', em ', { k: 't', multi: true, vazio: 'todos os formatos', nome: 'formatos', ops: low(TYPES) }, ', nível ', { k: 'dif', ops: [[1, 'fácil'], [2, 'médio'], [3, 'difícil']] }, ', ', { k: 'tempo', ops: [[0, 'sem tempo'], [60, '1 minuto por questão'], [90, '1 minuto e meio por questão']] }, ', com gabarito ', { k: 'modo', ops: [['fim', 'no final'], ['ja', 'a cada questão']] }, '.'], cfg, paint);
+    $('#fr', v).insertAdjacentHTML('beforeend', '<button class="btn p lg" id="go">Começar simulado</button>');
+    $('#go', v).onclick = async () => { fim = await start(v, { n: cfg.n, sys: cfg.s, regs: cfg.r, types: cfg.t.length ? cfg.t : TYPES.map(t => t[0]), dif: cfg.dif }, cfg.tempo, cfg.modo, 'Simulado personalizado'); };
+  };
+  paint(); const m = $('#mais', v); if (m) m.onclick = () => builder(v, true);
+  $$('aside [data-p]', v).forEach(b => b.onclick = async () => { const p = PRESETS[+b.dataset.p]; fim = await start(v, p.cfg, 0, 'fim', p.t); });
+  return () => fim && fim();
 }
 
 async function start(v, cfg, perQ, mode, title) {
-  v.innerHTML = '<div class="empty"><span class="spin"></span><p>Montando o simulado…</p></div>';
+  v.innerHTML = '<p class="mut" style="margin-top:20vh;text-align:center">Montando o simulado…</p>';
   const qs = await generate(cfg);
   if (!qs.length) { toast('Não há questões para essa combinação'); return builder(v); }
   setLast('simulados', title, `${qs.length} questões`);
@@ -67,10 +60,11 @@ async function start(v, cfg, perQ, mode, title) {
   const paint = () => {
     const q = qs[i]; const rev = mode === 'ja' && checked[i];
     const left = limit ? Math.max(0, limit - Math.round((Date.now() - t0) / 1000)) : 0;
-    v.innerHTML = `<div class="qwrap"><div class="qhead"><b>${esc(title)}</b><span class="sp"></span>${limit ? `<span class="timer" id="tm">${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span>` : ''}<span class="tag">${i + 1} / ${qs.length}</span><button class="btn s" id="end">Finalizar</button></div>
-    <div class="qnav">${qs.map((_, j) => `<button class="${j === i ? 'on' : ''} ${mode === 'ja' && checked[j] ? (isRight(qs[j], ans[j]) ? 'ok' : 'bad') : isAnswered(qs[j], ans[j]) ? 'a' : ''}" data-j="${j}">${j + 1}</button>`).join('')}</div>
-    <div class="card pad" id="qb"><div class="row xs mut" style="margin-bottom:10px"><span class="tag">${esc({ mc: 'Múltipla escolha', vf: 'Verdadeiro ou falso', assoc: 'Associação' }[q.tipo] || 'Questão')}</span>${q.dif ? `<span class="tag">${['', 'Fácil', 'Médio', 'Difícil'][q.dif]}</span>` : ''}</div>${qHTML(q, ans[i], rev)}</div>
-    <div class="row"><button class="btn" id="prev" ${i ? '' : 'disabled'}>${ic('arrowl')}Anterior</button><span class="sp"></span>${mode === 'ja' && !checked[i] ? `<button class="btn" id="chk" ${isAnswered(q, ans[i]) ? '' : 'disabled'}>Corrigir</button>` : ''}<button class="btn p" id="next">${i < qs.length - 1 ? 'Próxima' : 'Finalizar'}${ic('arrowr')}</button></div></div>`;
+    const dig = `${i + 1} de ${qs.length}`;
+    v.innerHTML = `<div class="qwrap"><div class="qhead"><span class="num">${dig}</span>${limit ? `<span class="rel num" id="tm">${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span>` : ''}<span class="sp"></span><button class="btn g s" id="end">Finalizar</button></div><i class="prg" style="width:${100 * i / qs.length}%"></i>
+    <div id="qb">${qHTML(q, ans[i], rev)}</div>
+    <div class="qpe"><button class="btn g" id="prev" ${i ? '' : 'disabled'}>Anterior</button><span class="sp"></span>${mode === 'ja' && !checked[i] ? `<button class="btn" id="chk" ${isAnswered(q, ans[i]) ? '' : 'disabled'}>Corrigir</button>` : ''}<button class="btn p" id="next">${i < qs.length - 1 ? 'Próxima' : 'Finalizar'}</button></div>
+    <div class="qnav" aria-label="Ir para a questão">${qs.map((_, j) => `<button aria-label="Questão ${j + 1}" class="${j === i ? 'on' : ''} ${mode === 'ja' && checked[j] ? (isRight(qs[j], ans[j]) ? 'ok' : 'bad') : isAnswered(qs[j], ans[j]) ? 'a' : ''}" data-j="${j}">${j + 1}</button>`).join('')}</div></div>`;
     if (!rev) bindQ($('#qb', v), q, () => ans[i], a => { ans[i] = a; paint(); });
     $$('[data-j]', v).forEach(b => b.onclick = () => { i = +b.dataset.j; paint(); });
     $('#prev', v).onclick = () => { i--; paint(); };
@@ -82,7 +76,7 @@ async function start(v, cfg, perQ, mode, title) {
     const miss = qs.filter((q, j) => !isAnswered(q, ans[j])).length;
     if (!miss) return finish();
     const { modal } = await import('../core.js');
-    const m = modal(`<h2>Finalizar simulado?</h2><p class="mut">${miss} questão${miss > 1 ? 'ões' : ''} sem resposta conta${miss > 1 ? 'm' : ''} como erro.</p><div class="row"><span class="sp"></span><button class="btn" data-close>Continuar respondendo</button><button class="btn p" id="ok">Finalizar</button></div>`);
+    const m = modal(`<h2>Finalizar simulado?</h2><p class="mut">${miss > 1 ? `${miss} questões sem resposta contam` : '1 questão sem resposta conta'} como erro.</p><div class="row"><span class="sp"></span><button class="btn" data-close>Continuar respondendo</button><button class="btn p" id="ok">Finalizar</button></div>`);
     m.el.querySelector('#ok').onclick = () => { m.close(); finish(); };
   };
   if (limit) timer = setInterval(() => { const left = limit - Math.round((Date.now() - t0) / 1000); const tm = $('#tm', v); if (tm) { tm.textContent = `${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, '0')}`; tm.classList.toggle('low', left < 60); } if (left <= 0) finish(); }, 1000);
@@ -93,11 +87,11 @@ async function start(v, cfg, perQ, mode, title) {
 function review(v, q) {
   const temas = {}; for (const it of q.items) { const k = it.tema || 'geral'; (temas[k] ||= [0, 0]); temas[k][1]++; if (it.ok) temas[k][0]++; }
   const TN = { inervacao: 'Inervação', origem: 'Origem', insercao: 'Inserção', funcao: 'Função', acidentes: 'Acidentes ósseos', embriologia: 'Embriologia', identificacao: 'Identificação em imagem', clinica: 'Clínica / prova', relacoes: 'Relações' };
-  v.innerHTML = `<div class="head"><div class="t"><a href="#simulados" class="btn g s" style="margin-left:-10px">${ic('arrowl')}Simulados</a><h1 style="margin-top:6px">${esc(q.title)}</h1><p>${new Date(q.t).toLocaleString('pt-BR')} · ${q.n} questões · ${Math.floor(q.dur / 60)} min ${q.dur % 60} s</p></div>
-  <div class="row"><button class="btn" id="redo">${ic('reset')}Novo simulado igual</button><button class="btn" id="ai">${ic('sparkle')}Explicar meus erros</button></div></div>
-  <div class="card pad score" style="margin-bottom:16px"><div class="ring" style="--p:${q.score}" data-v="${q.score}%"></div><div style="flex:1;min-width:220px"><b>${q.ok} acertos de ${q.n}</b><div class="grid" style="gap:8px;margin-top:10px">${Object.entries(temas).map(([k, [a, b]]) => `<div><div class="row sm"><span>${esc(TN[k] || k)}</span><span class="sp"></span><span class="num mut">${a}/${b}</span></div><div class="bar ${a / b >= .7 ? 'ok' : 'ac'}" style="margin-top:4px"><i style="width:${Math.round(100 * a / b)}%"></i></div></div>`).join('')}</div></div></div>
-  <div class="sec"><h2>Gabarito comentado</h2></div>
-  <div class="grid">${q.qs ? q.qs.map((x, j) => `<div class="card pad"><div class="row xs mut" style="margin-bottom:8px"><span class="tag ${q.items[j].ok ? 'ok' : 'bad'}">Questão ${j + 1} · ${q.items[j].ok ? 'certa' : 'errada'}</span></div>${qHTML(x, q.ans[j] === null ? undefined : q.ans[j], true)}</div>`).join('') : q.items.map((it, j) => `<div class="card pad"><span class="tag ${it.ok ? 'ok' : 'bad'}">Questão ${j + 1}</span><p style="margin-top:8px">${esc(it.q)}</p><p class="sm">Sua resposta: ${esc(it.ans || '—')}<br>Correta: <b>${esc(it.cor)}</b></p></div>`).join('')}</div>`;
+  v.innerHTML = `<a class="volta" href="#simulados">Simulados</a><h1>${q.ok} de ${q.n}</h1><p class="mut" style="margin:10px 0 24px">${esc(q.title)}, ${new Date(q.t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}, ${Math.max(1, Math.round(q.dur / 60))} min</p>
+  <div class="row"><button class="btn p" id="redo">Fazer outro igual</button><button class="btn g" id="ai" data-ai>Explicar meus erros</button></div>
+  <div class="temas-r">${Object.entries(temas).map(([k, [a, b]]) => `<div class="lin"><b>${esc(TN[k] || k)}</b><span class="num">${a} de ${b}</span></div>`).join('')}</div>
+  <h2 style="margin:48px 0 8px">Gabarito comentado</h2>
+  <div class="gabq">${q.qs ? q.qs.map((x, j) => `<article><p class="${q.items[j].ok ? 'ok' : 'bad'}">Questão ${j + 1}, ${q.items[j].ok ? 'certa' : 'errada'}</p>${qHTML(x, q.ans[j] === null ? undefined : q.ans[j], true)}</article>`).join('') : q.items.map((it, j) => `<article><p class="${it.ok ? 'ok' : 'bad'}">Questão ${j + 1}, ${it.ok ? 'certa' : 'errada'}</p><p>${esc(it.q || '')}</p><p class="sm">Sua resposta: ${esc(it.ans || 'em branco')}<br>Correta: <b>${esc(it.cor || '')}</b></p></article>`).join('')}</div>`;
   $('#redo', v).onclick = () => start(v, q.cfg, 0, 'fim', q.title);
   $('#ai', v).onclick = async () => { const { openAI } = await import('../ai.js'); const wrong = q.items.filter(x => !x.ok).slice(0, 8).map(x => `Questão: ${x.q}\nMarcada: ${x.ans || '—'}\nCorreta: ${x.cor}`).join('\n\n'); openAI(wrong ? `Explique o raciocínio correto destas questões que errei e o que devo revisar:\n\n${wrong}` : 'Acertei todas as questões deste simulado. O que devo estudar a seguir?'); };
 }

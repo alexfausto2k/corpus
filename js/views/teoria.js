@@ -1,5 +1,5 @@
 // Anatomia Teórica: catálogo por sistemas e leitor de módulos.
-import { $, $$, esc, ic, load, loadText, toast, tile, ring, modal, SECS as SECS0, secsOf } from '../core.js';
+import { $, $$, esc, ic, load, loadText, toast, modal, SECS as SECS0, peca, sisNome } from '../core.js';
 import { S, save, setLast, log } from '../store.js';
 import { fixation, guFixation } from '../quizgen.js';
 import { qHTML, bindQ, isRight } from '../qview.js';
@@ -13,36 +13,25 @@ export async function render(v, arg) {
 }
 
 function catalog(v, M) {
-  const done = id => Math.min(100, (S.st.theory[id] || {}).p || 0);
-  const cats = M.cats.filter(c => !c.plan || M.mods.some(m => m.cat === c.id));
-  const nOf = c => M.mods.filter(m => m.cat === c.id).length;
-  const emAnd = M.mods.filter(m => done(m.id) > 0 && done(m.id) < 90).length, concl = M.mods.filter(m => done(m.id) >= 90).length;
-  let filtro = 'todos';
-  v.innerHTML = `<div class="head"><div class="t"><h1>Anatomia teórica</h1><p>${M.mods.length} módulos por sistema, conferidos com Moore, Machado e as aulas da UFC.</p></div>
-    <div class="seg" id="tf" role="group" aria-label="Filtrar módulos"><button class="on" data-f="todos" aria-pressed="true">Todos</button><button data-f="and" aria-pressed="false">Em andamento${emAnd ? ` (${emAnd})` : ''}</button><button data-f="ok" aria-pressed="false">Concluídos${concl ? ` (${concl})` : ''}</button></div></div>
-  <div class="teo"><nav class="rail" id="rail" aria-label="Sistemas"><button class="on" data-c="">${ic('list')}<span>Todos os sistemas</span><em>${M.mods.length}</em></button>${cats.map(c => `<button data-c="${c.id}">${tile(c.id, 'xs')}<span>${esc(c.n.replace(/^Sistema /, '').replace(/^\w/, x => x.toUpperCase()))}</span><em>${nOf(c) || ''}</em></button>`).join('')}</nav>
-  <div id="cl"></div></div>`;
-  const row = m => { const p = done(m.id); const secs = secsOf(m).length; const lidas = p >= 96 ? secs : Math.floor(p / 100 * secs);
-    const stt = p >= 90 ? `<span class="mst ok">${ic('check')}</span>` : p ? `<span class="mst rg">${ring(p, 26, 3, '')}</span>` : '<span class="mst"></span>';
-    return `<a class="mrow" href="#teoria-${m.id}">${stt}<div><b>${esc(m.t)}</b><div class="m"><span>${ic('list')}${p && p < 90 ? `${lidas} de ${secs}` : secs} seções</span><span>${ic('clock')}${m.min} min</span>${m.aula ? `<span>${ic('book')}${esc(m.aula)}</span>` : ''}</div></div>
-      <div class="st">${p >= 90 ? `<span class="tag ok">${ic('check')}Concluído</span>` : p ? `<span class="bar"><i style="width:${p}%"></i></span>${p}%` : 'Não iniciado'}</div><span class="chev">${ic('chev')}</span></a>`; };
-  const paint = () => {
-    const keep = m => filtro === 'todos' || (filtro === 'ok' ? done(m.id) >= 90 : done(m.id) > 0 && done(m.id) < 90);
-    const html = cats.map(c => {
-      const mods = M.mods.filter(m => m.cat === c.id && keep(m));
-      const all = M.mods.filter(m => m.cat === c.id);
-      if (!mods.length && (filtro !== 'todos' || all.length)) return '';
-      const gp = all.length ? Math.round(all.reduce((a, m) => a + done(m.id), 0) / all.length) : 0;
-      return `<section class="grp" id="g-${c.id}"><div class="grph">${tile(c.id, 'lg')}<div><h2>${esc(c.n)}</h2><span>${all.length ? `${all.length} módulo${all.length > 1 ? 's' : ''}, ${all.filter(m => done(m.id) >= 90).length} concluído${all.filter(m => done(m.id) >= 90).length === 1 ? '' : 's'}` : 'Em preparação'}</span></div>${all.length ? `<div class="gp"><span class="bar"><i style="width:${gp}%"></i></span>${gp}%</div>` : ''}</div>
-        <div class="card mlist">${mods.length ? mods.map(row).join('') : `<div class="mplan">${ic('info')}<span>Conteúdo teórico em preparação.${c.atlas ? ' As estruturas deste sistema já estão no Atlas 3D.' : ''}</span>${c.atlas ? `<a class="btn s" href="#atlas" style="margin-left:auto">${ic('cube')}Atlas 3D</a>` : ''}</div>`}</div></section>`;
-    }).join('');
-    $('#cl', v).innerHTML = html || `<div class="empty"><span class="et">${ic('book')}</span><b>${filtro === 'ok' ? 'Nenhum módulo concluído ainda' : 'Nenhum módulo em andamento'}</b><span class="sm">Abra um módulo e leia até o fim: o progresso é salvo sozinho.</span></div>`;
+  const p = id => Math.min(100, (S.st.theory[id] || {}).p || 0);
+  const cats = M.cats.filter(c => M.mods.some(m => m.cat === c.id));
+  const ult = S.st.last && String(S.st.last.route).startsWith('teoria-') ? (M.mods.find(m => 'teoria-' + m.id === S.st.last.route) || {}).cat : null;
+  let sel = sessionStorage.getItem('corpus-cat') || ult || 'esqueletico'; if (!cats.some(c => c.id === sel)) sel = cats[0].id;
+  const est = m => p(m.id) >= 90 ? 'Lido' : p(m.id) ? `${p(m.id)}% lido` : `${m.min} min`;
+  const mods = c => M.mods.filter(m => m.cat === c.id).map(m => `<a class="mod" href="#teoria-${m.id}"><b>${esc(m.t)}</b><span class="num">${est(m)}</span></a>`).join('');
+  const mq = matchMedia('(max-width:759px)');
+  v.innerHTML = `<div class="teo"><section><h1>Teoria</h1><div id="tl"></div></section><div class="peca" id="pc"></div></div>`;
+  const paint = foco => {
+    const c = cats.find(x => x.id === sel);
+    $('#tl', v).innerHTML = mq.matches
+      ? `<div class="acc">${cats.map(x => `<button data-c="${x.id}" aria-expanded="${x.id === sel}">${esc(sisNome(x.n))}</button>${x.id === sel ? `<div class="mods">${mods(x)}</div>` : ''}`).join('')}</div>`
+      : `<div class="tcol"><nav class="sis" aria-label="Sistemas">${cats.map(x => `<button data-c="${x.id}" class="${x.id === sel ? 'on' : ''}" aria-pressed="${x.id === sel}">${esc(sisNome(x.n))}</button>`).join('')}</nav><div class="mods"><h2>${esc(c ? c.n : '')}</h2>${c ? mods(c) : ''}</div></div>`;
+    if (foco) $(`[data-c="${foco}"]`, v)?.focus({ preventScroll: true });
+    if (sel && !mq.matches) peca($('#pc', v), sel, { topo: 76, href: '#atlas', nome: false });
   };
-  paint();
-  const goCat = c => { $$('#rail button', v).forEach(x => x.classList.toggle('on', x.dataset.c === c)); const el = c ? document.getElementById('g-' + c) : null; if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); else if (!c) scrollTo({ top: 0 }); };
-  $('#rail', v).onclick = e => { const b = e.target.closest('[data-c]'); if (b) goCat(b.dataset.c); };
-  $('#tf', v).onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filtro = b.dataset.f; $$('#tf button', v).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); paint(); };
-  const pre = sessionStorage.getItem('corpus-cat'); sessionStorage.removeItem('corpus-cat'); if (pre) setTimeout(() => goCat(pre), 50);
+  $('#tl', v).onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; const id = b.dataset.c; sel = mq.matches && sel === id ? '' : id; sessionStorage.setItem('corpus-cat', id); paint(id); };
+  const troca = () => { sel ||= cats[0].id; paint(); }; mq.addEventListener('change', troca); paint();
+  return () => mq.removeEventListener('change', troca);
 }
 
 // ---------- tabelas geradas do banco ----------
@@ -70,8 +59,8 @@ async function expand(html) {
       const S = [...new Map(en.sulcos.map(x => [x.id, x])).values()];
       return `<div class="scroll"><table class="t stack"><thead><tr><th>Sulco</th><th>Separa</th><th>Descrição e clínica</th></tr></thead><tbody>${S.map(x => { const f = en.fichas_sulcos[x.id] || {}; return `<tr><td><a href="#atlas-sulco:${x.id}"><b>${esc(x.n)}</b></a></td><td>${x.separa.map(k => esc(nameOf(k))).join('; ')}</td><td>${esc(f.d || '')}${f.cl ? `<div class="xs mut" style="margin-top:4px">${esc(f.cl)}</div>` : ''}</td></tr>`; }).join('')}</tbody></table></div><p class="xs mut" style="font-family:var(--fu)">Não traçados no modelo 3D: ${Object.entries(en.faltam).map(([k, t]) => `${esc(k.replace(/-/g, ' '))} (${esc(t)})`).join('; ')}.</p>`;
     }
-    if (kind === 'encefalo' && en) return `<div class="card pad" style="display:flex;flex-direction:column;gap:10px;font-family:var(--fu)"><b>${ic('brain')} Encéfalo no Atlas 3D</b><span class="sm mut">Giros, sulcos, lobos e áreas funcionais em cores, hemisférios separáveis, estruturas profundas e cortes clássicos com nomes nas estruturas cortadas.</span><div class="atl"><a class="btn p s" href="#atlas-encefalo">${ic('cube')}Abrir o encéfalo</a>${en.cortes.map(c => `<a class="chip" href="#atlas-corte:${c.id}">${esc(c.n)}</a>`).join('')}</div></div>`;
-    if (kind === 'atlas') return `<p class="sm mut" style="font-family:var(--fu)">Modelos 3D reais (BodyParts3D). Toque para abrir a estrutura no atlas.</p><div class="atl">${arg.split(',').filter(k => k3.has(k)).map(k => `<a class="chip" href="#atlas-${k}">${ic('cube')}${esc(nameOf(k))}</a>`).join('')}</div>`;
+    if (kind === 'encefalo' && en) return `<div class="enc"><h4>Encéfalo no Atlas</h4><div class="atl"><a class="chip" href="#atlas-encefalo">Encéfalo inteiro</a>${en.cortes.map(c => `<a class="chip" href="#atlas-corte:${c.id}">${esc(c.n)}</a>`).join('')}</div></div>`;
+    if (kind === 'atlas') return `<p class="sm mut" style="font-family:var(--fu)">Abrir no Atlas:</p><div class="atl">${arg.split(',').filter(k => k3.has(k)).map(k => `<a class="chip" href="#atlas-${k}">${esc(nameOf(k))}</a>`).join('')}</div>`;
     return '';
   });
 }
@@ -89,8 +78,8 @@ async function reader(v, m, M) {
     secs = [['doc', 'Resumo completo'], ['imagens', 'Fotos das peças'], ['fix', 'Questões de prova']];
     guBody = body;
     html = `<section id="s-doc"><div class="gushadow"></div></section>
-    <section id="s-imagens"><h2><span class="n">${ic('lab')}</span>Fotos das peças da prática</h2><p class="sm mut">${ps.length} fotografias reais com alfinetes, do seu Módulo Gênito-Urinário. Abra uma para estudar no Laboratório.</p><div class="gallery">${ps.map(p => `<a href="#laboratorio-${p.id}" title="${esc(p.t)}"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.t)}"></a>`).join('')}</div></section>
-    <section id="s-fix"><h2><span class="n">${ic('exam')}</span>Questões de prova</h2><div class="fixq" id="fixq"></div></section>`;
+    <section id="s-imagens"><h2>Fotos das peças da prática</h2><p class="sm mut">${ps.length} fotografias reais com alfinetes, do seu Módulo Gênito-Urinário. Abra uma para estudar no Laboratório.</p><div class="gallery">${ps.map(p => `<a href="#laboratorio-${p.id}" title="${esc(p.t)}"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.t)}"></a>`).join('')}</div></section>
+    <section id="s-fix"><h2>Questões de prova</h2><div class="fixq" id="fixq"></div></section>`;
   } else if (m.doc) {
     // módulo com resumo completo: o texto corrido vem do HTML; ficam as tabelas geradas dos dados, as imagens e as questões
     guBody = await loadText(m.doc);
@@ -101,7 +90,7 @@ async function reader(v, m, M) {
     const parts = [`<section id="s-doc"><div class="gushadow"></div></section>`];
     for (const [k, t] of secs.slice(1)) {
       const c = k === 'fix' ? `<div class="fixq" id="fixq"><div class="mut sm">Carregando questões…</div></div>` : `<div class="prose">${await expand((k === 'tabelas' ? dirs.join('\n') + '\n' : '') + (m[k] || ''))}</div>`;
-      parts.push(`<section id="s-${k}"><h2><span class="n">${String(parts.length + 1).padStart(2, '0')}</span>${esc(t)}</h2>${c}</section>`);
+      parts.push(`<section id="s-${k}"><h2>${esc(t)}</h2>${c}</section>`);
     }
     html = parts.join('');
   } else {
@@ -112,14 +101,14 @@ async function reader(v, m, M) {
       if (k === 'resumo') c = `<ul class="resumo">${m.resumo.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
       else if (k === 'fix') c = `<div class="fixq" id="fixq"><div class="mut sm">Carregando questões…</div></div>`;
       else c = `<div class="prose">${await expand(m[k])}</div>`;
-      parts.push(`<section id="s-${k}"><h2><span class="n">${String(parts.length + 1).padStart(2, '0')}</span>${esc(t)}</h2>${k === 'intro' ? `<div class="lede">${await expand(m[k])}</div>` : c}</section>`);
+      parts.push(`<section id="s-${k}"><h2>${esc(t)}</h2>${k === 'intro' ? `<div class="lede">${await expand(m[k])}</div>` : c}</section>`);
     }
     html = parts.join('');
   }
   const p0 = (S.st.theory[m.id] || {}).p || 0;
-  v.innerHTML = `<div class="head"><div class="t"><a href="#teoria" class="btn g s" style="margin-left:-10px">${ic('arrowl')}Anatomia teórica</a><h1 style="margin-top:6px">${esc(m.t)}</h1><p>${esc(cat.n)} · ${esc(m.aula)} · ${m.min} min</p></div>
-  <div class="row"><button class="btn" id="askai" data-ai>${ic('sparkle')}Perguntar ao assistente</button><button class="btn ${p0 >= 90 ? '' : 'p'}" id="done">${ic('check')}${p0 >= 90 ? 'Concluído' : 'Marcar como concluído'}</button></div></div>
-  <div class="reader"><nav class="toc" id="toc">${secs.map(([k, t]) => `<a href="#teoria-${m.id}" data-s="s-${k}">${esc(t)}</a>`).join('')}</nav><article class="doc" id="doc">${html}</article></div>`;
+  const prox = M.mods[M.mods.indexOf(m) + 1];
+  v.innerHTML = `<div class="reader"><nav class="toc" id="toc" aria-label="Seções"></nav><article class="doc" id="doc"><a class="volta" href="#teoria">Teoria</a><h1>${esc(m.t)}</h1><p class="mut">${esc(m.aula || cat.n)}</p>${html}
+    <footer class="fim"><button class="btn ${p0 >= 90 ? '' : 'p'}" id="done">${p0 >= 90 ? 'Lido' : 'Marcar como lido'}</button><a class="btn g" href="#flashcards">Praticar</a><button class="btn g" id="askai" data-ai>Perguntar ao assistente</button>${prox ? `<a class="lin" href="#teoria-${prox.id}"><span>A seguir</span><b>${esc(prox.t)}</b><span class="num">${prox.min} min</span></a>` : ''}</footer></article></div>`;
   // resumos do GU: ficam num shadow DOM com o próprio CSS, para as classes deles (.sec, .toc, .chip, .tag...) não se misturarem com as do app
   const gh = $('.gushadow', v);
   if (gh) {
@@ -136,17 +125,19 @@ async function reader(v, m, M) {
   // rótulos das colunas para as tabelas empilhadas no celular
   $$('table.stack', v).forEach(t => { const hs = $$('thead th', t).map(th => th.textContent.trim()); $$('tbody tr', t).forEach(tr => [...tr.children].forEach((td, i) => { if (hs[i] && !td.dataset.l) td.dataset.l = hs[i]; })); });
   const sm = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-  $('#toc', v).onclick = e => { const a = e.target.closest('[data-s]'); if (!a) return; e.preventDefault(); document.getElementById(a.dataset.s)?.scrollIntoView({ behavior: sm() }); };
-  // celular e tablet: o sumário abre numa folha
-  v.insertAdjacentHTML('beforeend', `<button class="btn p tocfab" id="tocfab" aria-label="Seções do módulo">${ic('list')}Seções</button>`);
-  $('#tocfab', v).onclick = async () => {
-    const { modal } = await import('../core.js'); const on = $('#toc a.on', v);
-    const mm = modal(`<div class="row"><h2 style="flex:1">Seções</h2><button class="ibtn" data-close aria-label="Fechar">${ic('x')}</button></div><nav class="tocsheet">${secs.map(([k, t]) => `<a href="#teoria-${m.id}" data-s="s-${k}" class="${on && on.dataset.s === 's-' + k ? 'on' : ''}">${esc(t)}</a>`).join('')}<a href="#teoria-${m.id}" data-s="top">Voltar ao topo</a></nav>`);
-    mm.el.querySelector('.tocsheet').onclick = e => { const a = e.target.closest('[data-s]'); if (!a) return; e.preventDefault(); mm.close(); if (a.dataset.s === 'top') scrollTo({ top: 0, behavior: sm() }); else document.getElementById(a.dataset.s)?.scrollIntoView({ behavior: sm() }); };
-  };
+  // sumário: as seções do próprio resumo e, depois, tabelas, imagens e questões
+  const itens = [];
+  if (gh) gh.shadowRoot.querySelectorAll('section h2').forEach(h => { const c = h.cloneNode(true); c.querySelectorAll('.num').forEach(x => x.remove()); const t = c.textContent.trim().split(/:| · /)[0]; if (t && !/^sum[áa]rio$/i.test(t)) itens.push([h.closest('section') || h, t]); });
+  $$('#doc>section', v).forEach(x => { if (x.id !== 's-doc') { const h = x.querySelector('h2'); if (h) { const n = h.querySelector('.n'); itens.push([x, h.textContent.replace(n ? n.textContent : '', '').trim()]); } } });
+  const lst = () => itens.map(([, t], i) => `<button data-i="${i}">${esc(t)}</button>`).join('');
+  $('#toc', v).innerHTML = `<b>${esc(m.t)}</b>${lst()}`;
+  const vai = i => scrollTo({ top: itens[i][0].getBoundingClientRect().top + scrollY - 90, behavior: sm() });
+  $('#toc', v).onclick = e => { const b = e.target.closest('[data-i]'); if (b) vai(+b.dataset.i); };
+  v.insertAdjacentHTML('beforeend', '<button class="btn p tocfab" id="tocfab">Seções</button>');
+  $('#tocfab', v).onclick = () => { const mm = modal(`<div class="row"><h2 style="flex:1">Seções</h2><button class="btn g" data-close>Fechar</button></div><nav class="tocsheet">${lst()}</nav>`); mm.el.querySelector('.tocsheet').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { mm.close(); vai(+b.dataset.i); } }; };
   const pedida = sessionStorage.getItem('corpus-sec'); sessionStorage.removeItem('corpus-sec');
   if (pedida) setTimeout(() => document.getElementById(pedida)?.scrollIntoView({ behavior: 'auto' }), 120);
-  $('#done', v).onclick = () => { S.st.theory[m.id] = { p: 100, t: Date.now() }; save(); toast('Módulo marcado como concluído'); $('#done', v).classList.remove('p'); $('#done', v).innerHTML = ic('check') + 'Concluído'; };
+  $('#done', v).onclick = () => { S.st.theory[m.id] = { p: 100, t: Date.now() }; save(); toast('Módulo marcado como lido'); $('#done', v).classList.remove('p'); $('#done', v).textContent = 'Lido'; };
   $('#askai', v).onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Faça uma revisão objetiva do tema "${m.t}" para a prova de anatomia, destacando o que mais cai.`); };
   // progresso de leitura
   const doc = $('#doc', v);
@@ -154,17 +145,17 @@ async function reader(v, m, M) {
     const r = doc.getBoundingClientRect(); const p = Math.max(0, Math.min(100, Math.round(100 * (innerHeight - r.top) / r.height)));
     const cur = S.st.theory[m.id] || { p: 0 };
     if (p > cur.p + 4) { S.st.theory[m.id] = { p: p >= 96 ? 100 : p, t: Date.now() }; save(); }
-    let on = null; for (const s of $$('section', doc)) if (s.getBoundingClientRect().top < 140) on = s.id;
-    $$('#toc a', v).forEach(a => a.classList.toggle('on', a.dataset.s === on));
+    let on = -1; itens.forEach(([el], i) => { if (el.getBoundingClientRect().top < 160) on = i; });
+    $$('#toc button', v).forEach((b, i) => { const era = b.classList.contains('on'); b.classList.toggle('on', i === on); if (i === on && !era) b.scrollIntoView({ block: 'nearest' }); });
   };
-  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('scroll', onScroll, { passive: true }); setTimeout(onScroll, 400);
   // questões de fixação
   const qs = m.html ? await guFixation(cat.id, 6) : await fixation(m.fix, 4);
   const box = $('#fixq', v);
   if (box) {
     const ans = {};
     const paint = () => {
-      box.innerHTML = qs.length ? qs.map((q, i) => `<div class="card pad" data-q="${i}"><div class="row xs mut" style="margin-bottom:8px"><span class="tag">Questão ${i + 1}</span></div>${qHTML(q, ans[i], ans[i] !== undefined && (q.tipo !== 'assoc' || ans[i].every(x => x)))}</div>`).join('') + `<button class="btn" id="moreq">${ic('shuffle')}Outras questões</button>` : '<div class="mut">Sem questões para este módulo.</div>';
+      box.innerHTML = qs.length ? qs.map((q, i) => `<div class="qf" data-q="${i}">${qHTML(q, ans[i], ans[i] !== undefined && (q.tipo !== 'assoc' || ans[i].every(x => x)))}</div>`).join('') + `<button class="btn" id="moreq">Outras questões</button>` : '<div class="mut">Sem questões para este módulo.</div>';
       $$('[data-q]', box).forEach(el => { const i = +el.dataset.q, q = qs[i]; if (ans[i] !== undefined && q.tipo !== 'assoc') return; bindQ(el, q, () => ans[i], a => { ans[i] = a; if (q.tipo !== 'assoc' || a.every(x => x)) log('fix', { ok: isRight(q, a), name: q.q.slice(0, 60) }); paint(); }); });
       const mb = $('#moreq', box); if (mb) mb.onclick = async () => { const n = m.html ? await guFixation(cat.id, 6) : await fixation(m.fix, 4); qs.splice(0, qs.length, ...n); for (const k in ans) delete ans[k]; paint(); };
     };

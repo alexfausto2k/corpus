@@ -108,16 +108,16 @@ export function makeTronco(ctx, TR, neuro) {
   // ---------- painel ----------
   let box = null;
   function panel() {
-    if (!box) { box = document.createElement('div'); box.className = 'npanel'; ctx.side.insertBefore(box, ctx.side.children[2]); }
+    if (!box) { box = document.createElement('div'); box.className = 'npanel'; ctx.neu.append(box); }
     if (!st.on) {
-      box.innerHTML = `<div class="card pad ncard"><b class="sm">${ic('brain')} Tronco encefálico e cerebelo</b><p class="xs mut" style="margin:6px 0 10px">Tronco isolado com as raízes dos nervos cranianos (III a XII), a face inferior do diencéfalo e o cerebelo com as fissuras.</p><button class="btn p s" data-tr="go">${ic('play')}Explorar o tronco</button></div>`;
+      box.innerHTML = `<div class="ncard"><b>Tronco encefálico e cerebelo</b><p class="mut" style="margin:4px 0 12px">Tronco isolado com as raízes dos nervos cranianos (III a XII), a face inferior do diencéfalo e o cerebelo com as fissuras.</p><button class="btn p s" data-tr="go">Explorar o tronco</button></div>`;
       box.querySelector('[data-tr=go]').onclick = () => entrar(); return;
     }
-    const chk = (k, t) => `<label class="row sm nchk"><input type="checkbox" data-o="${k}" ${st[k] ? 'checked' : ''}><span>${t}</span></label>`;
-    box.innerHTML = `<div class="card pad ncard on">
-      <div class="row"><b class="sm" style="flex:1">${ic('brain')} Tronco e cerebelo</b><button class="btn s g" data-tr="sair">Sair</button></div>
-      <div class="nsec"><span class="nl">VISTAS</span><div class="nviews">${[['ant', 'Anterior'], ['post', 'Posterior'], ['lat', 'Lateral'], ['inf', 'Base (diencéfalo)'], ['csup', 'Cerebelo sup.'], ['cinf', 'Cerebelo inf.'], ['cant', 'Cerebelo ant.'], ['cpost', 'Cerebelo post.']].map(([k, n]) => `<button data-vw="${k}">${n}</button>`).join('')}</div></div>
-      <div class="nsec"><span class="nl">MOSTRAR</span>${chk('cer', 'Cerebelo')}${chk('nervos', 'Nervos cranianos')}${chk('fis', 'Fissuras do cerebelo (linhas azuis)')}${chk('rot', 'Nomes')}${chk('ventr', 'Molde do IV ventrículo e do aqueduto')}</div>
+    const chk = (k, t) => `<label class="nchk"><input type="checkbox" data-o="${k}" ${st[k] ? 'checked' : ''}><span>${t}</span></label>`;
+    box.innerHTML = `<div class="ncard on">
+      <div class="row"><b style="flex:1;font-size:17px"> Tronco e cerebelo</b><button class="btn s g" data-tr="sair">Sair</button></div>
+      <div class="nsec"><span class="nl">Vistas</span><div class="nviews">${[['ant', 'Anterior'], ['post', 'Posterior'], ['lat', 'Lateral'], ['inf', 'Base (diencéfalo)'], ['csup', 'Cerebelo sup.'], ['cinf', 'Cerebelo inf.'], ['cant', 'Cerebelo ant.'], ['cpost', 'Cerebelo post.']].map(([k, n]) => `<button data-vw="${k}">${n}</button>`).join('')}</div></div>
+      <div class="nsec"><span class="nl">Mostrar</span>${chk('cer', 'Cerebelo')}${chk('nervos', 'Nervos cranianos')}${chk('fis', 'Fissuras do cerebelo (linhas azuis)')}${chk('rot', 'Nomes')}${chk('ventr', 'Molde do IV ventrículo e do aqueduto')}</div>
       <details class="xs mut"><summary>Sobre o modelo</summary><p style="margin:6px 0 0">Tronco, diencéfalo e cerebelo: malhas do BodyParts3D (um indivíduo). Nervos, coto da medula e fissuras: geometria feita para o Corpus a partir dessas malhas (origens aparentes medidas na superfície; trajetos esquemáticos). A fissura prima é aproximada: a malha do cerebelo não tem as fissuras profundas.</p></details>
     </div>`;
     box.querySelectorAll('[data-o]').forEach(i => i.onchange = () => { st[i.dataset.o] = i.checked; if (i.dataset.o === 'cer' && i.checked) st.so = false; ctx.applyVis(); });

@@ -105,3 +105,29 @@ export function similar(answer, target, alts = []) {
 // Datas
 export const dayLabel = k => { const [y, m, d] = k.split('-').map(Number); return ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][new Date(y, m - 1, d).getDay()]; };
 export function lastDays(n) { const out = []; const d = new Date(); for (let i = n - 1; i >= 0; i--) { const x = new Date(d); x.setDate(d.getDate() - i); out.push(todayKey(x)); } return out; }
+
+// ---------- figuras em gesso e coral (data/figuras.json, feitas por oficina/figuras_ui.py) ----------
+// Coloca a figura no painel e liga o nome à estrutura com uma linha, como numa prancha de atlas.
+export async function peca(host, id, { nome = true, sub = '', href = '', topo = 0 } = {}) {
+  const F = await load('data/figuras.json').catch(() => null); const f = F && (F[id] || F.muscular); if (!f || !host.isConnected) return;
+  if (host._ro) host._ro.disconnect();
+  host.innerHTML = `<img src="${f.img}" alt="" decoding="async">${nome && f.pt ? `<i class="ln"></i><i class="pt"></i><${href ? `a href="${href}"` : 'div'} class="nm"><b>${esc(f.n)}</b>${sub ? `<span>${sub}</span>` : ''}</${href ? 'a' : 'div'}>` : ''}`;
+  const im = host.querySelector('img'), ln = host.querySelector('.ln'), pt = host.querySelector('.pt'), nm = host.querySelector('.nm');
+  const pos = () => {
+    const W = host.clientWidth, H = host.clientHeight; if (!W || !H) return; const R = f.w / f.h, pad = W < 560 ? 20 : 48, eq = f.pt ? f.pt[0] <= .62 : true, rot = nm ? Math.min(nm.offsetWidth + 24, W * .34) : 0;
+    let h, w, x, y;
+    if (f.corte) { // figura que sangra pela borda do painel
+      const [ct, cb] = f.corte; h = (H - topo) * (f.zoom || 1.25); w = h * R; if (w > W * 1.25) { w = W * 1.25; h = w / R; }
+      y = ct && cb ? Math.min(0, Math.max(H - h, H * .34 - (f.pt ? f.pt[1] : .4) * h)) : cb ? Math.max(topo + 12, H - h) : Math.min(0, H - h - 24); if (ct && cb && h < H) { h = H; w = h * R; y = 0; }
+      const px = (f.pt ? f.pt[0] : .5) * w; x = nm ? (eq ? Math.max(W - w - 8, Math.min(W * .5 - px, Math.max(pad + rot - px * .4, (W - w) / 2 + rot * .35))) : Math.min(8, W * .5 - px)) : (W - w) / 2;
+    } else { const mw = W - pad * 2 - rot * .8, mh = H - topo - pad * 1.6; h = Math.min(mh, mw / R); w = h * R; x = eq ? W - w - (W - w - rot * .8) / 2 : (W - w - rot * .8) / 2; if (!nm) x = (W - w) / 2; y = topo + (H - topo - h) / 2; }
+    im.style.cssText = `width:${w}px;height:${h}px;left:${x}px;top:${y}px`;
+    if (!nm) return; const px = x + f.pt[0] * w, py = Math.max(topo + 40, y + f.pt[1] * h), a = eq ? pad : W - pad;
+    pt.style.cssText = `left:${px}px;top:${py}px`; ln.style.cssText = `left:${Math.min(a, px)}px;width:${Math.abs(px - a)}px;top:${py}px`;
+    nm.style.cssText = `top:${py}px;${eq ? `left:${pad}px` : `right:${pad}px;text-align:right`}`;
+  };
+  pos(); host._ro = new ResizeObserver(pos); host._ro.observe(host); document.fonts?.ready.then(pos);
+}
+// abas da área Praticar
+export const abas = cur => `<div class="abas" role="tablist">${[['flashcards', 'Flashcards'], ['laboratorio', 'Prova prática'], ['cadaver', 'Cadáver'], ['simulados', 'Simulados']].map(([k, n]) => `<a role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" href="#${k}">${n}</a>`).join('')}</div>`;
+export const sisNome = n => n.replace(/^Sistema /, '').replace(/^\w/, x => x.toUpperCase());

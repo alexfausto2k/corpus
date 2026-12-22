@@ -24,7 +24,7 @@ for d in ('data/teoria', 'data/gu'):
 # aba Cadáver: ~700 imagens viram poucos pacotes JSON {chave: data URI}; o cartão aponta para "pk:<pacote>:<chave>"
 cv = json.load(open(f'{R}/data/cadaver.json'))
 for f in cv['pacotes']: cv['cards'] += json.load(open(f'{R}/{f}'))['cards']
-cv['pacotes'] = []; N = 14  # limite de 512 arquivos
+cv['pacotes'] = []; N = 12  # limite de 512 arquivos
 pk = [{} for _ in range(N)]; onde = {}
 imgs = list(dict.fromkeys(c[k] for c in cv['cards'] for k in ('img', 'img2') if c.get(k)))
 ac, tot = 0, sum(os.path.getsize(f'{R}/{p}') for p in imgs)
@@ -35,4 +35,8 @@ for c in cv['cards']:
         if c.get(k): c[k] = onde[c[k]]
 for nome, o in [('data/cadaver.json', cv), *((f'data/cadaver-img{j}.json', pk[j]) for j in range(N))]:
     json.dump(o, open(f'{OUT}/{nome}', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': nome, 'path': f'{OUT}/{nome}'})
+# figuras da interface (img/fig): embutidas no próprio JSON
+fg = json.load(open(f'{R}/data/figuras.json'))
+for f in fg.values(): f['src'] = 'data:image/webp;base64,' + base64.b64encode(open(f"{R}/{f['src']}", 'rb').read()).decode()
+json.dump(fg, open(f'{OUT}/data/figuras.json', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': 'data/figuras.json', 'path': f'{OUT}/data/figuras.json'})
 json.dump(files, open(f'{OUT}/files.json', 'w')); print(len(files), 'HTML preparados em', OUT)

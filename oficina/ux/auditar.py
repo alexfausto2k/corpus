@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 arg = lambda n, d: next((a.split('=', 1)[1] for a in sys.argv if a.startswith(f'--{n}=')), d)
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
-ROT = 'inicio teoria teoria-ossos-ms teoria-cortes laboratorio laboratorio-prova flashcards flashcards-ms-mus flashcards-pecas cadaver cadaver-at-ms simulados progresso biblioteca configuracoes atlas atlas-encefalo'.split()
+ROT = 'inicio teoria teoria-ossos-ms teoria-gu-urinario teoria-seccional teoria-tronco-cerebelo laboratorio laboratorio-prova flashcards flashcards-ms-mus flashcards-pecas cadaver cadaver-at-ms simulados progresso biblioteca configuracoes atlas atlas-encefalo'.split()
 if arg('rotas', ''): ROT = arg('rotas', '').split(',')
 LARG = [int(x) for x in arg('larg', '1440,820,390').split(',')]; TEMAS = arg('temas', 'light,dark').split(',')
 JS = r"""() => {
