@@ -89,3 +89,4 @@ Todos os resumos (menos os gu-*) relidos por inteiro e conferidos no Moore 7ª e
 - Retirados os 7 avisos de "Figura retirada" dos resumos de genital masculino e feminino.
 - Esquemas dos resumos com texto que passava da borda (10 SVGs) foram alargados; nenhum texto anatômico mudou.
 - Simulados: pergunta de acidente ósseo reescrita ("O que se fixa neste acidente ósseo: …") sem repetir o nome do osso.
+- Esquemas com textos sobrepostos corrigidos: nervo espinal (medula), plexo braquial (SNP), aorta (vasos) e vias biliares. Só a posição dos textos mudou.

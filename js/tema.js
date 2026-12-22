@@ -4,7 +4,7 @@ import { S, save } from './store.js';
 // [id, nome, theme, cor, fundo, painel]
 export const TEMAS = [
   ['claro', 'Claro', 'light', '', '#fffefb', '#f4eee3'], ['preto', 'Preto', 'dark', 'preto', '#0d0d0d', '#1b1b1a'],
-  ['vinho', 'Vinho', 'dark', 'vermelho', '#1b0a0f', '#30151e'], ['azul', 'Azul', 'dark', 'azul', '#0a1120', '#16213a']
+  ['vinho', 'Vinho', 'dark', 'vermelho', '#110a0c', '#2a191e'], ['azul', 'Azul', 'dark', 'azul', '#0a0d13', '#1a202c']
 ];
 const COR = c => ['azul', 'vermelho'].includes(c) ? c : 'preto'; // o verde saiu em dez/2026
 const sistema = matchMedia('(prefers-color-scheme: dark)');

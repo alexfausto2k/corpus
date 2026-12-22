@@ -12,20 +12,21 @@ export async function render(v, arg) {
   return catalog(v, M);
 }
 
+const icone = (M, n) => M.icones && M.icones[n] ? `<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${M.icones[n]}</svg>` : '';
 function catalog(v, M) {
   const p = id => Math.min(100, (S.st.theory[id] || {}).p || 0);
   const cats = M.cats.filter(c => M.mods.some(m => m.cat === c.id));
   const ult = S.st.last && String(S.st.last.route).startsWith('teoria-') ? (M.mods.find(m => 'teoria-' + m.id === S.st.last.route) || {}).cat : null;
   let sel = sessionStorage.getItem('corpus-cat') || ult || 'esqueletico'; if (!cats.some(c => c.id === sel)) sel = cats[0].id;
   const est = m => p(m.id) >= 90 ? 'Lido' : p(m.id) ? `${p(m.id)}% lido` : `${m.min} min`;
-  const mods = c => M.mods.filter(m => m.cat === c.id).map(m => `<a class="mod" href="#teoria-${m.id}"><b>${esc(m.t)}</b><span class="num">${est(m)}</span></a>`).join('');
+  const mods = c => M.mods.filter(m => m.cat === c.id).map(m => `<a class="mod" href="#teoria-${m.id}">${icone(M, m.ic)}<b>${esc(m.t)}</b><span class="num">${est(m)}</span></a>`).join('');
   const mq = matchMedia('(max-width:759px)');
   v.innerHTML = `<div class="teo"><section><h1>Teoria</h1><div id="tl"></div></section><div class="peca" id="pc"></div></div>`;
   const paint = foco => {
     const c = cats.find(x => x.id === sel);
     $('#tl', v).innerHTML = mq.matches
-      ? `<div class="acc">${cats.map(x => `<button data-c="${x.id}" aria-expanded="${x.id === sel}">${esc(sisNome(x.n))}</button>${x.id === sel ? `<div class="mods">${mods(x)}</div>` : ''}`).join('')}</div>`
-      : `<div class="tcol"><nav class="sis" aria-label="Sistemas">${cats.map(x => `<button data-c="${x.id}" class="${x.id === sel ? 'on' : ''}" aria-pressed="${x.id === sel}">${esc(sisNome(x.n))}</button>`).join('')}</nav><div class="mods"><h2>${esc(c ? c.n : '')}</h2>${c ? mods(c) : ''}</div></div>`;
+      ? `<div class="acc">${cats.map(x => `<button data-c="${x.id}" aria-expanded="${x.id === sel}">${icone(M, x.ic)}${esc(sisNome(x.n))}</button>${x.id === sel ? `<div class="mods">${mods(x)}</div>` : ''}`).join('')}</div>`
+      : `<div class="tcol"><nav class="sis" aria-label="Sistemas">${cats.map(x => `<button data-c="${x.id}" class="${x.id === sel ? 'on' : ''}" aria-pressed="${x.id === sel}">${icone(M, x.ic)}${esc(sisNome(x.n))}</button>`).join('')}</nav><div class="mods"><h2>${esc(c ? c.n : '')}</h2>${c ? mods(c) : ''}</div></div>`;
     if (foco) $(`[data-c="${foco}"]`, v)?.focus({ preventScroll: true });
     if (sel && !mq.matches) peca($('#pc', v), sel, { topo: 76, href: '#atlas', nome: false });
   };
@@ -111,7 +112,7 @@ async function reader(v, m, M) {
   }
   const p0 = (S.st.theory[m.id] || {}).p || 0;
   const prox = M.mods[M.mods.indexOf(m) + 1];
-  v.innerHTML = `<div class="reader"><nav class="toc" id="toc" aria-label="Seções"></nav><article class="doc" id="doc"><a class="volta" href="#teoria">Teoria</a><h1>${esc(m.t)}</h1><p class="mut">${esc(m.aula || cat.n)}</p>${html}
+  v.innerHTML = `<div class="reader"><nav class="toc" id="toc" aria-label="Seções"></nav><article class="doc" id="doc"><h1>${esc(m.t)}</h1><p class="mut">${esc(m.aula || cat.n)}</p>${html}
     <footer class="fim"><button class="btn ${p0 >= 90 ? '' : 'p'}" id="done">${p0 >= 90 ? 'Lido' : 'Marcar como lido'}</button><a class="btn g" href="#flashcards${deck(m) ? '-' + deck(m) : ''}">Praticar</a><button class="btn g" id="askai" data-ai>Perguntar ao assistente</button>${prox ? `<a class="lin" href="#teoria-${prox.id}"><span>A seguir</span><b>${esc(prox.t)}</b><span class="num">${prox.min} min</span></a>` : ''}</footer></article></div>`;
   // resumos do GU: ficam num shadow DOM com o próprio CSS, para as classes deles (.sec, .toc, .chip, .tag...) não se misturarem com as do app
   const gh = $('.gushadow', v);
@@ -141,12 +142,12 @@ async function reader(v, m, M) {
   if (gh) gh.shadowRoot.querySelectorAll('section h2').forEach(h => { const c = h.cloneNode(true); c.querySelectorAll('.num').forEach(x => x.remove()); const t = c.textContent.trim().split(/:| · /)[0]; if (t && !/^sum[áa]rio$/i.test(t)) itens.push([h.closest('section') || h, t]); });
   $$('#doc>section', v).forEach(x => { if (x.id !== 's-doc') { const h = x.querySelector('h2'); if (h) { const n = h.querySelector('.n'); itens.push([x, h.textContent.replace(n ? n.textContent : '', '').trim()]); } } });
   const lst = () => itens.map(([, t], i) => `<button data-i="${i}">${esc(t)}</button>`).join('');
-  $('#toc', v).innerHTML = `<b>${esc(m.t)}</b>${lst()}`;
+  $('#toc', v).innerHTML = `<a class="volta" href="#teoria">${ic('arrowl')}Voltar</a><b>${esc(m.t)}</b>${lst()}`;
   const vai = i => { const y = () => itens[i][0].getBoundingClientRect().top + scrollY - (innerWidth > 1000 ? 40 : 70), t0 = scrollY; scrollTo({ top: y(), behavior: Math.abs(y() - t0) > 4000 ? 'auto' : sm() });
     // figuras que carregam no caminho mudam a altura: confere quando a rolagem para
     let n = 0; const ok = () => { if (n++ > 6 || !v.isConnected) return; if (Math.abs(y() - scrollY) > 8 && y() < document.documentElement.scrollHeight - innerHeight) scrollTo({ top: y() }); }; if ('onscrollend' in window) addEventListener('scrollend', () => { ok(); setTimeout(ok, 350); }, { once: true }); setTimeout(ok, 900); };
   $('#toc', v).onclick = e => { const b = e.target.closest('[data-i]'); if (b) vai(+b.dataset.i); };
-  v.insertAdjacentHTML('afterbegin', '<div class="barl"><a class="volta" href="#teoria">Teoria</a><button id="tocfab">Seções</button></div>');
+  v.insertAdjacentHTML('afterbegin', `<div class="barl"><a class="volta" href="#teoria">${ic('arrowl')}Voltar</a><button id="tocfab">Seções</button></div>`);
   $('#tocfab', v).onclick = () => { const mm = modal(`<div class="row"><h2 style="flex:1">Seções</h2><button class="btn g" data-close>Fechar</button></div><nav class="tocsheet">${lst()}</nav>`); mm.el.querySelector('.tocsheet').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { mm.close(); vai(+b.dataset.i); } }; };
   const pedida = sessionStorage.getItem('corpus-sec'); sessionStorage.removeItem('corpus-sec');
   if (pedida) setTimeout(() => document.getElementById(pedida)?.scrollIntoView({ behavior: 'auto' }), 120);
