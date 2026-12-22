@@ -4,10 +4,10 @@ import { S, save } from './store.js';
 export const MODOS = [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']];
 // [id, nome, claro: fundo/painel/botão, escuro: fundo/painel/botão]
 export const CORES = [
-  ['verde', 'Verde', ['#f4eee3', '#1d4636', '#1f6a4c'], ['#0b1310', '#213029', '#7ccf9f']],
+  ['verde', 'Verde', ['#f4eee3', '#1d4636', '#1f6a4c'], ['#0b0d0c', '#252a28', '#98c9ad']],
   ['preto', 'Preto', ['#f4eee3', '#2a251f', '#2f2922'], ['#0c0c0d', '#2a2a2d', '#e6d6b8']],
-  ['azul', 'Azul', ['#f4eee3', '#1c3355', '#2a528f'], ['#0a1020', '#22304d', '#94bbff']],
-  ['vermelho', 'Vermelho', ['#f4eee3', '#571f27', '#8a2f39'], ['#140a0b', '#392327', '#f2aca4']]
+  ['azul', 'Azul', ['#f4eee3', '#1c3355', '#2a528f'], ['#0b0c0f', '#25282f', '#a3b8da']],
+  ['vermelho', 'Vermelho', ['#f4eee3', '#571f27', '#8a2f39'], ['#0f0b0b', '#2d2526', '#dda9a4']]
 ];
 const sistema = matchMedia('(prefers-color-scheme: dark)');
 export const escuro = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : sistema.matches; };
