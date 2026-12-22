@@ -68,7 +68,8 @@ const ORDEM = ['inicio', 'teoria', 'flashcards', 'laboratorio', 'cadaver', 'simu
 function render(ev) {
   const r = route(), my = ++token, de = antes, raiz = document.documentElement; antes = r;
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!de || !ev || calmo || document.hidden || !document.startViewTransition) { const p = pinta(r, my); if (de && ev && !calmo) $('#view').classList.add('entra'); return p; }
+  const pesada = r.name === 'atlas' || (de && de.name === 'atlas'); // com o 3D do Atlas, fotografar a tela trava alguns aparelhos
+  if (!de || !ev || calmo || pesada || document.hidden || !document.startViewTransition) { const p = pinta(r, my); if (de && ev && !calmo) $('#view').classList.add('entra'); return p; }
   const lado = de.name === r.name ? (!!r.arg - !!de.arg) : Math.sign(ORDEM.indexOf(r.name) - ORDEM.indexOf(de.name));
   raiz.dataset.vai = lado > 0 ? 'dir' : lado < 0 ? 'esq' : 'fica';
   const t = document.startViewTransition(() => Promise.race([pinta(r, my), new Promise(ok => setTimeout(ok, 320))]));
@@ -85,6 +86,7 @@ async function pinta(r, my) {
   document.body.dataset.v = r.name + (r.arg ? '-x' : '');
   document.title = `${TIT[r.name]} · Corpus`;
   try {
+    if (r.name === 'atlas') { const { libera } = await import('./vitrine.js'); libera(); }
     const mod = await VIEWS[r.name]();
     if (my !== token) return;
     v.innerHTML = '';

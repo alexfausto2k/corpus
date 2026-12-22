@@ -1,6 +1,6 @@
 // Vitrine do Início: uma peça 3D leve gira devagar e dá lugar à próxima. Peças em atlas/vitrine.json (oficina/vitrine.py).
 // O canvas é um só e sobrevive à troca de telas: ao voltar para o Início a peça continua de onde estava.
-import { esc, ic, load } from './core.js';
+import { esc, ic, load, baixaB64, fatias } from './core.js';
 import { S, save } from './store.js';
 
 const GIRO = 7, TEMPO = 12000, ALCANCE = 78; // graus por segundo, ms por peça, até quantos graus de lado o nome continua valendo
@@ -17,7 +17,7 @@ const DIST = q => 7 * Math.max(q.h / 2, q.r);
 
 async function monta() {
   if (motor) return motor;
-  T = await import('three');
+  T = await import('three'); if (motor) return motor;
   const cv = document.createElement('canvas'), rd = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' });
   rd.outputColorSpace = T.SRGBColorSpace; rd.toneMapping = T.ACESFilmicToneMapping;
   const amb = new T.Scene(), cx = new T.BoxGeometry(1, 1, 1);
@@ -31,16 +31,22 @@ async function monta() {
   const eixo = new T.Group(); cena.add(eixo);
   return motor = { cv, rd, cena, cam, mats, eixo, nitidez: 2 };
 }
+const deTexto = async s => { const out = new Uint8Array(s.length * 3 / 4 + 3), pausa = fatias(); let n = 0; for (let i = 0; i < s.length; i += 131072) { const b = atob(s.slice(i, i + 131072)); for (let k = 0; k < b.length; k++) out[n++] = b.charCodeAt(k); await pausa(); } return out.buffer.slice(0, n); };
+// devolve a memória da placa de vídeo (antes de abrir o Atlas, que é pesado)
+export function libera() {
+  if (!motor) return; for (const k in geos) { Promise.resolve(geos[k]).then(g => g.traverse(m => m.geometry && m.geometry.dispose())).catch(() => { }); delete geos[k]; }
+  motor.mats.forEach(m => m.dispose()); motor.cena.environment?.dispose(); motor.rd.dispose(); motor.rd.forceContextLoss(); motor.cv.remove(); motor = null;
+}
 async function geometria(id, src) {
   if (geos[id]) return geos[id];
   return geos[id] = (async () => {
-    const bin = atob(src.startsWith('atlas/') ? (await (await fetch(src)).text()).trim() : src), b = Uint8Array.from(bin, c => c.charCodeAt(0)), d = new DataView(b.buffer), f = i => d.getFloat32(i * 4, true);
-    const g = new T.Group(); let p = 24;
+    const buf = src.startsWith('atlas/') ? await baixaB64(src) : await deTexto(src), b = { buffer: buf }, d = new DataView(buf), f = i => d.getFloat32(i * 4, true), pausa = fatias();
+    if (!motor) throw new Error('saiu'); const mats = motor.mats, g = new T.Group(); let p = 24;
     for (let k = 0; k < 3; k++) {
       const nv = d.getUint32(p, true), ni = d.getUint32(p + 4, true), w = d.getUint32(p + 8, true); p += 12; if (!nv) continue;
       const q = new Uint16Array(b.buffer, p, nv * 3), pos = new Float32Array(nv * 3); for (let i = 0; i < pos.length; i++) pos[i] = f(i % 3) + q[i] / 65535 * f(3 + i % 3); p = (p + nv * 6 + 3) & ~3;
       const idx = w ? new Uint32Array(b.buffer.slice(p, p + ni * 4)) : new Uint16Array(b.buffer.slice(p, p + ni * 2)); p = (p + ni * (w ? 4 : 2) + 3) & ~3;
-      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setIndex(new T.BufferAttribute(idx, 1)); geo.computeVertexNormals(); g.add(new T.Mesh(geo, motor.mats[k]));
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setIndex(new T.BufferAttribute(idx, 1)); await pausa(); geo.computeVertexNormals(); g.add(new T.Mesh(geo, mats[k]));
     }
     return g;
   })().catch(e => { delete geos[id]; throw e; });
@@ -90,12 +96,12 @@ export async function vitrine(host, ordem, info) {
   async function troca(d) {
     if (trocando || !pronto) return; trocando = true; rotulo(); const k = (n + d + ids.length) % ids.length, src = (await load('atlas/vitrine.json'))[ids[k]].src;
     let g; try { g = await geometria(ids[k], src); } catch { trocando = false; t0 = performance.now(); return anda(); }
-    if (!vivo) return; desenha(); const f = document.createElement('canvas'); f.className = 'foto'; f.width = motor.cv.width; f.height = motor.cv.height; f.getContext('2d').drawImage(motor.cv, 0, 0); cvs.append(f);
+    if (!vivo || !motor) return; desenha(); const f = document.createElement('canvas'); f.className = 'foto'; f.width = motor.cv.width; f.height = motor.cv.height; f.getContext('2d').drawImage(motor.cv, 0, 0); cvs.append(f);
     n = k; q = V[ids[k]]; geo = g; const seco = calmo.matches; giro = parado ? q.y0 : q.y0 - ALCANCE * .45 - 16; vel = parado ? 0 : GIRO * 5; zoom = seco ? 1 : .955; desenha();
     motor.cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: seco ? 1 : 900, easing: 'ease-out' }); const an = f.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.03)' }], { duration: seco ? 1 : 800, easing: 'ease-in-out', fill: 'forwards' }); an.onfinish = an.oncancel = () => f.remove(); setTimeout(() => f.remove(), 1600);
     t0 = performance.now(); ant = 0; setTimeout(() => { trocando = false; if (!vivo) return; texto(); rotulo(); }, seco ? 0 : 620); anda(); adianta();
   }
-  const adianta = () => (window.requestIdleCallback || (f => setTimeout(f, 800)))(async () => { if (vivo) try { const k = ids[(n + 1) % ids.length]; await geometria(k, (await load('atlas/vitrine.json'))[k].src); } catch { } });
+  const adianta = () => (window.requestIdleCallback || (f => setTimeout(f, 800)))(async () => { if (vivo && motor) try { const k = ids[(n + 1) % ids.length]; await geometria(k, (await load('atlas/vitrine.json'))[k].src); } catch { } });
   if (motor && guardada) esp.classList.add('some');
   botao(); texto(); espera(); rotulo();
   const ro = new ResizeObserver(() => { espera(); rotulo(); if (pronto) desenha(); }); ro.observe(host);
@@ -108,7 +114,7 @@ export async function vitrine(host, ordem, info) {
   cvs.onpointerup = cvs.onpointercancel = () => { if (!dedo) return; dedo = null; vel = Math.max(-240, Math.min(240, vel)); solta = performance.now(); host.classList.remove('pega'); anda(); };
   (async () => {
     try {
-      await monta(); geo = await geometria(ids[0], (await load('atlas/vitrine.json'))[ids[0]].src); if (!vivo) return;
+      await monta(); geo = await geometria(ids[0], (await load('atlas/vitrine.json'))[ids[0]].src); if (!vivo || !motor) return;
       cvs.append(motor.cv); motor.cv.setAttribute('aria-hidden', 'true'); pronto = true; const da = guardada; if (!da && !parado) giro = q.y0 - ALCANCE * .45; else if (!da) giro = q.y0;
       desenha(); rotulo(); if (!da) motor.cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calmo.matches ? 1 : 500 }); esp.classList.add('some'); t0 = performance.now(); if (parado) vel = 0; host.classList.add('viva'); anda(); adianta();
     } catch (e) { console.warn('Vitrine sem 3D:', e.message); host.classList.add('so-img'); } // sem WebGL fica a imagem

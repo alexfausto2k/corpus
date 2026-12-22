@@ -1,7 +1,7 @@
 // Atlas Anatômico 3D (Three.js) com malhas reais do BodyParts3D e o modo Desafio 3D.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { $, $$, esc, ic, load, norm, shuffle, toast, modal } from '../core.js';
+import { $, $$, esc, ic, load, norm, shuffle, toast, modal, baixaB64, fatias } from '../core.js';
 import { S, save, log, master, setLast } from '../store.js';
 import { makeCorte } from './atlas_corte.js';
 import { makeNeuro } from './atlas_neuro.js';
@@ -68,7 +68,7 @@ export async function render(v, arg) {
 
   // ---------- cena ----------
   const renderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 760 ? 1.75 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   const scene = new THREE.Scene(); scene.environment = ambiente(renderer);
   const cam = new THREE.PerspectiveCamera(32, 1, 5, 20000);
@@ -83,9 +83,13 @@ export async function render(v, arg) {
   const desloca = () => { const w = host.clientWidth, h = host.clientHeight; if (w > 1000 && fx.classList.contains('on')) cam.setViewOffset(w, h, Math.round(w * .1), 0, w, h); else if (w > 1000 && ((neuro && neuro.st.on) || (tronco && tronco.st.on))) cam.setViewOffset(w, h, -Math.round(w * (side.classList.contains('on') && side.dataset.p === 'encefalo' ? .127 : .06)), 0, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); req(); };
   new MutationObserver(desloca).observe(fx, { attributes: true, attributeFilter: ['class'] });
   const ro = new ResizeObserver(resize); ro.observe(host);
+  let ultq = 0, somaq = 0, nq = 0, nit = renderer.getPixelRatio(), perdeu = false;
+  cvs.addEventListener('webglcontextlost', e => { if (!v.isConnected) return; e.preventDefault(); perdeu = true; fx.style.display = 'none'; painel(''); atl.insertAdjacentHTML('beforeend', '<div class="a3load" style="pointer-events:auto;z-index:30;background:var(--fig)"><div><b>O aparelho fechou o modelo 3D</b><p class="mut" style="margin:8px 0 16px">Faltou memória. Abra de novo com menos camadas ligadas.</p><button class="btn p" data-reabre>Abrir de novo</button></div></div>'); $('[data-reabre]', v).onclick = () => window.dispatchEvent(new Event('hashchange')); });
   let raf = 0, occDirty = false, lastChg = 0;
   const loop = () => {
-    raf = requestAnimationFrame(loop); if (ctr.update()) need = true;
+    if (!v.isConnected) return; raf = requestAnimationFrame(loop); if (perdeu) return; if (ctr.update()) need = true;
+    // aparelho com dificuldade: baixa a nitidez enquanto o modelo se move
+    const ag = performance.now(); if (need && ultq && ag - ultq < 250) { somaq += ag - ultq; if (++nq === 24) { if (somaq / nq > 40 && nit > 1) { nit = Math.max(1, nit - .5); renderer.setPixelRatio(nit); resize(); } somaq = nq = 0; } } ultq = need ? ag : 0;
     if (need) { renderer.render(scene, cam); occOk = false; occDirty = true; lastChg = performance.now(); placeLabels(); need = false; }
     else if (occDirty && performance.now() - lastChg > 160) { occDirty = false; if (Object.values(labSets).some(a => a.length)) { occPass(); placeLabels(); } }
   };
@@ -181,19 +185,17 @@ export async function render(v, arg) {
   const meshes = []; const byKey = {}; const byId = {}; const loaded = {}; const sysOn = { esq: true, art: true }; let region = '';
   const mats = {};
   const baseColor = m => { if (m.s === 'car') return veinish(m.k) ? '#3f6fb5' : m.k === 'coracao' ? '#b04a3e' : '#c4392f'; if (m.k === 'ventriculos' || m.k === 'plexo-corioide') return '#5f9fd4'; if (m.s === 'ner' && /substancia-branca|corpo-caloso|capsula|fornice|comissura/.test(m.k)) return '#f2ece4'; if (m.s === 'ner' && /nucleo|putame|globo|talamo|amigdal|hipocampo/.test(m.k)) return '#c98b86'; return SYS[m.s][1]; };
+  const saiu = () => morto || !v.isConnected;
   async function loadGroup(g) {
     if (loaded[g]) return loaded[g];
     loaded[g] = (async () => {
       const info = man.groups[g]; $('#a3l', v).style.display = ''; $('#ltx', v).textContent = GLABEL[g] + ' · ' + (info.bytes / 1e6).toFixed(1) + ' MB';
-      // malhas publicadas em base64 (texto), decodificadas aqui
-      const res = await fetch(info.file); if (!res.ok) throw new Error('Falha ao baixar o modelo ' + g); const len = info.b64; const rd = res.body.getReader(); const chunks = []; let got = 0;
-      for (; ;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length; $('#lbar', v).style.width = Math.min(100, 100 * got / len) + '%'; }
-      const raw = new Uint8Array(got); let o = 0; for (const c of chunks) { raw.set(c, o); o += c.length; }
-      const bin = atob(new TextDecoder().decode(raw).trim()); const buf = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) buf[k] = bin.charCodeAt(k);
+      const buf = { buffer: await baixaB64(info.file, info.b64, got => { const b = $('#lbar', v); if (b) b.style.width = Math.min(100, 100 * got / info.b64) + '%'; }) }; if (saiu()) return; const pausa = fatias();
       const dv = new DataView(buf.buffer); let p = 4; const n = dv.getUint32(p, true); p += 4;
       const mn = [dv.getFloat32(p, true), dv.getFloat32(p + 4, true), dv.getFloat32(p + 8, true)]; p += 12;
       const ex = [dv.getFloat32(p, true), dv.getFloat32(p + 4, true), dv.getFloat32(p + 8, true)]; p += 12;
       for (let i = 0; i < n; i++) {
+        await pausa(); if (saiu()) return; // uma fatia por vez: a tela continua respondendo
         const nv = dv.getUint32(p, true), ni = dv.getUint32(p + 4, true), i32 = dv.getUint8(p + 8); p += 12;
         const q = new Uint16Array(buf.buffer, p, nv * 3); p += nv * 6; p = (p + 3) & ~3;
         const pos = new Float32Array(nv * 3); for (let j = 0; j < nv * 3; j += 3) { pos[j] = mn[0] + q[j] / 65535 * ex[0]; pos[j + 1] = mn[1] + q[j + 1] / 65535 * ex[1]; pos[j + 2] = mn[2] + q[j + 2] / 65535 * ex[2]; }
@@ -203,6 +205,7 @@ export async function render(v, arg) {
         const mat = new THREE.MeshStandardMaterial({ color: baseColor(meta), roughness: meta.s === 'esq' ? .72 : meta.s === 'ner' ? .58 : .5, metalness: 0, envMapIntensity: meta.s === "esq" ? .55 : .85, transparent: false, side: THREE.DoubleSide });
         const mesh = new THREE.Mesh(geo, mat); mesh.userData = { ...meta, base: mat.color.clone(), base0: mat.color.clone() };
         if (meta.s === 'mus' && S.st.settings.gesso) mesh.userData.base = new THREE.Color(GESSO); mat.color.copy(mesh.userData.base);
+        mesh.visible = !!sysOn[meta.s] && !region && !iso && !chal && !(neuro && neuro.st.on) && !(tronco && tronco.st.on); if (mesh.visible && i % Math.ceil(n / 5) === 0) req(); // o corpo vai aparecendo enquanto monta
         scene.add(mesh); meshes.push(mesh); (byKey[meta.k] ||= []).push(mesh); byId[meta.id] = mesh;
       }
       $('#a3l', v).style.display = 'none'; corte && corte.clipAll(); applyVis(); paintSys(); req();
@@ -696,10 +699,14 @@ export async function render(v, arg) {
     return { faltam, ok: out.map(l => l.t), escolhida: o.escolhida, pts: out.map(l => [l.x, l.y]) };
   };
 
+  // ---------- fim da tela ----------
+  let acabou = false;
+  const fim = () => { if (acabou) return; acabou = true; morto = true; clearTimeout(espera); chal = null; neuro && neuro.parar(); mqA.removeEventListener('change', lugar); cancelAnimationFrame(raf); labHost.remove(); clearInterval(ctimer); ro.disconnect(); ctr.dispose(); occRT.dispose(); scene.environment?.dispose(); renderer.dispose(); for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); } perdeu = true; renderer.forceContextLoss(); };
   // ---------- início ----------
-  resize(); loop();
-  await loadGroup('esqueleto');
+  resize(); if (!arg || !/^(encefalo|tronco|corte|sulco)/.test(arg)) { center.set(0, 860, 90); frame(new THREE.Box3(new THREE.Vector3(-330, 0, -60), new THREE.Vector3(330, 1720, 240)), new THREE.Vector3(0, 0, 1)); } else sysOn.esq = sysOn.art = false;
+  loop(); await loadGroup('esqueleto'); if (saiu()) { fim(); return; }
+  if (!sysOn.esq) { sysOn.esq = sysOn.art = true; applyVis(); }
   const b = visBox(); center.copy(b.getCenter(new THREE.Vector3())); frame(b, new THREE.Vector3(0, 0, 1));
   if (arg && arg.startsWith('tronco') && tronco) await tronco.entrar(arg.split(':')[1]); else if (arg === 'encefalo' && neuro) await neuro.entrar(); else if (arg && arg.startsWith('corte:') && neuro) { await neuro.entrar(); neuro.corteClassico(arg.slice(6)); } else if (arg && arg.startsWith('acid:')) await goAcid(arg.slice(5)); else if (arg) await goKey(arg);
-  return () => { morto = true; clearTimeout(espera); chal = null; neuro && neuro.parar(); mqA.removeEventListener('change', lugar); cancelAnimationFrame(raf); labHost.remove(); clearInterval(ctimer); ro.disconnect(); ctr.dispose(); renderer.dispose(); for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); } };
+  return fim;
 }
