@@ -1,7 +1,8 @@
 // Início: uma ação (os cartões de hoje), onde a leitura parou e uma figura do Atlas ligada ao estudo.
-import { $, esc, load, peca, fmtMin, toast } from '../core.js';
+import { $, esc, load, fmtMin, toast } from '../core.js';
 import { S, weekStats } from '../store.js';
 import { buildBank, allCards, newToday, queue } from '../srs.js';
+import { vitrine } from '../vitrine.js';
 
 export async function render(v) {
   await buildBank();
@@ -13,8 +14,8 @@ export async function render(v) {
   const p = id => (st.theory[id] || {}).p || 0, ult = st.last && String(st.last.route).startsWith('teoria-') ? M.mods.find(m => 'teoria-' + m.id === st.last.route) : null;
   const emAnd = M.mods.filter(m => p(m.id) > 0 && p(m.id) < 90).sort((a, b) => st.theory[b.id].t - st.theory[a.id].t)[0];
   const m = (ult && p(ult.id) < 90 && ult) || emAnd || M.mods.find(m => p(m.id) < 90) || M.mods[0];
-  // figura: uma estrutura que está nos cartões de hoje; se nenhuma tiver figura, a do sistema em leitura
-  const hoje = new Set(queue(cs).slice(0, Math.max(n, 1)).map(c => c.k)); const cat = Object.keys(F).find(k => k === m.cat && hoje.has(F[k].k)) || Object.keys(F).find(k => hoje.has(F[k].k)), f = F[cat || m.cat];
+  // vitrine: primeiro as peças que estão nos cartões de hoje, depois a do sistema em leitura, depois as outras
+  const hoje = new Set(queue(cs).slice(0, Math.max(n, 1)).map(c => c.k)); const Z = F._vitrine || {}, peso = i => hoje.has(Z[i].k) ? 0 : Z[i].sis === m.cat ? 1 : 2; const ordem = Object.keys(Z).sort((a, b) => peso(a) - peso(b));
   const wk = weekStats();
   v.innerHTML = `<div class="ini"><section class="ini-a"><div><h1>${n ? `${n} ${n === 1 ? 'cartão' : 'cartões'} <br>para hoje` : 'Tudo em dia <br>por hoje'}</h1>
     <div class="ini-b">${n ? `<a class="btn p lg" href="#flashcards-tudo">Revisar agora</a><span class="mut">${min} ${min === 1 ? 'minuto' : 'minutos'}</span>` : '<a class="btn p lg" href="#flashcards">Estudar mais</a>'}</div></div>
@@ -23,6 +24,7 @@ export async function render(v) {
       ${wk.sec > 59 ? `<a class="lin" href="#progresso"><span>Esta semana</span><b>${fmtMin(wk.sec)} de estudo</b><span class="num"></span></a>` : ''}
       ${S.cloud && !S.uid ? '<button class="lin" id="entrar"><span>Conta</span><b>Entrar com Google</b><span class="num"></span></button>' : ''}
     </nav></section><div class="peca" id="pc"></div></div>`;
-  peca($('#pc', v), cat || m.cat, { sub: cat ? 'Entre os cartões<br>de hoje' : 'Ver no Atlas', href: f ? '#atlas-' + f.k : '#atlas', topo: 0 });
+  const fim = await vitrine($('#pc', v), ordem, q => hoje.has(q.k) ? 'Está nos cartões de hoje' : 'Ver no Atlas');
   const e = $('#entrar', v); if (e) e.onclick = async () => { e.disabled = true; try { const { signIn } = await import('../cloud.js'); await signIn(); } catch (x) { toast('Não foi possível entrar: ' + (x.code || x.message || x)); } e.disabled = false; };
+  return fim;
 }

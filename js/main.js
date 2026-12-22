@@ -21,10 +21,23 @@ const app = $('#app');
 // o assistente de IA só funciona dentro do Claude: fora dele os botões somem
 document.documentElement.classList.toggle('noai', !window.claude);
 let dueCount = 0;
+// pílula atrás da aba ativa: desliza até a nova posição
+function pilula(anda) {
+  for (const nav of [$('#nav'), $('#mnav')]) {
+    const p = nav.querySelector('.pil'), a = nav.querySelector('a.on'); if (!p) continue; if (!a || !a.offsetWidth) { p.style.opacity = a ? p.style.opacity : 0; continue; }
+    const novo = !p.dataset.ok; if (!anda || novo) p.style.transition = 'none'; p.style.width = a.offsetWidth + 'px'; p.style.height = a.offsetHeight + 'px'; p.style.transform = `translate(${a.offsetLeft}px,${a.offsetTop}px)`; p.style.opacity = 1; p.dataset.ok = 1; if (!anda || novo) { p.offsetWidth; p.style.transition = ''; }
+  }
+}
 function paintNav() {
-  const r = route().name, cur = PRATICA.includes(r) ? 'praticar' : r, at = id => `href="#${id === 'praticar' ? 'flashcards' : id}" class="${cur === id ? 'on' : ''}"${cur === id ? ' aria-current="page"' : ''}`;
-  $('#nav').innerHTML = NAV.map(([id, n]) => `<a ${at(id)}>${n}</a>`).join('');
-  $('#mnav').innerHTML = NAV.map(([id, n, i]) => `<a ${at(id)}>${ic(i)}${n}</a>`).join('');
+  const r = route().name, cur = PRATICA.includes(r) ? 'praticar' : r;
+  const N = $('#nav'), B = $('#mnav');
+  if (!N.children.length) {
+    N.innerHTML = '<i class="pil"></i>' + NAV.map(([id, n]) => `<a href="#${id === 'praticar' ? 'flashcards' : id}" data-n="${id}">${n}</a>`).join('');
+    B.innerHTML = '<i class="pil"></i>' + NAV.map(([id, n, i]) => `<a href="#${id === 'praticar' ? 'flashcards' : id}" data-n="${id}"><span class="ics">${ic(i)}${ic(i + '-c')}</span>${n}</a>`).join('');
+    new ResizeObserver(() => pilula(false)).observe(N); new ResizeObserver(() => pilula(false)).observe(B); document.fonts?.ready.then(() => pilula(false));
+  }
+  for (const a of $$('#nav a,#mnav a')) { const on = a.dataset.n === cur; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }
+  pilula(true);
   $('#ctaBtn').textContent = ((S.me && (S.me.name || S.me.email)) || S.st.name || 'E').trim()[0].toUpperCase();
 }
 // conta: quem está usando, onde o progresso fica salvo, aparência e as telas menos usadas
@@ -49,9 +62,19 @@ export function route() {
   const name = Object.keys(VIEWS).find(v => h === v || h.startsWith(v + '-')) || 'inicio';
   return { name, arg: h.length > name.length ? h.slice(name.length + 1) : '' };
 }
-let cleanup = null, token = 0;
-async function render() {
-  const r = route(); const my = ++token;
+let cleanup = null, token = 0, antes = null;
+const ORDEM = ['inicio', 'teoria', 'flashcards', 'laboratorio', 'cadaver', 'simulados', 'atlas', 'progresso'];
+// Troca de tela: a nova é montada antes de aparecer e entra com um deslize curto na direção do menu.
+function render(ev) {
+  const r = route(), my = ++token, de = antes, raiz = document.documentElement; antes = r;
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!de || !ev || calmo || document.hidden || !document.startViewTransition) { const p = pinta(r, my); if (de && ev && !calmo) $('#view').classList.add('entra'); return p; }
+  const lado = de.name === r.name ? (!!r.arg - !!de.arg) : Math.sign(ORDEM.indexOf(r.name) - ORDEM.indexOf(de.name));
+  raiz.dataset.vai = lado > 0 ? 'dir' : lado < 0 ? 'esq' : 'fica';
+  const t = document.startViewTransition(() => Promise.race([pinta(r, my), new Promise(ok => setTimeout(ok, 320))]));
+  t.ready.catch(() => { }); t.updateCallbackDone.catch(() => { }); t.finished.catch(() => { }).finally(() => { if (my === token) delete raiz.dataset.vai; });
+}
+async function pinta(r, my) {
   if (cleanup) { try { cleanup(); } catch { } cleanup = null; }
   paintNav(); fechaBusca();
   // modo foco: sessão de cartões e prova sem a barra inferior
@@ -124,6 +147,8 @@ on(() => { paintNav(); });
 // outro aparelho trouxe progresso novo: atualiza as telas de resumo (nunca no meio de uma sessão de cartões ou de uma prova)
 addEventListener('corpus-sync', () => { const r = route(); if (['inicio', 'progresso', 'teoria', 'flashcards', 'cadaver', 'simulados', 'configuracoes'].includes(r.name) && !r.arg && !document.body.matches('.quiz,.sess')) { refreshDue(); render(); } else refreshDue(); });
 render();
+// deixa as outras telas prontas, para a troca ser imediata
+setTimeout(() => (window.requestIdleCallback || (f => f()))(async () => { for (const k of ['teoria', 'flashcards', 'laboratorio', 'cadaver', 'simulados', 'progresso']) try { await VIEWS[k](); } catch { } }), 1200);
 refreshDue(); setInterval(refreshDue, 60000);
 // App instalável e offline (só fora do Claude, ex.: GitHub Pages)
 if ('serviceWorker' in navigator && !window.claude && location.protocol === 'https:') {

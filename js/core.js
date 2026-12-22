@@ -13,6 +13,12 @@ export const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 
 // Ícones (traço no estilo Lucide, desenhados aqui para não depender de rede)
 const P = {
+  // versões preenchidas, para a aba ativa do celular
+  'home-c': '<path fill="currentColor" fill-rule="evenodd" d="M12 3.200 2.600 10.900 4.500 12.300V20a1 1 0 0 0 1 1H9.500v-6.500h5V21h4a1 1 0 0 0 1-1v-7.700l1.900-1.400Z"/>',
+  'book-c': '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6.500 2.200A3.300 3.300 0 0 0 3.200 5.500v14.800A3.200 3.200 0 0 0 6.400 23.500H20a.8.8 0 0 0 .8-.8V3a.8.8 0 0 0-.8-.8Zm0 16.600h12.700v3.100H6.400a1.550 1.550 0 0 1 .1-3.100Z"/>',
+  'cards-c': '<rect x="3" y="6" width="14" height="15" rx="2" fill="currentColor"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>',
+  'cube-c': '<path fill="currentColor" stroke="none" d="M12 1.200 3.300 6l8.700 4.800L20.700 6ZM2.300 7.700v9.500a.8.8 0 0 0 .4.7l8.400 4.700V12.500ZM21.700 7.700v9.500a.8.8 0 0 1-.4.7l-8.400 4.700V12.500Z"/>',
+  'chart-c': '<path d="M4 20V10M10 20V4M16 20v-7" stroke-width="3.600"/><path d="M22 20.800H2" stroke-width="1.700"/>',
   home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
   book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5Z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
   lab: '<path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7 15h10"/>',
@@ -23,7 +29,7 @@ const P = {
   library: '<path d="M4 4h4v16H4z"/><path d="M10 4h4v16h-4z"/><path d="m16.5 4.5 3.8-1 3.2 15.5-3.8 1Z"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
-  play: '<path d="M7 4v16l13-8Z"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', flame: '<path d="M12 22c4 0 7-2.7 7-7 0-4-3-6.5-4-10-2 2-3 4-3 6-1-1-2-2-2.5-3.5C7.5 10 5 12.5 5 15c0 4.3 3 7 7 7Z"/>',
+  pausa: '<path d="M8.500 5v14M15.500 5v14"/>', play: '<path d="M7 4v16l13-8Z"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', flame: '<path d="M12 22c4 0 7-2.7 7-7 0-4-3-6.5-4-10-2 2-3 4-3 6-1-1-2-2-2.5-3.5C7.5 10 5 12.5 5 15c0 4.3 3 7 7 7Z"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', check: '<path d="m5 12 5 5 9-10"/>', sync: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', upload: '<path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v4h16v-4"/>', eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
   eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
@@ -129,5 +135,7 @@ export async function peca(host, id, { nome = true, sub = '', href = '', topo = 
   pos(); host._ro = new ResizeObserver(pos); host._ro.observe(host); document.fonts?.ready.then(pos);
 }
 // abas da área Praticar
-export const abas = cur => `<div class="abas" role="tablist">${[['flashcards', 'Flashcards'], ['laboratorio', 'Prova prática'], ['cadaver', 'Cadáver'], ['simulados', 'Simulados']].map(([k, n]) => `<a role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" href="#${k}">${n}</a>`).join('')}</div>`;
+export const abas = cur => `<div class="abas" role="tablist">${[['flashcards', 'Flashcards'], ['laboratorio', 'Prova prática'], ['cadaver', 'Cadáver'], ['simulados', 'Simulados']].map(([k, n]) => `<a role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" href="#${k}">${n}${k === cur ? '<i></i>' : ''}</a>`).join('')}</div>`;
+// troca de conteúdo dentro da mesma tela com um esmaecer curto
+export function suave(fn) { if (!document.startViewTransition || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return fn(); document.documentElement.dataset.vai = 'fica'; const t = document.startViewTransition(fn); t.ready.catch(() => { }); t.finished.catch(() => { }).finally(() => delete document.documentElement.dataset.vai); }
 export const sisNome = n => n.replace(/^Sistema /, '').replace(/^\w/, x => x.toUpperCase());

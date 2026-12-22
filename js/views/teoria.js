@@ -1,5 +1,5 @@
 // Anatomia Teórica: catálogo por sistemas e leitor de módulos.
-import { $, $$, esc, ic, load, loadText, toast, modal, SECS as SECS0, peca, sisNome } from '../core.js';
+import { $, $$, esc, ic, load, loadText, toast, modal, SECS as SECS0, peca, sisNome, suave } from '../core.js';
 import { S, save, setLast, log } from '../store.js';
 import { fixation, guFixation } from '../quizgen.js';
 import { qHTML, bindQ, isRight } from '../qview.js';
@@ -30,7 +30,7 @@ function catalog(v, M) {
     if (foco) $(`[data-c="${foco}"]`, v)?.focus({ preventScroll: true });
     if (sel && !mq.matches) peca($('#pc', v), sel, { topo: 76, href: '#atlas', nome: false });
   };
-  $('#tl', v).onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; const id = b.dataset.c; sel = mq.matches && sel === id ? '' : id; sessionStorage.setItem('corpus-cat', id); paint(id); };
+  $('#tl', v).onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; const id = b.dataset.c; sel = mq.matches && sel === id ? '' : id; sessionStorage.setItem('corpus-cat', id); suave(() => paint(id)); };
   const troca = () => { sel ||= cats[0].id; paint(); }; mq.addEventListener('change', troca); paint();
   return () => mq.removeEventListener('change', troca);
 }
