@@ -1,6 +1,6 @@
 /* Resumos reaproveitados do Módulo Gênito-Urinário, adaptados à identidade do Corpus */
 .res{--paper:var(--bg);--card:var(--sf);--acc:var(--ac);--acc-ink:var(--ac);--steel:var(--sf2);--f-display:var(--fu);--f-body:var(--fr);--f-mono:var(--fm);--r:14px;--sh:var(--sh1);--c:var(--pr);
---bk:light-dark(#1971c2,#74c0fc);--bk-bg:light-dark(#e7f5ff,#0f2235);--bp:light-dark(#c92a2a,#ff8787);--bp-bg:light-dark(#fff5f5,#2e1416);--bc:light-dark(#2f9e44,#69db7c);--bc-bg:light-dark(#ebfbee,#11271a);--bd:light-dark(#7048e8,#b197fc);--bd-bg:light-dark(#f3f0ff,#1d1734);--bm:light-dark(#e67700,#ffc078);--bm-bg:light-dark(#fff9db,#2b2112);
+--bk:light-dark(#1971c2,#74c0fc);--bk-bg:light-dark(#e7f5ff,#0f2235);--bp:light-dark(#c92a2a,#ff8787);--bp-bg:light-dark(#fff5f5,#2e1416);--bc:light-dark(#237a35,#69db7c);--bc-bg:light-dark(#ebfbee,#11271a);--bd:light-dark(#7048e8,#b197fc);--bd-bg:light-dark(#f3f0ff,#1d1734);--bm:light-dark(#a35200,#ffc078);--bm-bg:light-dark(#fff9db,#2b2112);
 --gesc:light-dark(#ffdeeb,#3a1a29);--gtest:light-dark(#d0ebff,#122a40);--gvias:light-dark(#ffe8cc,#3a2312);--gglan:light-dark(#d3f9d8,#13301d);--gure:light-dark(#fff3bf,#33290c);--gpen:light-dark(#e5dbff,#251d43);--gtx:var(--ink);font:16px/1.65 var(--fr)}
 
 .res{display:flex;flex-direction:column;gap:0;min-width:0}
@@ -28,55 +28,55 @@
 .res .num{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:36px;border-radius:8px;background:var(--ink);color:var(--paper);font-family:var(--f-display);font-size:24px;padding:0 8px;flex:none}
 
 .res .n-esc{background:#d6336c;color:#fff}
-.res .n-test{background:#1c7ed6;color:#fff}
-.res .n-vias{background:#e8590c;color:#fff}
-.res .n-glan{background:#2b8a3e;color:#fff}
-.res .n-ure{background:#b08900;color:#fff}
+.res .n-test{background:#176dbb;color:#fff}
+.res .n-vias{background:#c2460a;color:#fff}
+.res .n-glan{background:#287d39;color:#fff}
+.res .n-ure{background:#876500;color:#fff}
 .res .n-pen{background:#7048e8;color:#fff}
 
-.res .n-rim{background:#e64980;color:#fff}
+.res .n-rim{background:#cf2f68;color:#fff}
 .res .n-vas{background:#c92a2a;color:#fff}
-.res .n-uret{background:#e8590c;color:#fff}
-.res .n-bex{background:#b08900;color:#fff}
-.res .n-uretra{background:#1c7ed6;color:#fff}
-.res .n-pel{background:#2b8a3e;color:#fff}
+.res .n-uret{background:#c2460a;color:#fff}
+.res .n-bex{background:#876500;color:#fff}
+.res .n-uretra{background:#176dbb;color:#fff}
+.res .n-pel{background:#287d39;color:#fff}
 
 .res td.g-rim,.res td.g-vas,.res td.g-uret,.res td.g-bex,.res td.g-uretra,.res td.g-pel{font-weight:700;color:var(--gtx)}
 
 .res td.g-rim{background:var(--gesc)}
-.res td.g-vas{background:var(--grvas,#ffe3e3)}
+.res td.g-vas{background:var(--grvas,light-dark(#ffe3e3,#3a1616))}
 .res td.g-uret{background:var(--gvias)}
 .res td.g-bex{background:var(--gure)}
 .res td.g-uretra{background:var(--gtest)}
 .res td.g-pel{background:var(--gglan)}
 
-.res .n-ova{background:#e67700;color:#fff}
+.res .n-ova{background:#a35200;color:#fff}
 .res .n-tuba{background:#d6336c;color:#fff}
 .res .n-ute{background:#c92a2a;color:#fff}
-.res .n-lig{background:#1c7ed6;color:#fff}
+.res .n-lig{background:#176dbb;color:#fff}
 .res .n-vag{background:#a61e70;color:#fff}
-.res .n-mama{background:#2b8a3e;color:#fff}
+.res .n-mama{background:#287d39;color:#fff}
 
 .res td.g-ova,.res td.g-tuba,.res td.g-ute,.res td.g-lig,.res td.g-vag,.res td.g-ext,.res td.g-mama{font-weight:700;color:var(--gtx)}
 
 .res td.g-ova{background:var(--gvias)}
 .res td.g-tuba{background:var(--gesc)}
-.res td.g-ute{background:var(--grvas,#ffe3e3)}
+.res td.g-ute{background:var(--grvas,light-dark(#ffe3e3,#3a1616))}
 .res td.g-lig{background:var(--gtest)}
 .res td.g-vag{background:var(--gesc)}
 .res td.g-ext{background:var(--gpen)}
 .res td.g-mama{background:var(--gglan)}
 
 .res .n-corp{background:#c92a2a;color:#fff}
-.res .n-tcp{background:#e8590c;color:#fff}
-.res .n-alca{background:#b08900;color:#fff}
-.res .n-tcd{background:#2b8a3e;color:#fff}
-.res .n-col{background:#1c7ed6;color:#fff}
+.res .n-tcp{background:#c2460a;color:#fff}
+.res .n-alca{background:#876500;color:#fff}
+.res .n-tcd{background:#287d39;color:#fff}
+.res .n-col{background:#176dbb;color:#fff}
 .res .n-uro{background:#7048e8;color:#fff}
 
 .res td.g-corp,.res td.g-tcp,.res td.g-alca,.res td.g-tcd,.res td.g-col,.res td.g-uro{font-weight:700;color:var(--gtx)}
 
-.res td.g-corp{background:var(--grvas,#ffe3e3)}
+.res td.g-corp{background:var(--grvas,light-dark(#ffe3e3,#3a1616))}
 .res td.g-tcp{background:var(--gvias)}
 .res td.g-alca{background:var(--gure)}
 .res td.g-tcd{background:var(--gglan)}
@@ -84,11 +84,11 @@
 .res td.g-uro{background:var(--gpen)}
 
 .res .n-hte{background:#c2255c;color:#fff}
-.res .n-hse{background:#e8590c;color:#fff}
-.res .n-hle{background:#b08900;color:#fff}
-.res .n-hdu{background:#2b8a3e;color:#fff}
+.res .n-hse{background:#c2460a;color:#fff}
+.res .n-hle{background:#876500;color:#fff}
+.res .n-hdu{background:#287d39;color:#fff}
 .res .n-hgl{background:#7048e8;color:#fff}
-.res .n-hpe{background:#1c7ed6;color:#fff}
+.res .n-hpe{background:#176dbb;color:#fff}
 
 .res td.g-hte,.res td.g-hse,.res td.g-hle,.res td.g-hdu,.res td.g-hgl,.res td.g-hpe{font-weight:700;color:var(--gtx)}
 
@@ -100,11 +100,11 @@
 .res td.g-hpe{background:var(--gtest)}
 
 .res .n-fov{background:#c2255c;color:#fff}
-.res .n-ffo{background:#e8590c;color:#fff}
-.res .n-flu{background:#b08900;color:#fff}
-.res .n-ftu{background:#2b8a3e;color:#fff}
+.res .n-ffo{background:#c2460a;color:#fff}
+.res .n-flu{background:#876500;color:#fff}
+.res .n-ftu{background:#287d39;color:#fff}
 .res .n-fut{background:#7048e8;color:#fff}
-.res .n-fco{background:#1c7ed6;color:#fff}
+.res .n-fco{background:#176dbb;color:#fff}
 
 .res td.g-fov,.res td.g-ffo,.res td.g-flu,.res td.g-ftu,.res td.g-fut,.res td.g-fco{font-weight:700;color:var(--gtx)}
 

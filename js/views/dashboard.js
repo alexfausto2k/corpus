@@ -124,7 +124,7 @@ export async function render(v) {
     <div class="lc-act"><button class="gbtn" id="lcIn">${G}<span>Entrar com Google</span></button><button class="btn g s" id="lcNo">Agora não</button></div></div>` : '';
   const selo = S.cloud && S.uid ? `<button class="acct" id="acct" title="Conta e sincronização"><span class="av">${esc(((S.me && (S.me.name || S.me.email)) || '?').trim()[0].toUpperCase())}</span><span class="acc-t"><b>${esc((S.me && S.me.name ? S.me.name.split(' ')[0] : 'Conectado'))}</b><span>${ic('check')}Sincronizado</span></span></button>` : '';
   v.innerHTML = `<div class="head dhead"><div class="t"><h1>${hi}${name ? ', ' + esc(name) : ''}.</h1><p>${isNew ? 'Este painel se preenche com os seus próprios resultados à medida que você estuda.' : `${H.total ? `Você tem <b>${H.total}</b> cartões para hoje` : 'Seus cartões estão em dia'}${sq ? ` e está há <b>${sq} dia${sq > 1 ? 's' : ''}</b> seguidos estudando` : ''}.`}</p></div>
-    <div class="dh-act">${selo}${isNew ? '' : `<a class="btn" href="#progresso">${ic('chart')}Ver progresso</a>`}</div></div>
+    <div class="dh-act">${selo}${isNew ? '' : `<a class="btn" id="vp" href="#progresso">${ic('chart')}Ver progresso</a>`}</div></div>
   ${convite}
   <div class="dgrid">${trilha}${hojeHTML}</div>
   <div class="dgrid" style="margin-top:20px">${sistemas}${revisao}</div>

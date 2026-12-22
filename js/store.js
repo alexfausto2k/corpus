@@ -6,7 +6,7 @@ import { merge, ensureDev, sumDays } from './merge.js';
 const KEY = 'corpus-v1';
 const blank = () => ({
   v: 1, updatedAt: 0, created: Date.now(), name: '',
-  settings: { theme: 'auto', newPerDay: 20, side: 'open' },
+  settings: { theme: 'auto', cor: 'verde', newPerDay: 20, side: 'open' },
   goals: { min: 300, cards: 150, quiz: 3 },
   srs: {}, log: [], days: {}, daysDev: null, epoch: 0, last: null, theory: {}, mastery: {},
   custom: { cards: [], decks: [] }, quizzes: [], challenges: [], labRuns: []
@@ -21,7 +21,7 @@ function fix(st) { const b = blank(); for (const k in b) if (st[k] === undefined
 
 export function initLocal() { const l = readLocal(); if (l) S.st = fix(l); }
 export function mergeIn(remote) { S.st = fix(merge(fix(S.st), fix(remote))); S.st.updatedAt = Date.now(); writeLocal(); scheduleSave(300); emit(); }
-export function resetAll() { const th = S.st.settings.theme; const b = blank(); b.settings.theme = th; b.name = S.st.name; b.epoch = Date.now(); b.updatedAt = Date.now(); S.st = b; writeLocal(); scheduleSave(300); emit(); }
+export function resetAll() { const { theme, cor } = S.st.settings; const b = blank(); Object.assign(b.settings, { theme, cor }); b.name = S.st.name; b.epoch = Date.now(); b.updatedAt = Date.now(); S.st = b; writeLocal(); scheduleSave(300); emit(); }
 
 let refs = null, saveT = null, saving = false, again = false;
 const lastSent = {};

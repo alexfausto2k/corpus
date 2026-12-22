@@ -1,5 +1,6 @@
 // Casca do aplicativo: navegação, rotas, busca global, tema e assistente.
 import { $, $$, esc, ic, load, norm, toast } from './core.js';
+import { aplicar as aplicarTema, abrirPop } from './tema.js';
 import { S, initLocal, connect, on, save } from './store.js';
 import { buildBank, counts, allCards } from './srs.js';
 import { openAI, toggleAI } from './ai.js';
@@ -17,7 +18,7 @@ const VIEWS = {
 
 let offline = '';
 initLocal();
-applyTheme();
+aplicarTema();
 const app = $('#app');
 // o assistente de IA só funciona dentro do Claude: fora dele os botões somem
 document.documentElement.classList.toggle('noai', !window.claude);
@@ -73,13 +74,10 @@ async function render() {
 }
 addEventListener('hashchange', render);
 
-// Tema
-function applyTheme() { const t = S.st.settings.theme; if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
-export function setTheme(t) { S.st.settings.theme = t; save(); applyTheme(); }
-$('#themeBtn').onclick = () => {
-  const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  setTheme(cur === 'dark' ? 'light' : 'dark'); toast(cur === 'dark' ? 'Tema claro' : 'Tema escuro');
-};
+// Tema: modo e cor (js/tema.js)
+$('#themeBtn').onclick = e => abrirPop(e.currentTarget);
+addEventListener('corpus-sync', aplicarTema);
+if (innerWidth < 620) $('#gq').placeholder = 'Buscar no Corpus';
 
 // Busca global
 let IDX = null;

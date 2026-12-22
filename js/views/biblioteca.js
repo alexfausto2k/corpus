@@ -1,5 +1,5 @@
 // Materiais e Biblioteca: resumos, módulos, materiais enviados pela monitoria e arquivos pessoais.
-import { $, $$, esc, ic, load, toast, modal, uid, fmtAgo } from '../core.js';
+import { $, $$, esc, ic, tile, load, toast, modal, uid, fmtAgo } from '../core.js';
 import { S } from '../store.js';
 
 const TIPOS = ['PDF', 'Resumo', 'Apostila', 'Atlas de imagens', 'Material de monitoria', 'Roteiro de aula prática', 'Material do professor'];
@@ -22,9 +22,9 @@ export async function render(v) {
   const local = (await idbAll()).map(x => ({ ...x, url: URL.createObjectURL(x.blob), src: 'local' }));
   const items = [...BUILT.map(b => ({ ...b, src: 'built' })), ...shared, ...local];
   v.innerHTML = `<div class="head"><div class="t"><h1>Materiais e biblioteca</h1><p>Resumos, apostilas, roteiros de prática e materiais de professores e monitores, organizados por sistema, região e assunto.</p></div><button class="btn p" id="up">${ic('upload')}Enviar material</button></div>
-  <div class="row" style="margin-bottom:14px"><input class="in" id="bq" placeholder="Filtrar por título ou assunto" style="max-width:320px"><select class="in" id="bt" style="max-width:220px"><option value="">Todos os tipos</option>${TIPOS.map(t => `<option>${t}</option>`).join('')}</select><select class="in" id="bs" style="max-width:220px"><option value="">Todos os sistemas</option>${SIST.map(t => `<option>${t}</option>`).join('')}</select></div>
+  <div class="bibf"><input class="in" id="bq" placeholder="Filtrar por título ou assunto"><select class="in" id="bt"><option value="">Todos os tipos</option>${TIPOS.map(t => `<option>${t}</option>`).join('')}</select><select class="in" id="bs"><option value="">Todos os sistemas</option>${SIST.map(t => `<option>${t}</option>`).join('')}</select></div>
   <div id="bl"></div>
-  <div class="sec"><h2>Módulos teóricos da plataforma</h2></div><div class="catgrid">${mods.map(m => `<a class="card mcard" href="#teoria-${m.id}"><h3>${esc(m.t)}</h3><div class="meta">${ic('book')}<span>${esc(m.aula)}</span></div></a>`).join('')}</div>
+  <div class="sec"><h2>Módulos teóricos da plataforma</h2></div><div class="catgrid">${mods.map(m => `<a class="card mcard" href="#teoria-${m.id}">${tile(m.cat, 'sm')}<h3>${esc(m.t)}</h3><div class="meta">${ic('book')}<span>${esc(m.aula)}</span></div></a>`).join('')}</div>
   <div class="sec"><h2>Referências usadas no conteúdo</h2></div>
   <div class="card pad sm"><ul style="margin:0;padding-left:18px;line-height:1.8"><li>Moore KL, Dalley AF, Agur AMR. <i>Anatomia Orientada para a Clínica</i>. 7ª ed. Guanabara Koogan.</li><li>Machado A, Haertel LM. <i>Neuroanatomia Funcional</i>. 4ª ed. Atheneu.</li><li>Sobotta. <i>Atlas de Anatomia Humana</i>, vol. 2. Guanabara Koogan.</li><li>Netter FH. <i>Atlas de Anatomia Humana</i>. 7ª ed. Elsevier (citado nas aulas).</li><li>Aulas de Anatomia Humana da Faculdade de Medicina da UFC (Profs. Erivan Façanha, Miguel Leitão, Delane Gondim e equipe).</li><li>BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japão (modelos do Atlas 3D).</li></ul><p class="xs mut" style="margin:10px 0 0">Os livros não são redistribuídos aqui; use seus exemplares.</p></div>`;
   const paint = () => {

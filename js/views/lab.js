@@ -45,7 +45,7 @@ function library(v, all) {
   <div class="grid g4" style="margin-bottom:8px">
     ${[['eye', 'Identificação livre', 'Abra uma peça, toque nos alfinetes e revele os nomes.', '#laboratorio-' + all[0].id], ['pin', 'Por marcador', 'Responda o nome de cada alfinete e receba a explicação.', '#laboratorio-' + all[0].id], ['clock', 'Prova prática', 'Sequência de estações com tempo, como na prova.', '#laboratorio-prova'], ['reset', 'Revisão', wrong ? `${wrong} estruturas que você errou.` : 'Repete só as estruturas que você errar.', '#laboratorio-revisao']].map(([i, t, d, h]) => `<a class="card pad mcard" href="${h}"><span class="li" style="padding:0;border:0"><span class="ic">${ic(i)}</span><b>${t}</b></span><span class="sm mut">${d}</span></a>`).join('')}
   </div>
-  <div class="sec"><h2>Peças</h2><span class="sp"></span><span class="mut sm">${all.length} fotos · ${all.reduce((a, p) => a + p.m.length, 0)} alfinetes · ${seen.size} estruturas já respondidas</span></div>
+  <div class="sec"><h2>Peças</h2><span class="sp"></span><span class="mut sm">${all.length} fotos · ${all.reduce((a, p) => a + p.m.length, 0)} alfinetes · ${seen.size} ${seen.size === 1 ? 'estrutura já respondida' : 'estruturas já respondidas'}</span></div>
   <div class="labq"><input class="in" id="lq" type="search" placeholder="Buscar peça ou estrutura (ex.: rim, aorta, pleura)" aria-label="Buscar peça ou estrutura" autocomplete="off"></div>
   <div class="chips" id="lf" style="margin-bottom:14px"><button class="chip on" data-s="">Todas</button>${[...new Set(all.map(p => p.sys))].map(s => `<button class="chip" data-s="${s}">${esc(SYS[s] || s)}</button>`).join('')}</div>
   <div id="lg"></div>
@@ -59,7 +59,7 @@ function library(v, all) {
     const groups = {}; for (const p of all.filter(p => (!fs || p.sys === fs) && hit(p))) (groups[p.rn] ||= []).push(p);
     const card = p => `<a class="card pc" href="#laboratorio-${esc(p.id)}"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.t)}"><div class="tx"><b>${esc(p.t)}</b><span>${p.m.length} alfinete${p.m.length > 1 ? 's' : ''}${p.src !== 'gu' ? ' · enviada' : ''}</span></div></a>`;
     const E = Object.entries(groups);
-    $('#lg', v).innerHTML = E.length ? E.map(([g, ps]) => { const tudo = q || abertos.has(g) || ps.length <= MOSTRA + 1; return `<div class="sec" style="margin-top:10px"><h3>${esc(g)}</h3><span class="sp"></span><span class="mut sm">${ps.length} foto${ps.length > 1 ? 's' : ''}</span></div><div class="pecas">${(tudo ? ps : ps.slice(0, MOSTRA)).map(card).join('')}</div>${tudo ? '' : `<button class="btn s" data-mais="${esc(g)}" style="margin-top:10px">Ver todas as ${ps.length} fotos</button>`}`; }).join('')
+    $('#lg', v).innerHTML = E.length ? E.map(([g, ps]) => { const tudo = q || abertos.has(g) || ps.length <= MOSTRA; return `<div class="sec" style="margin-top:10px"><h3>${esc(g)}</h3><span class="sp"></span><span class="mut sm">${ps.length} foto${ps.length > 1 ? 's' : ''}</span></div><div class="pecas">${(tudo ? ps : ps.slice(0, MOSTRA)).map(card).join('')}</div>${tudo ? '' : `<button class="btn s" data-mais="${esc(g)}" style="margin-top:10px">Ver todas as ${ps.length} fotos</button>`}`; }).join('')
       : `<div class="empty"><span class="et">${ic('search')}</span><b>Nada encontrado</b><span class="sm">Tente o nome de outra estrutura ou limpe o filtro.</span></div>`;
   };
   paint();

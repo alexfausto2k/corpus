@@ -1,7 +1,7 @@
 // Aba Cadáver: flashcards que seguem o roteiro do baralho ComprehensiveCadaver, em português.
 import { $, $$, esc, ic, tile } from '../core.js';
 import { buildBank, decks, CADAVER, allCards, mistura } from '../srs.js';
-import { study, browse, tres, lgd } from './flashcards.js';
+import { study, browse, tres, lgd, linhaBaralho } from './flashcards.js';
 
 const COR = { fotos: 'neuroanatomia', 'at-ne': 'neuroanatomia', 'at-vi': 'cardiovascular', 'bl-tor': 'cardiovascular', 'bl-abd': 'digestorio', 'bl-pel': 'urinario', embrio: 'topografica', fibras: 'nervoso', niveis: 'nervoso', auton: 'nervoso', clinica: 'topografica', forames: 'esqueletico', musculos: 'muscular' };
 
@@ -12,7 +12,7 @@ export async function render(v, arg) {
   const d = arg && D.find(x => x.id === 'cv-' + arg); if (d) return study(v, { ...d, n: `${d.grupo.startsWith('Conteúdo') ? '' : d.grupo + ' · '}${d.n}` }, '#cadaver');
   const T = tres(todos), nome = id => id.slice(3);
   const cor = id => COR[id] || (id.startsWith('ac-') ? 'esqueletico' : id.startsWith('at-') ? 'muscular' : 'topografica');
-  const row = d => { const t = tres(d.cards), id = nome(d.id); return `<div class="drow">${tile(cor(id))}<div><b>${esc(d.n)}</b><span class="d">${esc(d.d)} · ${d.cards.length} cartões</span></div>${lgd(t)}<div class="acts"><a class="btn ${t.rv + t.ap ? 'p' : ''} s" href="#cadaver-${id}">${ic('play')}Estudar</a><button class="btn s g" data-browse="${d.id}">Ver cartões</button></div></div>`; };
+  const row = d => linhaBaralho(d, tile(cor(nome(d.id))), '#cadaver-' + nome(d.id));
   const G = [...new Set(CADAVER.map(x => x[3]))].map(g => [g, D.filter(d => d.grupo === g)]).filter(g => g[1].length);
   v.innerHTML = `<div class="head"><div class="t"><h1>Cadáver</h1><p>${todos.length} cartões em português que seguem o roteiro do baralho ComprehensiveCadaver. Nos cartões com imagem dá para responder digitando e marcar tempo de estação, como na prova.</p></div></div>
   <div class="card pad hoje" style="margin-bottom:8px"><div class="row"><div style="flex:1;min-width:200px">${lgd(T)}</div><a class="btn p" href="#cadaver-tudo">${ic('play')}Estudar tudo misturado</a></div></div>

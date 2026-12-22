@@ -1,6 +1,6 @@
 /* Paleta genérica para os resumos completos dos módulos (mesma linguagem visual dos resumos do GU).
    Use .num.n-c1…c8 nos títulos de seção, td.g-c1…c8 na 1ª coluna das tabelas e .chip.o com style="--c:…" na legenda. */
-.res{--c1:#e64980;--c2:#c92a2a;--c3:#e8590c;--c4:#b08900;--c5:#2b8a3e;--c6:#1c7ed6;--c7:#7048e8;--c8:#0c8599;
+.res{--c1:#cf2f68;--c2:#c92a2a;--c3:#c2460a;--c4:#876500;--c5:#287d39;--c6:#176dbb;--c7:#7048e8;--c8:#0b7486;
 --f1:light-dark(#ffdeeb,#3a1a29);--f2:light-dark(#ffe3e3,#3a1616);--f3:light-dark(#ffe8cc,#3a2312);--f4:light-dark(#fff3bf,#33290c);--f5:light-dark(#d3f9d8,#13301d);--f6:light-dark(#d0ebff,#122a40);--f7:light-dark(#e5dbff,#251d43);--f8:light-dark(#c5f6fa,#0f2e33)}
 .res .n-c1{background:var(--c1);color:#fff}.res .n-c2{background:var(--c2);color:#fff}.res .n-c3{background:var(--c3);color:#fff}.res .n-c4{background:var(--c4);color:#fff}
 .res .n-c5{background:var(--c5);color:#fff}.res .n-c6{background:var(--c6);color:#fff}.res .n-c7{background:var(--c7);color:#fff}.res .n-c8{background:var(--c8);color:#fff}
@@ -16,3 +16,5 @@
 .res figure.fig>img{display:block;width:auto;max-width:100%;max-height:560px;height:auto;margin:0 auto;border-radius:12px;border:1px solid var(--line);background:#f4f1ea}
 .res figure.fig>img+figcaption{text-align:center}
 .res figure.fig figcaption a.atl{margin-left:6px;vertical-align:baseline}
+
+.res .cover-grid{align-items:start}

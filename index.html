@@ -10,7 +10,8 @@
 <link rel="stylesheet" href="data/gu/gu.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/"}}</script>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#173f2f">
+<meta name="theme-color" content="#f4eee3">
+<script>try{var s=(JSON.parse(localStorage.getItem("corpus-v1"))||{}).settings||{},r=document.documentElement;if(s.theme=="light"||s.theme=="dark")r.dataset.theme=s.theme;if(s.cor)r.dataset.cor=s.cor}catch(e){}</script>
 <link rel="apple-touch-icon" href="icone-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Corpus">
@@ -29,7 +30,7 @@
       <div class="gsearch"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gq" placeholder="Buscar estrutura, músculo, nervo…" autocomplete="off" aria-label="Buscar"><kbd>/</kbd><div class="sres" id="gres"></div></div>
       <button class="ibtn" id="aiBtn" title="Assistente de estudos" aria-label="Assistente de estudos"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/></svg></button>
       <button class="ibtn" id="menuBtn" title="Menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="sheet"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-      <button class="ibtn" id="themeBtn" title="Alternar tema" aria-label="Alternar tema"><svg class="i" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <button class="ibtn" id="themeBtn" title="Aparência" aria-label="Aparência: modo e cor" aria-haspopup="dialog"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor"/></svg></button>
     </header>
     <main class="view" id="view" tabindex="-1"><p class="mut">Carregando a plataforma…</p></main>
   </div>

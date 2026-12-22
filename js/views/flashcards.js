@@ -1,5 +1,5 @@
 // Flashcards: baralhos por sistema, repetição espaçada (SM-2), criação de cartões e baralhos.
-import { $, $$, esc, ic, toast, modal, uid, tile } from '../core.js';
+import { $, $$, esc, ic, toast, modal, uid, tile, norm } from '../core.js';
 import { S, save, setLast } from '../store.js';
 import { buildBank, decks, counts, queue, answer, preview, fmtIvl, CATS, allCards, newToday } from '../srs.js';
 import { pinPct } from '../pins.js';
@@ -20,12 +20,19 @@ const GRUPOS = [['Prova prática e peças reais', ['pratica', 'pratica2', 'cader
 export function tres(cards) { const now = Date.now(); let rv = 0, ap = 0, nw = 0; for (const c of cards) { const s = S.st.srs[c.id]; if (!s) nw++; else if (s.d <= now) { if (s.s === 'learn') ap++; else rv++; } } return { rv, ap, nw }; }
 export const lgd = t => `<div class="lgd"><span class="r">Revisar <b>${t.rv}</b></span><span class="a">Aprendendo <b>${t.ap}</b></span><span class="n">Novos <b>${t.nw}</b></span></div>`;
 
+// progresso do baralho: pendentes em destaque; sem pendência, só vistos e novos (nada de contadores zerados)
+export function dkp(cards) {
+  const t = tres(cards), n = cards.length, due = t.rv + t.ap; let mat = 0; for (const c of cards) { const s = S.st.srs[c.id]; if (s && s.i >= 21) mat++; } const vis = n - t.nw;
+  return `<div class="dkp">${due ? `<span class="due">${due} para revisar</span>` : `<span>${vis ? `${vis} de ${n} vistos` : `${n} cartões novos`}</span>`}<span class="bar" title="${mat} maduros, ${vis} vistos, ${t.nw} novos"><i class="m" style="width:${100 * mat / n}%"></i><i class="v" style="width:${100 * (vis - mat) / n}%"></i></span></div>`;
+}
+export const linhaBaralho = (d, tl, href, extra = '') => { const t = tres(d.cards), due = t.rv + t.ap; return `<div class="drow">${tl}<div><b>${esc(d.n)}</b><span class="d">${esc(d.d)}</span></div>${dkp(d.cards)}<div class="acts"><button class="ibtn" data-browse="${esc(d.id)}" aria-label="Ver os cartões de ${esc(d.n)}" title="Ver cartões">${ic('eye')}</button><a class="btn ${due ? 'p' : ''} s" href="${href}" aria-label="Estudar ${esc(d.n)}">${ic('play')}<span>Estudar</span></a>${extra}</div></div>`; };
+
 function home(v) {
   const D0 = decks(), D = D0.filter(d => !d.aba), CV = D0.filter(d => d.aba === 'cadaver'); const all = counts(allCards()); const T = tres(allCards());
   const left = Math.max(0, S.st.settings.newPerDay - newToday()); const nwHoje = Math.min(T.nw, left); const tot = T.rv + T.ap + nwHoje; const w = tot || 1;
   const focus = sessionStorage.getItem('corpus-focus'); sessionStorage.removeItem('corpus-focus');
   const tileOf = d => d.custom || d.id === 'meus' ? `<span class="tile s-pr">${ic('cards')}</span>` : TILE[d.id] ? tile(TILE[d.id]) : `<span class="tile s-lab">${ic('lab')}</span>`;
-  const drow = d => { const t = tres(d.cards); return `<div class="drow">${tileOf(d)}<div><b>${esc(d.n)}</b><span class="d">${esc(d.d)} · ${d.cards.length} cartões</span></div>${lgd(t)}<div class="acts"><a class="btn ${t.rv + t.ap ? 'p' : ''} s" href="#flashcards-${esc(d.id)}">${ic('play')}Estudar</a><button class="btn s g" data-browse="${esc(d.id)}">Ver cartões</button>${d.custom ? `<button class="btn s g" data-del="${esc(d.custom.id)}" aria-label="Excluir baralho">${ic('trash')}</button>` : ''}</div></div>`; };
+  const drow = d => linhaBaralho(d, tileOf(d), '#flashcards-' + esc(d.id), d.custom ? `<button class="ibtn" data-del="${esc(d.custom.id)}" aria-label="Excluir baralho">${ic('trash')}</button>` : '');
   const usados = new Set(GRUPOS.flatMap(g => g[1]));
   const grupos = [...GRUPOS.map(([n, ids]) => [n, ids.map(id => D.find(d => d.id === id)).filter(Boolean)]), ['Meus baralhos', D.filter(d => !usados.has(d.id))]].filter(g => g[1].length);
   v.innerHTML = `<div class="head"><div class="t"><h1>Flashcards</h1><p>Repetição espaçada: cada cartão volta no dia certo conforme a sua resposta. ${all.total} cartões gerados do banco anatômico.</p></div>
@@ -36,11 +43,17 @@ function home(v) {
     ${lgd({ rv: T.rv, ap: T.ap, nw: nwHoje })}<div class="row"><a class="btn p lg" href="#flashcards-tudo">${ic('play')}Começar revisão</a></div>`
     : `<div class="big"><span class="num" style="color:var(--ok)">${ic('check')}</span><div><b>Tudo em dia</b><span>${T.nw ? `Você já fez os novos de hoje. Ainda há ${T.nw} cartões novos nos baralhos abaixo.` : 'Nenhum cartão pendente.'}</span></div></div>`}</div>
   ${CV.length ? `<a class="card pad cvlink" href="#cadaver">${tile('topografica')}<div><b>Cadáver</b><span>${CV.reduce((a, d) => a + d.cards.length, 0)} cartões em aba própria: identificação, acidentes ósseos, embriologia, forames e níveis medulares</span></div>${ic('arrowr')}</a>` : ''}
-  ${grupos.map(([n, ds]) => `<div class="sec"><h2>${esc(n)}</h2><span class="sp"></span><span class="mut sm">${ds.length} baralho${ds.length > 1 ? 's' : ''}</span></div><div class="card decklist">${ds.map(drow).join('')}</div>`).join('')}`;
+  <div class="dkbar"><input class="in" id="dkq" type="search" placeholder="Buscar baralho" aria-label="Buscar baralho"><div class="chips" id="dkg">${['Todos', ...grupos.map(g => g[0])].map((n, i) => `<button class="chip ${i ? '' : 'on'}" data-g="${esc(n)}">${esc(n)}</button>`).join('')}</div></div><div id="dkl"></div>`;
+  let gsel = 'Todos';
+  const lista = () => {
+    const q = norm($('#dkq', v).value); const L = grupos.filter(g => gsel === 'Todos' || g[0] === gsel).map(([n, ds]) => [n, ds.filter(d => !q || norm(d.n + ' ' + d.d).includes(q))]).filter(g => g[1].length);
+    $('#dkl', v).innerHTML = L.map(([n, ds]) => `<div class="sec"><h2>${esc(n)}</h2><span class="sp"></span><span class="mut sm">${ds.length} baralho${ds.length > 1 ? 's' : ''}</span></div><div class="card decklist">${ds.map(drow).join('')}</div>`).join('') || `<div class="empty" style="margin-top:16px"><b>Nenhum baralho com esse nome</b></div>`;
+    $$('[data-browse]', v).forEach(b => b.onclick = () => browse(D.find(d => d.id === b.dataset.browse)));
+    $$('[data-del]', v).forEach(b => b.onclick = () => { S.st.custom.decks = S.st.custom.decks.filter(d => d.id !== b.dataset.del); save(); home(v); toast('Baralho excluído'); });
+  };
+  $('#dkq', v).oninput = lista; $('#dkg', v).onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; gsel = b.dataset.g; $$('#dkg .chip', v).forEach(x => x.classList.toggle('on', x === b)); lista(); }; lista();
   $('#newCard', v).onclick = () => cardForm(() => home(v));
   $('#newDeck', v).onclick = () => deckForm(() => home(v));
-  $$('[data-browse]', v).forEach(b => b.onclick = () => browse(D.find(d => d.id === b.dataset.browse)));
-  $$('[data-del]', v).forEach(b => b.onclick = () => { S.st.custom.decks = S.st.custom.decks.filter(d => d.id !== b.dataset.del); save(); home(v); toast('Baralho excluído'); });
   if (focus) { try { const f = JSON.parse(focus); const c = allCards().find(c => c.k === f.key); if (c) browse({ n: 'Resultado da busca', cards: allCards().filter(x => x.k === f.key) }); } catch { } }
 }
 
@@ -77,11 +90,11 @@ export function study(v, d, volta = '#flashcards') {
     }
     const c = q[i];
     const t3 = tres(q.slice(i));
-    v.innerHTML = `<div class="study"><div class="studyhd"><a href="${volta}" class="btn g s">${ic('arrowl')}Baralhos</a><div class="t"><b>${esc(d.n)}</b><span>${i + 1} de ${q.length}</span></div><span class="tag">${i + 1}/${q.length}</span></div>${lgd(t3)}
+    v.innerHTML = `<div class="study"><div class="studyhd"><a href="${volta}" class="btn g s">${ic('arrowl')}Baralhos</a><div class="t"><b>${esc(d.n)}</b><span>${i + 1} de ${q.length}</span></div><i></i></div>${lgd(t3)}
     ${hasImg ? `<div class="row provabar"><label class="sm row" style="gap:6px;cursor:pointer"><input type="checkbox" id="ptyped" ${P.typed ? 'checked' : ''}>Responder digitando</label><label class="sm row" style="gap:6px;cursor:pointer"><input type="checkbox" id="ptimer" ${P.timer ? 'checked' : ''}>Tempo de estação (${P.secs} s)</label>${P.timer && !flip && c.img ? `<span class="sp"></span><span class="tag ${left <= 10 ? 'bad' : ''}" id="pclock">${left} s</span>` : ''}</div>` : ''}
     <div class="bar"><i style="width:${100 * i / q.length}%"></i></div>${cardHTML(c, flip)}
     ${flip && res ? `<div class="pres ${res}">${res === 'ok' ? `${ic('check')}<b>Certo.</b>` : res === 'quase' ? `<b>Quase.</b> Confira a grafia ou o complemento.` : res === 'tempo' ? `<b>Tempo esgotado.</b>` : `<b>Não é isso.</b>`}${typed ? ` <span class="mut">Você escreveu: ${esc(typed)}</span>` : ''}</div>` : ''}
-    <div id="gr">${flip ? `<div class="grades">${[['g0', 'Errei'], ['g1', 'Difícil'], ['g2', 'Bom'], ['g3', 'Fácil']].map(([k, n], g) => `<button class="${k}" data-g="${g}"><kbd>${g + 1}</kbd>${n}<small>volta em ${fmtIvl(preview(c.id, g))}</small></button>`).join('')}</div><p class="xs mut" style="text-align:center;margin-top:8px">Teclado: espaço vira o cartão · 1 a 4 avaliam</p>` : P.typed && c.img ? `<form class="ansf" id="ansf" autocomplete="off"><input id="ans" placeholder="Escreva o nome da estrutura" aria-label="Sua resposta" autocapitalize="off" spellcheck="false"><button class="btn p" type="submit">Conferir</button><button class="btn g" type="button" id="show">Não sei</button></form>` : `<button class="btn p lg" style="width:100%" id="show">Mostrar resposta</button>`}</div></div>`;
+    <div id="gr">${flip ? `<div class="grades">${[['g0', 'Errei'], ['g1', 'Difícil'], ['g2', 'Bom'], ['g3', 'Fácil']].map(([k, n], g) => `<button class="${k}" data-g="${g}"><kbd>${g + 1}</kbd>${n}<small>volta em ${fmtIvl(preview(c.id, g))}</small></button>`).join('')}</div><p class="xs mut tecl" style="text-align:center;margin-top:8px">Teclado: espaço vira o cartão · 1 a 4 avaliam</p>` : P.typed && c.img ? `<form class="ansf" id="ansf" autocomplete="off"><input id="ans" placeholder="Escreva o nome da estrutura" aria-label="Sua resposta" autocapitalize="off" spellcheck="false"><button class="btn p" type="submit">Conferir</button><button class="btn g" type="button" id="show">Não sei</button></form>` : `<button class="btn p lg" style="width:100%" id="show">Mostrar resposta</button>`}</div></div>`;
     unpack(v);
     if (flip && res) { const sug = res === 'ok' ? 2 : res === 'quase' ? 1 : 0; const b = $(`[data-g="${sug}"]`, v); if (b) b.classList.add('sug'); }
     const pt = $('#ptyped', v); if (pt) pt.onchange = () => { P.typed = pt.checked; save(); paint(); };
