@@ -148,7 +148,7 @@ export async function render(v) {
       <label class="f">Qual prova<input class="in" id="ext" value="${esc(ex.t || 'Prova prática')}" maxlength="40"></label>
       <label class="f">Data<input class="in" type="date" id="exd" value="${esc(ex.d || '')}"></label></div>
       <div class="row">${ex.d ? '<button class="btn g" id="exdel">Remover data</button>' : ''}<span class="sp"></span><button class="btn" data-close>Cancelar</button><button class="btn p" id="exs">Salvar</button></div>`);
-    m.el.querySelector('#exs').onclick = () => { const d = m.el.querySelector('#exd').value; if (!d) return toast('Escolha a data'); st.settings.exam = { d, t: m.el.querySelector('#ext').value.trim() || 'Prova' }; save(); m.close(); render(v); };
-    const del = m.el.querySelector('#exdel'); if (del) del.onclick = () => { delete st.settings.exam; save(); m.close(); render(v); };
+    m.el.querySelector('#exs').onclick = () => { const d = m.el.querySelector('#exd').value; if (!d) return toast('Escolha a data'); S.st.settings.exam = { d, t: m.el.querySelector('#ext').value.trim() || 'Prova' }; save(); m.close(); render(v); };
+    const del = m.el.querySelector('#exdel'); if (del) del.onclick = () => { delete S.st.settings.exam; save(); m.close(); render(v); };
   };
 }

@@ -19,6 +19,8 @@ export function aplicar() {
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).backgroundColor;
 }
 sistema.addEventListener('change', aplicar);
+// se algo de fora (o próprio Claude, outra extensão) trocar o atributo, a escolha do estudante volta a valer
+new MutationObserver(() => { const t = S.st.settings.theme; if ((t === 'light' || t === 'dark') && document.documentElement.dataset.theme !== t) aplicar(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 const modos = () => `<div class="seg" role="radiogroup" aria-label="Modo">${MODOS.map(([k, n]) => `<button role="radio" aria-checked="${S.st.settings.theme === k}" class="${S.st.settings.theme === k ? 'on' : ''}" data-modo="${k}">${n}</button>`).join('')}</div>`;
 const cores = g => `<div class="temas ${g ? 'gr' : ''}" role="radiogroup" aria-label="Cor">${CORES.map(([k, n, l, d]) => { const [b, p, f] = escuro() ? d : l; return `<button class="tema" role="radio" aria-checked="${(S.st.settings.cor || 'verde') === k}" data-cor="${k}"><span class="pv" style="--pb:${b};--pd:${p};--pf:${f}"></span>${n}</button>`; }).join('')}</div>`;
@@ -27,7 +29,7 @@ const cores = g => `<div class="temas ${g ? 'gr' : ''}" role="radiogroup" aria-l
 export function seletor(el, grande) {
   const paint = () => { el.innerHTML = modos() + cores(grande); };
   el.addEventListener('click', e => {
-    const m = e.target.closest('[data-modo]'), c = e.target.closest('[data-cor]'); if (!m && !c) return;
+    const m = e.target.closest('[data-modo]'), c = e.target.closest('.tema'); if (!m && !c) return;
     if (m) S.st.settings.theme = m.dataset.modo; else S.st.settings.cor = c.dataset.cor;
     save(); aplicar(); paint(); (el.querySelector(m ? `[data-modo=${m.dataset.modo}]` : `[data-cor=${c.dataset.cor}]`) || el).focus({ preventScroll: true });
   });

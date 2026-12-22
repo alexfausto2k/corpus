@@ -19,8 +19,10 @@ function readLocal() { try { const t = localStorage.getItem(KEY); return t ? JSO
 function writeLocal() { try { localStorage.setItem(KEY, JSON.stringify(S.st)); } catch { } }
 function fix(st) { const b = blank(); for (const k in b) if (st[k] === undefined) st[k] = b[k]; for (const k in b.settings) if (st.settings[k] === undefined) st.settings[k] = b.settings[k]; for (const k in b.goals) if (st.goals[k] === undefined) st.goals[k] = b.goals[k]; return st; }
 
-export function initLocal() { const l = readLocal(); if (l) S.st = fix(l); }
-export function mergeIn(remote) { S.st = fix(merge(fix(S.st), fix(remote))); S.st.updatedAt = Date.now(); writeLocal(); scheduleSave(300); emit(); }
+export function initLocal() { const l = readLocal(); if (l) S.st = fix(l); setAnt = setJ(); }
+// outra aba do mesmo navegador salvou: junta aqui, para uma não desfazer a outra
+addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { S.st = fix(merge(fix(S.st), fix(JSON.parse(e.newValue)))); setAnt = setJ(); dispatchEvent(new Event('corpus-sync')); } catch { } });
+export function mergeIn(remote) { S.st = fix(merge(fix(S.st), fix(remote))); setAnt = setJ(); S.st.updatedAt = Date.now(); writeLocal(); scheduleSave(300); emit(); }
 export function resetAll() { const { theme, cor } = S.st.settings; const b = blank(); Object.assign(b.settings, { theme, cor }); b.name = S.st.name; b.epoch = Date.now(); b.updatedAt = Date.now(); S.st = b; writeLocal(); scheduleSave(300); emit(); }
 
 let refs = null, saveT = null, saving = false, again = false;
@@ -82,6 +84,7 @@ async function pull(first) {
       S.st = fix(merge(fix(S.st), fix(remote)));
     }
     S.mode = 'conta';
+    setAnt = setJ();
     if (JSON.stringify(S.st) !== before) { writeLocal(); if (!first) dispatchEvent(new Event('corpus-sync')); }
     scheduleSave(first ? 300 : 800);
   } catch (e) { if (first) console.warn('Falha ao ler a conta', e); }
@@ -107,7 +110,9 @@ async function flush() {
   saving = false; if (again) { again = false; scheduleSave(600); }
 }
 
-export function save() { S.st.updatedAt = Date.now(); writeLocal(); scheduleSave(); emit(); }
+// as preferências têm carimbo próprio: só contam como novas quando mudam de verdade (o relógio de estudo de outro aparelho não as desfaz)
+let setAnt = null; const setJ = () => JSON.stringify(S.st.settings);
+export function save() { if (setAnt !== null && setJ() !== setAnt) S.st.settingsAt = Date.now(); setAnt = setJ(); S.st.updatedAt = Date.now(); writeLocal(); scheduleSave(); emit(); }
 export function on(fn) { S.listeners.add(fn); return () => S.listeners.delete(fn); }
 function emit() { S.listeners.forEach(f => { try { f(S) } catch (e) { console.error(e) } }); }
 

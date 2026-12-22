@@ -34,7 +34,9 @@ export function merge(local, remote) {
   const out = { ...other, ...newest };
   out.created = Math.min(num(A.created) || Infinity, num(B.created) || Infinity);
   if (!isFinite(out.created)) out.created = Date.now();
-  out.settings = { ...other.settings, ...newest.settings };
+  // preferências (tema, cor, limite de novos): vale quem mexeu nelas por último, não quem estudou por último
+  const sN = num(other.settingsAt) > num(newest.settingsAt) ? other : newest, sO = sN === newest ? other : newest;
+  out.settings = { ...sO.settings, ...sN.settings }; out.settingsAt = num(sN.settingsAt);
   out.goals = { ...other.goals, ...newest.goals };
   out.name = newest.name || other.name || '';
   out.last = pickByTime(A.last, B.last, x => num(x && x.t));
