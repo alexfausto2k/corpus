@@ -512,6 +512,14 @@ def regras():
         anel = [raio('sacro', [cx + (rr + 2.5) * np.cos(a_), cy + (rr + 2.5) * np.sin(a_), 400], FRENTE, side=None) for a_ in np.linspace(0, 2 * np.pi, 12, endpoint=False)]
         zz = np.median([h[2] for h in anel if h is not None])
         A['forames-sacrais'] = pt([cx, cy, zz], 'sacro', 5, 'um forame sacral anterior direito (abertura real do modelo)', side=None, solto_=True)
+    # corrigidos à mão (21/12/2026): linhas nucais na altura da protuberância occipital externa e a meio caminho do forame magno; arco no ponto mais lateral
+    A['linha-nucal-superior']['p'] = [-25.6, 1530.1, 6.5]
+    A['linha-nucal-inferior']['p'] = [-16.9, 1512.9, 23.1]
+    A['protuberancia-occipital-interna']['p'] = [-0.5, 1532.3, 8.3]
+    A['arco-zigomatico']['p'] = [-61.1, 1510.2, 132.9]
+    A['forame-intervertebral']['p'] = [-18.0, 961.6, 72.5]
+    A['forame-transversario']['p'] = [-18.7, 1419.4, 85.0]
+    A['cabeca-radio']['p'] = [-232.0, 1042.7, 78.1]
     return A
 
 FALTAM = {  # sem regra confiável neste modelo: marcar depois no editor do atlas

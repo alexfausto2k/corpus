@@ -1,7 +1,7 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
-const CACHE = "corpus-d7bf913388";
-const EXTRA = 'corpus-cadaver'; // imagens da aba Cadáver: guardadas conforme o uso
+const CACHE = "corpus-a517f44234";
+const EXTRA = 'corpus-cadaver-2'; // imagens da aba Cadáver: guardadas conforme o uso
 const FILES = {
 "./": "ffcd92ed7c",
 "firestore.rules": "a3f57daeeb",
@@ -17,8 +17,8 @@ const FILES = {
 "atlas/visceras.txt": "6ac0e5da53",
 "css/app.css": "d17d584e1c",
 "css/gu_base.css": "bfec610765",
-"data/acidentes3d.json": "acc038468b",
-"data/cadaver.json": "99889bf850",
+"data/acidentes3d.json": "30b7449f66",
+"data/cadaver.json": "80e3f5b8e8",
 "data/cadaver_bl.json": "122771b7af",
 "data/cortes.json": "5b3bd3753f",
 "data/encefalo.json": "75de989073",
@@ -643,7 +643,7 @@ const FILES = {
 "js/srs.js": "6750c1c5e4",
 "js/store.js": "38f3c2d550",
 "js/tema.js": "1aa742d9f5",
-"js/views/atlas.js": "be91b972d3",
+"js/views/atlas.js": "d554b86bb3",
 "js/views/atlas_corte.js": "86b15c473c",
 "js/views/atlas_neuro.js": "f8cf68e8c2",
 "js/views/atlas_tronco.js": "1baff27283",

@@ -590,7 +590,7 @@ export async function render(v, arg) {
       if (String(spec).startsWith('acid:')) { // acidente ósseo: ponto de data/acidentes3d.json (lado direito), só se estiver à vista
         const a = ac3.a[spec.slice(5)]; let p = null;
         if (a) { const q = new THREE.Vector3(...a.p); if (!corte || !corte.st.on || corte.keeps(q)) { const dirC = cam.position.clone().sub(q).normalize(); for (const d of [0, 2, 4]) { const pp = q.clone().addScaledVector(dirC, d).project(cam); if (Math.abs(pp.x) < .97 && Math.abs(pp.y) < .97 && !occluded(pp)) { p = q.clone().project(cam); break; } } } }
-        if (!p) { faltam.push(txt); continue; }
+        if (!p) { faltam.push(txt); if (!o.forca || !a) continue; p = new THREE.Vector3(...a.p).project(cam); }
         out.push({ t: txt, x: (p.x + 1) / 2 * cw, y: (1 - p.y) / 2 * H, lado: Array.isArray(r) ? r[2] : r.lado }); continue;
       }
       const li = idLab.length + 1; idLab.push({ t: txt, lado: Array.isArray(r) ? r[2] : r.lado, min: r.min || 30 });
@@ -641,7 +641,7 @@ export async function render(v, arg) {
     sv.setAttribute('width', W); sv.setAttribute('height', H); sv.setAttribute('viewBox', `0 0 ${W} ${H}`); sv.innerHTML = svg;
     if (o.rotulosApp) placeLabels();
     renderer.render(scene, cam);
-    return { faltam, ok: out.map(l => l.t), escolhida: o.escolhida };
+    return { faltam, ok: out.map(l => l.t), escolhida: o.escolhida, pts: out.map(l => [l.x, l.y]) };
   };
 
   // ---------- início ----------

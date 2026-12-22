@@ -17,7 +17,7 @@ cache = 'corpus-' + hashlib.sha1(json.dumps(files, sort_keys=True).encode()).hex
 sw = f'''// Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
 const CACHE = "{cache}";
-const EXTRA = 'corpus-cadaver'; // imagens da aba Cadáver: guardadas conforme o uso
+const EXTRA = 'corpus-cadaver-2'; // imagens da aba Cadáver: guardadas conforme o uso
 const FILES = {json.dumps(files, indent=0, ensure_ascii=False)};
 const tell = m => self.clients.matchAll({{ includeUncontrolled: true }}).then(cs => cs.forEach(c => c.postMessage(m)));
 self.addEventListener('install', e => e.waitUntil((async () => {{
