@@ -8,6 +8,16 @@ export const CATS = {
 };
 const REG = { ms: 'Membro superior', mi: 'Membro inferior', tr: 'Tronco', pc: 'Pescoço', cb: 'Cabeça' };
 
+// frases dos cartões: a pergunta diz primeiro o que se pede e o nome sai como se lê
+const min = s => s.charAt(0).toLowerCase() + s.slice(1), mai = s => s.charAt(0).toUpperCase() + s.slice(1);
+const doMusculo = n => { n = n.replace(/\s*\(\d+\)$/, ''); return (/^\S*s(\s|$)/.test(n) && !/^(B[ií]|Trí|Quadrí)ceps|^\S*psoas/.test(n) ? 'dos músculos ' : 'do músculo ') + min(n); };
+const semAc = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// "Fossa ilíaca (osso do quadril, ílio)"; o osso não se repete quando já está no nome
+const comOsso = (n, osso) => { const b = osso.replace(/\s*\(([^()]*)\)/g, ', $1').split(', ').filter(p => !semAc(n).includes(semAc(p))).join(', '), o = semAc(osso.split(/[ (]/)[0]); return !b || semAc(n).includes(o) ? n : n.includes('(') ? `${n}, ${min(b)}` : `${n} (${min(b)})`; };
+// perguntas da aba Cadáver escritas como "Qual é a ação: músculo x?"
+const CVF = { 'Qual é a origem embriológica': 'origem embriológica', 'O que passa por': 'o que passa por aqui?', 'Que tipo de fibra tem': 'que tipos de fibra tem?', 'De que níveis da medula vem': 'níveis medulares de origem', 'Onde se fixa': 'fixações', 'Qual é a inervação': 'inervação', 'Qual é a ação': 'ação' };
+const cvFrente = f => { if (/ducto nasolacrimal \(canal ósseo\)/.test(f)) return 'Canal lacrimonasal: o que passa por aqui e onde se abre?'; const m = f.match(/^([^:]+): (.+)\?$/); return m && CVF[m[1]] ? `${mai(m[2])}: ${CVF[m[1]]}` : f; };
+
 let bank = null;
 export async function buildBank() {
   if (bank) return bank;
@@ -18,15 +28,15 @@ export async function buildBank() {
   for (const m of mu.m) {
     const reg = m.g.split('-')[0], grp = mu.grupos[m.g];
     const base = { reg, grp, k: m.id, sys: 'muscular', name: m.n };
-    add({ ...base, id: `m:${m.id}:o`, cat: 'oi', f: `Origem (fixação proximal) do m. ${m.n}`, b: m.o, x: m.i ? `Inserção: ${m.i}` : '' });
-    add({ ...base, id: `m:${m.id}:i`, cat: 'oi', f: `Inserção (fixação distal) do m. ${m.n}`, b: m.i, x: `Origem: ${m.o}` });
-    add({ ...base, id: `m:${m.id}:n`, cat: 'nv', f: `Inervação do m. ${m.n}`, b: `${m.nv}${m.rz ? ` (${m.rz})` : ''}`, x: m.cl || '' });
-    add({ ...base, id: `m:${m.id}:a`, cat: 'fn', f: `Ação (função) do m. ${m.n}`, b: m.a, x: m.cl || '' });
+    add({ ...base, id: `m:${m.id}:o`, cat: 'oi', f: `Origem ${doMusculo(m.n)}`, b: m.o, x: m.i ? `Inserção: ${m.i}` : '' });
+    add({ ...base, id: `m:${m.id}:i`, cat: 'oi', f: `Inserção ${doMusculo(m.n)}`, b: m.i, x: `Origem: ${m.o}` });
+    add({ ...base, id: `m:${m.id}:n`, cat: 'nv', f: `Inervação ${doMusculo(m.n)}`, b: `${m.nv}${m.rz ? ` (${m.rz})` : ''}`, x: m.cl || '' });
+    add({ ...base, id: `m:${m.id}:a`, cat: 'fn', f: `Ação ${doMusculo(m.n)}`, b: m.a, x: m.cl || '' });
   }
   for (const l of la.l) {
     const pass = l.t === 'passa';
     add({ id: `l:${l.id}`, cat: 'ac', reg: l.reg, grp: 'Acidentes ósseos', k: l.id, sys: 'esqueletico', name: l.n,
-      f: pass ? `O que passa por: ${l.n} (${l.osso})?` : l.t === 'ref' ? `${l.n} (${l.osso}): o que é e com o que se relaciona?` : `O que se fixa em: ${l.n} (${l.osso})?`, b: l.c, x: l.cl || '', go: a3.a[l.id] ? '#atlas-acid:' + l.id : '' });
+      f: `${comOsso(l.n, l.osso)}: ${pass ? 'o que passa por aqui?' : l.t === 'ref' ? 'o que é e com o que se relaciona?' : 'o que se fixa aqui?'}`, b: l.c, x: l.cl || '', go: a3.a[l.id] ? '#atlas-acid:' + l.id : '' });
   }
   // ossos do carpo: cada um é um osso (ficha em structures.json), não um acidente; o id l:<osso> mantém o progresso antigo
   for (const [k, id] of [['escafoide', 'escafoide'], ['semilunar', 'semilunar'], ['piramidal', 'piramidal'], ['pisiforme', 'pisiforme'], ['trapezio-osso', 'trapezio'], ['trapezoide', 'trapezoide'], ['capitato', 'capitato'], ['hamato', 'hamato']]) {
@@ -34,13 +44,13 @@ export async function buildBank() {
     add({ id: `l:${id}`, cat: 'ac', reg: 'ms', grp: 'Ossos do carpo', k, sys: 'esqueletico', name: o.n, f: `${o.n} (osso do carpo): onde fica e com o que se articula?`, b: `${o.loc}. ${o.mor}${o.rel && !o.rel.startsWith('Ver ') ? '. ' + o.rel : ''}`, x: o.cl || '', go: '#atlas-carpo' });
   }
   for (const p of ne.p) {
-    if (p.e) add({ id: `n:${p.id}:e`, cat: 'em', reg: 'neuro', grp: p.grp, k: p.id, sys: 'nervoso', name: p.n, f: `Origem embriológica: ${p.n}`, b: p.e, x: '' });
-    if (p.f) add({ id: `n:${p.id}:f`, cat: 'ne', reg: 'neuro', grp: p.grp, k: p.id, sys: 'nervoso', name: p.n, f: `${p.n}: o que controla / qual a função?`, b: p.f + (p.loc ? `\nLocalização: ${p.loc}` : ''), x: p.cl || '' });
+    if (p.e) add({ id: `n:${p.id}:e`, cat: 'em', reg: 'neuro', grp: p.grp, k: p.id, sys: 'nervoso', name: p.n, f: `${p.n}: origem embriológica`, b: p.e, x: '' });
+    if (p.f) add({ id: `n:${p.id}:f`, cat: 'ne', reg: 'neuro', grp: p.grp, k: p.id, sys: 'nervoso', name: p.n, f: `${p.n}: o que é e o que faz?`, b: p.f + (p.loc ? `\nLocalização: ${p.loc}` : ''), x: p.cl || '' });
   }
-  for (const v of ne.vesiculas) for (const s of v.s) add({ id: `v:${s.n}`, cat: 'em', reg: 'neuro', grp: 'Vesículas encefálicas', k: norm(s.n), sys: 'nervoso', name: s.n, f: `O que se origina do ${s.n.toLowerCase()} (vesícula do ${v.p.toLowerCase()})?`, b: `${s.d}. Cavidade: ${s.cav}.`, x: '' });
+  for (const v of ne.vesiculas) for (const s of v.s) add({ id: `v:${s.n}`, cat: 'em', reg: 'neuro', grp: 'Vesículas encefálicas', k: norm(s.n), sys: 'nervoso', name: s.n, f: `O que se origina do ${s.n.toLowerCase()} (${norm(v.p) === norm(s.n) ? 'vesícula primária que não se divide' : `vesícula do ${v.p.toLowerCase()}`})?`, b: `${s.d}. Cavidade: ${min(s.cav)}.`, x: '' });
   for (const n of ne.nc) {
-    add({ id: `nc:${n.n}:f`, cat: 'nc', reg: 'neuro', grp: 'Nervos cranianos', k: 'nc' + n.n, sys: 'nervoso', name: `NC ${n.n}`, f: `NC ${n.n} (${n.nome}): função e tipo`, b: `${n.tipo}. ${n.f}`, x: n.cl || '' });
-    add({ id: `nc:${n.n}:o`, cat: 'nc', reg: 'neuro', grp: 'Nervos cranianos', k: 'nc' + n.n, sys: 'nervoso', name: `NC ${n.n}`, f: `NC ${n.n} (${n.nome}): origem aparente e por onde sai do crânio`, b: `${n.orig}. Sai por: ${n.forame}.`, x: '' });
+    add({ id: `nc:${n.n}:f`, cat: 'nc', reg: 'neuro', grp: 'Nervos cranianos', k: 'nc' + n.n, sys: 'nervoso', name: `NC ${n.n}`, f: `Nervo ${min(n.nome)} (NC ${n.n}): tipo e função`, b: `${n.tipo}. ${n.f}`, x: n.cl || '' });
+    add({ id: `nc:${n.n}:o`, cat: 'nc', reg: 'neuro', grp: 'Nervos cranianos', k: 'nc' + n.n, sys: 'nervoso', name: `NC ${n.n}`, f: `Nervo ${min(n.nome)} (NC ${n.n}): origem aparente e por onde sai do crânio`, b: `${n.orig}.\nSai por: ${min(n.forame)}.`, x: '' });
   }
   for (const p of ne.plexos) for (const [n, rz, t] of p.ramos) add({ id: `px:${norm(n).replace(/ /g, '-')}`, cat: 'px', reg: 'neuro', grp: p.n, k: norm(n), sys: 'nervoso', name: n, f: `${n}: raízes e território`, b: `${rz}. ${t}`, x: '' });
   // Vísceras e grandes vasos (cardiovascular, respiratório, digestório)
@@ -48,7 +58,7 @@ export async function buildBank() {
     const base = { reg: x.g.split('-')[0], grp: vi.grupos[x.g], k: x.k3 || x.id, sys: x.sys, name: x.n };
     if (x.loc) add({ ...base, id: `vi:${x.id}:loc`, cat: 'vi', f: `${x.n}: localização e relações`, b: x.loc + (x.rel ? `\n${x.rel}` : ''), x: '' });
     if (x.mor) add({ ...base, id: `vi:${x.id}:mor`, cat: 'vi', f: `${x.n}: características morfológicas`, b: x.mor, x: '' });
-    if (x.irr) add({ ...base, id: `vi:${x.id}:irr`, cat: 'ir', f: `${x.n}: irrigação arterial`, b: x.irr, x: [x.ven && `Veias: ${x.ven}`, x.linf && `Linfa: ${x.linf}`].filter(Boolean).join('\n') });
+    if (x.irr) add({ ...base, id: `vi:${x.id}:irr`, cat: 'ir', f: `${x.n}: irrigação arterial`, b: x.irr, x: [x.ven && `Drenagem venosa: ${min(x.ven)}`, x.linf && `Drenagem linfática: ${min(x.linf)}`].filter(Boolean).join('\n') });
     if (x.inv) add({ ...base, id: `vi:${x.id}:inv`, cat: 'vi', f: `${x.n}: inervação`, b: x.inv, x: '' });
     if (x.fun) add({ ...base, id: `vi:${x.id}:fun`, cat: 'vi', f: `${x.n}: função`, b: x.fun, x: x.cl || '' });
     if (x.cl) add({ ...base, id: `vi:${x.id}:cl`, cat: 'cl', f: `${x.n}: principal correlação clínica`, b: x.cl, x: '' });
@@ -57,15 +67,16 @@ export async function buildBank() {
   for (const x of rg.r) {
     const base = { reg: 'topo', grp: rg.grupos[x.g], k: x.id, sys: 'topografica', name: x.n, cat: 'tp' };
     add({ ...base, id: `tp:${x.id}:lim`, f: `${x.n}: limites`, b: x.lim, x: '' });
-    add({ ...base, id: `tp:${x.id}:cont`, f: `${x.n}: o que passa ou o que contém`, b: x.cont, x: x.cl || '' });
+    add({ ...base, id: `tp:${x.id}:cont`, f: `${x.n}: conteúdo`, b: x.cont, x: x.cl || '' });
   }
+  const nota = (t, R) => /^Gabarito proposto pelo assistente/.test(t) ? 'Gabarito sugerido, sem a chave da apostila: confira com o professor.' : /útero/.test(t) && R && R.sys !== 'genital-fem' ? '' : t;
   // Identificação em fotos reais (um cartão por alfinete); peças de outros módulos e do atlas privado entram se existirem
   const extra = async f => { try { const r = await fetch(f); return r.ok ? await r.json() : null; } catch { return null; } };
   const L2 = [lab, await extra('data/lab2.json'), await extra('data/lab3.json'), await extra('data/lab_atlas.json'), await extra('data/lab_tronco.json')].filter(Boolean);
   for (const L of L2) for (const pc of L.pecas.filter(x => x.src2 !== 'pratica')) { const masks = pc.m.filter(m => m.box).map(m => m.box); pc.m.forEach((m, i) => {
     const R = L.regioes[pc.r];
     add({ id: `lab:${pc.id}:${i}`, cat: 'id', reg: L === lab ? 'gu' : pc.src2 === 'osteo' ? 'osteo' : pc.src2 === 'cadernos' ? 'cadernos' : pc.r === 'atlas-tronco' ? 'tronco' : 'lab2', grp: R ? R.n : 'Peças', sys: R ? R.sys : 'urinario', k: norm(m.n), name: m.n,
-      f: 'Qual estrutura está marcada?', img: pc.img, pin: [m.x, m.y], masks, b: m.n, x: m.note || (L.notas || {})[m.n] || lab.notas[m.n] || '', hint: lab.dicas[m.n] || '' });
+      f: 'Qual estrutura está marcada?', img: pc.img, pin: [m.x, m.y], masks, b: m.n, x: nota(m.note || (L.notas || {})[m.n] || lab.notas[m.n] || '', R), hint: lab.dicas[m.n] || '' });
   }); }
   // Prova prática · Prática 2: pranchas da turma recortadas por foto, rótulos cobertos e um destacado
   const PR = await extra('data/pratica.json');
@@ -80,7 +91,7 @@ export async function buildBank() {
   const CV = await extra('data/cadaver.json');
   if (CV) for (const L of [CV, ...(await Promise.all((CV.pacotes || []).map(extra))).filter(Boolean)]) for (const c of L.cards) {
     const base = { reg: 'cadaver', dk: c.dk, grp: c.g, sys: c.sys || 'topografica', k: c.k || c.id, name: c.n || c.b.slice(0, 60), x: c.x || '' };
-    add({ ...base, id: c.id, cat: c.img ? 'id' : 'cv', f: c.f, b: c.b, ...(c.img ? { img: c.img, img2: c.img2 || '', cr: (CV.creditos || {})[c.cr] || null } : {}), go: c.go || '' });
+    add({ ...base, id: c.id, cat: c.img ? 'id' : 'cv', f: cvFrente(c.f), b: c.b, ...(c.img ? { img: c.img, img2: c.img2 || '', cr: (CV.creditos || {})[c.cr] || null } : {}), go: c.go || '' });
   }
   bank = cards;
   return cards;
@@ -166,52 +177,97 @@ export function decks() {
   return D.map(d => ({ ...d, cards: d.aba && d.grupo !== TX ? mistura(cs.filter(d.f)) : cs.filter(d.f) })).filter(d => d.cards.length || (d.id !== 'tronco' && d.aba !== 'cadaver'));
 }
 
-// ---------- SM-2 ----------
-const MIN = 60e3, DAY = 864e5;
+// ---------- repetição espaçada (SM-2 com etapas de aprendizagem) ----------
+const MIN = 60e3, DAY = 864e5, VIRA = 4; // o dia de estudo vira às 4 h: quem estuda depois da meia-noite ainda está no mesmo dia
 const STEPS = [1 * MIN, 10 * MIN];
-export const isDue = (s, now = Date.now()) => s && s.d <= now;
+// começo (4 h) do dia de estudo que contém t, somando n dias
+const dia = (t, n = 0) => { const d = new Date(t); d.setHours(d.getHours() - VIRA); d.setHours(VIRA, 0, 0, 0); d.setDate(d.getDate() + n); return d.getTime(); };
+// revisão vence no dia, não na hora exata em que foi feita; cartão em aprendizagem vence no minuto
+let fim = [0, 0]; const fimDia = now => { if (now < fim[0] || now >= fim[1]) fim = [dia(now), dia(now, 1)]; return fim[1]; };
+export const isDue = (s, now = Date.now()) => !!s && (s.s === 'rev' ? s.d < fimDia(now) : s.d <= now);
 export function counts(cards, now = Date.now()) {
   let nw = 0, due = 0, learn = 0, rev = 0, mature = 0;
-  for (const c of cards) { const s = S.st.srs[c.id]; if (!s) nw++; else { if (s.d <= now) due++; if (s.s === 'learn') learn++; else { rev++; if (s.i >= 21) mature++; } } }
+  for (const c of cards) { const s = S.st.srs[c.id]; if (!s) nw++; else { if (isDue(s, now)) due++; if (s.s === 'learn') learn++; else { rev++; if (s.i >= 21) mature++; } } }
   return { nw, due, learn, rev, mature, total: cards.length };
 }
-export function newToday() { const k = new Date().toDateString(); return S.st.log.filter(l => l.k === 'card' && l.nw && new Date(l.t).toDateString() === k).length; }
+// novos vistos hoje, em qualquer baralho (cada cartão conta uma vez, mesmo que a sincronização traga o registro de volta)
+export function newToday() { const ini = dia(Date.now()); return new Set(S.st.log.filter(l => l.k === 'card' && l.nw && l.t >= ini).map(l => l.id)).size; }
+// quantos cartões deste conjunto vencem amanhã
+export function amanha(cards) { const a = dia(Date.now(), 1), b = dia(Date.now(), 2); return cards.filter(c => { const s = S.st.srs[c.id]; return s && s.d < b && (s.d >= a || s.s === 'learn'); }).length; }
 
-// grade: 0 Errei, 1 Difícil, 2 Médio, 3 Fácil
-export function preview(id, grade) { const s = next(S.st.srs[id], grade); return s.d - Date.now(); }
-function next(prev, g) {
+// g: 0 Errei, 1 Difícil, 2 Bom, 3 Fácil. O id dá a cada cartão um desvio próprio, para os aprendidos juntos não voltarem todos no mesmo dia.
+export function next(prev, g, id = '') {
   const now = Date.now();
   const s = prev ? { ...prev } : { s: 'learn', st: 0, i: 0, e: 2.5, r: 0, l: 0 };
+  const u = (hsh(id + ':' + s.r) % 2001) / 1000 - 1, solta = i => i < 3 ? i : Math.max(2, i + Math.round(u * Math.max(1, i * .08)));
+  const revisa = i => { s.s = 'rev'; s.i = Math.min(365, i); s.d = dia(now, s.i); };
   if (s.s === 'learn') {
+    // i > 0 na aprendizagem: cartão antigo que foi esquecido e volta com parte do intervalo
     if (g === 0) { s.st = 0; s.d = now + STEPS[0]; }
-    else if (g === 1) { s.d = now + (s.st === 0 ? 6 * MIN : STEPS[s.st]); }
-    else if (g === 2) { s.st++; if (s.st >= STEPS.length) { s.s = 'rev'; s.i = 1; s.d = now + DAY; } else s.d = now + STEPS[s.st]; }
-    else { s.s = 'rev'; s.i = 4; s.d = now + 4 * DAY; }
-  } else {
-    if (g === 0) { s.l++; s.e = Math.max(1.3, s.e - .2); s.s = 'learn'; s.st = 0; s.i = Math.max(1, Math.round(s.i * .5)); s.d = now + STEPS[0]; }
-    else {
-      if (g === 1) { s.e = Math.max(1.3, s.e - .15); s.i = Math.max(s.i + 1, Math.round(s.i * 1.2)); }
-      else if (g === 2) { s.i = Math.max(s.i + 1, Math.round(s.i * s.e)); }
-      else { s.e += .15; s.i = Math.max(s.i + 1, Math.round(s.i * s.e * 1.3)); }
-      s.i = Math.min(s.i, 365); s.d = now + s.i * DAY;
-    }
+    else if (g === 1) s.d = now + (s.st === 0 ? 6 * MIN : STEPS[1]);
+    else if (g === 2) { s.st++; if (s.st >= STEPS.length) revisa(Math.min(7, s.i || 1)); else s.d = now + STEPS[s.st]; }
+    else revisa(s.i ? Math.min(7, s.i) + 2 : solta(4));
+  } else if (g === 0) { s.l++; s.e = Math.max(1.3, s.e - .2); s.s = 'learn'; s.st = 1; s.i = Math.min(7, Math.max(1, Math.round(s.i * .25))); s.d = now + STEPS[1]; }
+  else {
+    // quem acertou com atraso ganha crédito pelo tempo que passou
+    const i = s.i, atraso = Math.max(0, (now - (s.last || now)) / DAY - i);
+    const dif = Math.max(i + 1, solta(Math.round(i * 1.2))), bom = Math.max(dif + 1, solta(Math.round((i + atraso / 2) * s.e))), fac = Math.max(bom + 1, solta(Math.round((i + atraso) * (s.e + .15) * 1.3)));
+    if (g === 1) s.e = Math.max(1.3, s.e - .15); else if (g === 3) s.e = Math.min(3.5, s.e + .15);
+    revisa(g === 1 ? dif : g === 2 ? bom : fac);
   }
   s.r++; s.last = now;
   return s;
 }
+export function preview(id, g) { const s = next(S.st.srs[id], g, id); return s.s === 'rev' ? s.i * DAY : s.d - Date.now(); }
 export function answer(card, g) {
   const wasNew = !S.st.srs[card.id];
-  S.st.srs[card.id] = next(S.st.srs[card.id], g);
+  const s = S.st.srs[card.id] = next(S.st.srs[card.id], g, card.id);
   master(card.k, g >= 2, { name: card.name, sys: card.sys, reg: card.reg, src: 'card' });
   log('card', { id: card.id, g, nw: wasNew ? 1 : 0, cat: card.cat, reg: card.reg, name: card.name });
+  return s;
 }
-export function fmtIvl(ms) { if (ms < 3600e3) return `${Math.max(1, Math.round(ms / 60e3))} min`; if (ms < DAY) return `${Math.round(ms / 3600e3)} h`; const d = Math.round(ms / DAY); return d < 31 ? `${d} d` : `${Math.round(d / 30)} m`; }
+export function fmtIvl(ms) { if (ms < 3600e3) return `${Math.max(1, Math.round(ms / 60e3))} min`; if (ms < DAY) return `${Math.round(ms / 3600e3)} h`; const d = Math.round(ms / DAY), m = Math.round(d / 30); return d === 1 ? '1 dia' : d < 31 ? `${d} dias` : m === 1 ? '1 mês' : `${m} meses`; }
 
-// Fila de estudo: vencidos primeiro, depois novos até o limite diário.
-export function queue(cards, { cram = false } = {}) {
-  const now = Date.now();
-  const due = cards.filter(c => S.st.srs[c.id] && S.st.srs[c.id].d <= now).sort((a, b) => S.st.srs[a.id].d - S.st.srs[b.id].d);
-  const left = Math.max(0, S.st.settings.newPerDay - newToday());
-  const fresh = cards.filter(c => !S.st.srs[c.id]).slice(0, cram ? 50 : left);
-  return [...due, ...fresh];
+// Fila do dia: revisões vencidas (as mais atrasadas primeiro) com os novos distribuídos entre elas, até o limite diário.
+export function queue(cards, { cram = 0 } = {}) {
+  const now = Date.now(), hoje = dia(now), st = S.st.srs;
+  const due = cards.filter(c => isDue(st[c.id], now)).map(c => [dia(st[c.id].d), hsh(c.id + hoje), c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+  // novos: primeiro os dos assuntos que o estudante já começou, do mais recente para o mais antigo
+  const visto = new Map(); for (const c of cards) { const s = st[c.id], k = c.reg + c.grp; if (s && (s.last || 0) > (visto.get(k) || 0)) visto.set(k, s.last); }
+  const v = c => visto.get(c.reg + c.grp) || 0, n = cram || Math.max(0, S.st.settings.newPerDay - newToday());
+  const fresh = n ? cards.filter(c => !st[c.id]).map((c, i) => [v(c), i, c]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, n).map(x => x[2]) : [];
+  const pos = l => l.map((c, i) => [(i + .5) / l.length, c]);
+  return [...pos(due), ...pos(fresh)].sort((a, b) => a[0] - b[0]).map(x => x[1]);
+}
+
+// Sessão: decide o próximo cartão. O que está em aprendizagem volta quando chega a hora (ou no fim, se só faltar ele);
+// cartões da mesma estrutura ficam o mais longe possível um do outro, porque um entrega a resposta do outro.
+export function sessao(cards, op) {
+  let fila = queue(cards, op), volta = [], atual = null, vistos = [], hist = [];
+  const idade = c => { const i = vistos.lastIndexOf(c.k); return i < 0 ? 99 : vistos.length - 1 - i; };
+  const escolhe = l => { let b = 0, bi = -1; for (let i = 0; i < Math.min(l.length, 40); i++) { const x = Math.min(6, idade(l[i].c || l[i])); if (x > bi) { b = i; bi = x; } } return b; };
+  const proximo = (tira = true) => {
+    const now = Date.now(); fila = fila.filter(c => !S.st.srs[c.id] || isDue(S.st.srs[c.id], now)); // o outro aparelho pode ter adiantado
+    const prontos = volta.filter(x => x.d <= now && idade(x.c) > 1).sort((a, b) => a.d - b.d);
+    const doAp = prontos.length ? prontos : fila.length ? null : [...volta].sort((a, b) => Math.min(2, idade(b.c)) - Math.min(2, idade(a.c)) || a.d - b.d);
+    if (doAp) { const x = doAp[0]; if (x && tira) volta = volta.filter(y => y !== x); return x ? x.c : null; }
+    const i = escolhe(fila), c = fila[i]; if (tira) fila = fila.filter((_, j) => j !== i); return c;
+  };
+  const anda = () => { atual = proximo(); if (atual) vistos.push(atual.k); };
+  anda();
+  return {
+    get atual() { return atual; }, get resta() { return fila.length + volta.length + (atual ? 1 : 0); }, get feitos() { return hist.length; }, get hist() { return hist; },
+    espia: () => atual && proximo(false), pula: anda, // imagem que não abriu: fica para depois, sem nota
+    nota(g) {
+      const c = atual, s0 = S.st.srs[c.id], m0 = S.st.mastery[c.k]; hist.push({ c, g, s: s0 && { ...s0 }, m: m0 && { ...m0 }, fila, volta, vistos: [...vistos] });
+      const s = answer(c, g); if (s.s === 'learn') volta = [...volta, { c, d: s.d }]; anda();
+    },
+    desfaz() {
+      const h = hist.pop(); if (!h) return false; const { c } = h;
+      if (h.s) S.st.srs[c.id] = h.s; else delete S.st.srs[c.id];
+      if (c.k) { if (h.m) S.st.mastery[c.k] = h.m; else delete S.st.mastery[c.k]; }
+      const i = S.st.log.findIndex(x => x.k === 'card' && x.id === c.id); if (i >= 0) S.st.log.splice(i, 1);
+      save(); ({ fila, volta, vistos } = h); atual = c; return true;
+    }
+  };
 }
