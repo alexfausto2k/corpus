@@ -188,7 +188,7 @@
 
 .res .tw{overflow-x:auto;margin:0 0 12px;-webkit-overflow-scrolling:touch}
 
-.res table.dense{width:100%;border-collapse:collapse;font-size:14.5px;min-width:520px}
+.res table.dense{width:100%;border-collapse:collapse;font-size:14.5px}
 
 .res table.dense th{background:var(--ink);color:var(--paper);text-align:left;font-weight:600;padding:6px 8px}
 
@@ -211,9 +211,7 @@
 
 .res figure.fig svg{display:block;width:100%;min-width:600px;height:auto}
 
-.res figure.img img{display:block;max-width:100%;max-height:520px;margin:0 auto;border-radius:4px}
-
-.res figure.sm img{max-height:420px}
+.res figure.img img{display:block;max-width:100%;margin:0 auto}
 
 .res figcaption{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.45}
 
@@ -254,8 +252,6 @@
 .res .ideias{border-radius:14px}
 
 .res .legend{border-radius:14px}
-
-.res table.dense{border-radius:12px;overflow:hidden}
 
 .res figure.fig .sx,.res figure.img .ib{border-radius:14px}
 
@@ -331,7 +327,7 @@
 .res.res .chip,.res.res .mini{background:none;border:0;padding:0;color:inherit;font:inherit}
 .res.res a.atl{background:none;padding:0;border-radius:0;font:600 14px/1.3 var(--fu);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--bd)}.res.res a.atl::before{display:none}
 .res.res .var{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:14px 0 0;color:var(--ink2);font:450 16px/1.55 var(--fr)}.res.res .var::before{font:640 15px/1.4 var(--fu);letter-spacing:0;text-transform:none;color:var(--ink)}
-.res.res figure.fig{margin:30px 0;border:0;background:none;padding:0;box-shadow:none}.res.res figure.fig>img{border:0;border-radius:0;max-height:620px;background:#f4f1ea}.res.res .fig svg{border-radius:0}.res.res figcaption{font:450 14px/1.5 var(--fu);color:var(--mut);text-align:left!important;margin-top:10px;max-width:70ch}
+.res.res figure.fig{margin:30px 0;border:0;background:none;padding:0;box-shadow:none}.res.res figure.fig>img{border:0;border-radius:0;background:#f4f1ea}.res.res .fig svg{border-radius:0}.res.res figcaption{font:450 14px/1.5 var(--fu);color:var(--mut);text-align:left!important;margin-top:10px;max-width:70ch}
 .res.res .ideias{border:0;background:none;padding:0;margin:0}.res.res .ideias ol{padding-left:1.25em}.res.res .cover-grid:empty{display:none}
 .res.res .note{font:450 15px/1.5 var(--fu);color:var(--mut)}
 @media (max-width:720px){.res.res{font-size:17.5px}.res.res h2{font-size:25px}.res.res .box.key{padding:16px 18px;font-size:17px}}
@@ -342,4 +338,15 @@
 .res.res figcaption a.atl{white-space:nowrap;margin-left:6px}
 .res.res figure.fig .sx,.res.res figure.img .ib{background:#f7f3ea;border:0;border-radius:0;padding:14px}
 .res.res .fontes{border-top:1px solid var(--line);font:450 14px/1.55 var(--fu);color:var(--mut);padding:14px 0}.res.res .fontes summary{cursor:pointer;font-weight:600;color:var(--ink)}.res.res .fontes .meta{margin:10px 0 0;font:inherit;max-width:70ch}
-@media (max-width:640px){.res.res table.stack thead{display:none}.res.res table.stack,.res.res table.stack tbody{display:block}.res.res table.stack tr{display:block;padding:14px 0;border-bottom:1px solid var(--line)}.res.res table.stack td{display:block;border:0;padding:3px 0;width:auto}.res.res table.stack td:first-child{font-size:16.5px;padding-bottom:4px}.res.res table.stack td[data-l]::before{content:attr(data-l);display:block;color:var(--mut);font-size:13px;margin-top:5px}.res.res table.stack td:empty{display:none}}
+@media (max-width:640px){.res.res table.stack thead{display:none}.res.res table.stack,.res.res table.stack tbody{display:block}.res.res table.stack tr{display:block;padding:14px 0;border-bottom:1px solid var(--line)}.res.res table.stack td{display:flow-root;border:0;padding:3px 0;width:auto}.res.res table.stack td:first-child{font-size:16.5px;padding-bottom:4px}.res.res table.stack td[data-l]{padding-left:7.4em}.res.res table.stack td[data-l]::before{content:attr(data-l);float:left;width:6.9em;margin-left:-7.4em;color:var(--mut);font-weight:450}.res.res table.stack td:empty{display:none}
+ .res.res table:not(.stack){font-size:14px}.res.res figure.fig .sx{padding:10px}.res.res figure.fig .sx svg{min-width:760px}}
+.res .amp{cursor:zoom-in}.res .amp:focus-visible,.res a:focus-visible,.res summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.res.res p,.res.res li,.res.res figcaption{text-wrap:pretty}
+/* no escuro as figuras claras perdem um pouco de brilho, como no resto do app */
+.res figure img,.res figure .sx{filter:brightness(var(--luz,1))}
+/* linha de leitura curta também dentro das caixas */
+.res.res .box:not(:has(table,figure)),.res.res .var{max-width:70ch}
+/* esquema dentro de duas colunas fica pequeno demais: ocupa a largura toda */
+.res .grid2:has(figure.fig svg){grid-template-columns:minmax(0,1fr)}
+.res .adia{content-visibility:auto;contain-intrinsic-size:auto 2600px}
+@media print{.res.res,.res.res .box.box{font-size:11.5pt}.res.res p,.res.res ul,.res.res ol,.res.res .box.box,.res.res .var,.res.res figcaption{max-width:none}.res .adia{content-visibility:visible}.res.res section{margin-bottom:26pt}.res.res h2,.res.res h3,.res.res h4,.res.res .tag{break-after:avoid}.res.res tr,.res.res figure,.res.res .box.key{break-inside:avoid}.res.res .box{margin:14pt 0}.res.res table.dense,.res.res table{font-size:9.5pt}.res.res figure.fig .sx{overflow:visible}.res.res figure.fig svg{min-width:0;max-height:200mm}.res.res figure.fig>img,.res.res figure.img img{max-height:110mm;width:auto}.res.res .tblwrap{overflow:visible}.res.res a{color:inherit;text-decoration:none!important}.res.res figcaption a.atl{display:none!important}}

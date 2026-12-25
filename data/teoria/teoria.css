@@ -13,7 +13,7 @@
 .res .var{font:14px/1.55 var(--fu);background:light-dark(#fff4e0,#2e2410);border-left:3px solid light-dark(#e67700,#ffc078);padding:10px 14px;border-radius:8px;margin:10px 0}
 .res .var::before{content:"Divergência entre fontes";display:block;font:700 11px/1.4 var(--fu);letter-spacing:.06em;text-transform:uppercase;color:light-dark(#b35c00,#ffc078);margin-bottom:4px}
 /* figuras renderizadas do Atlas 3D (oficina/figuras3d.py): fundo claro próprio, funciona no tema escuro */
-.res figure.fig>img{display:block;width:auto;max-width:100%;max-height:560px;height:auto;margin:0 auto;border-radius:12px;border:1px solid var(--line);background:#f4f1ea}
+.res figure.fig>img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:12px;border:1px solid var(--line);background:#f4f1ea}
 .res figure.fig>img+figcaption{text-align:center}
 .res figure.fig figcaption a.atl{margin-left:6px;vertical-align:baseline}
 
