@@ -1,7 +1,7 @@
 // Aba Cadáver: flashcards que seguem o roteiro do baralho ComprehensiveCadaver, em português.
 import { esc, abas } from '../core.js';
 import { buildBank, decks, CADAVER, allCards, mistura } from '../srs.js';
-import { study, tres, linha, colunas } from './flashcards.js';
+import { study, tres, linha, colunas, pendentes } from './flashcards.js';
 
 export async function render(v, arg) {
   await buildBank();
@@ -9,7 +9,7 @@ export async function render(v, arg) {
   if (arg === 'tudo') return study(v, { id: 'cv-tudo', n: 'Cadáver · tudo', cards: todos }, '#cadaver');
   const d = arg && D.find(x => x.id === 'cv-' + arg); if (d) return study(v, { ...d, n: d.n }, '#cadaver');
   const T = tres(todos), due = T.rv + T.ap, CN = { 'Identificação · Atlas 3D': 'Identificação no Atlas' };
-  const G = [...new Set(CADAVER.map(x => x[3]))].map(g => [CN[g] || g, D.filter(d => d.grupo === g).map(d => linha({ ...d, n: d.n.replace(/^Peças · /, '') }, '#cadaver-' + d.id.slice(3))).join('')]).filter(g => g[1]);
+  const G = [...new Set(CADAVER.map(x => x[3]))].map(g => [CN[g] || g, pendentes(D.filter(d => d.grupo === g)).map(d => linha({ ...d, n: d.n.replace(/^Peças · /, '') }, '#cadaver-' + d.id.slice(3))).join('')]).filter(g => g[1]);
   v.innerHTML = `<h1>Praticar</h1>${abas('cadaver')}
   <div class="hj"><p class="g">${due ? `${due} para hoje` : `${todos.length} cartões`}</p><a class="btn p" href="#cadaver-tudo">${due ? 'Revisar agora' : 'Estudar misturado'}</a></div>
   ${colunas(G)}

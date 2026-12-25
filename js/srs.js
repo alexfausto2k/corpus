@@ -257,7 +257,7 @@ export function sessao(cards, op) {
   anda();
   return {
     get atual() { return atual; }, get resta() { return fila.length + volta.length + (atual ? 1 : 0); }, get feitos() { return hist.length; }, get hist() { return hist; },
-    espia: () => atual && proximo(false),
+    espia: () => atual && proximo(false), pula: anda, // imagem que não abriu: fica para depois, sem nota
     nota(g) {
       const c = atual, s0 = S.st.srs[c.id], m0 = S.st.mastery[c.k]; hist.push({ c, g, s: s0 && { ...s0 }, m: m0 && { ...m0 }, fila, volta, vistos: [...vistos] });
       const s = answer(c, g); if (s.s === 'learn') volta = [...volta, { c, d: s.d }]; anda();
