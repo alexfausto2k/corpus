@@ -6,7 +6,7 @@ R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MS = [x for g in json.load(open(f'{R}/atlas/manifest.json'))['groups'].values() for x in g['meshes']]
 # ficha -> malhas do alvo, quando não são todas as da mesma chave
 ALVO_M = {'iliopsoas': ['iliaco', 'psoas-maior'], 'flexor-curto-do-dedo-minimo-pe': None, 'triceps-sural': ['triceps-sural', 'gastrocnemio', 'soleo']}
-FUNDOS = {'piramidal': {}, 'genio-hioideo': dict(vistas=[[0, -.9, .45], [0, -.6, .8]], minBox=120), 'reto-anterior-da-cabeca': dict(vistas=[[0, -.25, 1], [-.3, -.3, 1]], minBox=150)}
+FUNDOS = {'occipitofrontal': dict(vistas=['latd']), 'piramidal': {}, 'genio-hioideo': dict(vistas=[[0, -.9, .45], [0, -.6, .8]], minBox=120), 'reto-anterior-da-cabeca': dict(vistas=[[0, -.25, 1], [-.3, -.3, 1]], minBox=150)}
 CR = ['frontal', 'parietal']
 CEREBRO = 'giro-frontal-superior giro-frontal-medio giro-frontal-inferior giro-pre-central giros-orbitais giro-pos-central lobulo-parietal-superior giro-supramarginal giro-angular giro-temporal-superior giro-temporal-medio giro-temporal-inferior giro-fusiforme lobo-occipital insula giro-do-cingulo giro-para-hipocampal'.split()
 def pecas(PESOS, SEIS, ossos_de, AJUSTE):
@@ -26,7 +26,6 @@ def pecas(PESOS, SEIS, ossos_de, AJUSTE):
     cam = lambda i, n, p, vista: v(i, n, ['car'], ['coracao'], cor=None, isolar=True, viz=[q for q in CO[3:6] if i != 'atrio-esquerdo' or q != 'aorta'] + ['arterias-coronarias', 'veias-cardiacas'], zoom=1.25, vistas=None, vista=vista, pts=[p])
     yield cam('atrio-direito', 'Átrio direito', [-25, 1245, 115], [-.8, .1, .7]); yield cam('ventriculo-direito', 'Ventrículo direito', [25, 1215, 165], [0, 0, 1])
     yield cam('atrio-esquerdo', 'Átrio esquerdo', [22, 1245, 75], [.15, .1, -1]); yield cam('ventriculo-esquerdo', 'Ventrículo esquerdo', [62, 1218, 125], [1, 0, .25])
-    yield v('valvas', 'Valvas cardíacas', ['car'], ['coracao|Valva mitral', 'coracao|Valva tricúspide', 'coracao|Valva do tronco pulmonar'], isolar=True, viz=['coracao|Coração (parede)'], transp=['coracao|Coração (parede)'], vistas=None, vista=[-.1, .75, .65], minBox=100)
     yield v('coronaria-esquerda', 'Artéria coronária esquerda', ['car'], ['arterias-coronarias|Tronco da coronária esquerda', 'arterias-coronarias|Ramo circunflexo', 'arterias-coronarias|Ramo interventricular anterior', 'arterias-coronarias|Ramos septais interventriculares|E'], isolar=True, viz=['coracao', 'aorta'])
     yield v('coronaria-direita', 'Artéria coronária direita', ['car'], ['arterias-coronarias|Artéria coronária direita', 'arterias-coronarias|Ramo marginal direito', 'arterias-coronarias|Ramo interventricular posterior', 'arterias-coronarias|Ramo posterolateral direito'], isolar=True, viz=['coracao', 'aorta'])
     yield v('veias-coracao', 'Veias do coração e seio coronário', ['car'], ['veias-cardiacas'], isolar=True, viz=['coracao', 'aorta'])

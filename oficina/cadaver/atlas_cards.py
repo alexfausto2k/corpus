@@ -223,7 +223,7 @@ def nome(i): return f"img/cadaver/atlas/{i.replace(':', '-')}.webp"
 def main():
     arg = lambda k, d: next((a.split('=', 1)[1] for a in sys.argv if a.startswith(f'--{k}=')), d); so, tempo = arg('so', None), float(arg('tempo', 1e9)); W, H = 800, 640; ini = time.time()
     from pecas_spec import pecas
-    T = [*estruturas(), *acidentes(), *pecas(PESOS, SEIS, ossos_de, AJUSTE)]; T = [t for t in T if (not so or re.search(so, t['id'])) and t['s'] in arg('s', t['s']).split(',')]; T.sort(key=lambda t: (','.join(t['o']['sys']), t['id']))
+    T = [*estruturas(), *acidentes(), *pecas(PESOS, SEIS, ossos_de, AJUSTE)]; EXISTE = {t['id'] for t in T}; T = [t for t in T if (not so or re.search(so, t['id'])) and t['s'] in arg('s', t['s']).split(',')]; T.sort(key=lambda t: (','.join(t['o']['sys']), t['id']))
     D = os.path.join(R, 'oficina/cadaver'); feito = '/tmp/atlas_cards_feito.json'; F = json.load(open(feito)) if os.path.exists(feito) else {}
     if '--refaz' in sys.argv: F = {i: m for i, m in F.items() if so and not re.search(so, i)}
     TEM = {c['id'] for c in json.load(open(f'{D}/atlas_cards.json'))}  # quem já tem cartão é refeito mesmo aparecendo pouco
@@ -264,6 +264,6 @@ def main():
     finally: srv.terminate(); json.dump(F, open(feito, 'w'), ensure_ascii=False)
     # metadata: cada arquivo mantém a ordem que já tinha
     for arq, quais in (('atlas_cards.json', lambda i: not i.startswith('pc:')), ('pecas_extra.json', lambda i: i.startswith('pc:'))):
-        q = os.path.join(D, arq); V = {c['id']: c for c in json.load(open(q))} if os.path.exists(q) else {}; V.update({i: m for i, m in F.items() if m and quais(i) and (i in V or i.startswith('pc:') or '--novos' in sys.argv)}); json.dump(list(V.values()), open(q, 'w'), ensure_ascii=False)
+        q = os.path.join(D, arq); V = {c['id']: c for c in json.load(open(q))} if os.path.exists(q) else {}; V.update({i: m for i, m in F.items() if m and quais(i) and (i in V or i.startswith('pc:') or '--novos' in sys.argv)}); json.dump([c for i, c in V.items() if i in EXISTE or not i.startswith('pc:')], open(q, 'w'), ensure_ascii=False)
     print('faltam', len(T) - n - sum(1 for t in T if t['id'] in F and not F[t['id']]), flush=True)
 if __name__ == '__main__': main()
