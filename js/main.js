@@ -69,20 +69,41 @@ export function route() {
   const name = Object.keys(VIEWS).find(v => h === v || h.startsWith(v + '-')) || 'inicio';
   return { name, arg: h.length > name.length ? h.slice(name.length + 1) : '' };
 }
-let cleanup = null, token = 0, antes = null;
+let cleanup = null, token = 0, antes = null, indo = -1;
 const ORDEM = ['inicio', 'teoria', 'flashcards', 'laboratorio', 'cadaver', 'simulados', 'atlas', 'progresso'];
-// Troca de tela: a nova é montada antes de aparecer e entra com um deslize curto na direção do menu.
+const espere = ms => new Promise(ok => setTimeout(ok, ms));
+// A peça viaja: a figura tocada (ou a figura da tela) vai até a figura da tela nova. Quem quiser escolher o elemento marca com data-peca.
+const PECA = '[data-peca],.sess-f,.peca,.corpo'; let toque = null, levadas = [];
+const cabe = e => { const b = e.getBoundingClientRect(); return b.width > 60 && b.height > 60 && b.bottom > 40 && b.top < innerHeight - 40 && getComputedStyle(e).visibility !== 'hidden'; };
+const acha = r => r ? $$(PECA, r).find(cabe) : null;
+const solta = () => { for (const e of levadas) e.style.viewTransitionName = ''; levadas = []; };
+const leva = e => { if (e) { e.style.viewTransitionName = 'peca'; levadas.push(e); } };
+// quem toca num link já começa a baixar a tela de destino
+const adianta = e => { const a = e.target.closest?.('a[href^="#"]'); if (!a) return; const h = a.getAttribute('href').slice(1), n = Object.keys(VIEWS).find(x => h === x || h.startsWith(x + '-')); if (n) VIEWS[n]().catch(() => { }); };
+addEventListener('pointerdown', adianta, { capture: true, passive: true }); addEventListener('pointerover', adianta, { capture: true, passive: true });
+addEventListener('click', e => { toque = { el: e.target.closest?.('#view a,#view button'), t: performance.now() }; }, true);
+// Troca de tela: o menu responde na hora, a tela antiga segue viva enquanto o código da nova chega, e só então a foto é tirada.
 function render(ev) {
-  const r = route(), my = ++token, de = antes, raiz = document.documentElement; antes = r;
+  if (!ev && indo === token) return Promise.resolve(); // já há uma troca a caminho: a atualização em segundo plano não a atropela
+  const r = route(), my = ++token, de = antes, raiz = document.documentElement;
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pesada = r.name === 'atlas' || (de && de.name === 'atlas'); // com o 3D do Atlas, fotografar a tela trava alguns aparelhos
-  if (!de || !ev || calmo || pesada || document.hidden || !document.startViewTransition) { const p = pinta(r, my, ev); if (de && ev && !calmo) $('#view').classList.add('entra'); return p; }
-  const lado = de.name === r.name ? (!!r.arg - !!de.arg) : Math.sign(ORDEM.indexOf(r.name) - ORDEM.indexOf(de.name));
-  raiz.dataset.vai = lado > 0 ? 'dir' : lado < 0 ? 'esq' : 'fica';
-  const t = document.startViewTransition(() => Promise.race([pinta(r, my, ev), new Promise(ok => setTimeout(ok, 320))]));
-  t.ready.catch(() => { }); t.updateCallbackDone.catch(() => { }); t.finished.catch(() => { }).finally(() => { if (my === token) delete raiz.dataset.vai; });
+  if (!de || !ev || calmo || pesada || document.hidden || !document.startViewTransition) { const p = pinta(r, my, ev); if (de && ev) $('#view').classList.add('entra'); return p; }
+  indo = my; const lado = de.name === r.name ? (!!r.arg - !!de.arg) : Math.sign(ORDEM.indexOf(r.name) - ORDEM.indexOf(de.name));
+  const nasce = toque && performance.now() - toque.t < 1500 && toque.el; toque = null; paintNav();
+  return Promise.race([VIEWS[r.name]().catch(() => { }), espere(400)]).then(() => {
+    if (my !== token) return; // outro toque chegou antes: vale o último
+    solta(); raiz.dataset.vai = lado > 0 ? 'dir' : lado < 0 ? 'esq' : 'fica'; leva((nasce && nasce.isConnected && acha(nasce)) || acha($('#view')));
+    const t = document.startViewTransition(async () => {
+      if (my !== token) return; let deu = false; const teto = espere(180).then(() => { deu = true; }); // com a tela congelada, nunca mais que isto
+      await Promise.race([pinta(r, my, ev), teto]); if (my !== token) return;
+      const a = acha($('#view')), im = a && (a.matches('img') ? a : a.querySelector('img')); if (im && im.src && !deu) await Promise.race([im.decode().catch(() => { }), teto]); if (my === token) leva(a);
+    });
+    t.ready.catch(() => { }); t.updateCallbackDone.catch(() => { }); t.finished.catch(() => { }).finally(() => { if (my === token) { delete raiz.dataset.vai; solta(); } });
+  });
 }
 async function pinta(r, my, ev) {
+  if (my !== token) return; antes = r; indo = -1;
   const y = ev ? 0 : scrollY; // sem evento é só atualização: não fecha a busca nem volta ao topo
   if (cleanup) { try { cleanup(); } catch { } cleanup = null; }
   paintNav(); if (ev) fechaBusca();

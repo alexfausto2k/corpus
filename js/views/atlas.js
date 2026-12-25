@@ -14,6 +14,14 @@ const SYS = {
 const REG = [['', 'Corpo inteiro'], ['cabeca', 'Cabeça'], ['pescoco', 'Pescoço'], ['torax', 'Tórax'], ['abdome', 'Abdome'], ['pelve', 'Pelve'], ['dorso', 'Dorso'], ['ms', 'Membro superior'], ['mi', 'Membro inferior']];
 const GESSO = '#e2cabf', CORAL = '#dc6a45';
 const GLABEL = { esqueleto: 'Esqueleto', musculos: 'Músculos', neuro: 'Encéfalo e nervos', visceras: 'Vísceras e vasos' };
+// ícones de linha da barra e das ações da ficha
+const ICO = {
+  buscar: ic('search'), camadas: ic('layers'), vistas: ic('eye'), encefalo: ic('sys-neuro'), desafio: ic('target'), mais: ic('more'),
+  corte: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 4.800a7.500 7.500 0 0 0 0 14.400ZM15 4.900a7.500 7.500 0 0 1 0 14.200"/><path d="M12.250 2v20" stroke-dasharray="2.500 2.500"/></svg>',
+  iso: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.500"/></svg>',
+  hide: ic('eyeoff'), focus: ic('zin'), tr: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.500" cy="12" r="6"/><path d="M13.500 6.600a6 6 0 1 1 0 10.800" stroke-dasharray="2.400 2.400"/></svg>'
+};
+const FERR = { buscar: 'Buscar', camadas: 'Camadas', vistas: 'Vistas', corte: 'Cortar', encefalo: 'Encéfalo', desafio: 'Desafio', mais: 'Mais' };
 const veinish = k => /veia|veias|porta|cava|jugular|cardiacas/.test(k);
 // luz de ambiente (sala com painéis de luz), para reflexos suaves e sombreado mais natural
 function ambiente(renderer) {
@@ -37,7 +45,7 @@ export async function render(v, arg) {
   v.innerHTML = `<div class="atlas" id="atl">
   <div class="a3c" id="a3c"><canvas id="cv" role="img" aria-label="Modelo 3D do corpo humano: arraste para girar, use a roda ou dois dedos para aproximar"></canvas><div class="a3tip" id="tip"></div><div class="a3load" id="a3l" role="status"></div></div>
   <aside class="a3sys" id="a3sw" aria-label="Sistemas"><div class="sysl" id="a3sys"></div></aside>
-  <div class="a3pn" id="a3s"><div class="fch"><button class="btn g" data-fecha>Fechar</button></div><div class="rol">
+  <div class="a3pn" id="a3s"><div class="fch"><h2 id="a3t"></h2><button class="btn g s" data-fecha>Fechar</button></div><div class="rol">
     <section data-p="buscar"><div><input class="in" id="a3q" type="search" enterkeyhint="search" placeholder="Nome da estrutura" aria-label="Buscar estrutura no modelo" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="a3r"><div class="sres" id="a3r" role="listbox" aria-label="Resultados"></div></div></section>
     <section data-p="camadas"><div id="a3sm"></div>
       <label class="f">Região<select class="in" id="a3reg">${REG.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
@@ -54,7 +62,7 @@ export async function render(v, arg) {
     <section data-p="mais"><div class="a3v" style="grid-template-columns:1fr"><button data-ir="encefalo">Encéfalo e tronco</button><button data-ir="desafio">Desafio</button></div></section>
     <section data-p="encefalo" id="a3neu"></section>
     <section data-p="desafio"><p>Encontre no modelo a estrutura pedida, contra o relógio.</p><button class="btn p" id="chalBtn" style="justify-self:start">Montar desafio</button><div id="rank"></div></section></div></div>
-  <button class="a3vt" id="a3vt" hidden>Mostrar tudo</button><div class="a3bar" id="a3bar" role="toolbar" aria-label="Ferramentas do Atlas">${[['buscar', 'Buscar'], ['camadas', 'Camadas'], ['vistas', 'Vistas'], ['corte', 'Cortar'], ['encefalo', 'Encéfalo'], ['desafio', 'Desafio'], ['mais', 'Mais']].map(([k, n]) => `<button data-pn="${k}" aria-expanded="false">${n}</button>`).join('')}</div>
+  <button class="a3vt" id="a3vt" hidden>Mostrar tudo</button><div class="a3bar" id="a3bar" role="toolbar" aria-label="Ferramentas do Atlas">${[['buscar'], ['camadas', 'vistas', 'corte'], ['encefalo', 'desafio', 'mais']].map(g => `<div role="group">${g.map(k => `<button data-pn="${k}" aria-expanded="false">${ICO[k]}<span>${FERR[k]}</span></button>`).join('')}</div>`).join('')}</div>
   <aside class="a3fx" id="a3f" aria-label="Ficha da estrutura" aria-live="polite"><div class="rol"></div></aside></div>`;
   const atl = $('#atl', v), cvs = $('#cv', v), host = $('#a3c', v), fx = $('#a3f', v), side = $('#a3s', v), neu = $('#a3neu', v);
   atl.classList.add('nofx'); fx.style.display = 'none';
@@ -63,6 +71,11 @@ export async function render(v, arg) {
     const ab = side.classList.contains('on') && side.dataset.p === k, vai = !!k && !ab, foco = side.contains(document.activeElement), antes = side.dataset.p;
     side.classList.toggle('on', vai); side.dataset.p = k || ''; if (vai) side.lastElementChild.scrollTop = 0; $$('section', side).forEach(x => x.classList.toggle('on', x.dataset.p === k));
     $$('#a3bar button', v).forEach(b => { const o = vai && b.dataset.pn === k; b.classList.toggle('on', o); b.setAttribute('aria-expanded', o); });
+    if (vai) { // o painel nasce do botão que o abriu
+      $('#a3t', v).textContent = FERR[k]; const B = $(`#a3bar [data-pn="${k}"]`, v), b = (B.offsetWidth ? B : $('#a3bar [data-pn=mais]', v)).getBoundingClientRect(), x = b.left + b.width / 2 - atl.getBoundingClientRect().left;
+      side.style.left = ''; if (!mqA.matches && !/camadas|encefalo/.test(k)) side.style.left = Math.max(0, b.left - 16) + 'px';
+      side.style.setProperty('--ox', Math.max(0, Math.min(side.offsetWidth, x - side.offsetLeft)) + 'px');
+    }
     if (vai && k === 'buscar') { q.focus({ preventScroll: true }); q.select(); } else if (!vai && foco) $(`#a3bar [data-pn="${antes}"]`, v)?.focus({ preventScroll: true });
     if (vai) guarda(); desloca();
   };
@@ -101,7 +114,7 @@ export async function render(v, arg) {
   function desloca(ja) {
     const w = host.clientWidth, h = host.clientHeight, fic = fx.classList.contains('on'), pn = side.classList.contains('on'); let x = 0, y = 0, z = 1;
     const enc = (neuro && neuro.st.on) || (tronco && tronco.st.on);
-    if (w > 1000) { if (fic) { x = w * .1; if (enq && !enc) z = Math.min(1, Math.max(.35, Math.min(w * .4 - 60, w * .6 - 410) / (w / 2)) / enq.w); } else if (enc) x = -w * (pn && side.dataset.p === 'encefalo' ? .127 : .06); }
+    if (w > 1000) { if (fic) { x = w * .1; if (enq && !enc) z = Math.min(1, Math.max(.35, Math.min(w * .4 - 60, w * .6 - 410) / (w / 2)) / enq.w); } else if (pn && side.dataset.p === 'camadas' && !enc) x = -w * .12; else if (enc) x = -w * (pn && side.dataset.p === 'encefalo' ? .127 : .06); }
     else if (w >= 760) { const d = (fic ? 320 : 0) - (pn ? 330 : 0); x = d / 2; if (enq && d) z = Math.min(1, (w - (fic ? 320 : 0) - (pn ? 330 : 0)) / w * .94 / enq.w); }
     else {
       const f = !captura() && (pn ? side : fic ? fx : null), c = f ? null : v.querySelector('.chal');
@@ -209,7 +222,7 @@ export async function render(v, arg) {
     } else {
       const tab = w >= 760 && !captura(), me = tab && side.classList.contains('on') ? 376 : 16, md = tab && fx.classList.contains('on') ? 330 : 16;
       for (const cima of [true, false]) {
-        const base = cima ? Math.max(chao < h ? 110 : 150, y0 - 14) : Math.min(chao - (chao < h ? 70 : 150), y1 + 14), teto = cima ? 76 : chao - 66;
+        const base = cima ? Math.max(chao < h ? 110 : 150, y0 - 14) : Math.min(chao - (chao < h ? 70 : 150), y1 + 14), teto = cima ? 76 : chao - (chao < h || captura() ? 66 : 92);
         for (const s of ['e', 'd']) {
           const g = L.filter(l => (l.py < cy) === cima && (l.px < cx) === (s === 'e')).slice(0, linhas).sort((a, b) => cima ? a.py - b.py : b.py - a.py).reverse(); let y = base;
           for (const l of g) { const yt = cima ? y - l.h : y; if (cima ? yt < teto : yt + l.h > teto) { l.el.style.display = 'none'; continue; } const x = s === 'e' ? me : w - md - l.w; mostra(l, x, yt, Math.max(x + 6, Math.min(x + l.w - 6, l.px)), cima ? yt + l.h : yt); y = cima ? yt - 7 : yt + l.h + 7; l.ok = 1; }
@@ -397,9 +410,10 @@ export async function render(v, arg) {
     else body = row('Nome em latim', s.lat) + row('Sistema', SYS[d.s][0]) + row('Localização', s.loc || (r && r.loc)) + row('Características morfológicas', s.mor) + row('Função', s.fun || (r && r.f)) + row('Origem embriológica', r && r.e) + row('Relações anatômicas', s.rel) + row('Irrigação', s.irr) + row('Inervação', s.inv) + row('Correlação clínica', s.cl || (r && r.cl)) + row('Nota', s.nota);
     if (hooks.ficha && d.s === 'ner') { const extra = hooks.ficha(d, !!(s.cl || (r && r.cl))); if (extra) body = extra + body.replace(/<div><b>Localização<\/b>[^<]*<\/div>/, ''); }
     if (!body.replace(/<[^>]+>/g, '').trim()) body = '<p class="mut">Ficha ainda não escrita.</p>';
+    const ac = (a, n) => `<button data-a="${a}">${ICO[a]}<span>${n}</span></button>`, fato = (t, x) => x ? `<div><dt>${t}</dt><dd>${esc(x)}</dd></div>` : '';
     const func = M ? M.a : s.fun || (r && r.f) || s.loc || (EN && EN.giros[d.k] || {}).d, nerv = M ? M.nv + (M.rz ? ` (${M.rz})` : '') : s.inv;
-    return `<button class="btn g s fx-x" data-x>Fechar</button><div><h2 class="nome">${esc(M ? M.n : (s.n || d.n))}</h2><p class="mut" style="font-size:15px;margin-top:4px">${!M && !selTodo && s.n && s.n !== d.n && /^(esq|art)$/.test(d.s) ? esc(d.n) + '. ' : ''}${esc(SYS[d.s][0])}${side ? ', lado ' + side : ''}</p></div>${func ? `<p>${esc(func)}</p>` : ''}${nerv && M ? `<p>${esc(nerv)}</p>` : ''}
-    <div class="ac"><button class="btn g s" data-a="iso">${iso ? 'Ver o resto' : 'Isolar'}</button><button class="btn g s" data-a="hide">Ocultar</button><button class="btn g s" data-a="tr">${transp.has((byId[d.id] || {}).uuid) ? 'Opaco' : 'Transparente'}</button><button class="btn g s" data-a="focus">Aproximar</button></div>
+    return `<button class="btn g s fx-x" data-x>Fechar</button><div><h2 class="nome">${esc(M ? M.n : (s.n || d.n))}</h2><p class="mut" style="font-size:15px;margin-top:4px">${!M && !selTodo && s.n && s.n !== d.n && /^(esq|art)$/.test(d.s) ? esc(d.n) + '. ' : ''}${esc(SYS[d.s][0])}${side ? ', lado ' + side : ''}</p></div>${func ? `<dl class="fatos">${fato(M ? 'Ação' : s.fun || (r && r.f) ? 'Função' : 'Localização', func)}${M ? fato('Inervação', nerv) : ''}</dl>` : ''}
+    <div class="ac">${ac('iso', iso ? 'Ver o resto' : 'Isolar')}${ac('hide', 'Ocultar')}${ac('tr', transp.has((byId[d.id] || {}).uuid) ? 'Opaco' : 'Translúcido')}${ac('focus', 'Aproximar')}</div>
     <details><summary>Ficha completa</summary><div class="kv">${body}</div><button class="btn g s" data-ai style="margin-top:14px">Explicar com o assistente</button></details>`;
   }
   // toque simples escolhe; arrasto e gesto de dois dedos não; dois toques seguidos aproximam da estrutura
@@ -435,9 +449,9 @@ export async function render(v, arg) {
   cvs.addEventListener('pointerleave', () => tip.style.display = 'none');
   fx.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b || !sel) return; const g = group(sel);
-    if (b.dataset.a === 'iso') { iso = iso ? null : new Set(g.map(m => m.uuid)); b.textContent = iso ? 'Ver o resto' : 'Isolar'; applyVis(); if (iso) frame(boxOf(g)); }
+    if (b.dataset.a === 'iso') { iso = iso ? null : new Set(g.map(m => m.uuid)); b.lastElementChild.textContent = iso ? 'Ver o resto' : 'Isolar'; applyVis(); if (iso) frame(boxOf(g)); }
     if (b.dataset.a === 'hide') { g.forEach(m => hidden.add(m.uuid)); select(null); applyVis(); }
-    if (b.dataset.a === 'tr') { const on = !transp.has(g[0].uuid); g.forEach(m => on ? transp.add(m.uuid) : transp.delete(m.uuid)); b.textContent = on ? 'Opaco' : 'Transparente'; applyVis(); }
+    if (b.dataset.a === 'tr') { const on = !transp.has(g[0].uuid); g.forEach(m => on ? transp.add(m.uuid) : transp.delete(m.uuid)); b.lastElementChild.textContent = on ? 'Opaco' : 'Translúcido'; applyVis(); }
     if (b.dataset.a === 'focus') frame(boxOf(g));
   });
   $('#a3vt', v).onclick = $('#showAll', v).onclick = () => { if (ghost.size) closeFx(), sel = acSel = null, highlight(); region = ''; $('#a3reg', v).value = ''; hidden.clear(); transp.clear(); ghost.clear(); iso = null; applyVis(); frame(visBox()); };
@@ -863,10 +877,12 @@ export async function render(v, arg) {
   // ---------- fim da tela ----------
   function fim() { if (acabou) return; acabou = true; morto = true; clearTimeout(espera); chal = null; neuro && neuro.parar(); mqA.removeEventListener('change', lugar); cancelAnimationFrame(raf); labHost.remove(); clearInterval(ctimer); ro.disconnect(); rf.disconnect(); ab.abort(); removeEventListener('popstate', aoVoltar); document.removeEventListener('keydown', aoTeclar); removeEventListener('pointerup', solto); removeEventListener('pointercancel', solto); ctr.dispose(); occRT.dispose(); scene.environment?.dispose(); renderer.dispose(); for (const m of meshes) m.geometry.dispose(); for (const m of cacheMat.values()) m.dispose(); perdeu = true; renderer.forceContextLoss(); }
   // ---------- início ----------
-  resize(); if (!arg || !/^(encefalo|tronco|corte|sulco)/.test(arg)) { center.set(0, 860, 90); frame(new THREE.Box3(new THREE.Vector3(-330, 0, -60), new THREE.Vector3(330, 1720, 240)), new THREE.Vector3(0, 0, 1)); } else sysOn.esq = sysOn.art = false;
+  // abre perto, do crânio às coxas, de três quartos; o corpo inteiro está em Vistas
+  const entrada = () => frame(new THREE.Box3(new THREE.Vector3(-190, 890, 20), new THREE.Vector3(190, 1735, 120)), new THREE.Vector3(-.34, .03, 1).normalize(), .97);
+  resize(); if (!arg || !/^(encefalo|tronco|corte|sulco)/.test(arg)) { center.set(0, 860, 90); entrada(); } else sysOn.esq = sysOn.art = false;
   loop(); await loadGroup('esqueleto'); if (saiu()) { fim(); return; }
   if (!sysOn.esq) { sysOn.esq = sysOn.art = true; applyVis(); }
-  const b = visBox(); center.copy(b.getCenter(new THREE.Vector3())); frame(b, new THREE.Vector3(0, 0, 1)); pronto = true;
+  const b = visBox(); center.copy(b.getCenter(new THREE.Vector3())); entrada(); pronto = true;
   if (arg && arg.startsWith('tronco') && tronco) await tronco.entrar(arg.split(':')[1]); else if (arg === 'encefalo' && neuro) await neuro.entrar(); else if (arg && arg.startsWith('corte:') && neuro) { await neuro.entrar(); neuro.corteClassico(arg.slice(6)); } else if (arg && arg.startsWith('acid:')) await goAcid(arg.slice(5)); else if (arg) await goKey(arg);
   if (saiu()) fim(); return fim;
 }
