@@ -13,18 +13,18 @@ SYN = dict(car='Vasos e coração', dig='Digestório', res='Respiratório', uri=
 out = [c | dict(cr=c['cr']) for c in json.load(open(f'{A}/fotos_abertas.json'))]
 FEM = re.compile(r'x^')
 for c in json.load(open(f'{A}/atlas_cards.json')):
-    s, r, k = c['s'], c['r'], c['k']
+    s, r, k = c['s'], c['r'], c['k']; im = dict(img=c['img']) | ({'pt': c['pt']} if c.get('pt') else {})  # pt: ponto da estrutura em fração do quadro; o app desenha a linha
     if s == 'acid':
         l = LA[k]; dk = 'ac-cr' if r in ('cabeca', 'pescoco') else 'ac-ms' if r == 'ms' else 'ac-tr' if r in ('dorso', 'torax') or 'Sacro' in l['osso'] else 'ac-mi'
         x = f"{l['osso']}. " + ({'passa': 'Passa por aqui: ', 'fixa': 'Fixa-se aqui: '}.get(l['t'], '')) + l['c']
-        out.append(dict(id=c['id'], dk=dk, g=re.sub(r' \(.*', '', l['osso']), sys='esqueletico', k=k, n=c['n'], f='Qual acidente ósseo está apontado?', b=c['n'], x=x, img=c['img'], cr='atlas', go='#atlas-acid:' + k)); continue
+        out.append(dict(id=c['id'], dk=dk, g=re.sub(r' \(.*', '', l['osso']), sys='esqueletico', k=k, n=c['n'], f='Qual acidente ósseo está apontado?', b=c['n'], x=x, **im, cr='atlas', go='#atlas-acid:' + k)); continue
     dk = 'at-ne' if s == 'ner' or c['n'] == 'Hipófise' else 'at-vi' if s not in ('esq', 'art', 'mus') else {'ms': 'at-ms', 'mi': 'at-mi', 'cabeca': 'at-cp', 'pescoco': 'at-cp'}.get(r, 'at-tr')
     m = MU.get(k); st = ST.get(k); x = ''
     if m and s == 'mus': x = f"Inervação: {m['nv']}. Ação: {m['a']}"
     elif st and st.get('loc'): x = st['loc']
     f = {'mus': 'Qual músculo está destacado?', 'esq': 'Qual osso está destacado?'}.get(s, 'Qual estrutura está destacada?')
     if s == 'esq' and 'cartilagem' in c['n'].lower() or re.search(r'Aponeurose|Trato|Fáscia|Tendão|Diafragma', c['n']): f = 'Qual estrutura está destacada?'
-    out.append(dict(id=c['id'], dk=dk, g='Encéfalo' if dk == 'at-ne' else SYN.get(s) or REGN[r], sys=SY[s], k=k, n=c['n'], f=f, b=c['n'], x=x, img=c['img'], cr='atlas', go='#atlas-' + k))
+    out.append(dict(id=c['id'], dk=dk, g='Encéfalo' if dk == 'at-ne' else SYN.get(s) or REGN[r], sys=SY[s], k=k, n=c['n'], f=f, b=c['n'], x=x, **im, cr='atlas', go='#atlas-' + k))
 SYT = dict(embrio='topografica', forames='esqueletico', fibras='nervoso', niveis='nervoso', auton='nervoso', clinica='topografica')
 for c in textos.cartoes(): out.append(c | dict(sys=SYT[c['dk']]))
 for en, (fx, iv, ac) in FIX.items():
