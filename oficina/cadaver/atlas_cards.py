@@ -40,7 +40,7 @@ def estruturas():
         elif s == 'ner':
             o.update(sys=['ner'], minBox=95)
             if x['k'] in MEDIANO or n == 'Mesencéfalo': o['ids'] = [f"{x['k']}|{n}"]  # duas metades de uma estrutura só
-            if TETO.search(n): o.update(isolar=True, viz=['mesencefalo', 'ponte', 'bulbo', 'talamo', 'metatalamo'], vistas=[[-.45, .35, -1]], minBox=62)
+            if TETO.search(n): o.update(isolar=True, viz=['mesencefalo', 'ponte', 'bulbo', 'talamo', 'metatalamo'], transp=['mesencefalo|Mesencéfalo'], vistas=[[-.45, .3, -1], [-.8, .1, -.6]], minBox=62)
         elif s == 'car': o.update(sys=['car'], minBox=120)
         else: o.update(sys=[s] + {'Hipófise': ['ner'], 'Glândula suprarrenal': ['uri'], 'Baço': ['dig'], 'Timo': ['car'], 'Bulbo do olho': ['esq'], 'Orelha externa': ['esq'], 'Cartilagens do nariz': ['esq']}.get(n, []), minBox=95 if n == 'Hipófise' else 150)
         if s == 'dig': o['pesos'] = PESOS | dict(ant=2.2)
@@ -67,7 +67,7 @@ def estruturas():
             if x['k'] == 'vertebras-lombares': o['viz'] = COL
             if x['k'] in ('osso-do-quadril', 'sacro'): o.update(isolar=True, viz=['osso-do-quadril', 'sacro', 'femur', 'vertebras-lombares'])
             if x['k'] in ('radio', 'ulna', 'umero'): o['viz'] = MAO + ['radio', 'ulna', 'umero', 'escapula', 'clavicula']
-        yield dict(id='cva:' + sl(n), n=n, k=x['k'], s=s, r=r, o=o)
+        yield dict(id='cva:' + sl(n), n=n, k=x['k'], s=s, r=r, o=o, perto=s == 'ner' and bool(TETO.search(n)))
 NAO = set('espaco-quadrangular espaco-triangular intervalo-triangular fossa-cubital tunel-do-carpo canal-ulnar tabaqueira-anatomica forame-isquiatico-maior-supra forame-isquiatico-maior-infra forame-isquiatico-menor lacuna-musculos lacuna-vasos canal-dos-adutores hiato-dos-adutores fossa-poplitea tunel-do-tarso cuneiforme-medial forame-veia-cava hiato-esofagico canal-vertebral processos-espinhosos-c7-t12 pata-de-ganso'.split())
 
 # ---- vistas anatômicas padrão (x negativo = lado direito; y para cima; z para a frente)
@@ -158,7 +158,7 @@ def recorte_osso(im, cid, W=800, H=640):
     def cx_(m):
         c = np.flatnonzero(m.sum(0) > 3); l = np.flatnonzero(m.sum(1) > 3); return c[0], l[0], c[-1], l[-1]
     t = cx_(az); b = cx_(np.abs(a - np.array(BG)).max(2) > 9)
-    fr = .25 if re.search(r'falange-(media|distal)-do-\d', cid) else .92 if re.search('vertebra-(t|l1|l2)', cid) else .52 if re.search('falange-.*(polegar|indicador|medio|anular|minimo)', cid) else .4 if re.search('falange|metat|cuneif|cuboide|navic', cid) else .55
+    fr = .33 if cid == 'perto' else .25 if re.search(r'falange-(media|distal)-do-\d', cid) else .92 if re.search('vertebra-(t|l1|l2)', cid) else .52 if re.search('falange-.*(polegar|indicador|medio|anular|minimo)', cid) else .4 if re.search('falange|metat|cuneif|cuboide|navic', cid) else .55
     w = max((t[2] - t[0]) * 1.5, (t[3] - t[1]) * 1.25 * 1.4, im.width * fr); w = min(w, im.width); w = min(w, max(b[2] - b[0] + 90, (b[3] - b[1] + 90) * 1.25, 620)); h = w * H / W
     def pos(c, lo, hi, L):  # janela centrada no alvo, sem passar do contexto; contexto menor que a janela fica no centro
         return (lo + hi) / 2 - L / 2 if hi - lo + 60 <= L else min(max(c - L / 2, lo - 30), hi + 30 - L)
@@ -228,7 +228,8 @@ def nome(i): return f"img/cadaver/atlas/{i.replace(':', '-')}.webp"
 def main():
     arg = lambda k, d: next((a.split('=', 1)[1] for a in sys.argv if a.startswith(f'--{k}=')), d); so, tempo = arg('so', None), float(arg('tempo', 1e9)); W, H = 800, 640; ini = time.time()
     from pecas_spec import pecas
-    T = [*estruturas(), *acidentes(), *pecas(PESOS, SEIS, ossos_de, AJUSTE)]; EXISTE = {t['id'] for t in T}; T = [t for t in T if (not so or re.search(so, t['id'])) and t['s'] in arg('s', t['s']).split(',')]; T.sort(key=lambda t: (','.join(t['o']['sys']), t['id']))
+    T = [*estruturas(), *acidentes(), *pecas(PESOS, SEIS, ossos_de, AJUSTE)]; EXISTE = {t['id'] for t in T}; INTEIRO = {t['k'] for t in T if t['id'].startswith('pc:m-')};  # quem tem peça inteira não precisa da apagada por cabeça
+     T = [t for t in T if (not so or re.search(so, t['id'])) and t['s'] in arg('s', t['s']).split(',')]; T.sort(key=lambda t: (','.join(t['o']['sys']), t['id']))
     D = os.path.join(R, 'oficina/cadaver'); feito = '/tmp/atlas_cards_feito.json'; F = json.load(open(feito)) if os.path.exists(feito) else {}
     if '--refaz' in sys.argv: F = {i: m for i, m in F.items() if so and not re.search(so, i)}
     TEM = {c['id'] for c in json.load(open(f'{D}/atlas_cards.json'))}  # quem já tem cartão é refeito mesmo aparecendo pouco
@@ -241,9 +242,9 @@ def main():
             pg.goto(f'http://localhost:{port}/index.html#atlas'); pg.wait_for_function('window.__corpusCapture && window.__T && document.querySelector("#a3l").style.display=="none"', timeout=120000)
             for t in T:
                 if time.time() - ini > tempo: break
-                t0 = time.time(); acid = t['s'] == 'acid'; pc = t['id'].startswith('pc:'); esc = 2 if t['s'] in ('acid', 'esq') else 1; f = f"{R}/{nome(t['id'])}"
+                t0 = time.time(); acid = t['s'] == 'acid'; pc = t['id'].startswith('pc:'); perto = t.get('perto'); esc = 2 if t['s'] in ('acid', 'esq') or perto else 1; f = f"{R}/{nome(t['id'])}"
                 o = {k: v for k, v in t['o'].items() if v is not None or k == 'cor'} | dict(w=W * esc, h=H * esc, fundo='transparent')
-                tira = lambda **m: pg.evaluate(CAPTA, dict(o={**o, **m}, sem=t['s'] == 'mus', corta=t.get('corta'), pts=t.get('pts')))
+                tira = lambda **m: pg.evaluate(CAPTA, dict(o={**o, **m}, sem=t['s'] == 'mus' and (pc or t['k'] not in INTEIRO), corta=t.get('corta'), pts=t.get('pts')))
                 meta = {k: t[k] for k in ('id', 'n', 'k', 's', 'r', 'osso', 'c') if k in t} | dict(img=nome(t['id'])); info = ''
                 if acid:
                     for v_ in t['vs']:
@@ -254,9 +255,9 @@ def main():
                     meta['pt'] = grava(abre(res['img']), f, pt=res['pts'][0])
                 else:
                     res = tira(); e = res['e']
-                    if e and not o.get('opaco') and not pc and (e[1] < .4 * max(1, e[2]) or e[1] < 120): res = tira(fantasma=True); e = res['e']; info = 'fant'
+                    if e and not o.get('opaco') and not pc and not perto and (e[1] < .4 * max(1, e[2]) or e[1] < 120): res = tira(fantasma=True); e = res['e']; info = 'fant'
                     if e and 'corte' not in o and not pc and e[1] < (15 if o.get('opaco') else 60) and t['id'] not in TEM: print(t['id'], 'NAO APARECE', e, flush=True); F[t['id']] = None; continue
-                    im = abre(res['img']); m = coral(im); grava(im, f, osso=t['id'] if t['s'] == 'esq' else None, guarda=m)
+                    im = abre(res['img']); m = coral(im); grava(im, f, osso='perto' if perto else t['id'] if t['s'] == 'esq' else None, guarda=m)
                     if t.get('pts'): pt = [round(res['proj'][0][0] / o['w'], 4), round(res['proj'][0][1] / o['h'], 4)]
                     else: pt = dentro(coral(Image.open(f).convert('RGBA')))
                     if pt: meta['pt'] = pt

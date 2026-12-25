@@ -20,7 +20,7 @@ def pecas(PESOS, SEIS, ossos_de, AJUSTE):
         o['ids'] = [q.rstrip('|') for q in o['ids']]
         yield dict(id='pc:m-' + i, n=m['n'], k=i, s='mus', r=X[0]['r'], o=o)
     def v(i, n, sis, ids, s='car', tipo='v', **k):
-        ex = {q: k.pop(q) for q in ('corta', 'pts') if q in k}; return dict(id=f'pc:{tipo}-{i}', n=n, k=i, s=s, r='', o=base | dict(sys=sis, ids=ids, minBox=120) | k) | ex
+        ex = {q: k.pop(q) for q in ('corta', 'pts', 'perto') if q in k}; return dict(id=f'pc:{tipo}-{i}', n=n, k=i, s=s, r='', o=base | dict(sys=sis, ids=ids, minBox=120) | k) | ex
     CO = ['coracao', 'arterias-coronarias', 'veias-cardiacas', 'aorta', 'veia-cava-superior', 'veia-cava-inferior', 'arterias-pulmonares', 'veias-pulmonares']
     # câmaras: coração em gesso com o ponto na parede de cada uma (centro da valva atrioventricular e dos músculos papilares, malhas do próprio atlas)
     cam = lambda i, n, p, vista: v(i, n, ['car'], ['coracao'], cor=None, isolar=True, viz=[q for q in CO[3:6] if i != 'atrio-esquerdo' or q != 'aorta'] + ['arterias-coronarias', 'veias-cardiacas'], zoom=1.25, vistas=None, vista=vista, pts=[p])
@@ -40,12 +40,12 @@ def pecas(PESOS, SEIS, ossos_de, AJUSTE):
     n = lambda i, nn, ids, **k: v(i, nn, ['ner'], ids, s='ner', tipo='n', minBox=k.pop('minBox', 95), **k)
     DI = ['talamo', 'hipotalamo', 'epitalamo', 'metatalamo', 'pineal']; NB = ['nucleo-caudado', 'putame', 'globo-palido']; CX = CEREBRO + ['corpo-caloso', 'mesencefalo', 'ponte', 'bulbo', 'cerebelo']; TR = ['mesencefalo', 'ponte', 'bulbo', 'cerebelo']
     late = dict(vistas=None, vista='late', isolar=True, viz=CX)
-    yield n('corpo-mamilar', 'Corpos mamilares', ['hipotalamo|Corpo mamilar'], isolar=True, viz=TR + ['hipotalamo', 'quiasma-optico', 'trato-optico', 'nervo-optico'], vistas=[[-.25, -.7, .7]], minBox=60)
+    yield n('corpo-mamilar', 'Corpos mamilares', ['hipotalamo|Corpo mamilar'], perto=True, isolar=True, viz=TR + ['hipotalamo', 'quiasma-optico', 'trato-optico', 'nervo-optico'], vistas=[[-.25, -.7, .7]], minBox=60)
     yield n('telencefalo', 'Telencéfalo', CEREBRO, isolar=True, viz=TR, vistas=['latd'])
-    yield n('diencefalo', 'Diencéfalo', DI, isolar=True, viz=TR, vistas=[[-.8, .15, .6]])
-    yield n('mesencefalo', 'Mesencéfalo', ['mesencefalo'], isolar=True, viz=TR + ['talamo'], vistas=[[-.8, .1, .6]]); yield n('hipotalamo', 'Hipotálamo', ['hipotalamo'], minBox=62, isolar=True, viz=TR + ['talamo', 'corpo-caloso', 'quiasma-optico'], vistas=[[-.8, 0, .6]])
-    yield n('epitalamo', 'Epitálamo', ['epitalamo', 'pineal'], minBox=62, isolar=True, viz=TR + ['talamo'], vistas=[[-.4, .8, -.6]]); yield n('metatalamo', 'Metatálamo', ['metatalamo'], minBox=62, isolar=True, viz=TR + ['talamo'], vistas=[[-.5, 0, -1]])
-    yield n('ventriculos', 'Sistema ventricular', ['ventriculos'], fantasma=True, vistas=[[-.9, .1, .35]]); yield n('fornice', 'Fórnice', ['fornice'], isolar=True, viz=['talamo', 'hipocampo', 'corpo-amigdaloide', 'mesencefalo', 'ponte', 'bulbo'], vistas=[[-.7, .45, .6]])
+    yield n('diencefalo', 'Diencéfalo', DI, perto=True, isolar=True, viz=TR, vistas=[[-.8, .15, .6]])
+    yield n('mesencefalo', 'Mesencéfalo', ['mesencefalo'], perto=True, isolar=True, viz=TR + ['talamo'], vistas=[[-.8, .1, .6]]); yield n('hipotalamo', 'Hipotálamo', ['hipotalamo'], perto=True, minBox=62, isolar=True, viz=TR + ['talamo', 'corpo-caloso', 'quiasma-optico'], vistas=[[-.8, 0, .6]])
+    yield n('epitalamo', 'Epitálamo', ['epitalamo', 'pineal'], perto=True, minBox=62, isolar=True, viz=TR + ['talamo'], vistas=[[-.4, .8, -.6]]); yield n('metatalamo', 'Metatálamo', ['metatalamo'], perto=True, minBox=62, isolar=True, viz=TR + ['talamo'], vistas=[[-.5, 0, -1]])
+    yield n('ventriculos', 'Sistema ventricular', ['ventriculos'], fantasma=True, vistas=[[-.9, .1, .35]]); yield n('fornice', 'Fórnice', ['fornice'], perto=True, isolar=True, viz=['talamo', 'hipocampo', 'corpo-amigdaloide', 'mesencefalo', 'ponte', 'bulbo'], vistas=[[-.7, .45, .6]])
     yield n('nucleos-da-base', 'Núcleos da base', NB, fantasma=True, vistas=[[-.85, .15, .5]])
     yield n('lobulo-parietal-inferior', 'Lóbulo parietal inferior', ['giro-supramarginal', 'giro-angular'], isolar=True, viz=CX, vistas=['latd'])
     yield n('area-wernicke', 'Área de Wernicke', ['giro-temporal-superior|Giro temporal superior, parte posterior (área de Wernicke)|E'], **late)
