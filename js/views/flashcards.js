@@ -1,5 +1,5 @@
 // Flashcards: baralhos por sistema, repetição espaçada (SM-2), criação de cartões e baralhos.
-import { $, $$, esc, ic, toast, modal, uid, abas, fonte, load, peca, pecaDe } from '../core.js';
+import { $, $$, esc, ic, toast, modal, uid, abas, fonte, load, pecaDe } from '../core.js';
 import { corpo } from '../corpo.js';
 import { S, save, setLast } from '../store.js';
 import { buildBank, decks, counts, sessao, preview, fmtIvl, isDue, amanha, CATS, allCards, newToday } from '../srs.js';
@@ -55,7 +55,7 @@ const FALSA = { 'cva-valva-mitral': ['pericardio', 'atrio-direito', 'atrio-esque
 const PECA = new Map(), PONTO = new Map(), PARTE = new Map(), QUEBROU = new Set(); let CORPO = null, GRUPO = null;
 async function ligaPecas(cards) {
   const [P, mu, cp] = await Promise.all([load('data/pecas.json'), load('data/muscles.json'), load('data/corpo.json')].map(p => p.catch(() => null)));
-  if (P) for (const t in P) for (const k in P[t]) if (P[t][k].pt) PONTO.set(slug(P[t][k].img), P[t][k].pt);
+  if (P) for (const t in P) for (const k in P[t]) if (t === 'l' && P[t][k].pt) PONTO.set(slug(P[t][k].img), P[t][k].pt);
   GRUPO ||= new Map((mu ? mu.m : []).map(m => [m.id, m.g])); CORPO = cp;
   if (!PARTE.size) for (const c of allCards()) if (/^cva:/.test(c.id)) PARTE.set(slug(c.img), c.b);
   await Promise.all(cards.map(async c => { if (c.img || PECA.has(c.id)) return; const p = await pecaDe(c.id); if (p && !(FALSA[slug(p.img)] || []).includes(c.id.split(':')[1])) PECA.set(c.id, p); }));
@@ -65,14 +65,14 @@ const plano = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, 
 const parte = c => { const n = PARTE.get(slug(PECA.get(c.id).img)); if (!n || !c.name) return ''; const a = plano(n), b = plano(c.name); return a === b || a.startsWith(b) && !n.includes(',') ? '' : n; };
 const arte = c => {
   if (c.img) return /cadaver\/atlas|cv[ao]-/.test(c.img) ? { t: 'peca', id: true, img: c.img, pt: PONTO.get(slug(c.img)) } : { t: 'foto' };
-  const p = PECA.get(c.id); return p && !QUEBROU.has(p.img) ? { t: 'peca', ...p, oculta: c.cat === 'oi', leg: parte(c) } : { t: 'letra' };
+  const p = PECA.get(c.id); return p && !QUEBROU.has(p.img) ? { t: 'peca', ...p, so: !/^l:/.test(c.id), oculta: c.cat === 'oi', leg: parte(c) } : { t: 'letra' };
 };
 const aquece = c => { if (!c) return; const a = arte(c); if (a.t === 'peca') [a.img, a.ap].forEach(prepara); else prepara(c.img); prepara(c.img2); if (a.oculta && !a.ap) gesso(c); };
 // caixa do que está em coral, em frações da imagem: é o que a composição põe no centro
 function caixa(p) {
   if (p.cx) return p.cx; const w = 100, h = 80, k = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = k.getContext('2d', { willReadFrequently: true }); let a = 1, b = 1, c = 0, d = 0;
   try { x.drawImage(p.im, 0, 0, w, h); const D = x.getImageData(0, 0, w, h).data; for (let i = 0; i < w * h; i++) { const r = D[i * 4], g = D[i * 4 + 1]; if (D[i * 4 + 3] > 128 && r > 110 && r > g * 1.42 && r > D[i * 4 + 2] * 1.55) { const X = i % w / w, Y = (i / w | 0) / h; a = Math.min(a, X); b = Math.min(b, Y); c = Math.max(c, X + 1 / w); d = Math.max(d, Y + 1 / h); } } } catch { }
-  return p.cx = c > a ? [a, b, c, d] : [.3, .3, .7, .7];
+  p.coral = c > a; return p.cx = c > a ? [a, b, c, d] : [.3, .3, .7, .7];
 }
 // corpo em gesso, sem nada aceso, na altura da região: a frente de origem e inserção enquanto não há o gesso da própria peça
 function gesso(c) { const g = GRUPO.get(c.k), G = CORPO && CORPO.m[g]; if (!G) return null; const v = G.c && (!G.f || G.c.w * G.c.h > G.f.w * G.f.h * 1.6) ? 'c' : 'f', B = CORPO.base[v], l = G[v]; prepara(B.img); return { img: B.img, r: B.w / B.h, y: l.y + l.h / 2 }; }
@@ -89,13 +89,14 @@ function compoe(b, c, a) {
   const poe = (t, alvo, m, ini = 0) => t >= m - ini ? Math.min(ini, Math.max(m - t, alvo)) : Math.min(m - t, Math.max(ini, alvo));
   const x = poe(w, W / 2 - (bx[0] + bx[2]) / 2 * w, W), y = h >= H ? poe(h, topo + util / 2 - (bx[1] + bx[3]) / 2 * h, H) : Math.min(H - h, Math.max(topo * .5, topo + util / 2 - (bx[1] + bx[3]) / 2 * h));
   for (const im of $$('.pca>.gs,.pca>.co', b)) { im.style.cssText = `width:${w}px;height:${h}px;left:${x}px;top:${y}px`; some(im, x, y, w, h, W, H, topo, a.pt || !/cvo-/.test(a.img)); }
-  const ln = $('.ln', b); if (!ln) return; const px = x + a.pt[0] * w, py = Math.min(H - 24, Math.max(topo + 44, y + a.pt[1] * h)), pad = W < 560 ? 20 : 40, dir = px > W / 2 ? W - px > 110 : px < 110, fimL = dir ? W - pad : pad, nm = $('.nm', b);
-  $('.pt', b).style.cssText = `left:${px}px;top:${py}px`; ln.style.cssText = `top:${py}px;left:${Math.min(px, fimL)}px;width:${Math.abs(fimL - px)}px;transform-origin:${dir ? 0 : 100}% 0`; nm.style.cssText = `bottom:${H - py + 5}px;max-width:${Math.max(120, Math.abs(fimL - px) - 14)}px;${dir ? `right:${pad}px;text-align:right` : `left:${pad}px`}`;
+  const ln = $('.ln', b); if (!ln) return; const px = x + a.pt[0] * w, py = Math.min(H - 24, Math.max(topo + 44, y + a.pt[1] * h)), pad = W < 560 ? 20 : 40, dir = px > W / 2 ? W - px > 110 : px < 110, fimL = dir ? W - pad : pad, nm = $('.nm:not(.leg)', b);
+  $('.pt', b).style.cssText = `left:${px}px;top:${py}px`; ln.style.cssText = `top:${py}px;left:${Math.min(px, fimL)}px;width:${Math.abs(fimL - px)}px;transform-origin:${dir ? 0 : 100}% 0`; nm.style.cssText = `bottom:${H - py + 7}px;max-width:${Math.max(120, Math.abs(fimL - px) - 14)}px;${dir ? `right:${pad}px;text-align:right` : `left:${pad}px`}`;
 }
 function poePeca(b, c, a, { depois, falha } = {}) {
   const pc = $('.pca', b), L = [a.ap, a.img].filter(Boolean).map(prepara), g = a.oculta && !a.ap && gesso(c);
   if (g) { const p = prepara(g.img), f = () => { if (!pc.isConnected) return; const im = p.im; im.alt = ''; im.className = 'gz'; pc.prepend(im); const pos = () => { const W = b.clientWidth, H = b.clientHeight, h = H * 1.9, w = h * g.r, topo = topoDe(b), y = Math.min(topo * 1.4, Math.max(H - h, (H + topo) / 2 - g.y * h)); im.style.cssText = `width:${w}px;height:${h}px;left:${(W - w) / 2}px;top:${y}px`; some(im, 0, y, W, h, W, H, topo); }; pos(); b._gz = pos; }; p.ok ? f() : p.vai.then(f, () => { }); }
-  const f = () => { if (!pc.isConnected) return; L.forEach((p, i) => { p.im.alt = ''; p.im.className = a.ap && !i ? 'gs' : 'co'; pc.append(p.im); }); compoe(b, c, a); pc.classList.remove('esp'); depois && depois(); };
+  const f = () => { if (!pc.isConnected) return; L.forEach((p, i) => { p.im.alt = ''; p.im.className = a.ap && !i ? 'gs' : 'co'; pc.append(p.im); }); caixa(L.at(-1)); if (a.so && L.at(-1).coral) { a.pt = null; $$('.ln,.pt,.nm:not(.leg)', b).forEach(x => x.remove()); } compoe(b, c, a); // com a estrutura já em coral a linha sobra; sem coral (câmaras do coração) é ela que aponta
+    pc.classList.remove('esp'); depois && depois(); };
   L.every(p => p.ok) ? f() : Promise.all(L.map(p => p.vai)).then(f, () => pc.isConnected && falha && falha());
 }
 // imagem do cartão, com tarjas e alfinete em %; rev = já respondido
@@ -157,10 +158,9 @@ export async function study(v, d, volta = '#flashcards') {
       <footer>${n || !mais ? `<a class="btn p lg" href="${volta}">Voltar aos baralhos</a>` : `<button class="btn p lg" id="cram">Estudar ${mais} ${mais === 1 ? 'novo' : 'novos'}</button><a class="btn g" href="${volta}">Voltar aos baralhos</a>`}${n && mais ? `<button class="btn g" id="cram">Mais ${mais} ${mais === 1 ? 'novo' : 'novos'}</button>` : ''}</footer></div></div>`;
     const cb = $('#cram', v); if (cb) cb.onclick = () => nova({ cram: mais }); $$('[data-e]', v).forEach(b => b.onclick = () => abre(err[+b.dataset.e]));
     const f = $('#fimf', v), G = {}; for (const x of vis) { const g = x.sys === 'muscular' && GRUPO.get(x.k); if (g) { const y = G[g] ||= [0, 0]; y[0]++; if (!er.has(x.id)) y[1]++; } }
-    const foto = [...err, ...vis].find(x => arte(x).t === 'peca');
-    if (Object.keys(G).length || !n && all.some(x => x.sys === 'muscular')) corpo(f, { vistas: ['f', 'c'], folga: innerWidth < 760 ? 18 : 48, rotulo: 'Músculos vistos nesta sessão, em coral' }).then(k => { if (!k) return; if (!f.isConnected) return k.solta(); solta = k.solta; k.acende(Object.fromEntries(Object.entries(G).map(([g, [a, b]]) => [g, .3 + .7 * b / a]))); });
-    else if (foto) { const a = { ...arte(foto), oculta: false, id: false }; f.className = 'fse-f sess-f at'; f.innerHTML = `<div class="pca esp"></div>${a.pt ? '<i class="ln"></i><i class="pt"></i>' : ''}<b class="nm${a.pt ? '' : ' leg'}">${esc(nome(foto)[0])}</b>`; poePeca(f, foto, a, { depois: () => { f.classList.add('rev'); const r = new ResizeObserver(() => compoe(f, foto, a)); r.observe(f); solta = () => r.disconnect(); } }); }
-    else { const s = (vis[0] || all[0] || {}).sys; f.classList.add('peca'); peca(f, s === 'custom' || !s ? 'geral' : s, { nome: false }); }
+    const foto = Object.keys(G).length ? null : [...err, ...vis].find(x => arte(x).t === 'peca');
+    if (Object.keys(G).length || !foto) corpo(f, { vistas: ['f', 'c'], folga: innerWidth < 760 ? 18 : 48, rotulo: Object.keys(G).length ? 'Músculos vistos nesta sessão, em coral' : 'Corpo humano em gesso' }).then(k => { if (!k) return; if (!f.isConnected) return k.solta(); solta = k.solta; k.acende(Object.fromEntries(Object.entries(G).map(([g, [a, b]]) => [g, .3 + .7 * b / a]))); });
+    else { const a = { ...arte(foto), oculta: false, id: false }; f.className = 'fse-f sess-f at'; f.innerHTML = `<div class="pca esp"></div>${a.pt ? `<i class="ln"></i><i class="pt"></i><b class="nm">${esc(nome(foto)[0])}</b>` : ''}`; poePeca(f, foto, a, { depois: () => { f.classList.add('rev'); if (!a.pt) f.insertAdjacentHTML('beforeend', `<b class="nm leg">${esc(nome(foto)[0])}</b>`); const r = new ResizeObserver(() => compoe(f, foto, a)); r.observe(f); solta = () => r.disconnect(); } }); }
   };
   // o cartão errado, aberto por inteiro
   const abre = c => { const a = arte(c), m = modal(`<div class="row"><span class="sp"></span><button class="btn g" data-close>Fechar</button></div><div class="abr"><h2>${pergunta(c)}</h2>${c.img ? `<div class="amp">${foto(c, true)}</div>` : ''}${resposta(c)}</div>`, { wide: !!c.img }); if (c.img) poeImg(m.el, c.img2 || c.img, { clone: true, depois: im => { im.style.cssText = ''; im.className = ''; } }); };
@@ -170,8 +170,8 @@ export async function study(v, d, volta = '#flashcards') {
     ro && ro.disconnect(); ro = null; solta && solta(); solta = null;
     const c = q.atual; if (!c) return fimSessao();
     const dig = digita(c), P = prova(), a = arte(c), anda = total ? (total - q.resta) / total : 0; document.body.classList.add('sess');
-    v.innerHTML = `<div class="sess-g crt ${a.t}"><i class="prg" style="transform:scaleX(${and})"></i>
-      ${a.t === 'letra' ? `<div class="sess-f lt"><p>${c.grp === c.name ? "" : esc(c.grp || "")}</p>${letra(c)}</div>` : a.t === 'foto' ? `<div class="sess-f fo">${foto(c)}<button class="rb zoomb" id="zoom" aria-label="Ampliar imagem">${ic('zin')}</button></div>` : `<div class="sess-f at ${a.oculta ? 'oculta' : ''}"><div class="pca esp"></div>${a.pt ? `<i class="ln"></i><i class="pt"></i><b class="nm">?</b>` : a.leg ? `<b class="nm leg">${esc(a.leg)}</b>` : ''}${a.id ? `<button class="rb zoomb" id="zoom" aria-label="Ampliar imagem">${ic('zin')}</button>` : ''}</div>`}
+    v.innerHTML = `<div class="sess-g crt c-${a.t}"><i class="prg" style="transform:scaleX(${and})"></i>
+      ${a.t === 'letra' ? `<div class="sess-f lt"><p>${c.grp === c.name ? "" : esc(c.grp || "")}</p>${letra(c)}</div>` : a.t === 'foto' ? `<div class="sess-f fo">${foto(c)}<button class="rb zoomb" id="zoom" aria-label="Ampliar imagem">${ic('zin')}</button></div>` : `<div class="sess-f at ${a.oculta ? 'oculta' : ''}"><div class="pca esp"></div>${a.pt ? `<i class="ln"></i><i class="pt"></i><b class="nm">?</b>` : ''}${a.leg ? `<b class="nm leg">${esc(a.leg)}</b>` : ''}${a.id ? `<button class="rb zoomb" id="zoom" aria-label="Ampliar imagem">${ic('zin')}</button>` : ''}</div>`}
       <div class="sess-t"><header><span class="num">${q.resta === 1 ? 'Último' : `Faltam ${q.resta}`}</span>${P.timer && c.img ? `<span class="rel num" id="pclock">${mmss(left)}</span>` : ''}<span class="sp"></span><button class="dsf" id="desf" aria-label="Desfazer a última nota" title="Desfazer a última nota (Z)" ${q.feitos ? '' : 'hidden'}>${ic('reset')}</button><button class="btn g s" id="ops">Opções</button><a class="btn g s" href="${volta}">Encerrar</a></header>
       <div class="cx" aria-live="polite">${a.t === 'letra' ? '' : `<h1 class="${c.f.length > 90 ? 'lo' : ''}">${pergunta(c)}</h1>`}</div>
       <footer>${dig ? `<form class="ansf" id="ansf" autocomplete="off"><input id="ans" placeholder="Nome da estrutura" aria-label="Sua resposta" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="done"><button class="btn p" type="submit">Conferir</button><button class="btn g" type="button" id="show">Não sei</button></form>` : `<button class="btn p lg" id="show">Mostrar resposta</button>`}</footer></div></div>`;
