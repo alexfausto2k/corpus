@@ -22,7 +22,7 @@ async function idbDel(id) { const d = await idb(); return new Promise(r => { con
 let BASE = null, ENV = null, envT = 0;
 async function base() {
   const L = structuredClone(await load('data/lab.json'));
-  for (const x of await Promise.all(['data/lab2.json', 'data/lab3.json', 'data/lab_atlas.json', 'data/lab_tronco.json'].map(f => load(f).catch(() => null)))) { if (!x) continue; Object.assign(L.regioes, x.regioes); L.pecas.push(...x.pecas.filter(p => !L.pecas.some(q => q.id === p.id))); Object.assign(L.notas, x.notas || {}); Object.assign(L.dicas, x.dicas || {}); }
+  for (const x of await Promise.all(['data/lab2.json', 'data/lab3.json', 'data/lab_tronco.json'].map(f => load(f).catch(() => null)))) { if (!x) continue; Object.assign(L.regioes, x.regioes); L.pecas.push(...x.pecas.filter(p => !L.pecas.some(q => q.id === p.id))); Object.assign(L.notas, x.notas || {}); Object.assign(L.dicas, x.dicas || {}); }
   LAB = L; return L.pecas.map(p => ({ ...p, sys: L.regioes[p.r].sys, rn: L.regioes[p.r].n, src: 'gu' }));
 }
 async function doBanco() {
@@ -327,7 +327,7 @@ function stations(v, items, secs, title, g) {
 async function enviar(v) {
   let assets = null; try { assets = S.canEdit ? await Promise.race([window.claude?.use?.('assets'), new Promise(r => setTimeout(() => r(null), 8000))]) : null; } catch { }
   const shared = !!(assets && S.db && S.canEdit);
-  v.innerHTML = `<div class="head"><div class="t"><a href="#laboratorio" class="volta">Peças</a><h1>Enviar uma peça</h1><p>${shared ? 'Como monitor, a peça que você enviar fica disponível para todos os estudantes que usam o Corpus.' : 'Fica só neste navegador, a peça fica salva só neste navegador. Para compartilhar com a turma, envie como dono ou editor do artifact.'}</p></div></div>
+  v.innerHTML = `<div class="head"><div class="t"><a href="#laboratorio" class="volta">Peças</a><h1>Enviar uma peça</h1><p>${shared ? 'Como monitor, a peça que você enviar fica disponível para todos os estudantes que usam o Corpus.' : 'A peça fica salva só neste navegador. Para compartilhar com a turma, envie como dono ou editor do artifact.'}</p></div></div>
   <div class="lab"><div><div id="drop" style="min-height:300px;display:grid;place-items:center;text-align:center;background:var(--fig)"><div><p><b>Escolha a foto da peça</b></p><p class="sm mut">JPG, PNG ou WebP. Depois clique na imagem para posicionar cada alfinete.</p><input type="file" id="file" accept="image/jpeg,image/png,image/webp" class="in" style="max-width:320px"></div></div><div id="edit" style="position:relative;display:none"><div style="position:relative;display:inline-block;max-width:100%"><img id="eimg" style="max-width:100%;max-height:72vh;display:block;border-radius:12px;cursor:crosshair" alt="Pré-visualização da peça"><div id="epins"></div></div></div></div>
   <div class="panel"><label class="f">Título<input class="in" id="et" placeholder="Ex.: Coração, vista anterior"></label>
   <label class="f">Sistema<select class="in" id="es">${Object.entries(SYS).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
