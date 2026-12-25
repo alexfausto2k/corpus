@@ -37,7 +37,7 @@ export async function render(v, arg) {
   v.innerHTML = `<div class="atlas" id="atl">
   <div class="a3c" id="a3c"><canvas id="cv" role="img" aria-label="Modelo 3D do corpo humano: arraste para girar, use a roda ou dois dedos para aproximar"></canvas><div class="a3tip" id="tip"></div><div class="a3load" id="a3l" role="status"></div></div>
   <aside class="a3sys" id="a3sw" aria-label="Sistemas"><div class="sysl" id="a3sys"></div></aside>
-  <div class="a3pn" id="a3s"><div class="fch"><button class="btn g" data-fecha>Fechar</button></div>
+  <div class="a3pn" id="a3s"><div class="fch"><button class="btn g" data-fecha>Fechar</button></div><div class="rol">
     <section data-p="buscar"><div><input class="in" id="a3q" type="search" enterkeyhint="search" placeholder="Nome da estrutura" aria-label="Buscar estrutura no modelo" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="a3r"><div class="sres" id="a3r" role="listbox" aria-label="Resultados"></div></div></section>
     <section data-p="camadas"><div id="a3sm"></div>
       <label class="f">Região<select class="in" id="a3reg">${REG.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
@@ -53,15 +53,15 @@ export async function render(v, arg) {
       <div id="cutCtl" style="display:none"><input type="range" class="range" id="cutPos" min="0" max="1" step="0.5" value="0" aria-label="Posição do corte"><div class="row" style="gap:20px;margin-top:8px"><button class="btn g s" id="cutInv">Inverter lado</button><button class="btn g s" id="cutLook">Olhar de frente</button></div><label class="chk"><input type="checkbox" id="cutLab" checked><span>Nomes das estruturas cortadas</span></label></div></section>
     <section data-p="mais"><div class="a3v" style="grid-template-columns:1fr"><button data-ir="encefalo">Encéfalo e tronco</button><button data-ir="desafio">Desafio</button></div></section>
     <section data-p="encefalo" id="a3neu"></section>
-    <section data-p="desafio"><p>Encontre no modelo a estrutura pedida, contra o relógio.</p><button class="btn p" id="chalBtn" style="justify-self:start">Montar desafio</button><div id="rank"></div></section></div>
+    <section data-p="desafio"><p>Encontre no modelo a estrutura pedida, contra o relógio.</p><button class="btn p" id="chalBtn" style="justify-self:start">Montar desafio</button><div id="rank"></div></section></div></div>
   <button class="a3vt" id="a3vt" hidden>Mostrar tudo</button><div class="a3bar" id="a3bar" role="toolbar" aria-label="Ferramentas do Atlas">${[['buscar', 'Buscar'], ['camadas', 'Camadas'], ['vistas', 'Vistas'], ['corte', 'Cortar'], ['encefalo', 'Encéfalo'], ['desafio', 'Desafio'], ['mais', 'Mais']].map(([k, n]) => `<button data-pn="${k}" aria-expanded="false">${n}</button>`).join('')}</div>
-  <aside class="a3fx" id="a3f" aria-label="Ficha da estrutura" aria-live="polite"></aside></div>`;
+  <aside class="a3fx" id="a3f" aria-label="Ficha da estrutura" aria-live="polite"><div class="rol"></div></aside></div>`;
   const atl = $('#atl', v), cvs = $('#cv', v), host = $('#a3c', v), fx = $('#a3f', v), side = $('#a3s', v), neu = $('#a3neu', v);
   atl.classList.add('nofx'); fx.style.display = 'none';
   // painel de ferramentas: um por vez, aberto pela barra de baixo
   const painel = k => {
     const ab = side.classList.contains('on') && side.dataset.p === k, vai = !!k && !ab, foco = side.contains(document.activeElement), antes = side.dataset.p;
-    side.classList.toggle('on', vai); side.dataset.p = k || ''; if (vai) side.scrollTop = 0; $$('section', side).forEach(x => x.classList.toggle('on', x.dataset.p === k));
+    side.classList.toggle('on', vai); side.dataset.p = k || ''; if (vai) side.lastElementChild.scrollTop = 0; $$('section', side).forEach(x => x.classList.toggle('on', x.dataset.p === k));
     $$('#a3bar button', v).forEach(b => { const o = vai && b.dataset.pn === k; b.classList.toggle('on', o); b.setAttribute('aria-expanded', o); });
     if (vai && k === 'buscar') { q.focus({ preventScroll: true }); q.select(); } else if (!vai && foco) $(`#a3bar [data-pn="${antes}"]`, v)?.focus({ preventScroll: true });
     if (vai) guarda(); desloca();
@@ -369,7 +369,7 @@ export async function render(v, arg) {
     corte && corte.st.on && corte.update(); req();
   }
   let abriu = 0;
-  function showFx(html) { if (mqC.matches) painel(''); if (!fx.classList.contains('on')) abriu = performance.now(); atl.classList.remove('nofx'); fx.style.display = ''; fx.classList.add('on'); fx.innerHTML = html; fx.scrollTop = 0; guarda(); desloca(); return fx; }
+  function showFx(html) { if (mqC.matches) painel(''); if (!fx.classList.contains('on')) abriu = performance.now(); atl.classList.remove('nofx'); fx.style.display = ''; fx.classList.add('on'); const ro = fx.firstElementChild; ro.innerHTML = html; ro.scrollTop = 0; guarda(); desloca(); return fx; }
   function closeFx() { atl.classList.add('nofx'); fx.style.display = 'none'; fx.classList.remove('on'); desloca(); }
   // fechar a ficha também desfaz o "ao redor translúcido" que a busca liga
   function fechaFicha() { const x = fx.querySelector('[data-x]'); x ? x.click() : closeFx(); }
@@ -386,7 +386,7 @@ export async function render(v, arg) {
   // fichas próprias de malhas que dividem a mesma chave (ex.: cada osso do carpo dentro de 'carpo'): campo nm em structures.json
   const porNome = Object.fromEntries(Object.values(st.s).filter(x => x.nm).map(x => [x.nm, x]));
   function ficha(d) {
-    const M = mu.m.find(x => x.id === d.k); const s = porNome[d.n] || st.s[d.k] || {}; const r = s.ref ? ne.p.find(p => p.id === s.ref) : null;
+    const M = mu.m.find(x => x.id === d.k); const s = (selTodo && st.s[d.k]) || porNome[d.n] || st.s[d.k] || {}; const r = s.ref ? ne.p.find(p => p.id === s.ref) : null;
     const side = d.side === 'D' ? 'direito' : d.side === 'E' ? 'esquerdo' : '';
     const row = (l, t) => t ? `<div><b>${l}</b>${esc(t)}</div>` : '';
     let body = '';
@@ -404,16 +404,16 @@ export async function render(v, arg) {
   // toque simples escolhe; arrasto e gesto de dois dedos não; dois toques seguidos aproximam da estrutura
   let down = null, ult = null; const dedos = new Set(), mqC = matchMedia('(max-width:759px)');
   const perto = (a, e, d) => Math.hypot(e.clientX - a.x, e.clientY - a.y) <= d;
-  cvs.addEventListener('pointerdown', e => { dedos.add(e.pointerId); down = dedos.size > 1 || e.button > 0 ? null : { x: e.clientX, y: e.clientY, t: performance.now(), tol: e.pointerType === 'mouse' ? 5 : 10 }; if (dedos.size > 1) ult = null; });
+  cvs.addEventListener('pointerdown', e => { if (e.isPrimary) dedos.clear(); dedos.add(e.pointerId); down = dedos.size > 1 || e.button > 0 ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp, tol: e.pointerType === 'mouse' ? 5 : 10 }; if (dedos.size > 1) ult = null; });
   cvs.addEventListener('pointermove', e => { if (down && !perto(down, e, down.tol)) down = null; });
   cvs.addEventListener('pointercancel', e => { dedos.delete(e.pointerId); down = null; });
   addEventListener('pointerup', solto); addEventListener('pointercancel', solto); function solto(e) { dedos.delete(e.pointerId); }
-  const segundo = e => ult && performance.now() - ult.t < 340 && perto(ult, e, 28);
+  const segundo = e => ult && e.timeStamp - ult.t < 360 && perto(ult, e, 28);
   const aproxima = () => { ult = null; if (chal || marking) return; if (sel) frame(boxOf(group(sel)), null, 1.25); else if (acSel) showAcid(acSel, true); };
   cvs.addEventListener('pointerup', e => {
-    dedos.delete(e.pointerId); const d = down; down = null; if (!d || performance.now() - d.t > 700) return;
+    dedos.delete(e.pointerId); const d = down; down = null; if (!d || e.timeStamp - d.t > 700) return;
     if (segundo(e) && (sel || acSel)) return aproxima();
-    ult = { x: e.clientX, y: e.clientY, t: performance.now() }; toca(e);
+    ult = { x: e.clientX, y: e.clientY, t: e.timeStamp }; toca(e);
   });
   // no celular a ficha pode subir por baixo do dedo: o segundo toque ainda vale para o modelo e nenhum botão é apertado sem querer
   fx.addEventListener('pointerup', e => { if (mqC.matches && segundo(e)) aproxima(); }, true);
@@ -465,7 +465,7 @@ export async function render(v, arg) {
   const nota = (w, W) => { let r = 99; for (const p of W) { if (!p) continue; if (p === w) return 0; if (p.startsWith(w)) r = Math.min(r, 1); else if (w.length > 2 && p.includes(w)) r = Math.min(r, 3); else if (w.length > 3) { const lim = w.length > 6 ? 2 : 1, d = Math.min(lev(w, p, lim), lev(w, p.slice(0, w.length), lim)); if (d <= lim) r = Math.min(r, 4 + d); } } return r; };
   function acha(txt) {
     const W = norm(txt).split(' ').filter(Boolean); if (!W.length) return [];
-    const L = []; for (const x of indice()) { let s = 0; for (const w of W) { s += Math.min(nota(w, x.q), nota(w, x.x) + 1.5); if (s > 90) break; } if (s < 90) L.push([s + (x.q[0].startsWith(W[0]) ? 0 : .6) + x.q.length * .12 + (/^(malha|acid)/.test(x.k) ? .5 : 0), x]); }
+    const L = []; for (const x of indice()) { let s = 0; for (const w of W) { s += Math.min(nota(w, x.q), nota(w, x.x) + 1.5); if (s > 90) break; } if (s < 90) L.push([s + (x.q[0].startsWith(W[0]) ? 0 : .6) + x.q.length * .12 + x.n.length * .01 + (x.k.startsWith('malha') ? 1.3 : x.k.startsWith('acid') ? .5 : 0), x]); }
     L.sort((a, b) => a[0] - b[0]); const exato = L.length && L[0][0] < 4 * W.length; return L.filter(l => !exato || l[0] < 4 * W.length + 1).slice(0, 8).map(l => l[1]);
   }
   const q = $('#a3q', v), qr = $('#a3r', v); let hits = [], hi = 0;
@@ -688,14 +688,18 @@ export async function render(v, arg) {
     const P = acPos(); const ids = shuffle(Object.keys(P).filter(k => LA[k] && !P[k].solto)); const n = [0, 8, 10, 12][d];
     if (ids.length < 3) return toast('Poucos acidentes marcados');
     for (const x of meshes) if (x.userData.side === 'E') hidden.add(x.uuid);
+    applyVis();
+    // só entra o que dá para tocar: de alguma direção o ponto não pode estar atrás de outro osso (ex.: cavidade glenoidal sob a cabeça do úmero)
+    const vis = meshes.filter(m => m.visible), lado = a => { const p = new THREE.Vector3(...a.p); for (const d of [viewDir(a), [0, 0, 1], [0, 0, -1], [-1, 0, 0], [-.7, .2, .7], [-.7, .2, -.7], [0, 1, .2], [0, -1, .2], [1, 0, 0], [0, -.7, .7], [0, -.7, -.7]]) { const u = new THREE.Vector3(...d).normalize(); ray.set(p.clone().addScaledVector(u, 900), u.clone().negate()); const h = ray.intersectObjects(vis, false)[0]; if (h && h.point.distanceTo(p) <= Math.max(a.r, 6) + 2) return u; } return null; };
+    const targets = []; for (const k of ids) { const dir = lado(P[k]); if (dir) targets.push({ k, a: P[k], dir }); if (targets.length === n) break; }
     acChal = { show: null }; setAcid(true);
-    chal = { acid: true, sysSet: new Set(['esq', 'art']), targets: ids.slice(0, n).map(k => ({ k, a: P[k] })), i: 0, score: 0, ok: 0, streak: 0, best: 0, d, label: 'Acidentes ósseos · ' + ['', 'fácil', 'médio', 'difícil'][d], t0: Date.now(), tries: 0 };
+    chal = { acid: true, sysSet: new Set(['esq', 'art']), targets, i: 0, score: 0, ok: 0, streak: 0, best: 0, d, label: 'Acidentes ósseos · ' + ['', 'fácil', 'médio', 'difícil'][d], t0: Date.now(), tries: 0 };
     applyVis(); host.insertAdjacentHTML('beforeend', `<div class="chal" id="chal"></div>`);
     acidNext();
   }
   function acidNext() {
     acChal.show = null; paintAcid();
-    if (chal.i < chal.targets.length) { const a = chal.targets[chal.i].a; const bm = byId[a.m]; if (bm) frame(bm.geometry.boundingBox.clone().expandByScalar(15), new THREE.Vector3(...viewDir(a)).normalize()); }
+    if (chal.i < chal.targets.length) { const a = chal.targets[chal.i].a; const bm = byId[a.m]; if (bm) frame(bm.geometry.boundingBox.clone().expandByScalar(15), chal.targets[chal.i].dir.clone()); }
     nextTarget();
   }
   const nameOfAc = k => LA[k] ? LA[k].n + ' (' + LA[k].osso.split(' (')[0] + ')' : k;
@@ -710,7 +714,7 @@ export async function render(v, arg) {
   }
   function acidMiss(t, timeout) {
     master('acid:' + t.k, false, { name: LA[t.k].n, src: '3d' }); log('3d', { name: LA[t.k].n, ok: false });
-    acChal.show = t.k; paintAcid(); { const c = new THREE.Vector3(...t.a.p); frame(new THREE.Box3().setFromCenterAndSize(c, new THREE.Vector3(120, 120, 120)), new THREE.Vector3(...viewDir(t.a)).normalize()); } toast(timeout ? 'Tempo esgotado. Veja onde fica (em laranja).' : 'Veja onde fica (em laranja).');
+    acChal.show = t.k; paintAcid(); { const c = new THREE.Vector3(...t.a.p); frame(new THREE.Box3().setFromCenterAndSize(c, new THREE.Vector3(120, 120, 120)), t.dir.clone()); } toast(timeout ? 'Tempo esgotado. Veja onde fica (em laranja).' : 'Veja onde fica (em laranja).');
     chal.i++; depois(acidNext, 2200);
   }
 
