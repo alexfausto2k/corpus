@@ -1,14 +1,14 @@
 // Início: uma ação (os cartões de hoje), onde a leitura parou e uma figura do Atlas ligada ao estudo.
 import { $, esc, load, fmtMin, toast } from '../core.js';
 import { S, weekStats } from '../store.js';
-import { buildBank, allCards, newToday, queue } from '../srs.js';
+import { buildBank, allCards, newToday, queue, isDue } from '../srs.js';
 import { vitrine } from '../vitrine.js';
 
 export async function render(v) {
   await buildBank();
   const st = S.st, M = await load('data/modules.json'), F = await load('data/figuras.json').catch(() => ({}));
   const now = Date.now(), cs = allCards(); let rv = 0, nw = 0;
-  for (const c of cs) { const s = st.srs[c.id]; if (!s) nw++; else if (s.d <= now) rv++; }
+  for (const c of cs) { const s = st.srs[c.id]; if (!s) nw++; else if (isDue(s, now)) rv++; }
   const novos = Math.min(nw, Math.max(0, st.settings.newPerDay - newToday())), n = rv + novos, min = Math.max(1, Math.round((rv * 11 + novos * 25) / 60));
   // leitura: o último módulo aberto, se não terminou, ou o próximo não lido
   const p = id => (st.theory[id] || {}).p || 0, ult = st.last && String(st.last.route).startsWith('teoria-') ? M.mods.find(m => 'teoria-' + m.id === st.last.route) : null;

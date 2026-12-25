@@ -50,9 +50,9 @@ export function merge(local, remote) {
   out.daysDev = {};
   for (const src of [A.daysDev, B.daysDev]) for (const [dev, d] of Object.entries(src)) { const o = out.daysDev[dev] || (out.daysDev[dev] = {}); for (const [k, v] of Object.entries(d)) o[k] = Math.max(o[k] || 0, v); }
   out.days = sumDays(out.daysDev);
-  // teoria: vale o carimbo mais recente
   out.theory = { ...B.theory };
-  for (const [id, t] of Object.entries(A.theory || {})) { const o = out.theory[id]; out.theory[id] = !o ? t : (num(t.t) > num(o.t) || (num(t.t) === num(o.t) && num(t.p) >= num(o.p))) ? t : o; }
+  // o ponto de parada é o mais recente; a porcentagem lida nunca volta atrás por causa de um aparelho atrasado
+  for (const [id, t] of Object.entries(A.theory || {})) { const o = out.theory[id]; if (!o) { out.theory[id] = t; continue; } const n = num(t.t) > num(o.t) || (num(t.t) === num(o.t) && num(t.p) >= num(o.p)) ? t : o; out.theory[id] = { ...n, p: Math.max(num(t.p), num(o.p)) }; }
   // domínio por estrutura: vale o último uso
   out.mastery = { ...B.mastery };
   for (const [k, m] of Object.entries(A.mastery || {})) { const o = out.mastery[k]; out.mastery[k] = !o ? m : num(m.last) >= num(o.last) ? m : o; }

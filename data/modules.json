@@ -137,7 +137,7 @@
 "loc": "<p>Pontos palpáveis úteis no exame físico: toda a clavícula, acrômio, espinha e ângulo inferior da escápula (nível de T7), processo coracoide (abaixo do terço lateral da clavícula), tubérculo maior, epicôndilos, olécrano, cabeça do rádio (gira na pronação), processos estiloides (o do rádio é cerca de 1 cm mais distal que o da ulna), pisiforme, hâmulo do hamato e tubérculo do escafoide.</p>",
 "tabelas": "[[tab:landmarks:ms]]",
 "imagens": "[[atlas:clavicula,escapula,umero,radio,ulna,carpo]]",
-"clin": "<ul><li><b>Clavícula:</b> osso mais fraturado do corpo (queda sobre a mão estendida), em geral no terço médio.</li><li><b>Úmero:</b> colo cirúrgico (nervo axilar), diáfise (nervo radial: punho caído), supracondilar em crianças (artéria braquial e nervo mediano), epicôndilo medial (nervo ulnar).</li><li><b>Rádio distal:</b> fratura de Colles (desvio dorsal) e de Smith (desvio ventral).</li><li><b>Escafoide:</b> dor na tabaqueira anatômica; risco de necrose avascular do fragmento proximal, irrigado de distal para proximal.</li><li><b>Fratura do boxeador:</b> colo do 5º metacarpal.</li></ul>",
+"clin": "<ul><li><b>Clavícula:</b> um dos ossos que mais se fraturam (queda sobre a mão estendida), em geral no terço médio.</li><li><b>Úmero:</b> colo cirúrgico (nervo axilar), diáfise (nervo radial: punho caído), supracondilar em crianças (artéria braquial e nervo mediano), epicôndilo medial (nervo ulnar).</li><li><b>Rádio distal:</b> fratura de Colles (desvio dorsal) e de Smith (desvio ventral).</li><li><b>Escafoide:</b> dor na tabaqueira anatômica; risco de necrose avascular do fragmento proximal, irrigado de distal para proximal.</li><li><b>Fratura do boxeador:</b> colo do 5º metacarpal.</li></ul>",
 "resumo": [
 "Cíngulo: clavícula e escápula; parte livre: úmero, rádio, ulna e mão.",
 "Tubérculo maior (SIR) e menor (subescapular) separados pelo sulco intertubercular.",
@@ -808,7 +808,7 @@
 "id": "dg-parede",
 "cat": "digestorio",
 "t": "Parede abdominal, região inguinal e peritônio",
-"aula": "Aulas do módulo digestório (Completão) conferidas com Moore, Anatomia Orientada para a Clínica, cap. 2 e 8",
+"aula": "Aulas do módulo digestório · Moore, cap. 2 e 8",
 "min": 35,
 "tags": [
 "digestorio",
@@ -844,7 +844,7 @@
 "id": "dg-boca",
 "cat": "digestorio",
 "t": "Boca, língua, dentes, faringe e deglutição",
-"aula": "Aulas do módulo digestório (Completão) conferidas com Moore, Anatomia Orientada para a Clínica, cap. 2 e 8",
+"aula": "Aulas do módulo digestório · Moore, cap. 2 e 8",
 "min": 30,
 "tags": [
 "digestorio",
@@ -879,7 +879,7 @@
 "id": "dg-embrio",
 "cat": "digestorio",
 "t": "Embriologia do sistema digestório",
-"aula": "Aulas do módulo digestório (Completão) conferidas com Moore, Anatomia Orientada para a Clínica, cap. 2 e 8",
+"aula": "Aulas do módulo digestório · Moore, cap. 2 e 8",
 "min": 25,
 "tags": [
 "digestorio",
@@ -962,7 +962,7 @@
 "resumo": [
 "Ducto torácico: da cisterna do quilo (L1–L2) ao ângulo venoso esquerdo; drena 3/4 do corpo.",
 "Ducto linfático direito: quadrante superior direito.",
-"Ducto torácico sobe entre a aorta e a ázigo, atrás do esôfago, e cruza para a esquerda em T4–T5.",
+"Ducto torácico sobe entre a aorta e a ázigo, atrás do esôfago, e cruza para a esquerda entre T4 e T6.",
 "Testículo drena para os lombares; escroto, para os inguinais superficiais.",
 "Mama: ~75% para os axilares.",
 "Timo: órgão linfoide primário, involui depois da puberdade.",
@@ -1127,7 +1127,7 @@
 "id": "seccional",
 "cat": "seccional",
 "t": "Anatomia seccional: cortes transversais",
-"aula": "Cortes gerados do modelo BodyParts3D; níveis vertebrais conforme Moore · Anatomia Orientada para a Clínica",
+"aula": "Níveis vertebrais conforme Moore · Anatomia Orientada para a Clínica",
 "min": 30,
 "tags": [
 "seccional"

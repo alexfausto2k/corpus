@@ -47,7 +47,7 @@ M = [
     ['Pulmão', 'Broncopulmonares', 'Traqueobronquiais → troncos broncomediastinais'],
     ['Cabeça e pescoço', 'Grupos superficiais (occipitais, mastóideos, parotídeos, submandibulares, submentuais)', 'Cervicais profundos → tronco jugular']]),
   imagens='[[atlas:timo,baco]]',
-  resumo=['Ducto torácico: da cisterna do quilo (L1–L2) ao ângulo venoso esquerdo; drena 3/4 do corpo.', 'Ducto linfático direito: quadrante superior direito.', 'Ducto torácico sobe entre a aorta e a ázigo, atrás do esôfago, e cruza para a esquerda em T4–T5.', 'Testículo drena para os lombares; escroto, para os inguinais superficiais.', 'Mama: ~75% para os axilares.', 'Timo: órgão linfoide primário, involui depois da puberdade.', 'Tonsila palatina: ramo tonsilar da artéria facial; linfonodo jugulodigástrico.'],
+  resumo=['Ducto torácico: da cisterna do quilo (L1–L2) ao ângulo venoso esquerdo; drena 3/4 do corpo.', 'Ducto linfático direito: quadrante superior direito.', 'Ducto torácico sobe entre a aorta e a ázigo, atrás do esôfago, e cruza para a esquerda entre T4 e T6.', 'Testículo drena para os lombares; escroto, para os inguinais superficiais.', 'Mama: ~75% para os axilares.', 'Timo: órgão linfoide primário, involui depois da puberdade.', 'Tonsila palatina: ramo tonsilar da artéria facial; linfonodo jugulodigástrico.'],
   fix='linfatico'),
 
  dict(id='sentidos-olho', cat='sentidos', t='Olho e órbita', aula='Moore · Anatomia Orientada para a Clínica (cap. 7, Órbita)', min=35, tags=['sentidos', 'cabeca'],
