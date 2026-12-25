@@ -1,6 +1,6 @@
 // Casca do aplicativo: navegação, rotas, busca global, tema e assistente.
 import { $, $$, esc, ic, toast, peca } from './core.js';
-import { indice, procura } from './busca.js';
+import { indice, procura, figura, recentes, lembra } from './busca.js';
 import { aplicar as aplicarTema, abrirPop, seletor } from './tema.js';
 import { S, initLocal, connect, on } from './store.js';
 import { buildBank } from './srs.js';
@@ -48,7 +48,7 @@ function semNet() {
 // conta: quem está usando, onde o progresso fica salvo, aparência e as telas menos usadas
 $('#ctaBtn').onclick = e => {
   const quem = (S.me && (S.me.name || S.me.email)) || S.st.name || 'Estudante', onde = S.mode === 'conta' ? (S.cloud ? 'Progresso salvo na nuvem' : 'Progresso salvo na sua conta') : 'Progresso salvo só neste navegador';
-  abrirPop(e.currentTarget, `<div class="pq"><b>${esc(quem)}</b><span>${onde}<br><i id="popO" style="font-style:normal">${semNet()}</i></span></div>${S.cloud ? (S.uid ? '<div class="row"><button class="btn s" data-c="sync">Sincronizar</button><button class="btn g s" data-c="sair">Sair</button></div>' : '<button class="btn p" data-c="entrar">Entrar com Google</button>') : ''}${off && off.guardado.essencial && off.guardado.falta && !off.guardado.pedido ? `<button class="btn g s" data-c="tudo">Salvar fotos e Atlas (${off.guardado.mb} MB)</button>` : ''}<div id="popT"></div><nav><a href="#biblioteca">Biblioteca</a><a href="#configuracoes">Configurações</a></nav>`, p => {
+  abrirPop(e.currentTarget, `<div class="pq"><b>${esc(quem)}</b><span>${onde}</span><span id="popO">${semNet()}</span></div>${S.cloud ? (S.uid ? '<div class="row"><button class="btn s" data-c="sync">Sincronizar</button><button class="btn g s" data-c="sair">Sair</button></div>' : '<button class="btn p" data-c="entrar">Entrar com Google</button>') : ''}${off && off.guardado.essencial && off.guardado.falta && !off.guardado.pedido ? `<button class="btn g s" data-c="tudo">Salvar fotos e Atlas (${off.guardado.mb} MB)</button>` : ''}<div id="popT"></div><nav><a href="#biblioteca">Biblioteca</a><a href="#configuracoes">Configurações</a></nav>`, p => {
     seletor(p.querySelector('#popT')); if (S.cloud && !S.uid) preparaLogin();
     const conta = () => p.isConnected ? p.querySelector('#popO').textContent = semNet() : removeEventListener('corpus-offline', conta); addEventListener('corpus-offline', conta);
     p.addEventListener('click', async ev => {
@@ -111,26 +111,38 @@ addEventListener('hashchange', ev => { if (off && off.temNova()) off.atualiza().
 addEventListener('corpus-sync', aplicarTema);
 
 // Busca global
-const gq = $('#gq'), gres = $('#gres'), bus = $('#busca'); let hl = 0, hits = [], volta = null;
-function abreBusca() { volta = document.activeElement; bus.hidden = false; document.body.classList.add('travado'); gq.value = ''; hits = []; gres.innerHTML = ''; gq.focus(); gq.removeAttribute('aria-activedescendant'); indice().catch(() => { }); figBusca = ''; mostraFig('geral'); }
-let figBusca = ''; function mostraFig(c) { if (!c || c === figBusca) return; figBusca = c; peca($('#busP'), c, { nome: false }); }
-function fechaBusca() { if (bus.hidden) return; bus.hidden = true; document.body.classList.remove('travado'); volta && volta.isConnected && volta.focus({ preventScroll: true }); }
-async function doSearch() {
-  const q = gq.value.trim(); if (!q) { hits = []; gres.innerHTML = ''; gq.removeAttribute('aria-activedescendant'); return; }
-  let ix; try { ix = await indice(); } catch { gres.innerHTML = '<p class="mut">A busca precisa de internet na primeira vez.</p>'; return; } if (q !== gq.value.trim()) return;
-  hits = procura(ix, q);
-  hl = 0; if (hits[0]) mostraFig(hits[0].fg); gq.setAttribute('aria-expanded', !!hits.length); gres.setAttribute('role', hits.length ? 'listbox' : 'status'); hits.length ? (gres.setAttribute('aria-label', 'Resultados'), gq.setAttribute('aria-activedescendant', 'r0')) : gq.removeAttribute('aria-activedescendant');
-  gres.innerHTML = hits.length ? hits.map((h, i) => `<button data-i="${i}" id="r${i}" role="option" aria-selected="${i === 0}" class="lin ${i === 0 ? 'hl' : ''}"><b>${esc(h.n)}</b><span>${esc(h.t)}</span></button>`).join('') : '<p class="mut">Nada encontrado. Tente só uma parte do nome.</p>';
+const gq = $('#gq'), gres = $('#gres'), bus = $('#busca'), busP = $('#busP'); let hl = 0, hits = [], volta = null;
+function abreBusca() { volta = document.activeElement; bus.hidden = false; document.body.classList.add('travado'); gq.value = ''; hits = []; gres.innerHTML = ''; busP.innerHTML = ''; figQ = ''; gq.focus(); indice().catch(() => { }); doSearch(); }
+function fechaBusca() { if (bus.hidden) return; bus.hidden = true; clearTimeout(figT); figN++; document.body.classList.remove('travado'); volta && volta.isConnected && volta.focus({ preventScroll: true }); }
+// a peça do item escolhido: espera a mão parar, carrega e só então troca, para não piscar nem atrasar a digitação
+let figQ = '', figT = 0, figN = 0;
+function mostraFig(h, ms = 70) {
+  const q = h.pc || (h.kind === 's' ? h.key : '') || h.fg || 'geral'; clearTimeout(figT); if (q === figQ) return; const my = ++figN;
+  figT = setTimeout(async () => {
+    const e = document.createElement('div'); let f = await figura(h).catch(() => ({ fg: h.fg })); if (my !== figN) return;
+    if (f.src) { const im = new Image(); im.alt = ''; im.src = f.src; try { await im.decode(); } catch { f = { fg: h.fg || 'geral' }; } if (my !== figN) return; if (f.src) { e.className = 'bpc'; e.append(im); e.insertAdjacentHTML('beforeend', `<p class="nome ${f.n === h.n || h.n.includes(f.n) ? '' : 'dif'}">${esc(f.n.replace(/^M\. /, ''))}</p>`); } }
+    if (!f.src) e.className = 'bpc peca'; busP.append(e); if (!f.src) await peca(e, f.fg || 'geral', { nome: false }); if (my !== figN && busP.childElementCount > 1) return e.remove();
+    figQ = q; e.offsetWidth; e.classList.add('v'); for (const o of [...busP.children]) if (o !== e) { o.classList.remove('v'); setTimeout(() => o.remove(), 260); }
+  }, ms);
 }
-function goHit(h) { if (!h) return; fechaBusca(); if (h.go === '#flashcards') sessionStorage.setItem('corpus-focus', JSON.stringify({ kind: h.kind, key: h.key })); if (location.hash === h.go) render({}); else location.hash = h.go; }
+function marca(i, rola) { hl = i; $$('button', gres).forEach((b, j) => { b.classList.toggle('hl', j === i); b.setAttribute('aria-selected', j === i); if (j === i) { if (rola) b.scrollIntoView({ block: 'nearest' }); gq.setAttribute('aria-activedescendant', b.id); } }); if (hits[i]) mostraFig(hits[i]); }
+async function doSearch() {
+  const q = gq.value.trim(); let ix; try { ix = await indice(); } catch { gres.innerHTML = '<p class="mut">A busca precisa de internet na primeira vez.</p>'; return; } if (q !== gq.value.trim() || bus.hidden) return;
+  hits = q ? procura(ix, q) : recentes(ix, S.st.log); hl = 0;
+  if (hits[0]) mostraFig(hits[0], q ? 70 : 0); else if (!q) mostraFig({ fg: 'geral' }, 0);
+  gq.setAttribute('aria-expanded', !!hits.length); hits.length ? gq.setAttribute('aria-activedescendant', 'r0') : gq.removeAttribute('aria-activedescendant');
+  gres.innerHTML = hits.length ? `${q ? '' : '<h2 id="rct">Vistas há pouco</h2>'}<div role="listbox" aria-label="${q ? 'Resultados' : 'Vistas há pouco'}">${hits.map((h, i) => `<button data-i="${i}" id="r${i}" role="option" aria-selected="${i === 0}" class="lin ${i === 0 ? 'hl' : ''}"><b>${esc(h.n)}</b><span>${esc(h.t)}</span></button>`).join('')}</div>` : q ? '<p class="mut">Nada encontrado. Tente só uma parte do nome.</p>' : '';
+}
+function goHit(h) { if (!h) return; lembra(h); fechaBusca(); if (h.go === '#flashcards') sessionStorage.setItem('corpus-focus', JSON.stringify({ kind: h.kind, key: h.key })); if (location.hash === h.go) render({}); else location.hash = h.go; }
 gq.addEventListener('input', doSearch);
 bus.addEventListener('keydown', e => {
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hl = (hl + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % Math.max(1, hits.length); $$('button', gres).forEach((b, i) => { b.classList.toggle('hl', i === hl); b.setAttribute('aria-selected', i === hl); if (i === hl) { b.scrollIntoView({ block: 'nearest' }); gq.setAttribute('aria-activedescendant', b.id); } }); }
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && hits.length) { e.preventDefault(); marca((hl + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length, true); }
   if (e.key === 'Enter' && e.target === gq) goHit(hits[hl]);
   if (e.key === 'Escape') fechaBusca();
   if (e.key === 'Tab') { const f = $$('input,button', bus).filter(x => x.offsetWidth); if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } }
 });
 gres.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) goHit(hits[+b.dataset.i]); });
+gres.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('button[data-i]'); if (b && +b.dataset.i !== hl) marca(+b.dataset.i); });
 $('#busBtn').onclick = abreBusca; $('#busX').onclick = fechaBusca;
 addEventListener('keydown', e => { if (e.key === '/' && bus.hidden && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); abreBusca(); } });
 

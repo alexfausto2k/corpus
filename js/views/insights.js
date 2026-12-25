@@ -1,7 +1,7 @@
 // Acertos e pontos fracos, calculados só com as respostas do estudante. Usado na tela Progresso.
-import { pct } from '../core.js';
+import { pct, load } from '../core.js';
 import { S } from '../store.js';
-import { allCards, CADAVER } from '../srs.js';
+import { allCards, isDue, CADAVER } from '../srs.js';
 
 const REG = { ms: 'membro superior', mi: 'membro inferior', tr: 'tronco', tronco: 'tronco', pc: 'pescoço', pescoco: 'pescoço', cb: 'cabeça', cabeca: 'cabeça', neuro: 'neuroanatomia', torax: 'tórax', dorso: 'dorso', pelve: 'pelve', gu: 'gênito-urinário' };
 const SIS = { cardiovascular: 'cardiovascular', respiratorio: 'respiratório', digestorio: 'digestório', endocrino: 'endócrino', linfatico: 'linfático', sentidos: 'órgãos dos sentidos', urinario: 'gênito-urinário', 'genital-masc': 'gênito-urinário', 'genital-fem': 'gênito-urinário' };
@@ -53,3 +53,32 @@ export function retencao(dias = 28) {
   return { n: L.length, ok, p: pct(ok, L.length) };
 }
 export const respondeu = () => S.st.log.some(l => ['card', 'lab'].includes(l.k) || (l.k === '3d' && l.ok !== undefined)) || S.st.quizzes.length > 0;
+
+// ---------- o que já está fixado (o corpo que acende na tela Progresso) ----------
+// Um cartão está fixado quando o próximo retorno está a 6 dias ou mais: no mesmo dia o máximo é 5, então só chega lá quem lembrou em outro dia.
+// Uma estrutura está dominada com mais da metade dos cartões fixados (músculo: 3 de origem, inserção, inervação e ação),
+// ou com 4 respostas fora dos cartões (Atlas, simulado, peças), 80% certas e as 3 últimas seguidas.
+const fixado = s => !!s && s.s === 'rev' && s.i >= 6;
+const ROT = { o: 'origem', i: 'inserção', n: 'inervação', a: 'ação' };
+function estrutura(n, k, cs, extra) {
+  const st = S.st, now = Date.now(); let fx = 0, visto = 0, r = 0, rever = 0; const falta = [];
+  for (const c of cs) { const s = st.srs[c.id]; if (s) { visto++; r += s.r || 0; if (isDue(s, now)) rever++; } if (fixado(s)) fx++; else falta.push(ROT[c.id.split(':')[2]] || ''); }
+  const fora = [[st.mastery[k], r], [extra && st.mastery[extra], 0]].some(([m, dos]) => m && m.n - dos >= 4 && m.ok / m.n >= .8 && m.st >= 3);
+  return { n, k, sabe: fora || (cs.length > 0 && fx >= Math.floor(cs.length / 2) + 1), visto: visto > 0 || !!st.mastery[k] || !!(extra && st.mastery[extra]), falta, rever, parte: fx / cs.length || 0 };
+}
+export const soma = L => ({ ok: L.filter(x => x.sabe).length, n: L.length, visto: L.filter(x => x.visto).length, rever: L.reduce((a, x) => a + x.rever, 0), luz: L.length ? L.reduce((a, x) => a + (x.sabe ? 1 : x.visto ? .2 + .5 * x.parte : 0), 0) / L.length : 0 });
+const FORA = [['Cardiovascular', c => c.sys === 'cardiovascular' && /^vi:/.test(c.id), 'cardio'], ['Respiratório', c => c.sys === 'respiratorio' && /^vi:/.test(c.id), 'resp'], ['Digestório', c => c.sys === 'digestorio' && /^vi:/.test(c.id), 'diges'], ['Endócrino', c => c.sys === 'endocrino' && /^vi:/.test(c.id), 'endo'], ['Linfático', c => c.sys === 'linfatico' && /^vi:/.test(c.id), 'linf'], ['Órgãos dos sentidos', c => c.sys === 'sentidos' && /^vi:/.test(c.id), 'sent'], ['Encéfalo e medula', c => /^n:/.test(c.id), 'neurofn'], ['Nervos cranianos e plexos', c => /^(nc|px):/.test(c.id), 'nervos'], ['Regiões', c => /^tp:/.test(c.id), 'topo']];
+const OR = { ms: 'ms', mi: 'mi', cabeca: 'cr', pescoco: 'cr', dorso: 'tr', torax: 'tr', pelve: 'tr' };
+// {m, o}: listas de estruturas com região (reg) e grupo (g, gn); fora: sistemas que não aparecem no corpo
+export async function dominio() {
+  const [mu, la] = await Promise.all([load('data/muscles.json'), load('data/landmarks.json')]), por = new Map(), fora = FORA.map(([n, , d]) => ({ n, d, m: new Map() }));
+  for (const c of allCards()) {
+    if (/^[ml]:/.test(c.id)) { const k = c.id.split(':').slice(0, 2).join(':'); por.has(k) ? por.get(k).push(c) : por.set(k, [c]); continue; }
+    const i = c.reg === 'cadaver' ? -1 : FORA.findIndex(x => x[1](c)); if (i >= 0) { const M = fora[i].m; M.has(c.k) ? M.get(c.k).push(c) : M.set(c.k, [c]); }
+  }
+  const m = mu.m.map(x => ({ ...estrutura(x.n, x.id, por.get('m:' + x.id) || []), reg: x.g.split('-')[0], g: x.g, gn: mu.grupos[x.g].split(' · ').pop() }));
+  const osso = l => l.osso.replace(/\s*\(.*$/, ''), vezes = {}, ids = new Set(la.l.map(l => l.id)); for (const l of la.l) vezes[osso(l)] = (vezes[osso(l)] || 0) + 1;
+  const o = la.l.map(l => { const b = vezes[osso(l)] > 1 ? osso(l) : 'Passagens e outros'; return { ...estrutura(l.n, l.id, por.get('l:' + l.id) || [], 'acid:' + l.id), reg: OR[l.reg], g: OR[l.reg] + '|' + b, gn: b }; });
+  for (const [k, [c]] of por) if (k.startsWith('l:') && !ids.has(k.slice(2))) o.push({ ...estrutura(c.name, c.k, [c]), reg: OR[c.reg], g: OR[c.reg] + '|Carpo', gn: 'Carpo' });
+  return { m, o, fora: fora.map(f => ({ ...soma([...f.m].map(([k, cs]) => estrutura(cs[0].name, k, cs))), nome: f.n, d: f.d })) };
+}

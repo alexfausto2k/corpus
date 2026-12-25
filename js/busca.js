@@ -1,6 +1,6 @@
 // Busca global: índice de tudo que tem nome no Corpus e ordenação por relevância.
 // Aceita sem acento, abreviação (m., n., a., v., lig., NC), plural, latim próximo do português e um erro de digitação.
-import { load, norm } from './core.js';
+import { load, norm, fonte, pecaDe } from './core.js';
 
 const TIPOS = { m: 'musculo', mm: 'musculo', musculos: 'musculo', musculus: 'musculo', n: 'nervo', nn: 'nervo', nervos: 'nervo', nervus: 'nervo', a: 'arteria', aa: 'arteria', arterias: 'arteria', v: 'veia', vv: 'veia', veias: 'veia', vena: 'veia', lig: 'ligamento', ligg: 'ligamento', ligamentos: 'ligamento', ossos: 'osso', os: 'osso', par: 'nervo' };
 const GENERO = new Set(['musculo', 'nervo', 'arteria', 'veia', 'ligamento', 'osso']);
@@ -33,7 +33,11 @@ function custo(q, w) {
   const d = dist(s, w.s, n > 7 ? 2 : 1); if (d < 9) return 2 + d; if (s.length > 4 && s.length < w.s.length) { const k = dist(s, w.s.slice(0, s.length), 1); if (k < 9) return 3.4; }
   const c = comum(s, w.s); return c >= 4 && c >= n * .62 ? 3.6 : 9;
 }
+const SIS = { mus: 'muscular', esq: 'esqueletico', ner: 'nervoso', car: 'cardiovascular', dig: 'digestorio', art: 'articular', gen: 'genital-masc', res: 'respiratorio', uri: 'urinario', end: 'endocrino', lin: 'linfatico', sen: 'sentidos' };
 const PESO = { mod: 0, g: .3, f: .45, m: .1, nc: .1, s: .2, v: .3, a: .5, l: .6, n: .4 };
+
+// memória do custo de cada palavra digitada contra cada palavra do índice: as mesmas se repetem centenas de vezes
+const memo = new Map(); function preco(q, w) { let M = memo.get(q); if (!M) { if (memo.size > 60) memo.clear(); memo.set(q, M = new Map()); } let x = M.get(w.t); if (x === undefined) M.set(w.t, x = custo(q, w)); return x; }
 
 let IDX = null;
 export function indice() { return IDX ||= monta().catch(e => { IDX = null; throw e; }); }
@@ -41,21 +45,21 @@ async function monta() {
   const [mu, la, ne, st, mods, man, vi, a3] = await Promise.all([load('data/muscles.json'), load('data/landmarks.json'), load('data/neuro.json'), load('data/structures.json'), load('data/modules.json'), load('atlas/manifest.json'), load('data/visceras.json'), load('data/acidentes3d.json')]);
   const rg = await load('data/regioes.json').catch(() => ({ grupos: {}, r: [] })), en = await load('data/encefalo.json').catch(() => ({ sulcos: [] })), lab = await load('data/lab.json').catch(() => ({ pecas: [] }));
   const txt = mods.mods.map(m => [m, JSON.stringify(m)]), modOf = tag => (txt.find(x => x[1].includes(tag)) || [{}])[0];
-  const malhas = Object.values(man.groups).flatMap(g => g.meshes), k3 = new Set(malhas.map(m => m.k)), IX = [], ja = new Map();
+  const malhas = Object.values(man.groups).flatMap(g => g.meshes), sis = Object.fromEntries(malhas.map(m => [m.k, SIS[m.s]])), k3 = new Set(malhas.map(m => m.k)), IX = [], ja = new Map();
   // o mesmo nome com o mesmo destino entra uma vez só
   const add = x => { const k = limpa(x.n.replace(/^(M|N|A|V)\. |^Osso /, '')) + (x.kind === 'mod' ? '|mod' : x.kind === 'a' || x.kind === 'l' ? '|' + x.t : ''); if (ja.has(k)) return; ja.set(k, 1); const f = s => [...new Set(partes(s))].map(t => ({ t, s: som(t) })); IX.push({ ...x, c: limpa(x.n), w: f(x.n), w2: f(`${x.al || ''} ${x.gen || ''}`) }); };
   for (const m of mods.mods) add({ fg: m.cat, t: 'Teoria', n: m.t, go: '#teoria-' + m.id, kind: 'mod' });
   for (const [g, n] of Object.entries(mu.grupos)) { const c = n.split(' · ').pop(); add({ fg: 'muscular', t: 'Teoria', n: 'Músculos: ' + c.charAt(0).toLowerCase() + c.slice(1), go: '#teoria-musculos-' + ({ ms: 'ms', mi: 'mi', tr: 'tronco' }[g.split('-')[0]] || 'cabeca'), kind: 'g' }); }
-  for (const m of mu.m) add({ t: 'Músculo, ' + mu.grupos[m.g].toLowerCase(), n: 'M. ' + m.n, al: (m.lat || '').replace(/^\S+\s/, '') + ' ' + Object.keys(GRUPO).filter(g => GRUPO[g].includes(m.id)).join(' '), gen: 'musculo', go: k3.has(m.id) ? '#atlas-' + m.id : '#flashcards', key: m.id, kind: 'm', fg: 'muscular' });
+  for (const m of mu.m) add({ t: 'Músculo ' + { ms: 'do membro superior', mi: 'do membro inferior', tr: 'do tronco', pc: 'do pescoço', cb: 'da cabeça' }[m.g.split('-')[0]], n: 'M. ' + m.n, al: (m.lat || '').replace(/^\S+\s/, '') + ' ' + Object.keys(GRUPO).filter(g => GRUPO[g].includes(m.id)).join(' '), gen: 'musculo', go: k3.has(m.id) ? '#atlas-' + m.id : '#flashcards', key: m.id, kind: 'm', fg: 'muscular', pc: 'm:' + m.id });
   for (const n of ne.nc) add({ t: 'Nervo craniano', n: `Nervo ${n.nome.toLowerCase()} (NC ${n.n})`, al: `nc par craniano ${ROM.indexOf(n.n.toLowerCase()) + 1}`, gen: 'nervo', go: '#flashcards', key: 'nc' + n.n, kind: 'nc', fg: 'nervoso' });
   for (const p of ne.plexos) for (const [n] of p.ramos) add({ t: p.n, n, al: p.n, gen: /nervo/i.test(n) ? 'nervo' : '', go: '#flashcards', key: norm(n), kind: 'nc', fg: 'nervoso' });
-  for (const [k, v] of Object.entries(st.s)) if (k3.has(k)) add({ t: 'Atlas', n: v.n, al: v.lat, go: '#atlas-' + k, kind: 's', key: k });
-  for (const x of vi.v) { const m = modOf('tab:visc:' + x.g); add({ fg: m.cat, t: vi.grupos[x.g], n: x.n, go: x.k3 && k3.has(x.k3) ? '#atlas-' + x.k3 : '#teoria-' + (m.id || ''), kind: 'v' }); }
-  for (const p of ne.p) add({ t: p.grp, n: p.n, go: '#flashcards', kind: 'n', key: p.id, fg: 'nervoso' });
-  for (const l of la.l) add({ t: 'Acidente ósseo, ' + l.osso.toLowerCase(), n: l.n, al: l.osso, go: a3.a[l.id] ? '#atlas-acid:' + l.id : '#flashcards', kind: a3.a[l.id] ? 'a' : 'l', key: l.id, fg: 'esqueletico' });
+  for (const [k, v] of Object.entries(st.s)) if (k3.has(k)) add({ t: 'Atlas', n: v.n, al: v.lat, go: '#atlas-' + k, kind: 's', key: k, fg: sis[k] });
+  for (const x of vi.v) { const m = modOf('tab:visc:' + x.g); add({ fg: m.cat, t: vi.grupos[x.g], n: x.n, go: x.k3 && k3.has(x.k3) ? '#atlas-' + x.k3 : '#teoria-' + (m.id || ''), kind: 'v', pc: 'vi:' + x.id }); }
+  for (const p of ne.p) add({ t: p.grp, n: p.n, go: '#flashcards', kind: 'n', key: p.id, fg: 'nervoso', pc: 'n:' + p.id });
+  for (const l of la.l) add({ t: 'Acidente ósseo, ' + l.osso.toLowerCase(), n: l.n, al: l.osso, go: a3.a[l.id] ? '#atlas-acid:' + l.id : '#flashcards', kind: a3.a[l.id] ? 'a' : 'l', key: l.id, fg: 'esqueletico', pc: 'l:' + l.id });
   for (const x of rg.r) { const m = modOf('tab:topo:' + x.g); add({ fg: 'topografica', t: rg.grupos[x.g], n: x.n, go: '#teoria-' + (m.id || ''), kind: 'v' }); }
   for (const s of en.sulcos || []) add({ t: 'Sulco do cérebro', n: s.n, go: '#atlas-sulco:' + s.id, kind: 'a', fg: 'nervoso' });
-  for (const m of malhas) if (m.n) add({ t: 'Atlas', n: m.n.replace(/ \((direit|esquerd)[oa]\)$/, ''), go: '#atlas-' + m.k, kind: 's', key: m.k });
+  for (const m of malhas) if (m.n) add({ t: 'Atlas', n: m.n.replace(/ \((direit|esquerd)[oa]\)$/, ''), go: '#atlas-' + m.k, kind: 's', key: m.k, fg: SIS[m.s] });
   for (const p of lab.pecas) for (const x of p.m) add({ t: 'Foto de peça', n: x.n, go: '#laboratorio-' + p.id, kind: 'f' });
   return IX;
 }
@@ -68,8 +72,8 @@ export function procura(IX, texto, max = 12) {
     for (const Q of alt.join() === q.join() ? [q] : [q, alt]) {
       let sc = 0, usadas = new Set(), falhou = 0;
       for (const w of Q) {
-        let m = 9, i0 = -1; x.w.forEach((y, i) => { const k = custo(w, y); if (k < m) { m = k; i0 = i; } });
-        if (m > 1) for (const y of x.w2) { const k = custo(w, y) + (GENERO.has(w) ? 0 : .9); if (k < m) { m = k; i0 = -1; } }
+        let m = 9, i0 = -1; x.w.forEach((y, i) => { const k = preco(w, y); if (k < m) { m = k; i0 = i; } });
+        if (m > 1) for (const y of x.w2) { const k = preco(w, y) + (GENERO.has(w) ? 0 : .9); if (k < m) { m = k; i0 = -1; } }
         if (m >= 9) { if (GENERO.has(w) && Q.length > 1) m = 3; else { falhou = 1; break; } } // "nervo x" ainda acha "x" de outro tipo, mais embaixo
         if (i0 >= 0) usadas.add(i0); sc += m;
       }
@@ -81,4 +85,24 @@ export function procura(IX, texto, max = 12) {
   R.sort((a, b) => a[0] - b[0] || a[1].n.length - b[1].n.length || a[1].n.localeCompare(b[1].n, 'pt'));
   // aproximações só aparecem quando não há nada bem melhor
   const lim = R.length && R[0][0] < 1.6 ? 3 : 99; return R.filter(r => r[0] <= lim).slice(0, max).map(r => r[1]);
+}
+
+// peça de um resultado: o render da própria estrutura (fichas ou imagens do Atlas da aba Cadáver); n é o nome do que está em coral; sem render, {fg} diz de que sistema é a figura
+let ATL = null;
+const atlas = () => ATL ||= load('data/cadaver.json').then(d => { const k = new Map(), img = new Map(); for (const c of d.cards) if (c.img && /^(at|ac)-/.test(c.dk)) { img.set(c.img, c.n); if (c.dk.startsWith('at-')) (k.get(c.k) || k.set(c.k, []).get(c.k)).push(c); } return { k, img }; }).catch(() => { ATL = null; return { k: new Map(), img: new Map() }; });
+export async function figura(h) {
+  let p = h.pc ? await pecaDe(h.pc) : null; const A = p || h.kind === 's' ? await atlas() : null;
+  if (p) return { src: await fonte(p.img), n: A.img.get(p.img) || h.n }; // a ficha pode usar a imagem de uma parte (coração → valva mitral): a legenda diz qual
+  if (A) { const L = A.k.get(h.key) || [], n = norm(h.n); p = L.find(c => norm(c.n) === n) || L[0]; }
+  return p ? { src: await fonte(p.img), n: p.n } : { fg: h.fg || 'geral' };
+}
+// abertas há pouco pela busca e, depois delas, as dos últimos cartões
+const REC = 'corpus-busca';
+const guardadas = () => { try { const l = JSON.parse(localStorage.getItem(REC)); return Array.isArray(l) ? l : []; } catch { return []; } };
+const id = h => h.go + '|' + h.n;
+export function lembra(h) { try { localStorage.setItem(REC, JSON.stringify([id(h), ...guardadas().filter(x => x !== id(h))].slice(0, 8))); } catch { } }
+export function recentes(IX, log, max = 7) {
+  const M = new Map(IX.map(h => [id(h), h])), P = new Map(IX.filter(h => h.pc).map(h => [h.pc, h])), L = guardadas().map(x => M.get(x)).filter(Boolean).slice(0, 4);
+  for (const l of log) { if (L.length >= max) break; const h = l.k === 'card' && P.get(String(l.id).split(':').slice(0, 2).join(':')); if (h && !L.includes(h)) L.push(h); }
+  return L;
 }

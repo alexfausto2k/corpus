@@ -21,15 +21,15 @@ export async function render(v) {
   const onde = S.cloud ? (S.uid ? (conta ? 'Na sua conta do Google e neste aparelho. Tudo que você estuda em outro aparelho entra aqui sozinho.' : 'Só neste aparelho por enquanto. Sobe para a conta quando a conexão voltar.') : 'Só neste navegador. Entre com o Google para ter o mesmo progresso no celular, no iPad e no computador. O que você já estudou é mantido.')
     : conta ? 'Na sua conta do Claude. Abra o Corpus pelo Claude com a mesma conta em outro aparelho para continuar de onde parou.' : 'Só neste navegador. Para levar a outro aparelho, salve uma cópia aqui e junte lá.';
   v.innerHTML = `<h1>Configurações</h1>
-  <div class="cfg">
-    <section><h2>Perfil</h2><label class="f">Como quer ser chamado<input class="in" id="nm" autocomplete="given-name" maxlength="60" value="${esc(st.name)}" placeholder="${esc(S.me && S.me.name ? S.me.name : 'Seu nome')}"></label></section>
-    <section><h2>Aparência</h2><div id="tema"></div></section>
-    <section><h2>Ritmo de estudo</h2><label class="f">Cartões novos por dia<input class="in" type="number" inputmode="numeric" min="0" max="200" id="np" value="${st.settings.newPerDay}"></label></section>
+  <div class="cfgt" id="tema"></div>
+  <div class="cfg"><div>
+    <section><h2>Estudo</h2><div class="grid" style="gap:20px"><label class="f">Como quer ser chamado<input class="in" id="nm" autocomplete="given-name" maxlength="60" value="${esc(st.name)}" placeholder="${esc(S.me && S.me.name ? S.me.name : 'Seu nome')}"></label><label class="f">Cartões novos por dia<input class="in" type="number" inputmode="numeric" min="0" max="200" id="np" value="${st.settings.newPerDay}"></label></div></section>
     <section><h2>Conta</h2>${S.cloud && S.uid ? `<p><b>${esc((S.me && (S.me.email || S.me.name)) || 'Conectado')}</b></p>` : ''}<p>${onde}</p>${S.canEdit ? '<p>Você é monitor: as peças e os materiais que enviar aparecem para toda a turma.</p>' : ''}
       ${S.cloud && !S.uid ? '<div class="row"><button class="btn p" id="li">Entrar com Google</button></div>' : S.uid ? `<div class="row"><button class="btn" id="syn">Sincronizar agora</button>${S.cloud ? '<button class="btn g" id="lo">Sair</button>' : ''}</div>` : ''}</section>
+  </div><div>
     <section><h2>Seu progresso</h2><div class="row"><button class="btn" id="ex">Salvar uma cópia</button><button class="btn" id="im">Juntar uma cópia</button><button class="btn badl" id="rs">Apagar progresso</button></div></section>
     <section><h2>Sobre</h2><p class="sm">Conteúdo conferido com Moore (7ª ed.), Machado (4ª ed.) e as aulas de Anatomia da UFC. O sistema gênito-urinário, com fotos das peças e questões de prova, vem do Módulo Gênito-Urinário.</p><p class="xs mut">Atlas 3D: BodyParts3D, © The Database Center for Life Science, licença Creative Commons Atribuição-CompartilhaIgual 2.1 Japão. Mitsuhashi N et al. Nucleic Acids Res. 2009;37:D782-5. Malhas simplificadas e traduzidas para o Corpus. Renderização com Three.js (MIT).</p></section>
-  </div>`;
+  </div></div>`;
   seletor($('#tema', v));
   const nm = $('#nm', v), np = $('#np', v);
   nm.oninput = () => { S.st.name = nm.value.trim(); save(); }; nm.onchange = () => toast('Salvo');

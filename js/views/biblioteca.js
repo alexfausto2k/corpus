@@ -23,12 +23,12 @@ async function daTurma() {
 export async function render(v) {
   const urls = [], eu = v._bib = {}; let items = BUILT.map(b => ({ ...b, src: 'built' })), q = '', t = '', s = '';
   v.innerHTML = `<h1>Biblioteca</h1>
-  <div class="cab bib" id="bf"></div><section class="dks" aria-label="Materiais"><div id="bl"></div></section><button class="btn" id="up" style="margin-top:20px">${S.canEdit ? 'Enviar para a turma' : 'Guardar um arquivo aqui'}</button>
-  <h2 style="margin:56px 0 10px">Referências</h2>
-  <ul class="refs">${LIVROS.map(([a, n, e]) => `<li>${a}. <i>${n}</i>. ${e}.</li>`).join('')}<li>Aulas de Anatomia Humana da Faculdade de Medicina da UFC (Profs. Erivan Façanha, Miguel Leitão, Delane Gondim e equipe).</li><li>BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japão (modelos do Atlas 3D).</li></ul>`;
+  <div class="bibl"><section class="dks" aria-label="Materiais"><div class="cab bib" id="bf"></div><div id="bl"></div><button class="btn" id="up" style="margin-top:20px">${S.canEdit ? 'Enviar para a turma' : 'Guardar um arquivo aqui'}</button></section>
+  <aside><h2>Referências</h2>
+  <ul class="refs">${LIVROS.map(([a, n, e]) => `<li><i>${n}</i>${a}. ${e}.</li>`).join('')}<li><i>Aulas de Anatomia Humana</i>Faculdade de Medicina da UFC (Profs. Erivan Façanha, Miguel Leitão, Delane Gondim e equipe).</li><li><i>BodyParts3D</i>© The Database Center for Life Science, CC BY-SA 2.1 Japão (modelos do Atlas 3D).</li></ul></aside></div>`;
   const paint = () => {
     const w = norm(q).split(' ').filter(Boolean), f = items.filter(x => w.every(p => norm([x.t, x.tipo, x.sis, x.assunto, x.reg].join(' ')).includes(p)) && (!t || x.tipo === t) && (!s || x.sis === s));
-    $('#bl', v).innerHTML = f.length ? f.map(x => `<div class="dk"><a class="lin" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.t.replace(/^Resumo · /, ''))}</b><span>${esc(x.tipo)}${x.src === 'built' ? ' em PDF' : x.src === 'db' ? ', da monitoria' : ', só neste navegador'}</span></a>${(x.src === 'db' && S.canEdit) || x.src === 'local' ? `<button class="btn g s" data-del="${esc(x.id)}" aria-label="Excluir ${esc(x.t)}">Excluir</button>` : ''}</div>`).join('') : '<p class="mut" style="margin:20px 0">Nada encontrado. Tente outra palavra ou limpe os filtros.</p>';
+    $('#bl', v).className = items.length > 8 ? 'mt' : ''; $('#bl', v).innerHTML = f.length ? f.map(x => `<div class="dk"><a class="lin" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.t.replace(/^Resumo · /, ''))}</b><span>${esc(x.tipo)}${x.src === 'built' ? ' em PDF' : x.src === 'db' ? ', da monitoria' : ', só neste navegador'}</span></a>${(x.src === 'db' && S.canEdit) || x.src === 'local' ? `<button class="btn g s" data-del="${esc(x.id)}" aria-label="Excluir ${esc(x.t)}">Excluir</button>` : ''}</div>`).join('') : '<p class="mut" style="margin:20px 0">Nada encontrado. Tente outra palavra ou limpe os filtros.</p>';
     $$('[data-del]', v).forEach(b => b.onclick = () => exclui(v, items.find(x => x.id === b.dataset.del)));
   };
   // busca e filtros só quando a lista é longa, e só com as opções que existem
