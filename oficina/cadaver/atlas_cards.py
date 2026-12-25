@@ -229,7 +229,7 @@ def main():
     arg = lambda k, d: next((a.split('=', 1)[1] for a in sys.argv if a.startswith(f'--{k}=')), d); so, tempo = arg('so', None), float(arg('tempo', 1e9)); W, H = 800, 640; ini = time.time()
     from pecas_spec import pecas
     T = [*estruturas(), *acidentes(), *pecas(PESOS, SEIS, ossos_de, AJUSTE)]; EXISTE = {t['id'] for t in T}; INTEIRO = {t['k'] for t in T if t['id'].startswith('pc:m-')};  # quem tem peça inteira não precisa da apagada por cabeça
-     T = [t for t in T if (not so or re.search(so, t['id'])) and t['s'] in arg('s', t['s']).split(',')]; T.sort(key=lambda t: (','.join(t['o']['sys']), t['id']))
+    T = [t for t in T if (not so or re.search(so, t['id'])) and t['s'] in arg('s', t['s']).split(',')]; T.sort(key=lambda t: (','.join(t['o']['sys']), t['id']))
     D = os.path.join(R, 'oficina/cadaver'); feito = '/tmp/atlas_cards_feito.json'; F = json.load(open(feito)) if os.path.exists(feito) else {}
     if '--refaz' in sys.argv: F = {i: m for i, m in F.items() if so and not re.search(so, i)}
     TEM = {c['id'] for c in json.load(open(f'{D}/atlas_cards.json'))}  # quem já tem cartão é refeito mesmo aparecendo pouco
