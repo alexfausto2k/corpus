@@ -9,6 +9,7 @@ import { seletor } from '../palco.js';
 import { judge, indice } from '../answer.js';
 import { parecidos, explica } from '../quizgen.js';
 import { andamento, relogio, mmss } from '../andamento.js';
+import { regua, placar } from '../qview.js';
 
 let LAB = null, EXTRA = [], MESA = { wh: {}, capa: {}, rec: {} }; // medidas e capas de data/mesa.json (oficina/mesa.py)
 const SYS = { cardiovascular: 'Cardiovascular', respiratorio: 'Respiratório', nervoso: 'Nervoso', esqueletico: 'Esquelético', digestorio: 'Digestório', urinario: 'Urinário', 'genital-masc': 'Genital masculino', 'genital-fem': 'Genital feminino', outro: 'Outros sistemas' };
@@ -328,15 +329,22 @@ function stations(v, items, secs, title, g) {
     const tm = $('#tm', v); if (tm) { const t = mmss(left); if (tm.textContent !== t) tm.textContent = t; tm.classList.toggle('low', left <= 10); } if (left <= 0) go();
   });
   addEventListener('pagehide', guarda); document.addEventListener('visibilitychange', guarda);
-  const limpa = () => { guarda(); acabou = true; pausa(); removeEventListener('pagehide', guarda); document.removeEventListener('visibilitychange', guarda); const j = jan; jan = null; j && j.close(); S2 && S2.destroy(); document.body.classList.remove('sess'); fimEst = null; };
+  const limpa = () => { guarda(); acabou = true; pausa(); removeEventListener('pagehide', guarda); document.removeEventListener('visibilitychange', guarda); const j = jan; jan = null; j && j.close(); S2 && S2.destroy(); vv?.removeEventListener('resize', teclado); vv?.removeEventListener('scroll', teclado); document.body.classList.remove('sess'); fimEst = null; };
+  // teclado do celular aberto: a estação encolhe para a parte visível, com a foto em cima e o campo logo acima das teclas
+  const vv = window.visualViewport, teclado = () => {
+    const g = $('.est', v); if (!g || !vv) return; const on = vv.scale < 1.05 && document.activeElement?.id === 'ain' && vv.height < document.documentElement.clientHeight * .82;
+    g.classList.toggle('tec', on); g.style.height = on ? vv.height + 'px' : ''; g.style.top = on ? vv.offsetTop + 'px' : ''; g.style.bottom = on ? 'auto' : '';
+  };
+  vv?.addEventListener('resize', teclado); vv?.addEventListener('scroll', teclado);
   fimEst = limpa;
   const show = () => {
     if (k >= items.length) return finish();
     const { p, i } = items[k]; document.body.classList.add('sess'); S2 && S2.destroy();
-    v.innerHTML = `<div class="sess-g"><i class="prg" style="width:${100 * k / items.length}%"></i><div class="sess-f fo" id="stg"></div><div class="sess-t"><header><span class="num">Estação ${k + 1} de ${items.length}</span><span class="sp"></span><button class="btn g s" id="quit">Encerrar</button></header>
-      <div class="cx">${secs ? `<div class="rel g num ${left <= 10 ? 'low' : ''}" id="tm" role="timer">${mmss(left)}</div>` : ''}<h1>Que estrutura está marcada?</h1></div><footer><form class="ansf"><input id="ain" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Nome da estrutura" aria-label="Sua resposta"><button class="btn" id="aok">Pular</button></form></footer></div></div>`;
+    v.innerHTML = `<div class="sess-g est"><div class="sess-f fo" id="stg"></div><div class="sess-t"><header><span class="num">${k + 1} de ${items.length}</span><span class="trs" aria-hidden="true">${items.map((_, j) => `<i class="${j < k ? 'a' : j === k ? 'aq' : ''}"></i>`).join('')}</span>${secs ? `<span class="rel num ${left <= 10 ? 'low' : ''}" id="tm" role="timer">${mmss(left)}</span>` : ''}<button class="btn g s" id="quit">Encerrar</button></header>
+      <form class="ansf"><h1>Que estrutura está marcada?</h1><input id="ain" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Nome da estrutura" aria-label="Sua resposta"><button class="btn lg" id="aok">Pular</button></form></div></div>`;
     S2 = stage($('#stg', v), p, { labels: false, only: i });
     const inp = $('#ain', v), bt = $('#aok', v); if (matchMedia('(pointer:fine)').matches || k > (g ? g.res.length : 0)) inp.focus({ preventScroll: true });
+    inp.onblur = () => setTimeout(teclado, 60); teclado();
     inp.oninput = () => { const t = !!inp.value.trim(); bt.textContent = t ? 'Responder' : 'Pular'; bt.classList.toggle('p', t); };
     inp.onkeydown = e => { if (e.key === 'Enter' && !inp.value.trim()) e.preventDefault(); }; // Enter vazio não pula a estação sem querer
     go = () => { go = () => { }; const val = inp.value.trim(), { ok, nota: obs } = avalia(val, p.m[i].n); res.push({ p, i, val, ok, nota: obs }); log('lab', { name: p.m[i].n, ok, ans: val, peca: p.id, title }); master(norm(p.m[i].n), ok, { name: p.m[i].n, sys: p.sys, reg: 'gu', src: 'lab' }); k++; left = secs; guarda(); show(); };
@@ -352,10 +360,12 @@ function stations(v, items, secs, title, g) {
     const run = { t: Date.now(), title, n: res.length, ok: 0, score: 0, dur: Math.round(dur) }; const soma = () => { run.ok = res.filter(r => r.ok).length; run.score = res.length ? Math.round(100 * run.ok / res.length) : 0; };
     soma(); if (res.length) S.st.labRuns.unshift(run); S.st.labRuns.length = Math.min(S.st.labRuns.length, 60); save(); scrollTo(0, 0);
     const pinta = () => {
-      const ok = run.ok, er = res.length - ok;
-      v.innerHTML = `<a class="volta" href="#laboratorio">Prova prática</a><h1>${res.length ? `${ok} de ${res.length}` : 'Prova encerrada'}</h1><p class="mut" style="margin:10px 0 24px">${res.length ? `${title}, ${Math.max(1, Math.round(dur / 60))} min` : 'Nenhuma estação respondida.'}</p>
-      <div class="row">${er ? `<button class="btn p" id="rfz">Refazer ${er === 1 ? 'o erro' : `os ${er} erros`}</button>` : ''}<a class="btn ${er ? 'g' : 'p'}" href="#laboratorio${er ? '' : '-prova'}">${er ? 'Voltar às peças' : 'Montar prova'}</a></div>
-      <div class="gab">${res.map((r, j) => [r, j]).sort((a, b) => a[0].ok - b[0].ok).map(([r, j]) => { const m = r.p.m[r.i], nt = note(r.p, m.n) || hint(m.n); return `<article><a class="rec" href="#laboratorio-${esc(r.p.id)}" aria-label="Abrir a peça" style="background-image:url('${esc(r.p.img)}');background-position:${m.x}% ${m.y}%"><i style="left:${m.x}%;top:${m.y}%"></i></a><div><b class="nome">${esc(m.n)}</b><p class="${r.ok ? 'ok' : 'bad'}">${r.ok ? 'Certo' : r.val ? 'Errado' : 'Sem resposta'}${r.ok && r.nota ? `, ${esc(r.nota)}` : ''}${r.val && (!r.ok || r.nota) ? `<span>Você escreveu “${esc(r.val)}”</span>` : ''}</p>${nt ? `<p>${esc(nt)}</p>` : ''}${!r.ok && r.val ? `<button class="btn g s" data-v="${j}">Contar como certa</button>` : ''}</div></article>`; }).join('')}</div>`;
+      const ok = run.ok, er = res.length - ok, L = res.map((r, j) => [r, j]);
+      v.innerHTML = `<div class="cheio res"><div class="res-a"><section><a class="volta" href="#laboratorio">Prova prática</a>${res.length ? placar(ok, res.length) : '<h1>Prova encerrada</h1>'}<p class="mut">${res.length ? `${title}, ${Math.max(1, Math.round(dur / 60))} min` : 'Nenhuma estação respondida.'}</p>${res.length ? regua(res.map(r => ({ ok: r.ok, vazio: !r.ok && !r.val }))) : ''}
+      <div class="row">${er ? `<button class="btn p lg" id="rfz">Refazer ${er === 1 ? 'a errada' : `as ${er} erradas`}</button>` : ''}<a class="btn ${er ? 'g' : 'p lg'}" href="#laboratorio${er ? '' : '-prova'}">${er ? 'Voltar às peças' : 'Montar prova'}</a></div></section></div>
+      ${res.length ? `<div class="res-b">${er ? `<h2>${er === 1 ? 'A errada' : 'Erradas'}</h2><div class="erros">${L.filter(([r]) => !r.ok).map(([r, j]) => { const m = r.p.m[r.i], nt = note(r.p, m.n) || hint(m.n); return `<article data-q="${j}" tabindex="-1"><span class="n num">${j + 1}</span><div>${r.val ? `<p class="sua"><span class="sr">Você escreveu: </span><s>${esc(r.val)}</s></p>` : '<p class="sua">Sem resposta</p>'}<p class="cta ${m.n.length > 44 ? 'lo' : ''}"><span class="sr">Resposta certa: </span>${esc(m.n)}</p>${nt ? `<p class="pq-t">${esc(nt)}</p>` : ''}${r.val ? `<button class="btn g s" data-v="${j}">Contar como certa</button>` : ''}</div><a class="rec" href="#laboratorio-${esc(r.p.id)}" aria-label="Abrir a peça" style="background-image:url('${esc(r.p.img)}');background-position:${m.x}% ${m.y}%"><i style="left:${m.x}%;top:${m.y}%"></i></a></article>`; }).join('')}</div>` : ''}
+      ${ok ? `<h2>Certas</h2><div class="certas">${L.filter(([r]) => r.ok).map(([r, j]) => `<a class="lin" data-q="${j}" href="#laboratorio-${esc(r.p.id)}"><span class="n num">${j + 1}</span><b>${esc(r.p.m[r.i].n)}</b>${r.nota ? `<span>${esc(r.nota)}</span>` : ''}</a>`).join('')}</div>` : ''}</div>` : ''}</div>`;
+      $$('.regua [data-r]', v).forEach(b => b.onclick = () => { const d = $(`.res-b [data-q="${b.dataset.r}"]`, v); d.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); d.focus({ preventScroll: true }); });
       const rf = $('#rfz', v); if (rf) rf.onclick = () => stations(v, shuffle(res.filter(r => !r.ok).map(({ p, i }) => ({ p, i }))), 0, 'Revisão');
       // o corretor não conhece todos os sinônimos: o estudante pode validar a própria resposta
       $$('[data-v]', v).forEach(b => b.onclick = () => { const r = res[+b.dataset.v], m = r.p.m[r.i]; r.ok = true; r.nota = ''; soma(); master(norm(m.n), true, { name: m.n, sys: r.p.sys, reg: 'gu', src: 'lab' }); const l = S.st.log.find(l => l.k === 'lab' && l.name === m.n); if (l) l.ok = true; save(); pinta(); });

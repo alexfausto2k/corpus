@@ -252,7 +252,7 @@ export async function generate(cfg) {
     fotos(lab, 'gu'); if (lab2) fotos(lab2); if (lab3) fotos(lab3, 'cadernos');
     if (pra) for (const c of pra.cards) if (okS(c.sys) && okR('pratica')) poe('img', c.sys, () => pratQ(pra, c, dif, B));
   }
-  if (tem('assoc') && okS('muscular')) for (let i = 0; i < 12; i++) poe('assoc', 'muscular', () => assocQ(mu, regs.filter(r => ['ms', 'mi', 'tr', 'cb', 'pc'].includes(r))));
+  if (tem('assoc') && okS('muscular') && (!regs.length || regs.some(r => ['ms', 'mi', 'tr', 'cb', 'pc'].includes(r)))) for (let i = 0; i < 12; i++) poe('assoc', 'muscular', () => assocQ(mu, regs.filter(r => ['ms', 'mi', 'tr', 'cb', 'pc'].includes(r))));
   // questões escritas; as nossas têm a ordem das alternativas sorteada (a certa ficava em A ou B em 70% delas)
   let fixed = [];
   const mistura = q => { if (q.tipo !== 'mc') return q; const ix = shuffle(q.o.map((_, i) => i)); return { ...q, o: ix.map(i => q.o[i]), a: ix.indexOf(q.a), w: q.w && ix.map(i => q.w[i]) }; };
