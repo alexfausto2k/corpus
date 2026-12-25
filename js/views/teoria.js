@@ -11,7 +11,7 @@ const SECS = SECS0;
 
 export async function render(v, arg) {
   const M = await load('data/modules.json');
-  if (arg) { const m = M.mods.find(x => x.id === arg); if (m) return reader(v, m, M); }
+  if (arg) { const m = M.mods.find(x => x.id === arg); if (m) return reader(v, m, M); history.replaceState(history.state, '', '#teoria'); document.body.dataset.v = 'teoria'; } // endereço antigo ou errado: abre o índice
   return catalog(v, M);
 }
 

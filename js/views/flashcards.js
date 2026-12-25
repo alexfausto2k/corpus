@@ -90,7 +90,7 @@ const plano = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, 
 // quando o render mostra só uma parte do que se pergunta, a prancha diz qual
 const parte = c => { const n = PARTE.get(slug(PECA.get(c.id).img)); if (!n || !c.name) return ''; const a = plano(n), b = plano(c.name); return a === b || a.startsWith(b) && !n.includes(',') ? '' : n; };
 const arte = c => {
-  if (c.img) return /cadaver\/atlas|cv[ao]-/.test(c.img) ? { t: 'peca', id: true, img: c.img, pt: (/^cvo:/.test(c.id) && c.pt) || PONTO.get(slug(c.img)) } : { t: 'foto' };
+  if (c.img) return /cadaver\/atlas|cv[ao]-/.test(c.img) ? { t: 'peca', id: true, img: c.img, pt: /^cvo:/.test(c.id) ? c.pt || PONTO.get(slug(c.img)) : null } : { t: 'foto' };
   const p = PECA.get(c.id); return p && !QUEBROU.has(p.img) ? { t: 'peca', ...p, so: !/^l:/.test(c.id), oculta: c.cat === 'oi', leg: parte(c) } : { t: 'letra' };
 };
 const aquece = c => { if (!c) return; const a = arte(c); if (a.t === 'peca') [a.img, a.ap].forEach(prepara); else prepara(c.img); prepara(c.img2); if (a.oculta && !a.ap) gesso(c); };

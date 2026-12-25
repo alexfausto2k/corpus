@@ -98,7 +98,7 @@ export function load(path) {
   if (!cache[path]) cache[path] = fetch(path).then(r => { if (!r.ok) throw new Error(path + ' ' + r.status); return r.json(); });
   return cache[path];
 }
-export function loadText(path) {
+export function loadText(path) { if (path.startsWith('pk:')) return fonte(path); // no artifact os resumos vêm em pacotes
   if (!cache[path]) cache[path] = fetch(path).then(r => { if (!r.ok) throw new Error(path + ' ' + r.status); return r.text(); });
   return cache[path];
 }

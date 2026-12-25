@@ -24,16 +24,23 @@ for d in ('data/teoria', 'data/gu'):
 # aba Cadáver: ~700 imagens viram poucos pacotes JSON {chave: data URI}; o cartão aponta para "pk:<pacote>:<chave>"
 cv = json.load(open(f'{R}/data/cadaver.json'))
 for f in cv['pacotes']: cv['cards'] += json.load(open(f'{R}/{f}'))['cards']
-cv['pacotes'] = []; N = 6  # limite de 512 arquivos
-pk = [{} for _ in range(N)]; onde = {}
-imgs = list(dict.fromkeys([c[k] for c in cv['cards'] for k in ('img', 'img2') if c.get(k)] + [x[k] for g in json.load(open(f'{R}/data/pecas.json')).values() for x in g.values() for k in ('img', 'ap') if x.get(k)]))
-ac, tot = 0, sum(os.path.getsize(f'{R}/{p}') for p in imgs)
-for p in imgs:
-    j = min(N - 1, ac * N // tot); ac += os.path.getsize(f'{R}/{p}'); k = os.path.basename(p)[:-5]; pk[j][k] = 'data:image/webp;base64,' + base64.b64encode(open(f'{R}/{p}', 'rb').read()).decode(); onde[p] = f'pk:data/cadaver-img{j}.json:{k}'
+cv['pacotes'] = []
+# pacotes pequenos e por assunto: os renders na ordem das fichas (músculos por região, acidentes, vísceras, SN), reduzidos a 640 px; as fotos à parte
+import io
+from PIL import Image
+NR, NF = 9, 9; onde = {}; J = lambda f: json.load(open(f'{R}/data/{f}')); pcs = J('pecas.json'); ordem = [x[k] for g in pcs.values() for x in g.values() for k in ('img', 'ap') if x.get(k)]
+todas = list(dict.fromkeys(ordem + [c[k] for c in cv['cards'] for k in ('img', 'img2') if c.get(k)]))
+def bytes_de(p):
+    if '/atlas/' not in p: return open(f'{R}/{p}', 'rb').read()
+    b = io.BytesIO(); im = Image.open(f'{R}/{p}'); im.resize((640, round(640 * im.height / im.width)), Image.LANCZOS).save(b, 'WEBP', quality=76, method=5); return b.getvalue()
+pk = {}
+for base, n, L in (('cadaver-img', NR, [p for p in todas if '/atlas/' in p]), ('cadaver-foto', NF, [p for p in todas if '/atlas/' not in p])):
+    D = {p: bytes_de(p) for p in L}; tot = sum(map(len, D.values())); ac = 0
+    for p in L: j = min(n - 1, ac * n // tot); ac += len(D[p]); f = f'data/{base}{j}.json'; k = os.path.basename(p)[:-5]; pk.setdefault(f, {})[k] = 'data:image/webp;base64,' + base64.b64encode(D[p]).decode(); onde[p] = f'pk:{f}:{k}'
 for c in cv['cards']:
     for k in ('img', 'img2'):
         if c.get(k): c[k] = onde[c[k]]
-for nome, o in [('data/cadaver.json', cv), *((f'data/cadaver-img{j}.json', pk[j]) for j in range(N))]:
+for nome, o in [('data/cadaver.json', cv), *pk.items()]:
     json.dump(o, open(f'{OUT}/{nome}', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': nome, 'path': f'{OUT}/{nome}'})
 # peças ligadas às fichas (data/pecas.json) e o corpo que acende (data/corpo.json)
 pc = json.load(open(f'{R}/data/pecas.json'))
@@ -52,4 +59,12 @@ json.dump(fg, open(f'{OUT}/data/figuras.json', 'w'), ensure_ascii=False, separat
 # peças 3D do Início: num arquivo só
 vt = {i: {'src': open(f"{R}/{x['src']}").read().strip()} for i, x in json.load(open(f'{R}/atlas/vitrine.json')).items()}; os.makedirs(f'{OUT}/atlas', exist_ok=True)
 json.dump(vt, open(f'{OUT}/atlas/vitrine.json', 'w'), separators=(',', ':')); files.append({'as': 'atlas/vitrine.json', 'path': f'{OUT}/atlas/vitrine.json'})
+# resumos da Teoria: de três em três (o módulo aponta com pk:)
+MD = json.load(open(f'{R}/data/modules.json')); T = [f for f in files if f['as'].startswith('data/teoria/')]; files = [f for f in files if f not in T]; vai = {}
+for i in range(0, len(T), 3):
+    n = f'data/teoria/pacote{i // 3}.json'; json.dump({os.path.basename(f['as'])[:-5]: open(f['path'], encoding='utf-8').read() for f in T[i:i + 3]}, open(f'{OUT}/{n}', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': n, 'path': f'{OUT}/{n}'})
+    for f in T[i:i + 3]: vai[f['as']] = f"pk:{n}:{os.path.basename(f['as'])[:-5]}"
+for m in MD['mods']:
+    if m.get('doc') in vai: m['doc'] = vai[m['doc']]
+json.dump(MD, open(f'{OUT}/data/modules.json', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': 'data/modules.json', 'path': f'{OUT}/data/modules.json'})
 json.dump(files, open(f'{OUT}/files.json', 'w')); print(len(files), 'HTML preparados em', OUT)
