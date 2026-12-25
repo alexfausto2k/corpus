@@ -2,6 +2,7 @@
 // Persistência: navegador (sempre) + banco do artifact por usuário (quando a conta está disponível).
 import { todayKey, uid } from './core.js';
 import { merge, ensureDev, sumDays } from './merge.js';
+import { cloudOn, watch } from './cloud.js';
 
 const KEY = 'corpus-v1';
 const blank = () => ({
@@ -16,17 +17,25 @@ export const S = { st: blank(), cloud: false, db: null, user: null, uid: null, m
 
 const DEV = (() => { try { let d = localStorage.getItem('corpus-dev'); if (!d) { d = uid(); localStorage.setItem('corpus-dev', d); } return d; } catch { return 'dev'; } })();
 function readLocal() { try { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch { return null; } }
-function writeLocal() { try { localStorage.setItem(KEY, JSON.stringify(S.st)); } catch { } }
+// gravar tudo a cada resposta pesa quando há milhares de cartões: junta as gravações e escreve quando a tela está livre; ao sair ou esconder o app, escreve na hora
+let gravaT = 0;
+export function salvaJa() { if (!gravaT) return; clearTimeout(gravaT); gravaT = 0; try { localStorage.setItem(KEY, JSON.stringify(S.st)); } catch (e) { console.warn('Progresso não coube neste navegador', e); } }
+function writeLocal(ja) { if (!gravaT) gravaT = setTimeout(() => (window.requestIdleCallback || (f => f()))(salvaJa, { timeout: 600 }), 250); if (ja) salvaJa(); }
+addEventListener('pagehide', salvaJa);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { salvaJa(); if (saveT) { clearTimeout(saveT); flush(); } } });
 function fix(st) { const b = blank(); for (const k in b) if (st[k] === undefined) st[k] = b[k]; for (const k in b.settings) if (st.settings[k] === undefined) st.settings[k] = b.settings[k]; for (const k in b.goals) if (st.goals[k] === undefined) st.goals[k] = b.goals[k]; return st; }
 
-export function initLocal() { const l = readLocal(); if (l) S.st = fix(l); setAnt = setJ(); }
+export function initLocal() { S.cloud = cloudOn(); const l = readLocal(); if (l) S.st = fix(l); setAnt = setJ(); }
 // outra aba do mesmo navegador salvou: junta aqui, para uma não desfazer a outra
 addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { S.st = fix(merge(fix(S.st), fix(JSON.parse(e.newValue)))); setAnt = setJ(); dispatchEvent(new Event('corpus-sync')); } catch { } });
-export function mergeIn(remote) { S.st = fix(merge(fix(S.st), fix(remote))); setAnt = setJ(); S.st.updatedAt = Date.now(); writeLocal(); scheduleSave(300); emit(); }
-export function resetAll() { const { theme, cor } = S.st.settings; const b = blank(); Object.assign(b.settings, { theme, cor }); b.name = S.st.name; b.epoch = Date.now(); b.updatedAt = Date.now(); S.st = b; writeLocal(); scheduleSave(300); emit(); }
+export function mergeIn(remote) { S.st = fix(merge(fix(S.st), fix(remote))); setAnt = setJ(); S.st.updatedAt = Date.now(); writeLocal(true); scheduleSave(300); emit(); }
+export function resetAll() { const { theme, cor } = S.st.settings; const b = blank(); Object.assign(b.settings, { theme, cor }); b.name = S.st.name; b.epoch = Date.now(); b.updatedAt = Date.now(); S.st = b; writeLocal(true); scheduleSave(300); emit(); }
 
-let refs = null, saveT = null, saving = false, again = false;
+let refs = null, saveT = 0, saveEm = 0, saving = false, again = false;
 const lastSent = {};
+// um documento da conta tem tamanho máximo (256 KiB no Claude, 1 MiB no Firestore): com milhares de cartões vistos ele vai compactado, no campo z
+const aperta = async t => { if (!window.CompressionStream) return null; const u = new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); let b = ''; for (let i = 0; i < u.length; i += 32768) b += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(b); };
+const solta = z => new Response(new Blob([Uint8Array.from(atob(z), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 // O estado é dividido em três documentos (limite de 256 KiB por documento).
 const parts = (st = S.st) => { const { srs, log, quizzes, ...rest } = st; return { estado: rest, srs: { srs }, log: { log: log.slice(0, 900) }, quiz: { quizzes } }; };
 let loops = false;
@@ -37,19 +46,20 @@ function startLoops() {
   addEventListener('online', () => pull());
   setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 60000);
 }
+// este aparelho já entrou com uma conta? (null: ainda não sabemos)
+try { const c = localStorage.getItem('corpus-conta'); S.conta = c === null ? null : c === '1'; } catch { S.conta = null; }
+function conta(v) { S.conta = v; try { localStorage.setItem('corpus-conta', v ? '1' : '0'); } catch { } }
 // Fora do Claude: login com Google (js/cloud.js). Ao entrar, mescla com a nuvem; ao sair, volta a salvar só no navegador.
 async function connectCloud() {
-  const { cloudOn, watch } = await import('./cloud.js');
-  if (!cloudOn()) { emit(); return; }
-  S.cloud = true;
+  if (!cloudOn()) return;
   await watch(async (u, r) => {
     for (const k in lastSent) delete lastSent[k];
-    if (!u) { refs = null; S.uid = null; S.me = null; S.mode = 'local'; emit(); dispatchEvent(new Event('corpus-sync')); return; }
-    S.uid = u.uid; S.me = { name: u.name, email: u.email }; refs = r; S.mode = 'conta';
-    await pull(true); startLoops(); dispatchEvent(new Event('corpus-sync'));
+    if (!u) { const saiu = S.uid || S.conta; refs = null; S.uid = null; S.me = null; S.mode = 'local'; conta(false); emit(); if (saiu) dispatchEvent(new Event('corpus-sync')); return; }
+    const novo = !S.conta; S.uid = u.uid; S.me = { name: u.name, email: u.email }; refs = r; S.mode = 'conta'; conta(true);
+    const mudou = await pull(true); startLoops(); if (mudou || novo) dispatchEvent(new Event('corpus-sync'));
   });
-  emit();
 }
+// devolve true quando a conta trouxe algo que este aparelho não tinha
 export async function connect() {
   if (!window.claude || !window.claude.use) return connectCloud();
   try {
@@ -63,20 +73,23 @@ export async function connect() {
     const col = db.collection('data/users/' + S.uid);
     refs = { estado: col.doc('estado'), srs: col.doc('srs'), log: col.doc('log'), quiz: col.doc('quiz') };
     S.mode = 'conta';
-    await pull(true);
-    startLoops();
+    const mudou = await pull(true);
+    startLoops(); emit(); return mudou;
   } catch (e) { console.warn('Banco indisponível, usando o navegador', e); S.mode = 'local'; }
   emit();
 }
 // Lê o que está na conta, mescla com o estado deste aparelho e devolve a mescla para a conta.
-let pulling = false;
+let pulling = false, iguais = 0;
 async function pull(first) {
-  if (!refs || pulling) return; pulling = true;
+  if (!refs || pulling) return; pulling = true; let mudou = false;
   try {
-    const [a, b, c, d] = await Promise.all(['estado', 'srs', 'log', 'quiz'].map(k => withTimeout(refs[k].get(), 10000)));
-    if (!a && !b && !c && !d) throw new Error('sem resposta');
-    const rd = s => (s && s.exists && s.data() && s.data().json) ? JSON.parse(s.data().json) : null;
-    const ra = rd(a), rb = rd(b), rc = rd(c), rq = rd(d);
+    // o documento "estado" muda a cada gravação de qualquer aparelho: se já o lemos igual duas vezes, os outros três também não mudaram
+    const a = await withTimeout(refs.estado.get(), 10000);
+    if (!first && a && a.exists && a.data() && a.data().json === lastSent.estado) { if (++iguais > 1) { pulling = false; return; } } else iguais = 0;
+    const [b, c, d] = await Promise.all(['srs', 'log', 'quiz'].map(k => withTimeout(refs[k].get(), 10000)));
+    if (!a || !b || !c || !d) throw new Error('sem resposta'); // leitura incompleta: não mescla nem grava por cima do que não foi lido
+    const rd = async s => { const x = s.exists && s.data(); return x && x.z ? JSON.parse(await solta(x.z)) : x && x.json ? JSON.parse(x.json) : null; };
+    const [ra, rb, rc, rq] = await Promise.all([a, b, c, d].map(rd));
     const before = JSON.stringify(S.st);
     if (ra) {
       const remote = { ...ra, srs: (rb && rb.srs) || {}, log: (rc && rc.log) || [], quizzes: (rq && rq.quizzes) || [] };
@@ -85,16 +98,20 @@ async function pull(first) {
     }
     S.mode = 'conta';
     setAnt = setJ();
-    if (JSON.stringify(S.st) !== before) { writeLocal(); if (!first) dispatchEvent(new Event('corpus-sync')); }
+    mudou = JSON.stringify(S.st) !== before; if (mudou) { writeLocal(true); if (!first) dispatchEvent(new Event('corpus-sync')); }
     scheduleSave(first ? 300 : 800);
-  } catch (e) { if (first) console.warn('Falha ao ler a conta', e); }
-  pulling = false; emit();
+    S.sync = true;
+  } catch (e) { S.sync = false; if (first) console.warn('Falha ao ler a conta', e); }
+  pulling = false; emit(); return mudou;
 }
 export const syncNow = () => pull();
 function withTimeout(p, ms) { return Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]); }
 
-function scheduleSave(ms = 1800) { clearTimeout(saveT); saveT = setTimeout(flush, ms); }
+// vale o prazo mais curto pedido; progresso grande é enviado em intervalos maiores (cada envio são centenas de KB)
+const prazo = () => (lastSent.srs || '').length + (lastSent.estado || '').length > 60000 ? 15000 : 1800;
+function scheduleSave(ms = prazo()) { if (!refs) return; const em = Date.now() + ms; if (saveT && saveEm <= em) return; clearTimeout(saveT); saveEm = em; saveT = setTimeout(flush, ms); }
 async function flush() {
+  saveT = 0;
   if (!refs) return;
   if (saving) { again = true; return; }
   saving = true;
@@ -102,7 +119,8 @@ async function flush() {
     for (const [k, v] of Object.entries(parts())) {
       const js = JSON.stringify(v);
       if (lastSent[k] === js) continue;
-      await refs[k].set({ json: js, updatedAt: S.st.updatedAt });
+      const z = js.length > (S.cloud ? 700000 : 180000) ? await aperta(js) : null;
+      await refs[k].set(z ? { z, json: '', updatedAt: S.st.updatedAt } : { json: js, updatedAt: S.st.updatedAt });
       lastSent[k] = js;
     }
     S.mode = 'conta';
@@ -139,13 +157,13 @@ let lastAct = Date.now();
 setInterval(() => {
   if (document.visibilityState !== 'visible' || Date.now() - lastAct > 120000) return;
   const k = todayKey(); ensureDev(S.st); const dv = S.st.daysDev[DEV] || (S.st.daysDev[DEV] = {}); dv[k] = (dv[k] || 0) + 15; S.st.days = sumDays(S.st.daysDev);
-  S.st.updatedAt = Date.now(); writeLocal(); scheduleSave(8000);
+  S.st.updatedAt = Date.now(); writeLocal(); scheduleSave(60000);
 }, 15000);
 
 export function totalTime() { return Object.values(S.st.days).reduce((a, b) => a + b, 0); }
 export function streak() {
   let n = 0; const d = new Date();
-  const active = k => (S.st.days[k] || 0) >= 60 || S.st.log.some(l => todayKey(new Date(l.t)) === k);
+  const dias = new Set(S.st.log.map(l => todayKey(new Date(l.t)))), active = k => (S.st.days[k] || 0) >= 60 || dias.has(k);
   if (!active(todayKey(d))) d.setDate(d.getDate() - 1);
   while (active(todayKey(d))) { n++; d.setDate(d.getDate() - 1); }
   return n;

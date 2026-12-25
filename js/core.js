@@ -77,14 +77,19 @@ export const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" ar
 let tt;
 export function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
 export function modal(html, { wide = false, onClose } = {}) {
-  const bg = document.createElement('div'); bg.className = 'modal-bg';
-  bg.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">${html}</div>`;
-  const close = () => { bg.remove(); document.removeEventListener('keydown', k); removeEventListener('hashchange', close); onClose && onClose(); };
-  const k = e => { if (e.key === 'Escape') close(); };
+  const volta = document.activeElement, bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;
+  const close = () => { bg.remove(); document.removeEventListener('keydown', k); removeEventListener('hashchange', close); if (volta && volta.isConnected) volta.focus({ preventScroll: true }); onClose && onClose(); };
+  // o foco entra na janela, circula dentro dela e volta para o botão que a abriu
+  const k = e => {
+    if (bg !== [...document.querySelectorAll('.modal-bg')].pop()) return; if (e.key === 'Escape') return close(); if (e.key !== 'Tab') return;
+    const f = [...bg.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex="0"]')].filter(x => !x.disabled && x.offsetWidth), i = f.indexOf(document.activeElement);
+    if (e.shiftKey ? i <= 0 : i < 0 || i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0]?.focus(); }
+  };
   bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-close]')) close(); });
   document.addEventListener('keydown', k); addEventListener('hashchange', close);
-  document.body.appendChild(bg);
-  return { el: bg.firstElementChild, close };
+  document.body.appendChild(bg); const cx = bg.firstElementChild, t = cx.querySelector('h1,h2'); if (t) cx.setAttribute('aria-label', t.textContent); cx.focus({ preventScroll: true });
+  return { el: cx, close };
 }
 
 // Carregamento de dados JSON com cache

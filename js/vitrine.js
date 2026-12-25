@@ -3,7 +3,7 @@
 import { esc, ic, load, baixaB64, fatias } from './core.js';
 import { S, save } from './store.js';
 
-const GIRO = 7, TEMPO = 12000, ALCANCE = 78; // graus por segundo, ms por peça, até quantos graus de lado o nome continua valendo
+const GIRO = 7, TEMPO = 12000, ALCANCE = 78, QUADRO = 1000 / 30; // graus por segundo, ms por peça, até quantos graus de lado o nome continua valendo, intervalo do giro lento (30 quadros por segundo bastam e poupam bateria)
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 let T = null, motor = null; const geos = {};
 
@@ -58,11 +58,13 @@ function camera(q, W, H, zoom = 1) {
 function poe(q, g, giro) { const { eixo } = motor; if (eixo.children[0] !== g) { eixo.clear(); eixo.add(g); } g.position.set(-q.c[0], -q.c[1], -q.c[2]); eixo.rotation.y = -giro * Math.PI / 180; }
 
 let guardada = null; // {id, giro} de quando a tela saiu
-export async function vitrine(host, ordem, info) {
-  const V = (await load('data/figuras.json'))._vitrine; let ids = ordem.filter(i => V[i]); if (!ids.length || !host.isConnected) return () => { };
+// antes: promessa a esperar para só então baixar o 3D (enquanto isso fica a imagem)
+export async function vitrine(host, ordem, info, antes) {
+  const V = (await load('data/figuras.json'))._vitrine; let ids = ordem.filter(i => V[i]); if (!ids.length || !host.isConnected) return Object.assign(() => { }, { ordena() { } });
   if (guardada && ids.includes(guardada.id)) { const k = ids.indexOf(guardada.id); ids = ids.slice(k).concat(ids.slice(0, k)); } else guardada = null;
   let n = 0, q = V[ids[0]], giro = guardada ? guardada.giro : q.y0 - ALCANCE * .45, vel = GIRO, t0 = 0, ant = 0, raf = 0, vivo = true, pronto = false, trocando = false, zoom = 1, dedo = null, solta = 0, lento = 0, quadros = 0, larg = 0;
-  let parado = calmo.matches || !!S.st.settings.vitrineParada; if (calmo.matches && !guardada) giro = q.y0;
+  const rede = navigator.connection || {}; let poupa = !!rede.saveData || /2g/.test(rede.effectiveType || ''); // economia de dados: fica a imagem até o estudante pedir o giro
+  let parado = calmo.matches || poupa || !!S.st.settings.vitrineParada; if (calmo.matches && !guardada) giro = q.y0;
   host.classList.add('vit'); host.innerHTML = `<img class="esp" alt=""><div class="cvs"></div><i class="ln"></i><i class="ln v"></i><i class="pt"></i><a class="nm"></a><div class="vbt"><button data-v="pausa"></button><button data-v="prox" aria-label="Próxima peça">${ic('arrowr')}</button></div>`;
   const $ = s => host.querySelector(s), esp = $('.esp'), cvs = $('.cvs'), ln = $('.ln'), lv = $('.ln.v'), pt = $('.pt'), nm = $('.nm'), bp = $('[data-v=pausa]');
   const tela = () => [host.clientWidth, host.clientHeight];
@@ -82,9 +84,12 @@ export async function vitrine(host, ordem, info) {
   const visivel = () => vivo && !document.hidden && !fora;
   let fora = false;
   const passo = t => {
-    raf = 0; if (!visivel()) return; const dt = Math.min(60, t - (ant || t)); ant = t;
+    raf = 0; if (!visivel()) return;
+    // girando sozinha, metade dos quadros basta; com o dedo, na troca de peça ou no embalo, todos
+    const calma = !dedo && !trocando && zoom === 1 && Math.abs(vel) < GIRO * 1.5; if (calma && ant && t - ant < QUADRO - 4) return anda();
+    const dt = Math.min(60, t - (ant || t)); ant = t;
     // aparelho sem força para o 3D: baixa a nitidez e, se nem assim, fica parado
-    if (dt > 0 && !dedo) { lento += dt; if (++quadros === 40) { const m = lento / quadros; if (m > 38 && motor.nitidez > 1) motor.nitidez = 1; else if (m > 55) { parado = true; botao(); } lento = quadros = 0; } }
+    if (dt > 0 && !dedo) { lento += dt; if (++quadros === 20) { const m = lento / quadros; if (m > 42 && motor.nitidez > 1) motor.nitidez = 1; else if (m > 55) { parado = true; botao(); } lento = quadros = 0; } }
     if (!dedo) { const alvo = parado ? 0 : GIRO; vel += (alvo - vel) * Math.min(1, dt / 420); giro += vel * dt / 1000; }
     if (zoom !== 1) { zoom += (1 - zoom) * Math.min(1, dt / 260); if (Math.abs(1 - zoom) < .0008) zoom = 1; }
     desenha(); rotulo();
@@ -94,32 +99,40 @@ export async function vitrine(host, ordem, info) {
   const anda = () => { if (!raf && pronto && visivel()) raf = requestAnimationFrame(passo); };
   // troca de peça: a que sai vira uma foto que some enquanto a nova chega girando um pouco mais depressa
   async function troca(d) {
-    if (trocando || !pronto) return; trocando = true; rotulo(); const k = (n + d + ids.length) % ids.length, src = (await load('atlas/vitrine.json'))[ids[k]].src;
-    let g; try { g = await geometria(ids[k], src); } catch { trocando = false; t0 = performance.now(); return anda(); }
+    if (trocando || !pronto) return; trocando = true; rotulo(); const id = ids[(n + d + ids.length) % ids.length];
+    let g; try { g = await geometria(id, (await load('atlas/vitrine.json'))[id].src); } catch { trocando = false; t0 = performance.now(); return anda(); }
     if (!vivo || !motor) return; desenha(); const f = document.createElement('canvas'); f.className = 'foto'; f.width = motor.cv.width; f.height = motor.cv.height; f.getContext('2d').drawImage(motor.cv, 0, 0); cvs.append(f);
-    n = k; q = V[ids[k]]; geo = g; const seco = calmo.matches; giro = parado ? q.y0 : q.y0 - ALCANCE * .45 - 16; vel = parado ? 0 : GIRO * 5; zoom = seco ? 1 : .955; desenha();
+    n = Math.max(0, ids.indexOf(id)); q = V[id]; geo = g; const seco = calmo.matches; giro = parado ? q.y0 : q.y0 - ALCANCE * .45 - 16; vel = parado ? 0 : GIRO * 5; zoom = seco ? 1 : .955; desenha();
     motor.cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: seco ? 1 : 900, easing: 'ease-out' }); const an = f.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.03)' }], { duration: seco ? 1 : 800, easing: 'ease-in-out', fill: 'forwards' }); an.onfinish = an.oncancel = () => f.remove(); setTimeout(() => f.remove(), 1600);
     t0 = performance.now(); ant = 0; setTimeout(() => { trocando = false; if (!vivo) return; texto(); rotulo(); }, seco ? 0 : 620); anda(); adianta();
   }
   const adianta = () => (window.requestIdleCallback || (f => setTimeout(f, 800)))(async () => { if (vivo && motor) try { const k = ids[(n + 1) % ids.length]; await geometria(k, (await load('atlas/vitrine.json'))[k].src); } catch { } });
   if (motor && guardada) esp.classList.add('some');
-  botao(); texto(); espera(); rotulo();
+  botao(); texto(); espera(); rotulo(); if (poupa) host.classList.add('viva'); // mostra o botão de girar
   const ro = new ResizeObserver(() => { espera(); rotulo(); if (pronto) desenha(); }); ro.observe(host);
   const io = new IntersectionObserver(([e]) => { fora = !e.isIntersecting; ant = 0; anda(); }); io.observe(host);
   const volta = () => { ant = 0; t0 = performance.now(); anda(); }; document.addEventListener('visibilitychange', volta);
-  host.querySelector('.vbt').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'prox') return troca(1); parado = !parado; S.st.settings.vitrineParada = parado; save(); botao(); t0 = performance.now(); anda(); };
+  host.querySelector('.vbt').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (!pronto) { poupa = false; parado = false; botao(); return comeca(); } if (b.dataset.v === 'prox') return troca(1); parado = !parado; S.st.settings.vitrineParada = parado; save(); botao(); t0 = performance.now(); anda(); };
   // arrastar gira a peça; na vertical o dedo continua rolando a página
   cvs.onpointerdown = e => { if (!pronto || e.button) return; dedo = { x: e.clientX, t: e.timeStamp }; cvs.setPointerCapture(e.pointerId); host.classList.add('pega'); anda(); };
   cvs.onpointermove = e => { if (!dedo) return; const dx = e.clientX - dedo.x, k = -dx * .45; giro += k; vel = vel * .6 + k / Math.max(8, e.timeStamp - dedo.t) * 1000 * .4; dedo = { x: e.clientX, t: e.timeStamp }; anda(); };
   cvs.onpointerup = cvs.onpointercancel = () => { if (!dedo) return; dedo = null; vel = Math.max(-240, Math.min(240, vel)); solta = performance.now(); host.classList.remove('pega'); anda(); };
-  (async () => {
+  let comecou = false;
+  const comeca = async () => {
+    if (comecou) return; comecou = true;
     try {
       await monta(); geo = await geometria(ids[0], (await load('atlas/vitrine.json'))[ids[0]].src); if (!vivo || !motor) return;
       cvs.append(motor.cv); motor.cv.setAttribute('aria-hidden', 'true'); pronto = true; const da = guardada; if (!da && !parado) giro = q.y0 - ALCANCE * .45; else if (!da) giro = q.y0;
       desenha(); rotulo(); if (!da) motor.cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calmo.matches ? 1 : 500 }); esp.classList.add('some'); t0 = performance.now(); if (parado) vel = 0; host.classList.add('viva'); anda(); adianta();
     } catch (e) { console.warn('Vitrine sem 3D:', e.message); host.classList.add('so-img'); } // sem WebGL fica a imagem
-  })();
-  return () => { vivo = false; cancelAnimationFrame(raf); guardada = { id: ids[n], giro }; ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', volta); };
+  };
+  if (motor) comeca(); else { // primeira vez: a imagem de espera já está na tela; o 3D entra quando o aparelho estiver livre
+    const im = esp.complete ? null : new Promise(ok => { esp.onload = esp.onerror = ok; });
+    Promise.all([im, antes]).then(() => { if (vivo && !poupa) (window.requestIdleCallback || setTimeout)(() => { if (vivo && !document.hidden) comeca(); else if (vivo) document.addEventListener('visibilitychange', () => vivo && comeca(), { once: true }); }, { timeout: 1500 }); });
+  }
+  // nova ordem das peças seguintes (a que está na tela continua)
+  const ordena = o => { const cur = ids[n]; ids = [cur, ...o.filter(i => V[i] && i !== cur)]; n = 0; if (!trocando) { texto(); rotulo(); } };
+  return Object.assign(() => { vivo = false; cancelAnimationFrame(raf); guardada = { id: ids[n], giro }; ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', volta); }, { ordena });
 }
 // usado por oficina/vitrine_img.py para gerar as imagens de espera
 export async function retrato(id, W, H) {

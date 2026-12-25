@@ -2,13 +2,14 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Corpus · Anatomia</title>
 <meta name="claude:search" content="Plataforma de estudos de anatomia humana para estudantes de Medicina, com teoria por sistemas, laboratório de identificação em fotos de peças reais, flashcards com repetição espaçada, simulados com gabarito comentado e atlas 3D interativo. Interface limpa em branco e bege, com modos escuros preto, vinho e azul, e o corpo em gesso com a estrutura estudada em coral.">
 <link rel="preload" href="fonts/Figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="data/gu/gu.css">
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/"}}</script>
+<link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="js/core.js"><link rel="modulepreload" href="js/store.js"><link rel="modulepreload" href="js/tema.js"><link rel="modulepreload" href="js/srs.js"><link rel="modulepreload" href="js/merge.js"><link rel="modulepreload" href="js/cloud.js"><link rel="modulepreload" href="js/firebase-config.js">
+<script>if(/^#?(inicio)?$/.test(location.hash))[["js/views/dashboard.js"],["js/vitrine.js"],["data/inicio.json",1],["data/figuras.json",1]].forEach(function(x){var l=document.createElement("link");l.rel=x[1]?"preload":"modulepreload";if(x[1]){l.as="fetch";l.crossOrigin="anonymous"}l.href=x[0];document.head.appendChild(l)})</script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#fffefb">
 <script>try{var s=(JSON.parse(localStorage.getItem("corpus-v1"))||{}).settings||{},r=document.documentElement;if(s.theme=="light"||s.theme=="dark")r.dataset.theme=s.theme;r.dataset.cor=/azul|vermelho/.test(s.cor)?s.cor:"preto"}catch(e){}</script>
@@ -33,7 +34,7 @@
 </div>
 <nav class="mnav" id="mnav" aria-label="Navegação"></nav>
 <div class="busca" id="busca" role="dialog" aria-modal="true" aria-label="Buscar" hidden>
-  <div class="bin"><div class="bq"><input id="gq" placeholder="Buscar" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Buscar estrutura, módulo ou assunto"><button class="btn g" id="busX">Fechar</button></div><div id="gres"></div></div><div class="peca" id="busP"></div>
+  <div class="bin"><div class="bq"><input id="gq" type="text" inputmode="search" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="gres" aria-autocomplete="list" placeholder="Buscar" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Buscar estrutura, módulo ou assunto"><button class="btn g" id="busX">Fechar</button></div><div id="gres" role="status"></div></div><div class="peca" id="busP"></div>
 </div>
 <section class="ai" id="ai" aria-label="Assistente de estudos"></section>
 <div class="toast" id="toast" role="status"></div>

@@ -71,8 +71,9 @@ export async function buildBank() {
   }
   const nota = (t, R) => /^Gabarito proposto pelo assistente/.test(t) ? 'Gabarito sugerido, sem a chave da apostila: confira com o professor.' : /útero/.test(t) && R && R.sys !== 'genital-fem' ? '' : t;
   // Identificação em fotos reais (um cartão por alfinete); peças de outros módulos e do atlas privado entram se existirem
-  const extra = async f => { try { const r = await fetch(f); return r.ok ? await r.json() : null; } catch { return null; } };
-  const L2 = [lab, await extra('data/lab2.json'), await extra('data/lab3.json'), await extra('data/lab_atlas.json'), await extra('data/lab_tronco.json')].filter(Boolean);
+  const px = {}, extra = f => px[f] ||= fetch(f).then(r => r.ok ? r.json() : null).catch(() => null);
+  ['data/lab2.json', 'data/lab3.json', 'data/lab_tronco.json', 'data/pratica.json', 'data/questions.json', 'data/cadaver.json'].forEach(extra); // todos de uma vez, não em fila
+  const L2 = [lab, await extra('data/lab2.json'), await extra('data/lab3.json'), await extra('data/lab_tronco.json')].filter(Boolean);
   for (const L of L2) for (const pc of L.pecas.filter(x => x.src2 !== 'pratica')) { const masks = pc.m.filter(m => m.box).map(m => m.box); pc.m.forEach((m, i) => {
     const R = L.regioes[pc.r];
     add({ id: `lab:${pc.id}:${i}`, cat: 'id', reg: L === lab ? 'gu' : pc.src2 === 'osteo' ? 'osteo' : pc.src2 === 'cadernos' ? 'cadernos' : pc.r === 'atlas-tronco' ? 'tronco' : 'lab2', grp: R ? R.n : 'Peças', sys: R ? R.sys : 'urinario', k: norm(m.n), name: m.n,
@@ -86,7 +87,6 @@ export async function buildBank() {
   const QS = await extra('data/questions.json');
   if (QS) for (const q of QS.filter(q => q.tema === 'gincana')) add({ id: 'gt:' + q.id, cat: 'gt', reg: 'neuro', grp: 'Gincana de neuroanatomia', k: norm(q.o[q.a]), sys: 'nervoso', name: q.o[q.a], f: q.q, b: q.o[q.a], x: q.c || '' });
   // Questões com imagem das aulas (gincana etc.), só na versão privada
-  const CA = await extra('data/cards_atlas.json'); if (CA) for (const c of CA.cards) add(c);
   // Aba Cadáver (roteiro do baralho ComprehensiveCadaver): textos e imagens próprias, mais fotos de licença aberta com crédito
   const CV = await extra('data/cadaver.json');
   if (CV) for (const L of [CV, ...(await Promise.all((CV.pacotes || []).map(extra))).filter(Boolean)]) for (const c of L.cards) {
