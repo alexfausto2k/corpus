@@ -89,9 +89,9 @@ T = [
          cl='Dor ao apertar a tabaqueira depois de queda sobre a mão sugere fratura do escafoide, que pode necrosar o fragmento proximal.'),
     # ---------- Membro inferior ----------
     dict(id='trigono-femoral', g='tp-mi', n='Trígono femoral',
-         lim='Em cima: ligamento inguinal; medial: margem lateral do adutor longo; lateral: margem medial do sartório; assoalho: iliopsoas, pectíneo e adutor longo; teto: fáscia lata e fáscia cribriforme',
+         lim='Em cima: ligamento inguinal; medial: margem lateral do adutor longo; lateral: margem medial do sartório; assoalho: iliopsoas (lateral) e pectíneo (medial); teto: fáscia lata e fáscia cribriforme',
          cont='De lateral para medial: nervo femoral, artéria femoral, veia femoral e canal femoral (linfáticos e linfonodo). A bainha femoral envolve artéria, veia e canal, mas não o nervo',
-         cl='O pulso femoral se palpa abaixo do ponto médio do ligamento inguinal; acesso para cateterismo. Hérnia femoral passa pelo canal femoral, abaixo e lateral ao tubérculo púbico, mais em mulheres.'),
+         cl='O pulso femoral se palpa logo abaixo do ligamento inguinal, a meio caminho entre a espinha ilíaca anterossuperior e a sínfise púbica; acesso para cateterismo. Hérnia femoral passa pelo canal femoral, abaixo e lateral ao tubérculo púbico, mais em mulheres.'),
     dict(id='canal-adutores', g='tp-mi', n='Canal dos adutores (subsartorial)',
          lim='Do ápice do trígono femoral ao hiato dos adutores; anterolateral: vasto medial; posterior: adutores longo e magno; teto: sartório sobre a membrana vastoadutora',
          cont='Artéria e veia femorais, nervo safeno e nervo para o vasto medial',

@@ -113,7 +113,7 @@ V = [
          fun='Coleta a linfa dos membros inferiores, da pelve e do abdome, inclusive o quilo (gordura absorvida no intestino)',
          cl='É a origem do ducto torácico; está ausente ou é apenas um plexo em parte das pessoas.'),
     dict(id='ducto-toracico', n='Ducto torácico', sys='linfatico', g='li-vias',
-         loc='Começa na cisterna do quilo, passa pelo hiato aórtico e sobe no mediastino posterior entre a parte torácica da aorta e a veia ázigo, atrás do esôfago; em T4–T5 cruza para a esquerda e termina no ângulo venoso esquerdo (junção da jugular interna com a subclávia esquerda)',
+         loc='Começa na cisterna do quilo, passa pelo hiato aórtico e sobe no mediastino posterior entre a parte torácica da aorta e a veia ázigo, atrás do esôfago; entre T4 e T6 cruza para a esquerda e termina no ângulo venoso esquerdo (junção da jugular interna com a subclávia esquerda)',
          mor='O maior vaso linfático (cerca de 40 cm), com muitas válvulas, por isso parece um colar de contas',
          fun='Drena a linfa de três quartos do corpo: membros inferiores, pelve, abdome, metade esquerda do tórax, membro superior esquerdo e lado esquerdo da cabeça e do pescoço',
          cl='Lesão em cirurgia do tórax ou da raiz do pescoço causa quilotórax (linfa na cavidade pleural).'),

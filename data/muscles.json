@@ -154,7 +154,7 @@
 "nv": "Nervo supraescapular",
 "rz": "C4, C5, C6",
 "a": "Inicia a abdução do braço (primeiros 15°) e, com os demais músculos do manguito rotador, mantém a cabeça do úmero na cavidade glenoidal",
-"cl": "Tendão mais lesado do manguito rotador (tendinopatia, ruptura): dor ao abduzir entre 60° e 120° (arco doloroso)."
+"cl": "Tendão mais lesado do manguito rotador (tendinopatia, ruptura): dor ao abduzir entre 50° e 130° (arco doloroso)."
 },
 {
 "id": "infraespinal",
@@ -306,7 +306,7 @@
 "nv": "Nervo ulnar",
 "rz": "C7, C8",
 "a": "Flete e aduz a mão no punho",
-"cl": "Único flexor do antebraço inteiramente inervado pelo ulnar, junto com a metade medial do flexor profundo dos dedos. O nervo ulnar entra no antebraço entre suas duas cabeças (túnel cubital)."
+"cl": "É o único músculo do antebraço suprido só pelo nervo ulnar; a metade medial do flexor profundo dos dedos também é do ulnar, e o resto do compartimento anterior é do mediano. O nervo ulnar entra no antebraço entre suas duas cabeças (túnel cubital)."
 },
 {
 "id": "flexor-superficial-dos-dedos",
@@ -407,7 +407,7 @@
 "g": "ms-post-ext",
 "o": "Epicôndilo lateral do úmero (tendão extensor comum)",
 "i": "Expansão extensora do 5º dedo",
-"nv": "Nervo interósseo posterior",
+"nv": "Nervo interósseo posterior (continuação do ramo profundo do radial)",
 "rz": "C7, C8",
 "a": "Estende o 5º dedo nas metacarpofalângica e interfalângicas"
 },
@@ -418,7 +418,7 @@
 "g": "ms-post-ext",
 "o": "Epicôndilo lateral do úmero e margem posterior da ulna",
 "i": "Face dorsal da base do 5º metacarpal",
-"nv": "Nervo interósseo posterior",
+"nv": "Nervo interósseo posterior (continuação do ramo profundo do radial)",
 "rz": "C7, C8",
 "a": "Estende e aduz a mão no punho"
 },
@@ -441,7 +441,7 @@
 "g": "ms-post-ext",
 "o": "Faces posteriores das metades proximais da ulna, do rádio e da membrana interóssea",
 "i": "Base do 1º metacarpal",
-"nv": "Nervo interósseo posterior",
+"nv": "Nervo interósseo posterior (continuação do ramo profundo do radial)",
 "rz": "C7, C8",
 "a": "Abduz o polegar e o estende na articulação carpometacarpal",
 "cl": "Com o extensor curto do polegar forma o limite lateral da tabaqueira anatômica; a tenossinovite dos dois é a doença de De Quervain."
@@ -453,7 +453,7 @@
 "g": "ms-post-ext",
 "o": "Face posterior do terço distal do rádio e membrana interóssea",
 "i": "Face dorsal da base da falange proximal do polegar",
-"nv": "Nervo interósseo posterior",
+"nv": "Nervo interósseo posterior (continuação do ramo profundo do radial)",
 "rz": "C7, C8",
 "a": "Estende a falange proximal do polegar na metacarpofalângica e a articulação carpometacarpal"
 },
@@ -464,7 +464,7 @@
 "g": "ms-post-ext",
 "o": "Face posterior do terço médio da ulna e membrana interóssea",
 "i": "Face dorsal da base da falange distal do polegar",
-"nv": "Nervo interósseo posterior",
+"nv": "Nervo interósseo posterior (continuação do ramo profundo do radial)",
 "rz": "C7, C8",
 "a": "Estende a falange distal do polegar na interfalângica, além da metacarpofalângica e carpometacarpal",
 "cl": "Limite medial da tabaqueira anatômica; contorna o tubérculo dorsal do rádio (de Lister)."
@@ -476,7 +476,7 @@
 "g": "ms-post-ext",
 "o": "Face posterior do terço distal da ulna e membrana interóssea",
 "i": "Expansão extensora do 2º dedo",
-"nv": "Nervo interósseo posterior",
+"nv": "Nervo interósseo posterior (continuação do ramo profundo do radial)",
 "rz": "C7, C8",
 "a": "Estende o 2º dedo, permitindo estendê-lo isoladamente; ajuda a estender a mão"
 },
@@ -497,7 +497,7 @@
 "n": "Flexor curto do polegar",
 "lat": "M. flexor pollicis brevis",
 "g": "ms-mao",
-"o": "Retináculo dos músculos flexores e tubérculo do trapézio",
+"o": "Retináculo dos músculos flexores e tubérculos do escafoide e do trapézio",
 "i": "Lado lateral da base da falange proximal do polegar",
 "nv": "Cabeça superficial: ramo recorrente do mediano. Cabeça profunda: ramo profundo do ulnar",
 "rz": "C8, T1",
@@ -649,7 +649,7 @@
 "nv": "Nervo femoral; pode receber um ramo do obturatório",
 "rz": "L2, L3",
 "a": "Aduz e flete a coxa; ajuda na rotação medial",
-"cl": "Forma parte do assoalho do trígono femoral, com o iliopsoas e o adutor longo."
+"cl": "Forma o assoalho do trígono femoral com o iliopsoas (lateral); o adutor longo é o limite medial."
 },
 {
 "id": "sartorio",
@@ -673,7 +673,7 @@
 "nv": "Nervo femoral",
 "rz": "L2, L3, L4",
 "a": "Estende o joelho; único do quadríceps que cruza o quadril, ajudando a fletir a coxa",
-"cl": "Reflexo patelar: L3–L4 (aula: L2–L4 participam da inervação do quadríceps)."
+"cl": "Reflexo patelar: segmentos L2–L4 (Moore), com L3 e L4 como principais."
 },
 {
 "id": "vasto-lateral",
@@ -926,7 +926,8 @@
 "nv": "Nervo fibular profundo",
 "rz": "L5, S1",
 "a": "Estende o hálux e faz dorsiflexão do tornozelo",
-"cl": "Testa a raiz L5 (força de extensão do hálux)."
+"cl": "Testa a raiz L5 (força de extensão do hálux).",
+"var": "Raízes: L5–S1 em parte das fontes; o Quadro 5.10 do Moore (7ª ed.) dá L4–L5 para todo o compartimento anterior da perna."
 },
 {
 "id": "extensor-longo-dos-dedos",
@@ -937,7 +938,8 @@
 "i": "Falanges média e distal dos quatro dedos laterais",
 "nv": "Nervo fibular profundo",
 "rz": "L5, S1",
-"a": "Estende os quatro dedos laterais e faz dorsiflexão do tornozelo"
+"a": "Estende os quatro dedos laterais e faz dorsiflexão do tornozelo",
+"var": "Raízes: L5–S1 em parte das fontes; o Quadro 5.10 do Moore (7ª ed.) dá L4–L5 para todo o compartimento anterior da perna."
 },
 {
 "id": "fibular-terceiro",
@@ -948,7 +950,8 @@
 "i": "Dorso da base do 5º metatarsal",
 "nv": "Nervo fibular profundo",
 "rz": "L5, S1",
-"a": "Dorsiflexão do tornozelo e ajuda na eversão do pé"
+"a": "Dorsiflexão do tornozelo e ajuda na eversão do pé",
+"var": "Raízes: L5–S1 em parte das fontes; o Quadro 5.10 do Moore (7ª ed.) dá L4–L5 para todo o compartimento anterior da perna."
 },
 {
 "id": "fibular-longo",
@@ -1364,7 +1367,7 @@
 "n": "Esplênio (da cabeça e do pescoço)",
 "lat": "M. splenius capitis et cervicis",
 "g": "tr-dorso",
-"o": "Ligamento nucal e processos espinhosos de C7 a T3/T4",
+"o": "Ligamento nucal e processos espinhosos de C7 a T6",
 "i": "Da cabeça: processo mastoide e terço lateral da linha nucal superior. Do pescoço: tubérculos dos processos transversos de C1 a C3/C4",
 "nv": "Ramos posteriores dos nervos espinais",
 "rz": "Cervicais médios",
@@ -1409,7 +1412,7 @@
 "n": "Semiespinal",
 "lat": "M. semispinalis",
 "g": "tr-dorso",
-"o": "Processos transversos de C4 a T10",
+"o": "Processos transversos de C4 a T12",
 "i": "Processos espinhosos 4 a 6 segmentos acima; semiespinal da cabeça: osso occipital entre as linhas nucais",
 "nv": "Ramos posteriores dos nervos espinais",
 "rz": "Segmentar",
@@ -1478,7 +1481,7 @@
 "g": "tr-suboc",
 "o": "Tubérculo posterior do arco posterior do atlas (C1)",
 "i": "Terço medial da linha nucal inferior",
-"nv": "Nervo suboccipital",
+"nv": "Nervo suboccipital (ramo posterior de C1)",
 "rz": "C1",
 "a": "Estende a cabeça"
 },
@@ -1489,7 +1492,7 @@
 "g": "tr-suboc",
 "o": "Processo espinhoso do áxis",
 "i": "Processo transverso do atlas",
-"nv": "Nervo suboccipital",
+"nv": "Nervo suboccipital (ramo posterior de C1)",
 "rz": "C1",
 "a": "Gira o atlas, e com ele a cabeça, para o mesmo lado",
 "cl": "Único músculo 'da cabeça' que não se fixa no crânio."
@@ -1501,7 +1504,7 @@
 "g": "tr-suboc",
 "o": "Processo transverso do atlas",
 "i": "Osso occipital, entre as linhas nucais superior e inferior",
-"nv": "Nervo suboccipital",
+"nv": "Nervo suboccipital (ramo posterior de C1)",
 "rz": "C1",
 "a": "Estende a cabeça e a inclina lateralmente"
 },
@@ -1626,7 +1629,7 @@
 "g": "pc-hioideos",
 "o": "Processo estiloide do temporal",
 "i": "Corpo do hioide",
-"nv": "Ramo cervical do nervo facial (NC VII)",
+"nv": "Ramo estilo-hióideo do nervo facial (NC VII)",
 "rz": "NC VII",
 "a": "Eleva e retrai o hioide, alongando o assoalho da boca"
 },

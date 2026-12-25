@@ -90,3 +90,23 @@ Todos os resumos (menos os gu-*) relidos por inteiro e conferidos no Moore 7ª e
 - Esquemas dos resumos com texto que passava da borda (10 SVGs) foram alargados; nenhum texto anatômico mudou.
 - Simulados: pergunta de acidente ósseo reescrita ("O que se fixa neste acidente ósseo: …") sem repetir o nome do osso.
 - Esquemas com textos sobrepostos corrigidos: nervo espinal (medula), plexo braquial (SNP), aorta (vasos) e vias biliares. Só a posição dos textos mudou.
+
+## 25/12/2026 · Conferência dos dados com o Moore (7ª ed.)
+Músculos conferidos quadro a quadro (Quadros 1.2, 2.2, 2.14, 3.2, 4.4 a 4.9, 5.3 a 5.14, 6.3 a 6.14, 7.3, 7.8, 7.11, 8.2 a 8.4); nervos cranianos, plexos, forames, regiões, vísceras e todas as questões lidos por inteiro. Formato: o que era → o que ficou (fonte).
+- muscles.json · estilo-hióideo: "ramo cervical do nervo facial" → ramo estilo-hióideo do nervo facial (Quadro 8.3: ramo pré-parotídeo; o ramo cervical é do platisma).
+- muscles.json · esplênio: origem "C7 a T3/T4" → C7 a T6 (Quadros 4.4 e 8.4). Semiespinal: "C4 a T10" → C4 a T12 (Quadro 4.6).
+- muscles.json · supraespinal: arco doloroso "60° a 120°" → 50° a 130° (boxe "Lesões do manguito rotador"; o resumo já dizia isso).
+- muscles.json · flexor curto do polegar: "tubérculo do trapézio" → tubérculos do escafoide e do trapézio (Quadro 6.14; divergia da ficha do tubérculo do escafoide).
+- muscles.json · flexor ulnar do carpo: frase confusa ("único flexor… junto com…") reescrita: é o único músculo do antebraço suprido só pelo ulnar; a metade medial do flexor profundo também é do ulnar (Quadro 6.10).
+- muscles.json · reflexo patelar "L3–L4 (aula: …)" → segmentos L2–L4, com L3 e L4 como principais (boxe "Reflexo patelar" e nota do Quadro 5.3.II).
+- muscles.json · extensor longo do hálux, extensor longo dos dedos e fibular terceiro: raízes L5–S1 mantidas, com `var`: o Quadro 5.10 dá L4–L5 para todo o compartimento anterior. O mesmo quadro traduzido diz "inversão" para o fibular terceiro; mantida a eversão.
+- muscles.json · mesmo nervo com o mesmo nome em todos: nervo suboccipital (ramo posterior de C1) e nervo interósseo posterior (continuação do ramo profundo do radial). Escritos de dois jeitos, podiam aparecer como "alternativa errada" um do outro no simulado.
+- muscles.json (pectíneo) e regioes.json (trígono femoral): assoalho "iliopsoas, pectíneo e adutor longo" → iliopsoas (lateral) e pectíneo (medial); o adutor longo é o limite medial (texto e Figura do trígono femoral, cap. 5).
+- regioes.json (trígono femoral): pulso femoral "abaixo do ponto médio do ligamento inguinal" → a meio caminho entre a EIAS e a sínfise púbica, logo abaixo do ligamento (cap. 5, palpação da artéria femoral).
+- visceras.json · istmo da tireoide na ficha da traqueia: "anéis 2 a 4" → 2º e 3º anéis (cap. 8; divergia da ficha da tireoide). Ducto torácico: cruza para a esquerda "em T4–T5" → entre T4 e T6 (cap. 1: "T IV, T V ou T VI").
+- structures.json · estômago: úlcera da parede posterior "gastroduodenal ou esplênica" → esplênica; a gastroduodenal é da úlcera duodenal posterior (boxes de úlcera, cap. 2).
+- structures.json · clavícula: "osso mais fraturado do corpo" → um dos ossos que mais se fraturam (cap. 6). Carpo: "semilunar: o mais luxado" → luxação anterior rara, com risco para o mediano (cap. 6; divergia da ficha do semilunar).
+- structures.json · fígado: "75% e 25%" → 75 a 80% e 20 a 25% (cap. 2, igual à ficha da víscera). Baço: no nível das costelas IX a XI, separado delas pelo diafragma. Rim: a correlação clínica só dizia "ver o módulo"; agora traz o rim em ferradura (cap. 2). Ossos do carpo: retirado o texto vazio "Ver as articulações na morfologia". Osso do quadril: retirado "como na aula".
+- neuro.json · nervo dorsal da escápula: "C5" → C5 e muitas vezes C4 (Quadros 6.4 e 6.8; divergia dos romboides).
+- questions_gu.json · comentários de gu498 e gu548: simpático da bexiga "T10–L2" → T11–L2 (legenda da Figura 3.29: T11–L2 ou L3; o enunciado da própria gu498 diz T11 a L2). Nenhum enunciado, alternativa ou gabarito de prova mudou.
+- Fontes geradoras acompanhadas: `oficina/topografia.py` e `oficina/sistemas_novos.py`; `data/cadaver.json` refeito por `montar.py` (só mudaram os comentários de inervação).
