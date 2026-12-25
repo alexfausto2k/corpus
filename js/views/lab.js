@@ -5,7 +5,7 @@ import { frase } from '../frase.js';
 import { layout, pinHTML, margem } from '../pins.js';
 import { buildBank, decks } from '../srs.js';
 import { FOTOS, linha } from './flashcards.js';
-import { judge } from '../answer.js';
+import { judge, indice } from '../answer.js';
 import { parecidos, explica } from '../quizgen.js';
 import { andamento, relogio, mmss } from '../andamento.js';
 
@@ -48,10 +48,11 @@ const vista = p => { const v = ' ' + norm(p.v) + ' '; return p.m.some(m => norm(
 // a leitura do texto é a de js/answer.js; aqui: artéria não vale por veia ou nervo, lado trocado é erro e lado esquecido é aceito com aviso
 const TIPO = [['a', /^(a\.?|arteria|ramo|r\.)\s/], ['v', /^(v\.?|veia)\s/], ['n', /^(n\.?|nervo)\s/], ['m', /^(m\.?|musculo)\s/], ['l', /^(lig\.?|ligamento)\s/], ['o', /^osso\s/]];
 const semAc = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); const tipo = s => (TIPO.find(([, r]) => r.test(semAc(s))) || [])[0]; const lados = s => semAc(s).match(/\b(direit|esquerd)[oa]\b/g) || [];
+let IX; // nomes de todas as peças: o nome de outra estrutura é erro, não "quase"
 function avalia(val, alvo) {
   if (!norm(val)) return { ok: false }; const a = tipo(val), b = tipo(alvo); if (a && b && a !== b) return { ok: false };
-  const L = lados(val), M = lados(alvo), j = judge(val, alvo); if (j === 'ok') return { ok: true }; if (j !== 'quase') return { ok: false };
-  const tira = s => semAc(s).replace(/\b(direit|esquerd)[oa]\b/g, ' '); if ((L.length && M.length) || judge(tira(val), tira(alvo)) !== 'ok') return { ok: false };
+  const L = lados(val), M = lados(alvo), j = judge(val, alvo, IX); if (j === 'ok') return { ok: true }; if (j !== 'quase') return { ok: false };
+  const tira = s => semAc(s).replace(/\b(direit|esquerd)[oa]\b/g, ' '); if ((L.length && M.length) || judge(tira(val), tira(alvo), IX) !== 'ok') return { ok: false };
   return { ok: true, nota: M.length ? 'faltou o lado' : '' };
 }
 
@@ -60,6 +61,7 @@ const ordena = all => { const g = {}; for (const p of all) (g[p.rn] ||= []).push
 export async function render(v, arg) {
   if (!arg) await buildBank(); // só a lista mostra os baralhos
   const all = ordena(await loadAll(arg));
+  IX = indice(all.flatMap(p => p.m.map(m => m.n)));
   if (arg === 'prova') return prova(v, all);
   if (arg === 'agora') { const g = retoma(all); if (g) return stations(v, g.items, g.secs, g.title, g); history.replaceState(null, '', '#laboratorio-prova'); return prova(v, all); }
   if (arg === 'revisao') return revisao(v, all);
