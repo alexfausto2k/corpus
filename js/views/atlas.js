@@ -207,11 +207,12 @@ export async function render(v, arg) {
         for (const l of G) mostra(l, s === 'e' ? X - l.w : X, l.y - l.h / 2, s === 'e' ? X + 6 : X - 6, l.y);
       }
     } else {
+      const tab = w >= 760 && !captura(), me = tab && side.classList.contains('on') ? 376 : 16, md = tab && fx.classList.contains('on') ? 330 : 16;
       for (const cima of [true, false]) {
         const base = cima ? Math.max(chao < h ? 110 : 150, y0 - 14) : Math.min(chao - (chao < h ? 70 : 150), y1 + 14), teto = cima ? 76 : chao - 66;
         for (const s of ['e', 'd']) {
           const g = L.filter(l => (l.py < cy) === cima && (l.px < cx) === (s === 'e')).slice(0, linhas).sort((a, b) => cima ? a.py - b.py : b.py - a.py).reverse(); let y = base;
-          for (const l of g) { const yt = cima ? y - l.h : y; if (cima ? yt < teto : yt + l.h > teto) { l.el.style.display = 'none'; continue; } const x = s === 'e' ? 16 : w - 16 - l.w; mostra(l, x, yt, Math.max(x + 6, Math.min(x + l.w - 6, l.px)), cima ? yt + l.h : yt); y = cima ? yt - 7 : yt + l.h + 7; l.ok = 1; }
+          for (const l of g) { const yt = cima ? y - l.h : y; if (cima ? yt < teto : yt + l.h > teto) { l.el.style.display = 'none'; continue; } const x = s === 'e' ? me : w - md - l.w; mostra(l, x, yt, Math.max(x + 6, Math.min(x + l.w - 6, l.px)), cima ? yt + l.h : yt); y = cima ? yt - 7 : yt + l.h + 7; l.ok = 1; }
           L.filter(l => (l.py < cy) === cima && (l.px < cx) === (s === 'e') && !g.includes(l)).forEach(l => l.el.style.display = 'none');
         }
       }
