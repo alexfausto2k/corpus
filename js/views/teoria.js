@@ -29,7 +29,7 @@ async function daPeca(q) {
 function assenta(host, f, els) {
   const pos = () => {
     const W = host.clientWidth, H = host.clientHeight; if (!W || !H) return; const R = f.w / f.h, [ct, cb] = f.corte || [], pd = f.corte ? 0 : W < 480 ? 14 : 44; let h = Math.min(H - pd * 2, (W - pd * 2) / R), y = (H - h) / 2;
-    if (f.corte) { h = Math.min(H * 2.4, Math.max(H, W * .5 / R), W * (ct && cb ? 1.05 : .94) / R); y = ct && cb ? Math.min(0, Math.max(H - h, H * .5 - f.pt[1] * h)) : ct ? 0 : H - h; if (!cb && h > H - 28) h = H - 28; }
+    if (f.corte) { h = Math.min(H * 2.4, Math.max(H, W * .5 / R), W * (ct && cb ? 1.05 : .94) / R); y = ct && cb ? Math.min(0, Math.max(H - h, H * .5 - f.pt[1] * h)) : ct ? 0 : Math.max(0, H - h); if (!cb && h > H - 28) h = H - 28; }
     els.forEach(i => i.style.cssText = `width:${h * R}px;height:${h}px;left:${(W - h * R) / 2}px;top:${y}px`);
   };
   pos(); const ro = new ResizeObserver(pos); ro.observe(host); return () => ro.disconnect();
