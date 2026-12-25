@@ -10,7 +10,7 @@ const MODES = [
   ['Revisão', 'Faça uma revisão objetiva em tópicos, com o que mais cai em prova, sobre: '],
   ['Explicar meus erros', '']
 ];
-const SYS = `Você é o assistente de estudos da plataforma Corpus, para estudantes de Medicina (anatomia humana), em português do Brasil.
+const SYS = `Você é o assistente de estudos do Corpus, para estudantes de Medicina (anatomia humana), em português do Brasil.
 Regras: baseie-se nos dados da plataforma (use a ferramenta consultar_banco para buscar músculos, acidentes ósseos, neuroanatomia e estruturas) e em referências consagradas (Moore, Gray's, Netter, Machado). Não invente dados anatômicos; quando houver variação entre autores ou incerteza, diga isso explicitamente. Responda de forma didática e organizada, sem exageros, em texto simples com listas curtas quando ajudar. Não use emojis.`;
 
 async function search(q) {
@@ -26,7 +26,7 @@ async function search(q) {
   Object.entries(st.s).filter(([k, v]) => hit(v.n)).slice(0, 5).forEach(([k, v]) => out.push({ tipo: 'estrutura', id: k, ...v }));
   return out.length ? out : { aviso: 'Nada encontrado no banco para esse termo; responda com base nas referências e sinalize a incerteza.' };
 }
-const tools = [{ name: 'consultar_banco', description: 'Busca no banco anatômico da plataforma (músculos com origem, inserção, inervação e ação; acidentes ósseos; partes do sistema nervoso com embriologia e função; nervos cranianos; estruturas do atlas 3D; vísceras e grandes vasos com localização, irrigação, inervação, função e clínica). Use termos em português, ex.: "deltoide", "forame oval", "tálamo".', inputSchema: { type: 'object', properties: { termo: { type: 'string' } }, required: ['termo'] }, execute: async ({ termo }) => search(termo) }];
+const tools = [{ name: 'consultar_banco', description: 'Busca no banco anatômico do Corpus (músculos com origem, inserção, inervação e ação; acidentes ósseos; partes do sistema nervoso com embriologia e função; nervos cranianos; estruturas do atlas 3D; vísceras e grandes vasos com localização, irrigação, inervação, função e clínica). Use termos em português, ex.: "deltoide", "forame oval", "tálamo".', inputSchema: { type: 'object', properties: { termo: { type: 'string' } }, required: ['termo'] }, execute: async ({ termo }) => search(termo) }];
 
 function errorsContext() {
   const wrong = [];
@@ -37,14 +37,14 @@ function errorsContext() {
 }
 
 function paint() {
-  const el = $('#ai');
-  el.innerHTML = `<div class="hd"><b style="flex:1">Assistente</b><button class="btn g s" data-x>Fechar</button></div>
-  <div class="bd" id="aibd">${msgs.length ? '' : `<div class="mut sm">Pergunte sobre qualquer estrutura. As respostas consultam o banco da plataforma (músculos, acidentes ósseos, neuroanatomia) antes de responder.</div>`}${msgs.map(m => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${esc(m.content)}</div>`).join('')}</div>
+  const el = $('#ai'), txt = $('#aiin')?.value || '', foco = document.activeElement?.id === 'aiin';
+  el.innerHTML = `<div class="hd"><h2 style="flex:1;font-size:17px">Assistente</h2><button class="btn g s" data-x>Fechar</button></div>
+  <div class="bd" id="aibd" tabindex="0" role="log" aria-label="Conversa" aria-busy="${busy}">${msgs.length ? '' : `<div class="mut sm">Pergunte sobre qualquer estrutura. O assistente consulta o conteúdo do Corpus antes de responder.</div>`}${msgs.map(m => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${esc(m.content)}</div>`).join('')}</div>
   <div class="ft"><div class="chips">${MODES.map((m, i) => `<button class="chip" data-m="${i}">${m[0]}</button>`).join('')}</div>
-  <div class="row"><textarea class="in" id="aiin" placeholder="Ex.: diferença entre m. braquial e braquiorradial"></textarea><button class="btn p" id="aisend" >Enviar</button></div>
+  <div class="row"><textarea class="in" id="aiin" aria-label="Sua pergunta" placeholder="Ex.: diferença entre m. braquial e braquiorradial"></textarea><button class="btn p" id="aisend" ${busy ? 'disabled' : ''}>Enviar</button></div>
   <div class="xs mut">${ready ? 'Respostas geradas por IA: confira nas referências.' : 'O assistente usa a IA do Claude; o primeiro uso pede sua autorização.'}</div></div>`;
-  el.querySelector('[data-x]').onclick = () => el.classList.remove('on');
-  const inp = $('#aiin');
+  el.querySelector('[data-x]').onclick = fecha;
+  const inp = $('#aiin'); inp.value = txt; if (foco) inp.focus({ preventScroll: true });
   $('#aisend').onclick = () => send(inp.value);
   inp.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(inp.value); } };
   el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
@@ -55,10 +55,10 @@ function paint() {
   const bd = $('#aibd'); bd.scrollTop = bd.scrollHeight;
 }
 async function send(text) {
-  text = (text || '').trim(); if (!text || busy) return;
+  text = (text || '').trim(); if (!text || busy) return; if ($('#aiin')) $('#aiin').value = '';
   if (!sample) { sample = await window.claude?.use?.('sample').catch(() => null); }
-  if (!sample) { msgs.push({ role: 'user', content: text }, { role: 'assistant', content: 'O assistente de IA não está disponível nesta visualização. Abra a plataforma pelo Claude para usá-lo.' }); paint(); return; }
-  msgs.push({ role: 'user', content: text }); msgs.push({ role: 'assistant', content: 'Consultando o banco…' }); busy = true; paint();
+  if (!sample) { msgs.push({ role: 'user', content: text }, { role: 'assistant', content: 'O assistente de IA não está disponível nesta visualização. Abra o Corpus pelo Claude para usá-lo.' }); paint(); return; }
+  msgs.push({ role: 'user', content: text }); msgs.push({ role: 'assistant', content: 'Consultando o conteúdo…' }); busy = true; paint();
   const conv = msgs.slice(0, -1).slice(-10).map((m, i, a) => ({ role: m.role, content: i === a.length - 1 ? SYS + '\n\nPergunta: ' + m.content : m.content }));
   ctrl = new AbortController();
   try {
@@ -69,5 +69,9 @@ async function send(text) {
   }
   busy = false; paint();
 }
-export function toggleAI() { const el = $('#ai'); if (el.classList.toggle('on')) paint(); }
-export function openAI(prompt) { const el = $('#ai'); el.classList.add('on'); paint(); if (prompt) send(prompt); }
+let volta = null;
+function abre() { const el = $('#ai'); if (!el.classList.contains('on')) { volta = document.activeElement; el.classList.add('on'); } paint(); if (matchMedia('(pointer:fine)').matches) $('#aiin').focus({ preventScroll: true }); else el.querySelector('[data-x]').focus({ preventScroll: true }); }
+function fecha() { $('#ai').classList.remove('on'); if (volta && volta.isConnected) volta.focus({ preventScroll: true }); volta = null; }
+$('#ai').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); fecha(); } });
+export function toggleAI() { $('#ai').classList.contains('on') ? fecha() : abre(); }
+export function openAI(prompt) { abre(); if (prompt) send(prompt); }

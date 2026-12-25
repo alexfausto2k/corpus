@@ -1,56 +1,55 @@
-// Inteligência de aprendizagem: métricas e recomendações calculadas só com os resultados reais do estudante.
-import { load, pct } from '../core.js';
+// Acertos e pontos fracos, calculados só com as respostas do estudante. Usado na tela Progresso.
+import { pct } from '../core.js';
 import { S } from '../store.js';
-import { allCards, counts, CATS } from '../srs.js';
+import { allCards, CADAVER } from '../srs.js';
 
-const REG = { ms: 'membro superior', mi: 'membro inferior', tr: 'tronco', pc: 'pescoço', cb: 'cabeça', neuro: 'neuroanatomia', gu: 'gênito-urinário', torax: 'tórax', dorso: 'dorso', cabeca: 'cabeça', pelve: 'pelve', pescoco: 'pescoço' };
-const TEMA = { inervacao: 'inervação', origem: 'origem e inserção', insercao: 'origem e inserção', funcao: 'função', acidentes: 'acidentes ósseos', embriologia: 'embriologia do SN', relacoes: 'relações anatômicas', identificacao: 'identificação em peças', clinica: 'correlações clínicas' };
-const CAT2T = { oi: 'origem e inserção', nv: 'inervação', fn: 'função', ac: 'acidentes ósseos', id: 'identificação em peças', em: 'embriologia do SN', ne: 'funções do SN', nc: 'nervos cranianos', px: 'plexos e nervos', cu: 'meus cartões' };
+const REG = { ms: 'membro superior', mi: 'membro inferior', tr: 'tronco', tronco: 'tronco', pc: 'pescoço', pescoco: 'pescoço', cb: 'cabeça', cabeca: 'cabeça', neuro: 'neuroanatomia', torax: 'tórax', dorso: 'dorso', pelve: 'pelve', gu: 'gênito-urinário' };
+const SIS = { cardiovascular: 'cardiovascular', respiratorio: 'respiratório', digestorio: 'digestório', endocrino: 'endócrino', linfatico: 'linfático', sentidos: 'órgãos dos sentidos', urinario: 'gênito-urinário', 'genital-masc': 'gênito-urinário', 'genital-fem': 'gênito-urinário' };
+const TEMA = { inervacao: 'inervação', origem: 'origem e inserção', insercao: 'origem e inserção', funcao: 'função', acidentes: 'acidentes ósseos', embriologia: 'embriologia', relacoes: 'relações', localizacao: 'localização e relações', morfologia: 'morfologia', irrigacao: 'irrigação e drenagem', drenagem: 'irrigação e drenagem', clinica: 'clínica', topografia: 'anatomia topográfica', gincana: 'gincana de neuroanatomia', identificacao: 'identificação em fotos', atlas: 'localização no Atlas', nc: 'nervos cranianos', px: 'plexos e nervos', cu: 'meus cartões' };
+const CAT = { oi: 'origem', nv: 'inervacao', fn: 'funcao', ac: 'acidentes', id: 'identificacao', em: 'embriologia', ne: 'funcao', nc: 'nc', px: 'px', tp: 'topografia', gt: 'gincana', im: 'gincana', ir: 'irrigacao', cl: 'clinica', cu: 'cu' };
+const VI = { loc: 'localizacao', mor: 'morfologia', inv: 'inervacao', fun: 'funcao' };
+const SOZINHO = ['gincana', 'identificacao', 'atlas', 'nc', 'px', 'cu', 'topografia']; // o tema já diz tudo, sem região
 
-// Cada resposta vira um evento {t, tema, reg, ok}
-function events() {
-  const ev = [];
-  for (const q of S.st.quizzes) for (const it of q.items || []) ev.push({ t: q.t, tema: TEMA[it.tema] || it.tema || 'geral', reg: REG[it.reg] || it.reg || '', ok: !!it.ok });
+// Cada resposta vira {t, tema, reg, sys, ok}. Só "Errei" conta como erro: "Difícil" quer dizer que lembrou.
+function respostas() {
+  const ev = [], C = new Map(allCards().map(c => [c.id, c]));
+  for (const q of S.st.quizzes) for (const it of q.items || []) ev.push({ t: q.t, tema: it.tema || 'geral', reg: it.reg, sys: it.sys, ok: !!it.ok });
   for (const l of S.st.log) {
-    if (l.k === 'card') ev.push({ t: l.t, tema: CAT2T[l.cat] || 'flashcards', reg: REG[l.reg] || '', ok: l.g >= 2 });
-    if (l.k === 'lab') ev.push({ t: l.t, tema: 'identificação em peças', reg: 'gênito-urinário', ok: !!l.ok });
-    if (l.k === '3d' && l.ok !== undefined) ev.push({ t: l.t, tema: 'localização no atlas 3D', reg: '', ok: !!l.ok });
+    if (l.k === 'card') { const c = C.get(l.id) || {}; ev.push({ t: l.t, tema: l.cat === 'vi' ? VI[String(l.id).split(':').pop()] || 'localizacao' : CAT[l.cat] || 'cu', reg: l.reg, sys: c.sys, dk: l.reg === 'cadaver' ? c.dk || String(l.id) : '', ok: l.g > 0 }); }
+    if (l.k === 'lab') ev.push({ t: l.t, tema: 'identificacao', ok: !!l.ok });
+    if (l.k === '3d' && l.ok !== undefined) ev.push({ t: l.t, tema: 'atlas', ok: !!l.ok });
   }
-  return ev;
+  return ev.sort((a, b) => b.t - a.t);
 }
-const label = e => e.reg && e.tema !== 'identificação em peças' ? `${cap(e.tema)} · ${e.reg}` : cap(e.tema);
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+function nome(e) {
+  if (e.dk) { const d = CADAVER.find(d => d[0] === e.dk); return 'Cadáver · ' + (d ? d[1].replace(/^Peças · /, '') + (d[3] === 'Acidentes ósseos' ? ', ossos' : '') : 'todos'); }
+  const t = TEMA[e.tema] || e.tema.replace(/-/g, ' '); if (SOZINHO.includes(e.tema)) return cap(t);
+  const r = REG[e.reg] || SIS[e.sys]; return cap(t) + (r ? ' · ' + r : '');
+}
+// onde treinar cada tema: [rota, texto do botão]
+const DECK = { ms: 'ms-mus', mi: 'mi-mus', tr: 'tr-mus', tronco: 'tr-mus', pc: 'cp-mus', cb: 'cp-mus', cabeca: 'cp-mus', pescoco: 'cp-mus' };
+const OSSO = { ms: 'acid-ms', mi: 'acid-mi', cabeca: 'acid-cr', pescoco: 'acid-cr', torax: 'acid-tr', dorso: 'acid-tr', pelve: 'acid-tr' };
+const VISC = { cardiovascular: 'cardio', respiratorio: 'resp', digestorio: 'diges', endocrino: 'endo', linfatico: 'linf', sentidos: 'sent' };
+function treino(e) {
+  if (e.dk) return CADAVER.some(d => d[0] === e.dk) ? '#cadaver-' + e.dk : '#cadaver';
+  const fixo = { identificacao: '#laboratorio', atlas: '#atlas', nc: '#flashcards-nervos', px: '#flashcards-nervos', topografia: '#flashcards-topo', gincana: '#flashcards-gincana', cu: '#flashcards-meus' }[e.tema]; if (fixo) return fixo;
+  if (e.tema === 'acidentes') return '#flashcards-' + (OSSO[e.reg] || 'acid');
+  if (VISC[e.sys]) return '#flashcards-' + VISC[e.sys];
+  if (e.reg === 'neuro') return '#flashcards-' + (e.tema === 'embriologia' ? 'embrio' : 'neurofn');
+  if (['inervacao', 'origem', 'insercao', 'funcao'].includes(e.tema) && DECK[e.reg]) return '#flashcards-' + DECK[e.reg];
+  return '#simulados';
+}
 
-export function accByTopic(minN = 3) {
+// Acertos por tema nas últimas `max` respostas de cada um, para que quem melhorou saia da lista.
+export function accByTopic(minN = 3, max = 20) {
   const m = {};
-  for (const e of events()) { const k = label(e); (m[k] ||= { n: k, ok: 0, n_: 0 }); m[k].n_++; if (e.ok) m[k].ok++; }
+  for (const e of respostas()) { const k = nome(e), x = m[k] ||= { n: k, ok: 0, n_: 0, go: treino(e) }; if (x.n_ >= max) continue; x.n_++; if (e.ok) x.ok++; }
   return Object.values(m).filter(x => x.n_ >= minN).map(x => ({ ...x, p: pct(x.ok, x.n_) })).sort((a, b) => a.p - b.p);
 }
-
-export async function overallProgress() {
-  const mods = (await load('data/modules.json')).mods;
-  const th = mods.reduce((a, m) => a + Math.min(100, (S.st.theory[m.id] || {}).p || 0), 0) / (mods.length * 100);
-  const cs = allCards(); const seen = cs.filter(c => S.st.srs[c.id]).length; const fc = cs.length ? seen / cs.length : 0;
-  const mature = cs.filter(c => (S.st.srs[c.id] || {}).i >= 7).length / Math.max(1, cs.length);
-  const p = Math.round(100 * (th * .35 + fc * .35 + mature * .3));
-  return { p, d: `${Math.round(th * 100)}% da teoria · ${seen} de ${cs.length} cartões vistos` };
+// Retenção: dos cartões já vistos que voltaram nas últimas quatro semanas, quantos foram lembrados.
+export function retencao(dias = 28) {
+  const t0 = Date.now() - dias * 864e5, L = S.st.log.filter(l => l.k === 'card' && !l.nw && l.t >= t0), ok = L.filter(l => l.g > 0).length;
+  return { n: L.length, ok, p: pct(ok, L.length) };
 }
-
-export async function recommendations() {
-  const out = []; const c = counts(allCards()); const ev = events();
-  if (c.due) out.push({ ic: 'cards', t: `Existem ${c.due} cartões para revisar`, d: 'Revisar no dia certo é o que fixa a memória de longo prazo.', go: '#flashcards' });
-  const weak = accByTopic(5).filter(t => t.p < 70)[0];
-  if (weak) out.push({ ic: 'alert', t: `Você está errando com frequência: ${weak.n.toLowerCase()}`, d: `${weak.ok} de ${weak.n_} acertos (${weak.p}%). Revise o tema e refaça um simulado focado.`, go: '#simulados' });
-  const now = Date.now(), W = 7 * 864e5;
-  const by = {}; for (const e of ev) { const k = e.tema; const w = now - e.t < W ? 'a' : now - e.t < 2 * W ? 'b' : null; if (!w) continue; (by[k] ||= { a: [0, 0], b: [0, 0] }); by[k][w][1]++; if (e.ok) by[k][w][0]++; }
-  const imp = Object.entries(by).filter(([, v]) => v.a[1] >= 5 && v.b[1] >= 5).map(([k, v]) => [k, pct(...v.a) - pct(...v.b)]).sort((a, b) => b[1] - a[1])[0];
-  if (imp && imp[1] >= 5) out.push({ ic: 'trend', t: `Seu desempenho em ${imp[0]} melhorou ${imp[1]} pontos`, d: 'Comparando esta semana com a anterior.', go: '#progresso' });
-  const labWrong = new Set(); const labOk = new Set();
-  for (const l of S.st.log.filter(l => l.k === 'lab')) { if (labOk.has(l.name) || labWrong.has(l.name)) continue; (l.ok ? labOk : labWrong).add(l.name); }
-  if (labWrong.size) out.push({ ic: 'lab', t: `${labWrong.size} estrutura${labWrong.size > 1 ? 's' : ''} para revisar no laboratório`, d: 'O modo Revisão repete só as peças que você errou da última vez.', go: '#laboratorio-revisao' });
-  const mods = (await load('data/modules.json')).mods;
-  const next = mods.find(m => !(S.st.theory[m.id] || {}).p);
-  if (next) out.push({ ic: 'book', t: `Recomendamos estudar: ${next.t}`, d: next.aula, go: '#teoria-' + next.id });
-  if (!S.st.challenges.length) out.push({ ic: 'cube', t: 'Experimente o Desafio 3D', d: 'Encontre estruturas no modelo real e ganhe pontos.', go: '#atlas' });
-  return out.slice(0, 4);
-}
+export const respondeu = () => S.st.log.some(l => ['card', 'lab'].includes(l.k) || (l.k === '3d' && l.ok !== undefined)) || S.st.quizzes.length > 0;
