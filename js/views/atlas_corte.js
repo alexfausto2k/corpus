@@ -1,6 +1,7 @@
 // Cortes no Atlas 3D: plano sagital, coronal ou horizontal que remove parte do modelo, com a seção de cada estrutura
 // preenchida (tampa calculada na hora a partir da malha) e rótulos das estruturas cortadas.
 import * as THREE from 'three';
+import { respiro } from '../core.js';
 
 const AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
 // eixos do plano para a triangulação 2D
@@ -13,7 +14,9 @@ export function makeCorte(ctx) {
   const capG = new THREE.Group(); capG.name = 'tampas'; scene.add(capG);
   const st = { on: false, eixo: 'x', pos: 0, manter: -1 }; // manter -1: fica o lado de coordenada menor
   let cortadas = []; // [{mesh, p: Vector3, area}]
-  let pend = false;
+  let pend = false, vez = 0, feito = null; // feito: plano em que as tampas atuais foram calculadas
+  const I3 = { x: 0, y: 1, z: 2 };
+  let dBuf = new Float32Array(1024);
 
   function setPlane() {
     const a = AX[st.eixo];
@@ -28,19 +31,22 @@ export function makeCorte(ctx) {
     scene.traverse(o => {
       if (!o.isMesh || o.parent === capG || o.userData.noclip) return;
       const ms = Array.isArray(o.material) ? o.material : [o.material];
-      for (const m of ms) { const has = !!(m.clippingPlanes && m.clippingPlanes.length); if (has !== !!want) { m.clippingPlanes = want; m.needsUpdate = true; } }
+      for (const m of ms) { const has = !!(m.clippingPlanes && m.clippingPlanes.length); if (has !== !!want) { m.clippingPlanes = want; if (m.userData.duas) m.forceSinglePass = true; m.version++; } }
     });
   }
 
-  function clearCaps() { for (const c of [...capG.children]) { capG.remove(c); c.geometry.dispose(); c.material.dispose(); } cortadas = []; }
+  function clearCaps() { for (const c of [...capG.children]) { capG.remove(c); c.geometry.dispose(); c.material.dispose(); } cortadas = []; feito = null; capG.position.set(0, 0, 0); capG.updateMatrixWorld(); }
+  // enquanto o plano anda, as tampas prontas andam junto; as novas entram quando ficam prontas
+  function acompanha() { if (!feito) return; const i = I3[feito.eixo], dv = st.pos - feito.pos; capG.position.setComponent(i, dv); capG.updateMatrixWorld(); const fd = faceDir().getComponent(i) * .5; for (const c of cortadas) c.p.setComponent(i, st.pos + fd); }
 
   // interseção da malha com o plano -> laços fechados (coordenadas do mundo)
-  function loopsOf(m) {
+  function loopsOf(m, plane) {
     const g = m.geometry, P = g.attributes.position.array, I = g.index ? g.index.array : null; if (!I) return [];
     m.updateMatrixWorld(); const inv = m.matrixWorld.clone().invert();
     const lp = plane.clone().applyMatrix4(inv); const nx = lp.normal.x, ny = lp.normal.y, nz = lp.normal.z, c = lp.constant;
-    const nv = P.length / 3, d = new Float32Array(nv);
-    for (let i = 0; i < nv; i++) d[i] = nx * P[3 * i] + ny * P[3 * i + 1] + nz * P[3 * i + 2] + c;
+    const nv = P.length / 3; let lados = 0; const d = dBuf.length >= nv ? dBuf : (dBuf = new Float32Array(nv * 2));
+    for (let i = 0; i < nv; i++) { d[i] = nx * P[3 * i] + ny * P[3 * i + 1] + nz * P[3 * i + 2] + c; lados |= d[i] >= 0 ? 1 : 2; }
+    if (lados !== 3) return [];
     const idx = new Map(), pts = [], adj = [];
     const ep = (a, b) => {
       const k = a < b ? a * nv + b : b * nv + a; let j = idx.get(k);
@@ -74,14 +80,18 @@ export function makeCorte(ctx) {
   const inside = (p, L) => { let c = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const a = L[i], b = L[j]; if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
   const segDist = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y; const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); };
 
-  function build() {
-    pend = false; clearCaps(); if (!st.on) { req(); return; }
+  // calcula em fatias curtas, para o controle do corte seguir o dedo; nas capturas de figuras, de uma vez
+  async function build() {
+    pend = false; const my = ++vez; if (!st.on) { clearCaps(); req(); return; }
+    const direto = !!document.getElementById('__cap') || ctx.parado; let t0 = performance.now(); const base = { eixo: st.eixo, pos: st.pos, manter: st.manter }, planoB = plane.clone();
+    const mudou = () => my !== vez || !st.on || base.eixo !== st.eixo || base.manter !== st.manter;
     const [iu, iv] = UV[st.eixo]; const fd = faceDir();
     const cand = meshes.filter(m => m.visible && m.material.opacity >= .5 && !m.userData.noCap);
     const list = [];
     for (const m of cand) {
-      const box = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld); if (!plane.intersectsBox(box)) continue;
-      const loops = loopsOf(m); if (!loops.length) continue;
+      if (!direto && performance.now() - t0 > 9) { await respiro(); if (mudou()) return; t0 = performance.now(); }
+      const box = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld); if (!planoB.intersectsBox(box)) continue;
+      const loops = loopsOf(m, planoB); if (!loops.length) continue;
       const P2 = loops.map(L => L.map(p => new THREE.Vector2(p.getComponent(iu), p.getComponent(iv))));
       const A = P2.map(L => Math.abs(area2(L)));
       const ord = A.map((a, i) => i).sort((a, b) => A[b] - A[a]);
@@ -109,7 +119,7 @@ export function makeCorte(ctx) {
       list.push({ m, pos, tot, lp });
     }
     list.sort((a, b) => b.tot - a.tot);
-    const axisVal = st.pos;
+    if (mudou()) return; clearCaps(); feito = base; const axisVal = base.pos;
     list.forEach((it, rank) => {
       const off = .02 + .006 * rank; // estruturas menores ficam por cima das maiores
       const arr = new Float32Array(it.pos.length * 3);
@@ -127,16 +137,18 @@ export function makeCorte(ctx) {
       const cap = new THREE.Mesh(g, mat); cap.userData = { src: it.m, cap: true }; cap.renderOrder = 1; capG.add(cap);
       if (it.lp) { const p = new THREE.Vector3(); p.setComponent(UV[st.eixo][0], it.lp.x); p.setComponent(UV[st.eixo][1], it.lp.y); p.setComponent('xyz'.indexOf(st.eixo), axisVal); p.addScaledVector(fd, .5); cortadas.push({ mesh: it.m, p, area: it.tot }); }
     });
-    ctx.onCaps && ctx.onCaps(cortadas);
-    req();
+    acompanha(); ctx.onCaps && ctx.onCaps(cortadas);
+    req(); construindo = false; if (st.pos !== base.pos) update();
   }
-  const update = () => { if (pend) return; pend = true; requestAnimationFrame(build); };
+  // um cálculo por vez; pedido que chega no meio é atendido ao terminar
+  let construindo = false;
+  const update = (so = false) => { if (construindo && so) return; if (construindo) vez++; if (pend) return; pend = true; requestAnimationFrame(() => { construindo = true; build(); }); };
 
   return {
     st, plane, capG, keeps, faceDir,
     get cortadas() { return cortadas; },
-    set(o) { Object.assign(st, o); setPlane(); clipAll(); update(); },
-    off() { st.on = false; clipAll(); clearCaps(); ctx.onCaps && ctx.onCaps([]); req(); },
+    set(o) { const e = st.eixo, l = st.manter, on = st.on; Object.assign(st, o); setPlane(); if (e !== st.eixo || l !== st.manter || !on) { clearCaps(); ctx.onCaps && ctx.onCaps([]); clipAll(); update(); } else { acompanha(); req(); update(true); } },
+    off() { if (!st.on && !capG.children.length) return; st.on = false; vez++; clipAll(); clearCaps(); ctx.onCaps && ctx.onCaps([]); req(); },
     update, clipAll,
   };
 }

@@ -48,8 +48,7 @@ export function makeTronco(ctx, TR, neuro) {
   function build() {
     if (built) return; built = true;
     const add = (geo, ud, cor) => {
-      const mat = new THREE.MeshStandardMaterial({ color: cor, roughness: .55, metalness: 0, envMapIntensity: .8, side: THREE.DoubleSide });
-      const m = new THREE.Mesh(geo, mat); m.userData = { s: 'ner', r: 'cabeca', tronco: true, ...ud, base: mat.color.clone(), base0: mat.color.clone() };
+      const m = new THREE.Mesh(geo, undefined); m.material.dispose(); m.userData = { s: 'ner', r: 'cabeca', tronco: true, ...ud, base: new THREE.Color(cor), base0: new THREE.Color(cor) }; ctx.veste(m);
       m.visible = false; scene.add(m); meshes.push(m); (byKey[ud.k] ||= []).push(m); byId[ud.id] = m; extra.push(m);
     };
     for (const nv of TR.nervos) add(mergeTubes(nv.ramos), { id: 'tr-' + nv.id + nv.lado, n: nv.n, k: 'tr-nervo-' + nv.id, side: nv.lado, nervo: nv.id, nota: nv.nota || '' }, nv.cor || '#f3e3b0');
@@ -149,7 +148,7 @@ export function makeTronco(ctx, TR, neuro) {
   const ray = new THREE.Raycaster();
   async function prancha(k, w = 1000, h = 1000) {
     if (!st.on) await entrar(k);
-    const { renderer, cam } = ctx; st.rot = false; vista(k);
+    const { renderer, cam } = ctx; ctx.parado = true; st.rot = false; vista(k);
     renderer.setPixelRatio(1); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
     ctx.frame(visBox(), new THREE.Vector3(...VISTAS[k].d).normalize()); ctx.labels('tronco', []);
     const bg = scene.background; scene.background = new THREE.Color('#f3efe8');
