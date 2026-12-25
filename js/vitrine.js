@@ -9,9 +9,9 @@ let T = null, motor = null; const geos = {};
 
 // enquadramento, igual no 3D e na imagem de espera: pixels por milímetro e centro da peça na tela
 function quadro(q, W, H) {
-  const larga = W > 560, topo = larga ? 64 : 58, base = larga ? 118 : 84, util = H - topo - base;
+  const larga = W > 560, topo = larga ? 64 : 66, base = larga ? 118 : 84, util = H - topo - base;
   const e = q.sangra ? Math.max(H / q.h, Math.min(W * .84 / (q.r * 2), H * 1.2 / q.h)) : Math.min(util * (larga ? .92 : 1) / q.h, W * .8 / (q.r * 2));
-  return { e, x: W * .52, y: q.sangra ? H * .5 : topo + util / 2 };
+  return { e, x: W * .52, y: q.sangra ? H * (larga ? .5 : .56) : topo + util / 2 };
 }
 const DIST = q => 7 * Math.max(q.h / 2, q.r);
 
@@ -71,7 +71,7 @@ export async function vitrine(host, ordem, info, antes) {
   const botao = () => { bp.innerHTML = ic(parado ? 'play' : 'pausa'); bp.setAttribute('aria-label', parado ? 'Girar as peças' : 'Parar o giro'); };
   const texto = () => { const x = info(q); nm.href = '#atlas-' + q.k; nm.innerHTML = `<b>${esc(q.n)}</b><span>${x}</span>`; larg = nm.firstChild.offsetWidth; const r = document.createRange(); r.selectNodeContents(nm.firstChild); larg = r.getBoundingClientRect().width; };
   // imagem de espera no mesmo lugar em que o 3D vai aparecer
-  const espera = () => { const [W, H] = tela(), f = quadro(q, W, H), k = f.e / q.e0; esp.src = q.img; esp.style.cssText = `width:${q.iw * k}px;height:${q.ih * k}px;left:${f.x - q.iw * k / 2}px;top:${f.y - q.ih * k / 2}px`; };
+  const ap = esp.cloneNode(); ap.className = 'esp apg'; const espera = () => { const [W, H] = tela(), f = quadro(q, W, H), k = f.e / q.e0; esp.src = q.img; esp.style.cssText = ap.style.cssText = `width:${q.iw * k}px;height:${q.ih * k}px;left:${f.x - q.iw * k / 2}px;top:${f.y - q.ih * k / 2}px`; };
   const rotulo = () => {
     const [W, H] = tela(), f = quadro(q, W, H), D = DIST(q), a = -giro * Math.PI / 180, dx = q.pt[0] - q.c[0], dy = q.pt[1] - q.c[1], dz = q.pt[2] - q.c[2], X = dx * Math.cos(a) + dz * Math.sin(a), Z = -dx * Math.sin(a) + dz * Math.cos(a);
     const s = Math.sin(.07), c = Math.cos(.07), Y2 = dy * c - Z * s, Z2 = dy * s + Z * c, p = f.e * zoom * D / (D - Z2), x = f.x + X * p, y = f.y - Y2 * p, pad = W < 560 ? 20 : 48, yb = H - (W < 560 ? 40 : 62);
@@ -103,8 +103,8 @@ export async function vitrine(host, ordem, info, antes) {
     let g; try { g = await geometria(id, (await load('atlas/vitrine.json'))[id].src); } catch { trocando = false; t0 = performance.now(); return anda(); }
     if (!vivo || !motor) return; desenha(); const f = document.createElement('canvas'); f.className = 'foto'; f.width = motor.cv.width; f.height = motor.cv.height; f.getContext('2d').drawImage(motor.cv, 0, 0); cvs.append(f);
     n = Math.max(0, ids.indexOf(id)); q = V[id]; geo = g; const seco = calmo.matches; giro = parado ? q.y0 : q.y0 - ALCANCE * .45 - 16; vel = parado ? 0 : GIRO * 5; zoom = seco ? 1 : .955; desenha();
-    motor.cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: seco ? 1 : 900, easing: 'ease-out' }); const an = f.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.03)' }], { duration: seco ? 1 : 800, easing: 'ease-in-out', fill: 'forwards' }); an.onfinish = an.oncancel = () => f.remove(); setTimeout(() => f.remove(), 1600);
-    t0 = performance.now(); ant = 0; setTimeout(() => { trocando = false; if (!vivo) return; texto(); rotulo(); }, seco ? 0 : 620); anda(); adianta();
+    motor.cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: seco ? 160 : 700, easing: 'cubic-bezier(0,0,.3,1)' }); const an = f.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: seco ? 'none' : 'scale(1.03)' }], { duration: seco ? 160 : 700, easing: 'cubic-bezier(.4,.14,.3,1)', fill: 'forwards' }); an.onfinish = an.oncancel = () => f.remove(); setTimeout(() => f.remove(), 1600);
+    t0 = performance.now(); ant = 0; setTimeout(() => { trocando = false; if (!vivo) return; texto(); rotulo(); }, seco ? 0 : 420); anda(); adianta();
   }
   const adianta = () => (window.requestIdleCallback || (f => setTimeout(f, 800)))(async () => { if (vivo && motor) try { const k = ids[(n + 1) % ids.length]; await geometria(k, (await load('atlas/vitrine.json'))[k].src); } catch { } });
   if (motor && guardada) esp.classList.add('some');
@@ -117,18 +117,20 @@ export async function vitrine(host, ordem, info, antes) {
   cvs.onpointerdown = e => { if (!pronto || e.button) return; dedo = { x: e.clientX, t: e.timeStamp }; cvs.setPointerCapture(e.pointerId); host.classList.add('pega'); anda(); };
   cvs.onpointermove = e => { if (!dedo) return; const dx = e.clientX - dedo.x, k = -dx * .45; giro += k; vel = vel * .6 + k / Math.max(8, e.timeStamp - dedo.t) * 1000 * .4; dedo = { x: e.clientX, t: e.timeStamp }; anda(); };
   cvs.onpointerup = cvs.onpointercancel = () => { if (!dedo) return; dedo = null; vel = Math.max(-240, Math.min(240, vel)); solta = performance.now(); host.classList.remove('pega'); anda(); };
+  // primeira visita da sessão: a peça chega apagada e o coral acende
+  let aceso = null; if (host.closest('.abre') && !guardada && !calmo.matches) { ap.src = q.img; esp.before(ap); esp.style.visibility = 'hidden'; aceso = esp.decode().catch(() => { }).then(() => { esp.style.visibility = ''; return esp.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 240, easing: 'cubic-bezier(0,0,.3,1)', fill: 'backwards' }).finished.catch(() => { }).then(() => ap.remove()); }); }
   let comecou = false;
   const comeca = async () => {
     if (comecou) return; comecou = true;
     try {
       await monta(); geo = await geometria(ids[0], (await load('atlas/vitrine.json'))[ids[0]].src); if (!vivo || !motor) return;
       cvs.append(motor.cv); motor.cv.setAttribute('aria-hidden', 'true'); pronto = true; const da = guardada; if (!da && !parado) giro = q.y0 - ALCANCE * .45; else if (!da) giro = q.y0;
-      desenha(); rotulo(); if (!da) motor.cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calmo.matches ? 1 : 500 }); esp.classList.add('some'); t0 = performance.now(); if (parado) vel = 0; host.classList.add('viva'); anda(); adianta();
+      desenha(); rotulo(); if (!da) motor.cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calmo.matches ? 160 : 420 }); esp.classList.add('some'); t0 = performance.now(); if (parado) vel = 0; host.classList.add('viva'); anda(); adianta();
     } catch (e) { console.warn('Vitrine sem 3D:', e.message); host.classList.add('so-img'); } // sem WebGL fica a imagem
   };
   if (motor) comeca(); else { // primeira vez: a imagem de espera já está na tela; o 3D entra quando o aparelho estiver livre
     const im = esp.complete ? null : new Promise(ok => { esp.onload = esp.onerror = ok; });
-    Promise.all([im, antes]).then(() => { if (vivo && !poupa) (window.requestIdleCallback || setTimeout)(() => { if (vivo && !document.hidden) comeca(); else if (vivo) document.addEventListener('visibilitychange', () => vivo && comeca(), { once: true }); }, { timeout: 1500 }); });
+    Promise.all([im, antes, aceso]).then(() => { if (vivo && !poupa) (window.requestIdleCallback || setTimeout)(() => { if (vivo && !document.hidden) comeca(); else if (vivo) document.addEventListener('visibilitychange', () => vivo && comeca(), { once: true }); }, { timeout: 1500 }); });
   }
   // nova ordem das peças seguintes (a que está na tela continua)
   const ordena = o => { const cur = ids[n]; ids = [cur, ...o.filter(i => V[i] && i !== cur)]; n = 0; if (!trocando) { texto(); rotulo(); } };

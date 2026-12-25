@@ -1,5 +1,5 @@
 // Início: uma ação (os cartões de hoje), onde a leitura parou e uma figura do Atlas ligada ao estudo.
-import { $, esc, load, fmtMin, toast } from '../core.js';
+import { $, esc, load, fmtMin, toast, todayKey, dayLabel } from '../core.js';
 import { S, weekStats } from '../store.js';
 import { buildBank, allCards, newToday, queue, isDue } from '../srs.js';
 import { vitrine } from '../vitrine.js';
@@ -16,8 +16,15 @@ function conta(cs) {
   const novos = Math.min(nw, Math.max(0, st.settings.newPerDay - newToday()));
   return { n: rv + novos, min: Math.max(1, Math.round((rv * 11 + novos * 25) / 60)) };
 }
-const chamada = ({ n, min }) => `<h1>${n ? `${n} ${n === 1 ? 'cartão' : 'cartões'} <br>para hoje` : 'Tudo em dia <br>por hoje'}</h1>
-    <div class="ini-b">${n ? `<a class="btn p lg" href="#flashcards-tudo">Revisar agora</a><span class="mut">${min} ${min === 1 ? 'minuto' : 'minutos'}</span>` : '<a class="btn p lg" href="#flashcards">Estudar mais</a>'}</div>`;
+// dia vencido: o que já está marcado para os próximos sete dias, numa linha (o dia de estudo vira às 4 h)
+function proximos() {
+  const orf = new Set(nota().orf || []), H = 4 * 36e5, D = Array.from({ length: 7 }, (_, i) => { const d = new Date(Date.now() - H); d.setDate(d.getDate() + i + 1); return { k: todayKey(d), n: 0 }; }), por = Object.fromEntries(D.map(d => [d.k, d]));
+  for (const id in S.st.srs) if (!orf.has(id)) { const d = por[todayKey(new Date(S.st.srs[id].d - H))]; if (d) d.n++; }
+  const max = Math.max(...D.map(d => d.n)); if (!max) return { ol: '', am: 0 };
+  return { am: D[0].n, ol: `<ol class="prox" aria-label="Revisões marcadas para os próximos dias"><li class="hoje"><i></i><b></b><span>hoje</span></li>${D.map(d => `<li${d.n ? '' : ' class="z"'}><i style="--k:${Math.sqrt(d.n / max).toFixed(2)}"></i><b class="num">${d.n || ''}</b><span>${dayLabel(d.k)}</span></li>`).join('')}</ol>` };
+}
+const chamada = ({ n, min }, px = n ? 0 : proximos()) => `<h1>${n ? `${n} ${n === 1 ? 'cartão' : 'cartões'} <br>para hoje` : 'Tudo em dia'}</h1>${n ? '' : px.ol}
+    <div class="ini-b">${n ? `<a class="btn p lg" href="#flashcards-tudo">Revisar agora</a><span class="mut">${min} ${min === 1 ? 'minuto' : 'minutos'}</span>` : `<a class="btn p lg" href="#flashcards">Estudar mais</a>${px.am ? `<span class="mut">amanhã, ${px.am} ${px.am === 1 ? 'cartão' : 'cartões'}</span>` : ''}`}</div>`;
 
 export async function render(v) {
   const st = S.st, falta = semBanco(), [M, F] = await Promise.all([load('data/inicio.json').catch(() => load('data/modules.json')), load('data/figuras.json').catch(() => ({}))]);
@@ -30,11 +37,12 @@ export async function render(v) {
   const Z = F._vitrine || {}, doDia = () => new Set(queue(cs).slice(0, Math.max(c.n, 1)).map(x => x.k)); let hoje = cs ? doDia() : new Set(nota().hoje || []);
   const ordem = () => { const peso = i => hoje.has(Z[i].k) ? 0 : Z[i].sis === m.cat ? 1 : 2; return Object.keys(Z).sort((a, b) => peso(a) - peso(b)); };
   const wk = weekStats();
-  v.innerHTML = `<div class="ini"><section class="ini-a"><div id="hj">${chamada(c)}</div>
+  let abre = false; try { abre = !sessionStorage.getItem('corpus-abriu'); sessionStorage.setItem('corpus-abriu', 1); } catch { }
+  v.innerHTML = `<div class="ini${abre ? ' abre' : ''}"><section class="ini-a"><div id="hj">${chamada(c)}</div>
     <nav class="lista" aria-label="Seguir estudando">
-      <a class="lin" href="#teoria-${m.id}"><span>${p(m.id) ? 'Continuar' : 'Ler'}</span><b>${esc(m.t)}</b><span class="num">${p(m.id) ? p(m.id) + '%' : m.min + ' min'}</span></a>
+      <a class="lin seg-l" href="#teoria-${m.id}"${p(m.id) ? ` style="--p:${p(m.id)}%"` : ''}><span>${p(m.id) ? 'Continuar' : 'Ler'}</span><b>${esc(m.t)}</b><span class="num">${p(m.id) ? p(m.id) + '%' : m.min + ' min'}</span></a>
       ${wk.sec > 59 ? `<a class="lin" href="#progresso"><span>Esta semana</span><b>${fmtMin(wk.sec)} de estudo</b><span class="num"></span></a>` : ''}
-      ${S.cloud && !S.uid && !S.conta ? '<button class="lin" id="entrar"><span>Conta</span><b>Entrar com Google</b><span class="num"></span></button>' : ''}
+      ${S.cloud && !S.uid && !S.conta ? '<button class="ini-c" id="entrar">Entrar com Google</button>' : ''}
     </nav></section><div class="peca" id="pc"></div></div>`;
   const e = $('#entrar', v); if (e) e.onclick = async () => { e.disabled = true; try { const { signIn } = await import('../cloud.js'); await signIn(); } catch (x) { toast('Não foi possível entrar: ' + (x.code || x.message || x)); } e.disabled = false; };
   // o 3D (pesado) espera o banco: primeiro o que serve para estudar
@@ -42,8 +50,8 @@ export async function render(v) {
   const vt = await vitrine($('#pc', v), ordem(), q => hoje.has(q.k) ? 'Está nos cartões de hoje' : 'Ver no Atlas', banco);
   const anota = () => { const ids = new Set(cs.map(x => x.id)); try { localStorage.setItem(NOTA, JSON.stringify({ total: cs.length - S.st.custom.cards.length, orf: Object.keys(S.st.srs).filter(i => !ids.has(i)), hoje: Object.values(Z).map(z => z.k).filter(k => hoje.has(k)) })); } catch { } };
   if (banco) banco.then(b => {
-    if (!b || !v.isConnected) return; cs = allCards(); const era = c.n; c = conta(cs); hoje = doDia(); if (c.n !== era) $('#hj', v).innerHTML = chamada(c);
-    vt.ordena(ordem()); anota();
+    if (!b || !v.isConnected) return; cs = allCards(); const era = c.n; c = conta(cs); hoje = doDia(); anota(); if (c.n !== era || !c.n) { const h = chamada(c), x = $('#hj', v); if (x.dataset.h !== h) { x.dataset.h = h; x.innerHTML = h; } }
+    vt.ordena(ordem());
   });
   else (window.requestIdleCallback || setTimeout)(anota);
   return vt;
