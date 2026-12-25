@@ -22,6 +22,8 @@ DORSO_PE = [-.12, .9, .42]; MAO = ['carpo', 'metacarpais', 'falanges-mao']; PE =
 BRACO = ['radio', 'ulna', 'umero', 'carpo', 'metacarpais', 'falanges-mao']; PERNA = ['femur', 'patela', 'tibia', 'fibula', 'calcaneo', 'talus', 'tarso', 'metatarsais', 'falanges-pe']
 # músculos escondidos atrás de um osso: o osso da frente fica translúcido
 AJUSTE = {k: dict(transp=['mandibula', 'zigomatico'], vistas=['latd'], minBox=140) for k in ('pterigoideo-lateral', 'pterigoideo-medial')} | {'milo-hioideo': dict(vistas=[[0, -.85, .5]], minBox=130)}
+MEDIANO = ('cerebelo', 'ponte', 'bulbo', 'quiasma-optico', 'lamina-terminal', 'corpo-caloso')
+TETO = re.compile('[Cc]olículo|geniculado|Habênula|Estria medular|pineal|Comissura posterior|Aqueduto')  # pequenas e fundas: tronco e tálamo sem o cerebelo na frente
 def ossos_de(k, r):
     """Ossos de contexto de um músculo: sem a mão atrás do pé nem o quadril atrás do antebraço."""
     if r == 'ms' and re.search('carpo|dedo|polegar|indicador|pronador|supinador|braquiorradial|palmar|lumbric|inteross|anconeo', k): return BRACO
@@ -33,9 +35,12 @@ def estruturas():
     for n, x in vis.items():
         if FORA.match(n): continue
         s, r = x['s'], x['r']; o = dict(ids=[f"{x['k']}|{n}" + ('|D' if any(m['n'] == n and m['side'] == 'D' for m in MS) else '')], lado='D' if any(m['n'] == n and m['side'] == 'D' for m in MS) and s in ('esq', 'art', 'mus') else None, opM=1, opE=1, pesos=PESOS, vistas=SEIS, vista='ant', cor='#dc6a45', palido='#e2cabf')
-        if s in ('esq', 'art'): o.update(sys=['esq'] if s == 'esq' else ['esq', 'art'], minBox=230)
+        if s in ('esq', 'art'): o.update(sys=['esq'] if s == 'esq' else ['esq', 'art'], minBox=230, **(dict(isolar=True, viz=BRACO if re.search('antebraco|flexores', x['k']) else [q for q in OSSOS if q not in BRACO]) if s == 'art' else {}))
         elif s == 'mus': o.update(sys=['esq', 'mus'], viz=ossos_de(x['k'], r), isolar=True, minBox=200, **({} if r in ('ms', 'mi') else dict(lado=None)))  # tronco e cabeça com o esqueleto inteiro
-        elif s == 'ner': o.update(sys=['ner'], minBox=95)
+        elif s == 'ner':
+            o.update(sys=['ner'], minBox=95)
+            if x['k'] in MEDIANO or n == 'Mesencéfalo': o['ids'] = [f"{x['k']}|{n}"]  # duas metades de uma estrutura só
+            if TETO.search(n): o.update(isolar=True, viz=['mesencefalo', 'ponte', 'bulbo', 'talamo', 'metatalamo'], vistas=[[-.45, .35, -1]], minBox=62)
         elif s == 'car': o.update(sys=['car'], minBox=120)
         else: o.update(sys=[s] + {'Hipófise': ['ner'], 'Glândula suprarrenal': ['uri'], 'Baço': ['dig'], 'Timo': ['car'], 'Bulbo do olho': ['esq'], 'Orelha externa': ['esq'], 'Cartilagens do nariz': ['esq']}.get(n, []), minBox=95 if n == 'Hipófise' else 150)
         if s == 'dig': o['pesos'] = PESOS | dict(ant=2.2)
@@ -153,7 +158,7 @@ def recorte_osso(im, cid, W=800, H=640):
     def cx_(m):
         c = np.flatnonzero(m.sum(0) > 3); l = np.flatnonzero(m.sum(1) > 3); return c[0], l[0], c[-1], l[-1]
     t = cx_(az); b = cx_(np.abs(a - np.array(BG)).max(2) > 9)
-    fr = .92 if re.search('vertebra-(t|l1|l2)', cid) else .52 if re.search('falange-.*(polegar|indicador|medio|anular|minimo)', cid) else .4 if re.search('falange|metat|cuneif|cuboide|navic', cid) else .55
+    fr = .25 if re.search(r'falange-(media|distal)-do-\d', cid) else .92 if re.search('vertebra-(t|l1|l2)', cid) else .52 if re.search('falange-.*(polegar|indicador|medio|anular|minimo)', cid) else .4 if re.search('falange|metat|cuneif|cuboide|navic', cid) else .55
     w = max((t[2] - t[0]) * 1.5, (t[3] - t[1]) * 1.25 * 1.4, im.width * fr); w = min(w, im.width); w = min(w, max(b[2] - b[0] + 90, (b[3] - b[1] + 90) * 1.25, 620)); h = w * H / W
     def pos(c, lo, hi, L):  # janela centrada no alvo, sem passar do contexto; contexto menor que a janela fica no centro
         return (lo + hi) / 2 - L / 2 if hi - lo + 60 <= L else min(max(c - L / 2, lo - 30), hi + 30 - L)
