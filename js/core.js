@@ -146,8 +146,8 @@ const canal = new MessageChannel(), fila = []; canal.port1.onmessage = () => { c
 export const respiro = () => new Promise(ok => { fila.push(ok); canal.port2.postMessage(0); });
 export function fatias(ms = 10) { let t = performance.now(); return async () => { if (performance.now() - t < ms) return; await respiro(); t = performance.now(); }; }
 // baixa um arquivo em base64 e decodifica aos pedaços, conforme chega (sem guardar cópias inteiras na memória)
-export async function baixaB64(url, tam, anda) {
-  const r = await fetch(url); if (!r.ok) throw new Error('Falha ao baixar o modelo'); const rd = r.body.getReader(), td = new TextDecoder('latin1'), pausa = fatias(); let out = new Uint8Array(Math.ceil((tam || 65536) * 3 / 4) + 3), n = 0, resto = '', got = 0;
+export async function baixaB64(url, tam, anda, signal) {
+  const r = await fetch(url, { signal }); if (!r.ok) throw new Error('Falha ao baixar o modelo'); const rd = r.body.getReader(), td = new TextDecoder('latin1'), pausa = fatias(); let out = new Uint8Array(Math.ceil((tam || 65536) * 3 / 4) + 3), n = 0, resto = '', got = 0;
   const poe = s => { const b = atob(s); if (n + b.length > out.length) { const m = new Uint8Array(Math.max(out.length * 2, n + b.length)); m.set(out); out = m; } for (let i = 0; i < b.length; i++) out[n++] = b.charCodeAt(i); };
   for (; ;) {
     const { done, value } = await rd.read(); if (done) break; got += value.length; const s = resto + td.decode(value).replace(/\s+/g, ''), k = s.length - s.length % 4;

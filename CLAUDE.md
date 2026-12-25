@@ -30,10 +30,10 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
   - Esquemas SVG dos resumos na paleta terrosa: escreva com as cores que quiser e rode `python3 oficina/esquemas_cores.py` (pula os que já têm `data-pal="gc"`). Ícones de linha da Teoria: `oficina/icones_teoria.py`, gravados em `data/modules.json` (`icones`, `ic`). Azul e vinho são quase pretos, a pedido do estudante.
   - Antes de publicar mudança visual rode `oficina/ux/auditar.py <pasta>` (transbordo, contraste AA, texto cortado, 3 larguras e vários temas).
 - `img/lab/`, `img/gu/`, `docs/`: fotos das peças, figuras e PDFs dos resumos.
-- `vendor/three/`: Three.js 0.160.0 local (o app funciona offline).
+- `vendor/three/three.module.min.js`: Three.js 0.160.0 local (o app funciona offline).
 - Conteúdo novo de sistemas e módulos: `oficina/sistemas_novos.py` (vísceras e músculos do olho) e `oficina/modulos_novos.py` (módulos de endócrino, linfático, sentidos e topografia); podem rodar de novo.
 - Logo (aprovada em 22/12/2026): coluna vertebral em C com o sistema nervoso em coral. `oficina/logo/gerar.py` gera os ícones PNG, o favicon e a marca do menu no `index.html`. Ícone do app e da aba: preto com coral; menu: preto com branco, em qualquer cor do app. Nome "Corpus" em Source Serif 4.
-- `sw.js`: gerado. Depois de QUALQUER mudança rode `python3 oficina/construir_pwa.py` antes do commit.
+- `sw.js` e `data/inicio.json`: gerados. Depois de QUALQUER mudança rode `python3 oficina/construir_pwa.py` antes do commit: o site serve do cache primeiro e, sem isso, ninguém recebe a versão nova. Níveis: 0 essencial (instalação), 1 leitura (aos poucos), 2 pesado (ao abrir, no Wi-Fi/computador ou pelo menu da conta). Chave do cache `caminho?v=hash`.
 
 ## Materiais da turma (dez/2026)
 - `data/lab2.json` + `img/lab2/`: fotos da turma com legendas escritas à mão cobertas por tarjas (`box` em %, por alfinete), pranchas da prática 2 e pranchas de osteologia (`osteo_*`, `src2: 'osteo'`). Público: a turma confirmou que as fotos são material próprio e podem ser publicadas.
@@ -45,9 +45,23 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
 ## Aba Cadáver (dez/2026)
 - Rota `#cadaver` (`js/views/cadaver.js`); baralhos em `CADAVER` (`js/srs.js`), dados em `data/cadaver.json`, montados por `oficina/cadaver/montar.py`. Segue o roteiro do baralho Anki ComprehensiveCadaver (o .apkg está no PC do estudante, ~6065 notas), que é a lista de estruturas, não a fonte dos textos.
 - `oficina/cadaver/textos.py`: cartões de texto próprios (embriologia, forames, fibras, níveis, autônomo, clínica). `nomes.py`: dicionário inglês→português e respostas das fotos (corrige erros do baralho; ver CORRECOES.md).
-- `oficina/cadaver/atlas_cards.py`: imagens de identificação renderizadas do Atlas 3D (`img/cadaver/atlas`; vistas dos acidentes na tabela `V`, recorte em `recorte`/`recorte_osso`; `--so=<regex>` grava só a metadata do lote em /tmp, junte por id em `atlas_cards.json`; ao trocar imagens com o mesmo nome suba o número de `EXTRA` em `construir_pwa.py`; `--faltantes` refaz só o que não existe; `__corpusCapture` ganhou `vistas`, `pesos`, `minBox`).
+- `oficina/cadaver/atlas_cards.py`: imagens de identificação renderizadas do Atlas 3D (`img/cadaver/atlas`; vistas dos acidentes na tabela `V`, recorte em `recorte`/`recorte_osso`; `--so=<regex>` grava só a metadata do lote em /tmp, junte por id em `atlas_cards.json`; `--faltantes` refaz só o que não existe; `__corpusCapture` ganhou `vistas`, `pesos`, `minBox`).
 - `oficina/cadaver/fotos.py`: fotos do baralho. Só entram as de licença aberta (UBC CC BY-NC-SA, WikiDoc CC BY-SA). As 863 da BlueLink (Univ. of Michigan) exigem uso educacional não comercial, crédito, AVISO AOS AUTORES e proíbem IA generativa sem permissão: o estudante confirmou em 21/12/2026 que avisou os autores, então estão no site (`data/cadaver_bl.json` + `img/cadaver/bl`, listado em `pacotes`), com crédito no cartão e no rodapé da aba. Se os autores pedirem, retirar esses arquivos e a entrada em `pacotes`. Não abrir essas fotos no modelo. Todas as outras fontes do baralho (Rohen, Netter, Complete Anatomy etc.) são de direitos reservados: não usar.
 - `img/cadaver/**` fica fora do precache do `sw.js` (guardado conforme o uso) e, no artifact, vai em `data/cadaver-img*.json` (gerados por `artifact_stage.py`; publicar também o `data/cadaver.json` do stage e NÃO os .webp).
+
+## Como o app se comporta (rodada de 25/12/2026)
+- Testes sem navegador: `node oficina/testes/repeticao.mjs` e `respostas.mjs` (repetição espaçada e correção de resposta digitada).
+- O dia de estudo vira às 4 h; use `isDue(s, now)` de `js/srs.js` para saber se um cartão venceu.
+- `js/andamento.js`: prova em andamento guardada no aparelho; rotas `#simulados-agora` e `#laboratorio-agora`.
+- `js/offline.js`: a versão nova só entra em momento seguro; toda tela com algo em andamento precisa pôr `sess` ou `quiz` no body.
+- O Início não espera o banco de cartões: a conta vem do progresso e da nota `corpus-inicio` no localStorage, conferida depois. A vitrine só baixa o 3D após o banco e gira a 30 quadros/s.
+- `save()` grava em lote (até ~1 s) e na hora ao esconder ou sair; use `salvaJa()` antes de recarregar. Documento grande vai para a conta compactado no campo `z` (limite de 256 KiB por documento no Claude). `S.sync === false`: a última sincronização falhou.
+- `render(ev)` em `main.js`: sem `ev` é atualização em segundo plano; não fecha a busca, não rola e não move o foco. `modal()` prende e devolve o foco.
+- `js/busca.js`: busca global (abreviação, plural, latim, erro de digitação; sinônimos em `SIN`, conjuntos em `GRUPO`). Conteúdo novo com nome próprio entra em `monta()`.
+- `js/views/insights.js`: acertos por tema (20 últimas respostas; só "Errei" é erro) e rota de treino em `treino()`; tema novo entra em `TEMA`/`CAT`.
+- Teoria: `js/zoom.js` (figura em tela cheia); `theory[id].s` = ponto de parada. Depois de `figuras3d_inserir.py` rode `oficina/teoria_medidas.py`; antes de publicar, `oficina/ux/auditar_teoria.py`.
+- Atlas: não crie material por malha: mude `userData.base/cor/em/op` e chame `veste(m)`. `frame(box, dir, folga)` anima a câmera; `desloca()` ajusta o modelo à área livre. Quem rola nos painéis é o `.rol` interno (o Chrome apaga o canvas sob painel opaco que rola). `guarda()` cria a entrada de histórico para o Voltar fechar ficha e painel. Desafio: `alcancaveis()` e `lado()` filtram o que não dá para tocar.
+- Letra em rem: depois de mexer em tamanho no `app.css`, rode `python3 oficina/ux/rem.py`.
 
 ## Login fora do Claude
 - `js/cloud.js` + `js/firebase-config.js`: no GitHub Pages, "Entrar com Google" (Firebase Auth) e progresso em `users/{uid}/estado/{estado|srs|log|quiz}` no Firestore, mesclado por `js/merge.js` (mesma lógica da conta Claude). Sem `firebaseConfig` (null) o login some. Regras de segurança em `firestore.rules`. Dentro do Claude o login não aparece (a conta Claude já sincroniza).

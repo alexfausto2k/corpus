@@ -24,7 +24,7 @@ for d in ('data/teoria', 'data/gu'):
 # aba Cadáver: ~700 imagens viram poucos pacotes JSON {chave: data URI}; o cartão aponta para "pk:<pacote>:<chave>"
 cv = json.load(open(f'{R}/data/cadaver.json'))
 for f in cv['pacotes']: cv['cards'] += json.load(open(f'{R}/{f}'))['cards']
-cv['pacotes'] = []; N = 10  # limite de 512 arquivos
+cv['pacotes'] = []; N = 6  # limite de 512 arquivos
 pk = [{} for _ in range(N)]; onde = {}
 imgs = list(dict.fromkeys(c[k] for c in cv['cards'] for k in ('img', 'img2') if c.get(k)))
 ac, tot = 0, sum(os.path.getsize(f'{R}/{p}') for p in imgs)
