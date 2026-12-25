@@ -95,7 +95,8 @@ Todos os resumos (menos os gu-*) relidos por inteiro e conferidos no Moore 7ª e
 Músculos conferidos quadro a quadro (Quadros 1.2, 2.2, 2.14, 3.2, 4.4 a 4.9, 5.3 a 5.14, 6.3 a 6.14, 7.3, 7.8, 7.11, 8.2 a 8.4); nervos cranianos, plexos, forames, regiões, vísceras e todas as questões lidos por inteiro. Formato: o que era → o que ficou (fonte).
 - muscles.json · estilo-hióideo: "ramo cervical do nervo facial" → ramo estilo-hióideo do nervo facial (Quadro 8.3: ramo pré-parotídeo; o ramo cervical é do platisma).
 - muscles.json · esplênio: origem "C7 a T3/T4" → C7 a T6 (Quadros 4.4 e 8.4). Semiespinal: "C4 a T10" → C4 a T12 (Quadro 4.6).
-- muscles.json · supraespinal: arco doloroso "60° a 120°" → 50° a 130° (boxe "Lesões do manguito rotador"; o resumo já dizia isso).
+- muscles.json · escaleno posterior: origem "C4 a C6", raízes "C5–C8" → origem C5 a C7, raízes C7 e C8 (Quadro 8.4); C4–C6 fica em `var`.
+- muscles.json · supraespinal: arco doloroso "60° a 120°" → 50° a 130° (boxe "Tendinite calcificada do músculo supraespinal", cap. 6; o resumo já dizia isso).
 - muscles.json · flexor curto do polegar: "tubérculo do trapézio" → tubérculos do escafoide e do trapézio (Quadro 6.14; divergia da ficha do tubérculo do escafoide).
 - muscles.json · flexor ulnar do carpo: frase confusa ("único flexor… junto com…") reescrita: é o único músculo do antebraço suprido só pelo ulnar; a metade medial do flexor profundo também é do ulnar (Quadro 6.10).
 - muscles.json · reflexo patelar "L3–L4 (aula: …)" → segmentos L2–L4, com L3 e L4 como principais (boxe "Reflexo patelar" e nota do Quadro 5.3.II).

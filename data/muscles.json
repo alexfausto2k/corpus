@@ -1593,11 +1593,12 @@
 "n": "Escaleno posterior",
 "lat": "M. scalenus posterior",
 "g": "pc-pescoco",
-"o": "Tubérculos posteriores dos processos transversos de C4 a C6",
+"o": "Tubérculos posteriores dos processos transversos de C5 a C7",
 "i": "Margem externa da 2ª costela",
 "nv": "Ramos anteriores dos nervos cervicais",
-"rz": "C5–C8",
-"a": "Flete lateralmente o pescoço e eleva a 2ª costela"
+"rz": "C7, C8",
+"a": "Flete lateralmente o pescoço e eleva a 2ª costela",
+"var": "Outras fontes dão origem em C4–C6."
 },
 {
 "id": "digastrico",
