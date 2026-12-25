@@ -40,6 +40,17 @@ export function pinHTML({ i, px, py, bx, by, txt, cls = '', label = '', W = Infi
     `<button class="pin ${cls} ${lft ? 'lft' : ''}" data-i="${i}" style="left:${bx}px;top:${by}px" aria-label="${esc(aria)}">${txt}${label ? `<span class="lb">${esc(label)}</span>` : ''}</button>`;
 }
 
+// Todos os nomes de uma vez: vão para as margens da foto, em duas colunas, ligados ao ponto por uma linha fina
+export function margem(L, W, H, dir = 62) {
+  let out = ''; const alt = 28;
+  for (const lado of [0, 1]) {
+    const C = L.filter(p => (p.px > W / 2) === !!lado).sort((a, b) => a.py - b.py); if (!C.length) continue; const passo = Math.min(alt, (H - 24) / C.length), meio = 12 + passo / 2;
+    const y = C.map(p => p.py); for (let i = 0; i < y.length; i++) y[i] = Math.max(y[i], i ? y[i - 1] + passo : meio); y[y.length - 1] = Math.min(y[y.length - 1], H - meio); for (let i = y.length - 2; i >= 0; i--) y[i] = Math.min(y[i], y[i + 1] - passo);
+    C.forEach((p, k) => { const x = lado ? W - dir : 12, dx = p.px - x, dy = p.py - y[k]; out += `<span class="pk-ln" style="left:${x}px;top:${y[k]}px;width:${Math.hypot(dx, dy)}px;transform:rotate(${Math.atan2(dy, dx) * 180 / Math.PI}deg)"></span><button class="pk-dot ${p.cls}" data-i="${p.i}" style="left:${p.px}px;top:${p.py}px" tabindex="-1" aria-label="${esc(p.n)}"></button><button class="pk-m ${p.cls} ${lado ? 'd' : ''}" data-i="${p.i}" style="${lado ? 'right' : 'left'}:${lado ? dir : 12}px;top:${y[k]}px"><b>${p.i + 1}</b> ${esc(p.n)}</button>`; });
+  }
+  return out;
+}
+
 // Alfinete único sobre uma imagem em % (flashcards e questões): número afastado em direção ao centro da imagem
 export function pinPct(x, y, txt = '?') {
   const sx = x < 50 ? 1 : -1, sy = y < 50 ? 1 : -1, ang = Math.atan2(sy, sx) * 180 / Math.PI;
