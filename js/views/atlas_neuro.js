@@ -31,7 +31,7 @@ export function makeNeuro(ctx, EN) {
   }
   function paint() {
     for (const m of meshes) { if (m.userData.s !== 'ner') continue; const c = st.on ? colorFor(m.userData) : null; m.userData.base = c ? new THREE.Color(c) : m.userData.base0.clone(); }
-    ctx.highlight(); ctx.corte.update();
+    ctx.highlight();
   }
   function legenda() {
     if (st.cor === 'natural') return '<p class="xs mut" style="margin:6px 0 0">Cores próximas do encéfalo real: córtex (substância cinzenta) e substância branca. Num corte, a cinzenta envolve a branca.</p>';
@@ -65,9 +65,9 @@ export function makeNeuro(ctx, EN) {
   // ---------- hemisférios ----------
   function applySep() {
     const s = st.on ? st.sep : 0;
-    for (const m of meshes) if (m.userData.s === 'ner' || m.userData.s === 'sen') { const sd = m.userData.side; m.position.x = sd === 'D' ? -s : sd === 'E' ? s : 0; m.updateMatrixWorld(); }
+    for (const m of meshes) if (m.userData.s === 'ner' || m.userData.s === 'sen') { const sd = m.userData.side; m.position.x = sd === 'D' ? -s : sd === 'E' ? s : 0; m.updateMatrix(); m.updateMatrixWorld(true); }
     for (const t of sulG.children) { t.position.x = t.userData.lado === 'D' ? -s : s; t.updateMatrixWorld(); }
-    ctx.corte.update(); rotulos(); req();
+    if (ctx.corte.st.on) ctx.corte.update(); rotulos(); req();
   }
 
   // ---------- sulcos ----------
@@ -140,11 +140,10 @@ export function makeNeuro(ctx, EN) {
     const L = SUL[id]; if (!L) return; const s = L.find(x => x.lado === lado) || L[0]; const f = EN.fichas_sulcos[id] || {};
     st.sel = s; visSulcos(); ctx.select(null);
     const sep = s.separa.map(k => `<button class="chip" data-giro="${k}">${esc(curto(nomeK(k)))}</button>`).join('');
-    const fx = ctx.showFx(`<div class="row"><span class="tag pr">Sulco</span><span class="sp"></span><button class="btn g s" data-x>Fechar</button></div>
-      <div><h2 style="font-size:20px">${esc(s.n)}</h2><div class="sm mut">Face ${esc({ superolateral: 'súpero-lateral', medial: 'medial', inferior: 'inferior', profundo: 'da ínsula (profundo)' }[s.face] || s.face)} · lado ${s.lado === 'D' ? 'direito' : 'esquerdo'}</div></div>
+    const fx = ctx.showFx(`<button class="btn g s fx-x" data-x>Fechar</button><div><h2 class="nome">${esc(s.n)}</h2><p class="mut" style="font-size:15px;margin-top:4px">Face ${esc({ superolateral: 'súpero-lateral', medial: 'medial', inferior: 'inferior', profundo: 'da ínsula (profundo)' }[s.face] || s.face)} · lado ${s.lado === 'D' ? 'direito' : 'esquerdo'}</p></div>
       <div class="kv"><div><b>Separa</b><div class="atl" style="margin-top:4px">${sep}</div></div>${f.d ? `<div><b>Descrição</b>${esc(f.d)}</div>` : ''}${f.cl ? `<div><b>Correlação clínica</b>${esc(f.cl)}</div>` : ''}
-      <div><b>Como foi traçado</b><span class="xs mut">${s.face === 'profundo' ? 'Borda da malha da ínsula onde ela encosta nos opérculos.' : 'Fronteira, na superfície do modelo, entre os giros que ele separa (cada giro do BodyParts3D é uma malha própria).'}</span></div></div>
-      <div class="row"><button class="btn s" data-ai>Explicar com o assistente</button></div>`);
+      </div><details><summary>Como foi traçado</summary><p class="mut" style="font-size:15px;margin-top:6px">${s.face === 'profundo' ? 'Borda da malha da ínsula onde ela encosta nos opérculos.' : 'Fronteira, na superfície do modelo, entre os giros que ele separa (cada giro do BodyParts3D é uma malha própria).'}</p></details>
+      <div class="row"><button class="btn g s" data-ai>Explicar com o assistente</button></div>`);
     fx.querySelector('[data-x]').onclick = () => { st.sel = null; visSulcos(); ctx.closeFx(); };
     fx.querySelectorAll('[data-giro]').forEach(b => b.onclick = () => { const m = (byKey[b.dataset.giro] || []).find(x => x.userData.side === s.lado || !x.userData.side); if (m) { st.sel = null; visSulcos(); ctx.select(m, false); } });
     fx.querySelector('[data-ai]').onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Explique o ${s.n}: onde fica, o que separa, como identificá-lo no cérebro e a importância clínica.`); };
@@ -169,7 +168,7 @@ export function makeNeuro(ctx, EN) {
     return (b.min.getComponent(i) + b.max.getComponent(i)) / 2 + (+c.off || 0);
   }
   function corteClassico(id) {
-    const c = EN.cortes.find(x => x.id === id); if (!c) return; const pos = posCorte(c); if (pos == null) return;
+    id = id.replace(/^sagital-/, ''); const c = EN.cortes.find(x => x.id === id); if (!c) return toast('Corte não encontrado'); const pos = posCorte(c); if (pos == null) return;
     st.corte = id; const lado = st.hemi === 'E' ? 'E' : 'D';
     // cortes sagitais do lado esquerdo invertem o lado mantido
     const manter = c.eixo === 'x' && lado === 'E' ? -c.manter : c.manter;
@@ -248,7 +247,7 @@ export function makeNeuro(ctx, EN) {
     paint(); applySep(); sulG.visible = false; rotulos(); ctx.setCorte({ on: false });
     ctx.applyVis(); ctx.paintSys(); panel(); ctx.v.classList.remove('neuro'); ctx.frame(ctx.visBox(), new THREE.Vector3(0, 0, 1));
   }
-  function goSulco(id) { const go = () => { const s = (SUL[id] || []).find(x => x.lado === 'D'); if (!s) return; st.sulcos = true; st.foco = null; if (s.face === 'medial') corteMedial('D'); ctx.applyVis(); panel(); fichaSulco(id, 'D'); const P = sulPts.find(x => x.s === s).P; const b = new THREE.Box3().setFromPoints(P).expandByScalar(25); const dir = new THREE.Vector3(...s.nrm); if (dir.lengthSq() < .1) dir.set(-1, 0, 0); ctx.frame(b, dir.normalize()); }; return st.on ? go() : entrar().then(go); }
+  function goSulco(id) { if (!SUL[id] && SUL['sulco-' + id]) id = 'sulco-' + id; const go = () => { const s = (SUL[id] || []).find(x => x.lado === 'D') || (SUL[id] || [])[0]; if (!s) return toast('Sulco não encontrado'); st.sulcos = true; st.foco = null; if (s.face === 'medial') corteMedial('D'); ctx.applyVis(); panel(); fichaSulco(id, s.lado); const P = sulPts.find(x => x.s === s).P; const b = new THREE.Box3().setFromPoints(P).expandByScalar(25); const dir = new THREE.Vector3(...s.nrm); if (dir.lengthSq() < .1) dir.set(-1, 0, 0); ctx.frame(b, dir.normalize()); }; return st.on ? go() : entrar().then(go); }
 
   // ---------- desafio dos sulcos ----------
   let chal = null, tmr = null;
