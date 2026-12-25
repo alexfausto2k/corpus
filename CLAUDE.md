@@ -61,6 +61,7 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
 - `js/views/insights.js`: acertos por tema (20 últimas respostas; só "Errei" é erro) e rota de treino em `treino()`; tema novo entra em `TEMA`/`CAT`.
 - Teoria: `js/zoom.js` (figura em tela cheia); `theory[id].s` = ponto de parada. Depois de `figuras3d_inserir.py` rode `oficina/teoria_medidas.py`; antes de publicar, `oficina/ux/auditar_teoria.py`.
 - Atlas: não crie material por malha: mude `userData.base/cor/em/op` e chame `veste(m)`. `frame(box, dir, folga)` anima a câmera; `desloca()` ajusta o modelo à área livre. Quem rola nos painéis é o `.rol` interno (o Chrome apaga o canvas sob painel opaco que rola). `guarda()` cria a entrada de histórico para o Voltar fechar ficha e painel. Desafio: `alcancaveis()` e `lado()` filtram o que não dá para tocar.
+- "O coral acende" (25/12/2026): `js/corpo.js` é o corpo em gesso com camadas em coral por grupo (`data/corpo.json` + `img/fig/corpo/`, feitos por `oficina/corpo_mapa.py`, ~20 min); `pecaDe(id)` em `core.js` + `data/pecas.json` (`oficina/pecas.py`) dá o render de cada estrutura; passe sempre por `fonte()`. Movimento só com os tokens `--t1..--t5`, `--entra/--sai/--vai/--mola`.
 - Letra em rem: depois de mexer em tamanho no `app.css`, rode `python3 oficina/ux/rem.py`.
 
 ## Login fora do Claude

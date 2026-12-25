@@ -8,6 +8,9 @@ CORES: claro = branco + bege; escuros = preto, vinho, azul. Coral (--dot) marca 
 @font-face{font-family:"Figtree";src:url(../fonts/Figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 @font-face{font-family:"Source Serif 4";src:url(../fonts/SourceSerif4.woff2) format("woff2");font-weight:200 900;font-display:swap}
 @font-face{font-family:"JetBrains Mono";src:url(../fonts/JetBrainsMono.woff2) format("woff2");font-weight:100 800;font-display:swap}
+/* movimento: t1 toque e cor; t2 saída e troca de cartão; t3 entrada, painel e coral; t4 peça que viaja e pílula; t5 abertura e gráfico. Use só estes. */
+:root{--t1:90ms;--t2:160ms;--t3:240ms;--t4:420ms;--t5:700ms;--entra:cubic-bezier(0,0,.3,1);--sai:cubic-bezier(.4,.14,1,1);--vai:cubic-bezier(.4,.14,.3,1);--mola:cubic-bezier(.3,1.2,.45,1)}
+@supports (transition-timing-function:linear(0,1)){:root{--mola:linear(0,.1,.301,.513,.691,.824,.913,.968,.998,1.01,1.02,1.01,1.01,1.01,1.01,1,1)}}
 :root{--fu:"Figtree",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--fr:"Source Serif 4",Georgia,serif;--fm:"JetBrains Mono",ui-monospace,monospace;--r:6px;--rs:6px;--rm:6px;--rl:6px;--top:76px;--lado:56px;
 /* escuro preto (padrão dos escuros) */
 --d-bg:#0d0d0d;--d-fig:#191918;--d-sf2:#1b1b1a;--d-sf3:#2a2928;--d-ink:#efebe4;--d-ink2:#bdb7ae;--d-mut:#99938a;--d-line:#2a2928;--d-bd:#6b6761;--d-on:#141312}
@@ -37,6 +40,11 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stro
 .grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:620px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- corpo que acende (js/corpo.js) ---------- */
+.corpo{position:relative;overflow:hidden;background:var(--fig);opacity:0;transition:opacity var(--t3) var(--entra)}.corpo.pronto{opacity:1}.corpo.toca{cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.cp-q{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform var(--t5) var(--vai);filter:brightness(var(--luz,1))}.cp-f{position:absolute;top:0;height:100%;transition:opacity var(--t3)}.cp-f.fora{opacity:0;pointer-events:none}.cp-f img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.cp-f .cp-c{position:absolute;opacity:0;transition:opacity var(--t3) var(--entra)}
 
 /* ---------- casca ---------- */
 .top{position:absolute;inset:0 0 auto 0;height:var(--top);display:flex;align-items:center;padding:0 var(--lado);gap:56px;z-index:20;pointer-events:none}.top>*{pointer-events:auto}

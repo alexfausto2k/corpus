@@ -158,3 +158,11 @@ export async function baixaB64(url, tam, anda, signal) {
 // troca de conteúdo dentro da mesma tela com um esmaecer curto
 export function suave(fn) { if (!document.startViewTransition || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return fn(); document.documentElement.dataset.vai = 'fica'; const t = document.startViewTransition(fn); t.ready.catch(() => { }); t.finished.catch(() => { }).finally(() => delete document.documentElement.dataset.vai); }
 export const sisNome = n => n.replace(/^Sistema /, '').replace(/^\w/, x => x.toUpperCase());
+
+// no artifact as imagens das peças vêm em pacotes ("pk:arquivo:chave"); no site são arquivos comuns
+const packs = {};
+export const fonte = async u => { if (!u.startsWith('pk:')) return u; const [, f, k] = u.split(':'); try { return (await (packs[f] ||= fetch(f).then(r => r.json())))[k]; } catch (e) { delete packs[f]; throw e; } };
+// render da estrutura de um cartão ou questão (ids m:, l:, vi:, n: e g:m:, g:l:), feito do nosso Atlas: {img, ap (só o gesso, sem a estrutura), pt}
+export async function pecaDe(id) {
+  const P = await load('data/pecas.json').catch(() => null); const [t, i] = String(id || '').replace(/^g:/, '').split(':'); return (P && (P[{ m: 'm', l: 'l', vi: 'v', n: 'n' }[t]] || {})[i]) || null;
+}

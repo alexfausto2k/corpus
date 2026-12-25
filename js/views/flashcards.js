@@ -1,5 +1,5 @@
 // Flashcards: baralhos por sistema, repetição espaçada (SM-2), criação de cartões e baralhos.
-import { $, $$, esc, ic, toast, modal, uid, abas } from '../core.js';
+import { $, $$, esc, ic, toast, modal, uid, abas, fonte } from '../core.js';
 import { S, save, setLast } from '../store.js';
 import { buildBank, decks, counts, sessao, preview, fmtIvl, isDue, amanha, CATS, allCards, newToday } from '../srs.js';
 import { pinPct } from '../pins.js';
@@ -39,9 +39,6 @@ function home(v) {
   if (focus) { try { const f = JSON.parse(focus); const c = allCards().find(c => c.k === f.key); if (c) browse({ n: 'Resultado da busca', cards: allCards().filter(x => x.k === f.key) }); } catch { } }
 }
 
-// no artifact as imagens da aba Cadáver vêm em pacotes ("pk:arquivo:chave"); no site são arquivos comuns
-const packs = {};
-const fonte = async u => { if (!u.startsWith('pk:')) return u; const [, f, k] = u.split(':'); try { return (await (packs[f] ||= fetch(f).then(r => r.json())))[k]; } catch (e) { delete packs[f]; throw e; } };
 // imagens já baixadas e decodificadas (a do cartão, a da resposta e as do próximo), para a troca ser imediata
 const prontas = new Map();
 function prepara(u) {

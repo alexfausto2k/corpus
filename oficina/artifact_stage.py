@@ -26,7 +26,7 @@ cv = json.load(open(f'{R}/data/cadaver.json'))
 for f in cv['pacotes']: cv['cards'] += json.load(open(f'{R}/{f}'))['cards']
 cv['pacotes'] = []; N = 6  # limite de 512 arquivos
 pk = [{} for _ in range(N)]; onde = {}
-imgs = list(dict.fromkeys(c[k] for c in cv['cards'] for k in ('img', 'img2') if c.get(k)))
+imgs = list(dict.fromkeys([c[k] for c in cv['cards'] for k in ('img', 'img2') if c.get(k)] + [x[k] for g in json.load(open(f'{R}/data/pecas.json')).values() for x in g.values() for k in ('img', 'ap') if x.get(k)]))
 ac, tot = 0, sum(os.path.getsize(f'{R}/{p}') for p in imgs)
 for p in imgs:
     j = min(N - 1, ac * N // tot); ac += os.path.getsize(f'{R}/{p}'); k = os.path.basename(p)[:-5]; pk[j][k] = 'data:image/webp;base64,' + base64.b64encode(open(f'{R}/{p}', 'rb').read()).decode(); onde[p] = f'pk:data/cadaver-img{j}.json:{k}'
@@ -35,6 +35,16 @@ for c in cv['cards']:
         if c.get(k): c[k] = onde[c[k]]
 for nome, o in [('data/cadaver.json', cv), *((f'data/cadaver-img{j}.json', pk[j]) for j in range(N))]:
     json.dump(o, open(f'{OUT}/{nome}', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': nome, 'path': f'{OUT}/{nome}'})
+# peças ligadas às fichas (data/pecas.json) e o corpo que acende (data/corpo.json)
+pc = json.load(open(f'{R}/data/pecas.json'))
+for g in pc.values():
+    for x in g.values():
+        for k in ('img', 'ap'):
+            if x.get(k): x[k] = onde[x[k]]
+json.dump(pc, open(f'{OUT}/data/pecas.json', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': 'data/pecas.json', 'path': f'{OUT}/data/pecas.json'})
+cp = json.load(open(f'{R}/data/corpo.json'))
+for f in [*cp['base'].values(), *(l for t in ('m', 'o') for g in cp[t].values() for l in g.values())]: f['img'] = 'data:image/webp;base64,' + base64.b64encode(open(f"{R}/{f['img']}", 'rb').read()).decode()
+json.dump(cp, open(f'{OUT}/data/corpo.json', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': 'data/corpo.json', 'path': f'{OUT}/data/corpo.json'})
 # figuras da interface (img/fig): embutidas no próprio JSON
 fg = json.load(open(f'{R}/data/figuras.json'))
 for f in [x for k, x in fg.items() if k != '_vitrine'] + list(fg['_vitrine'].values()): f['img'] = 'data:image/webp;base64,' + base64.b64encode(open(f"{R}/{f['img']}", 'rb').read()).decode()
