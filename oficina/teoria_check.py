@@ -48,7 +48,7 @@ for id_ in sys.argv[1:]:
     e = list(p.err) + [f'<{t}> da linha {l} não fechada' for t, l in p.st]
     for h, l in p.links:
         m = re.match(r'#(atlas|teoria|laboratorio)-(.+)', h)
-        if h.startswith('http'): continue
+        if h.startswith('http') or (h.startswith('#') and f'id="{h[1:]}"' in txt): continue
         if not m: e.append(f'link {h} linha {l} (use #atlas-, #teoria-, #laboratorio- ou URL completa)'); continue
         kind, x = m.groups()
         if kind == 'atlas' and x not in atlas and x not in ('encefalo',): e.append(f'atlas inexistente: {x} linha {l}')

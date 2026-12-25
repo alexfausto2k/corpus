@@ -1,8 +1,9 @@
 // Anatomia Teórica: catálogo por sistemas e leitor de módulos.
-import { $, $$, esc, ic, load, loadText, toast, modal, SECS as SECS0, peca, sisNome, suave } from '../core.js';
+import { $, $$, esc, ic, load, loadText, toast, modal, SECS as SECS0, peca, sisNome, suave, fatias } from '../core.js';
 import { S, save, setLast, log } from '../store.js';
 import { fixation, guFixation } from '../quizgen.js';
 import { qHTML, bindQ, isRight } from '../qview.js';
+import { amplia } from '../zoom.js';
 
 const SECS = SECS0;
 
@@ -70,110 +71,143 @@ async function expand(html) {
 const DECK = { 'musculos-ms': 'ms-mus', 'musculos-mi': 'mi-mus', 'musculos-tronco': 'tr-mus', 'musculos-cabeca': 'cp-mus', 'ossos-ms': 'acid-ms', 'ossos-mi': 'acid-mi', 'coluna-torax': 'acid-tr', cranio: 'acid-cr', 'tronco-cerebelo': 'tronco', 'diencefalo-telencefalo': 'neurofn', snp: 'nervos', 'nervos-mi': 'nervos', 'sn-organizacao': 'embrio', medula: 'neurofn' };
 const CATD = { cardiovascular: 'cardio', respiratorio: 'resp', digestorio: 'diges', endocrino: 'endo', linfatico: 'linf', sentidos: 'sent', topografica: 'topo', urinario: 'pecas', 'genital-masc': 'pecas', 'genital-fem': 'pecas' };
 const deck = m => DECK[m.id] || CATD[m.cat] || '';
+// próximo passo: o módulo seguinte na ordem do catálogo que ainda não foi lido (se já leu tudo, o seguinte)
+function seguinte(M, m) {
+  const L = M.cats.flatMap(c => M.mods.filter(x => x.cat === c.id)), i = L.indexOf(m), R = [...L.slice(i + 1), ...L.slice(0, i)];
+  return R.find(x => ((S.st.theory[x.id] || {}).p || 0) < 90) || R[0];
+}
+// estilos dos resumos: lidos uma vez e reaproveitados, para o texto já nascer formatado
+const folhas = {};
+const folha = u => folhas[u] ||= loadText(u).then(t => { const f = new CSSStyleSheet(); f.replaceSync(t); return f; });
+const CSSR = ['css/gu_base.css', 'data/gu/gu.css', 'data/teoria/teoria.css'];
+async function vestir(sr) { try { sr.adoptedStyleSheets = await Promise.all(CSSR.map(folha)); } catch { sr.innerHTML = CSSR.map(u => `<link rel="stylesheet" href="${u}">`).join(''); } }
+// no celular cada linha da tabela vira um bloco com o nome da coluna
+function empilha(t, minimo) {
+  const hs = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim()); if (!hs.length) return false;
+  if (hs.length > minimo) t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (i && hs[i]) td.dataset.l = hs[i]; })); return true;
+}
+
 async function reader(v, m, M) {
   const cat = M.cats.find(c => c.id === m.cat);
   setLast('teoria-' + m.id, m.t, `${cat.n} · ${m.aula}`);
   log('theory', { title: m.t, id: m.id });
-  let html = '', guBody = '';
-  let secs = [];
-  if (m.html) {
-    const body = await loadText(m.html);
-    const lab = await load('data/lab.json');
-    const ps = lab.pecas.filter(p => (m.lab || []).includes(p.r));
-    secs = [['doc', 'Resumo completo'], ['imagens', 'Fotos das peças'], ['fix', 'Questões de prova']];
-    guBody = body;
-    html = `<section id="s-doc"><div class="gushadow"></div></section>
-    <section id="s-imagens"><h2>Fotos das peças da prática</h2><p class="sm mut">${ps.length} fotos com alfinetes.</p><div class="gallery">${ps.map(p => `<a href="#laboratorio-${p.id}" title="${esc(p.t)}"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.t)}"></a>`).join('')}</div></section>
-    <section id="s-fix"><h2>Questões de prova</h2><div class="fixq" id="fixq"></div></section>`;
-  } else if (m.doc) {
-    // módulo com resumo completo: o texto corrido vem do HTML; ficam as tabelas geradas dos dados, as imagens e as questões
-    guBody = await loadText(m.doc);
-    const KEEP = new Set(['tabelas', 'imagens', 'fix']);
-    const drop = SECS.filter(([k]) => m[k] && !KEEP.has(k) && k !== 'resumo');
-    const dirs = drop.flatMap(([k]) => String(m[k]).match(/\[\[[^\]]+\]\]/g) || []);
-    secs = [['doc', 'Resumo completo'], ...SECS.filter(([k]) => KEEP.has(k) && (m[k] || (k === 'tabelas' && dirs.length)))];
-    const parts = [`<section id="s-doc"><div class="gushadow"></div></section>`];
-    for (const [k, t] of secs.slice(1)) {
-      const c = k === 'fix' ? `<div class="fixq" id="fixq"><div class="mut sm">Carregando questões…</div></div>` : `<div class="prose">${await expand((k === 'tabelas' ? dirs.join('\n') + '\n' : '') + (m[k] || ''))}</div>`;
-      parts.push(`<section id="s-${k}"><h2>${esc(t)}</h2>${c}</section>`);
-    }
-    html = parts.join('');
-  } else {
-    secs = SECS.filter(([k]) => m[k]);
-    const parts = [];
-    for (const [k, t] of secs) {
-      let c = '';
-      if (k === 'resumo') c = `<ul class="resumo">${m.resumo.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
-      else if (k === 'fix') c = `<div class="fixq" id="fixq"><div class="mut sm">Carregando questões…</div></div>`;
-      else c = `<div class="prose">${await expand(m[k])}</div>`;
-      parts.push(`<section id="s-${k}"><h2>${esc(t)}</h2>${k === 'intro' ? `<div class="lede">${await expand(m[k])}</div>` : c}</section>`);
-    }
-    html = parts.join('');
+  const url = m.html || m.doc, sr = url ? document.createElement('div').attachShadow({ mode: 'open' }) : null;
+  const [corpo] = url ? await Promise.all([loadText(url), vestir(sr)]) : [''];
+  // o texto aparece na hora; tabelas, fotos e questões entram depois, abaixo dele
+  const partes = [], questoes = '<div class="fixq" id="fixq"><div class="mut sm">Carregando questões…</div></div>';
+  if (m.html) partes.push(['imagens', 'Fotos das peças', async () => { const lab = await load('data/lab.json'); return `<div class="gallery">${lab.pecas.filter(p => (m.lab || []).includes(p.r)).map(p => `<a href="#laboratorio-${p.id}" title="${esc(p.t)}"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.t)}"></a>`).join('')}</div>`; }], ['fix', 'Questões de prova']);
+  else {
+    // com resumo completo, os campos de texto do módulo saem e ficam só as tabelas deles
+    const fica = new Set(['tabelas', 'imagens', 'fix']), dirs = m.doc ? SECS.filter(([k]) => m[k] && !fica.has(k) && k !== 'resumo').flatMap(([k]) => String(m[k]).match(/\[\[[^\]]+\]\]/g) || []).join('\n') : '';
+    for (const [k, t] of SECS) if (m.doc ? fica.has(k) && (m[k] || (k === 'tabelas' && dirs)) : m[k]) partes.push([k, String(m[k]).includes('[[cortes]]') || (k === 'tabelas' && dirs.includes('[[cortes]]')) ? 'Cortes para explorar' : t, k === 'fix' ? null : k === 'resumo' ? () => `<ul class="resumo">${m.resumo.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : async () => `<div class="${k === 'intro' ? 'lede' : 'prose'}">${await expand((k === 'tabelas' && dirs ? dirs + '\n' : '') + (m[k] || ''))}</div>`]);
   }
-  const p0 = (S.st.theory[m.id] || {}).p || 0;
-  const prox = M.mods[M.mods.indexOf(m) + 1];
-  v.innerHTML = `<div class="reader"><nav class="toc" id="toc" aria-label="Seções"></nav><article class="doc" id="doc"><h1>${esc(m.t)}</h1><p class="mut">${esc(m.aula || cat.n)}</p>${html}
-    <footer class="fim"><button class="btn ${p0 >= 90 ? '' : 'p'}" id="done">${p0 >= 90 ? 'Lido' : 'Marcar como lido'}</button><a class="btn g" href="#flashcards${deck(m) ? '-' + deck(m) : ''}">Praticar</a><button class="btn g" id="askai" data-ai>Perguntar ao assistente</button>${prox ? `<a class="lin" href="#teoria-${prox.id}"><span>A seguir</span><b>${esc(prox.t)}</b><span class="num">${prox.min} min</span></a>` : ''}</footer></article></div>`;
-  // resumos do GU: ficam num shadow DOM com o próprio CSS, para as classes deles (.sec, .toc, .chip, .tag...) não se misturarem com as do app
-  const gh = $('.gushadow', v);
-  if (gh) {
-    const sr = gh.attachShadow({ mode: 'open' });
-    sr.innerHTML = `<link rel="stylesheet" href="css/gu_base.css"><link rel="stylesheet" href="data/gu/gu.css">${m.doc ? '<link rel="stylesheet" href="data/teoria/teoria.css">' : ''}<div class="res" lang="pt-BR">${guBody}</div>`;
+  const prox = seguinte(M, m), lido = () => ((S.st.theory[m.id] || {}).p || 0) >= 90;
+  v.innerHTML = `<div class="barl"><a class="volta" href="#teoria">${ic('arrowl')}Voltar</a><button class="cme" hidden>Ir ao começo</button><button id="tocfab" aria-haspopup="dialog"><span>Seções</span>${ic('chev')}</button></div><div class="reader"><nav class="toc" id="toc" aria-label="Seções"></nav><article class="doc" id="doc"><h1>${esc(m.t)}</h1><p class="mut">${esc(m.aula || cat.n)}</p>${url ? '<section id="s-doc"></section>' : ''}${partes.map(([k, t, f]) => `<section id="s-${k}"><h2>${esc(t)}</h2>${f ? '<div data-pt></div>' : questoes}</section>`).join('')}
+    <footer class="fim"><a class="btn p" href="#flashcards${deck(m) ? '-' + deck(m) : ''}">Praticar</a><button class="btn g" id="done"></button><button class="btn g" id="askai" data-ai>Perguntar ao assistente</button>${prox ? `<a class="lin" href="#teoria-${prox.id}"><span>A seguir</span><b>${esc(prox.t)}</b><span class="num">${prox.min} min</span></a>` : ''}</footer></article></div>`;
+  let adiadas = [];
+  if (url) {
+    // resumo num shadow DOM com o próprio CSS, para as classes dele (.sec, .toc, .chip, .tag...) não se misturarem com as do app
+    const gh = sr.host; gh.className = 'gushadow'; const res = document.createElement('div'); res.className = 'res'; res.lang = 'pt-BR'; res.innerHTML = corpo;
     // a capa do resumo: fontes vão para o fim, e somem o modo de usar e o sumário (já existe a lista de seções)
-    const cp = sr.querySelector('.cover'), fo = cp && cp.querySelector('.meta');
+    const cp = res.querySelector('.cover'), fo = cp && cp.querySelector('.meta');
     if (cp) cp.querySelectorAll('.box.key').forEach(b => { const t = b.querySelector('.tag'); if (t && /^como usar/i.test(t.textContent.trim())) b.remove(); });
-    sr.querySelectorAll('section').forEach(x => { const h = x.querySelector('h2'); if (h && /^sum[áa]rio$/i.test(h.textContent.trim())) x.remove(); });
-    if (fo) { const d = document.createElement('details'); d.className = 'fontes'; d.innerHTML = '<summary>Fontes deste resumo</summary>'; d.append(fo); sr.querySelector('.res').append(d); }
-    // tabelas: no celular cada linha vira um bloco com o nome da coluna
-    sr.querySelectorAll('table').forEach(t => { const hs = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim()); if (!hs.length || t.querySelector('[rowspan],[colspan]')) return; t.classList.add('stack'); t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (i && hs.length > 2 && hs[i]) td.dataset.l = hs[i]; })); });
-    // tabelas largas rolam na horizontal dentro da própria caixa
-    sr.querySelectorAll('figure.fig > svg').forEach(g => { const w = document.createElement('div'); w.className = 'sx'; g.before(w); w.append(g); });
-    // figuras do atlas: tocar amplia (no celular os rótulos ficam pequenos)
-    sr.querySelectorAll('figure img').forEach(im => { im.style.cursor = 'zoom-in'; im.onclick = () => { const cap = im.closest('figure').querySelector('figcaption'); const md = modal(`<div class="row"><span class="sp"></span><button class="ibtn" data-close aria-label="Fechar">${ic('x')}</button></div><div style="overflow:auto;max-height:78vh;touch-action:pinch-zoom"><img src="${im.getAttribute('src')}" alt="${esc(im.alt)}" style="width:100%;min-width:min(1000px,160vw);height:auto;display:block"></div>${cap ? `<p class="sm mut" style="margin-top:8px">${cap.innerHTML}</p>` : ''}`, { wide: true }); md.el.querySelectorAll('a.atl').forEach(a => a.addEventListener('click', () => md.close())); }; });
-    sr.querySelectorAll('table').forEach(t => { if (t.parentElement.classList.contains('tblwrap')) return; const w = document.createElement('div'); w.className = 'tblwrap'; t.before(w); w.append(t); });
+    res.querySelectorAll('section').forEach(x => { const h = x.querySelector('h2'); if (h && /^sum[áa]rio$/i.test(h.textContent.trim())) x.remove(); });
+    if (fo) { const d = document.createElement('details'); d.className = 'fontes'; d.innerHTML = '<summary>Fontes deste resumo</summary>'; d.append(fo); res.append(d); }
+    res.querySelectorAll('table').forEach(t => { if (!t.querySelector('[rowspan],[colspan]') && empilha(t, 2)) t.classList.add('stack'); if (t.parentElement.classList.contains('tblwrap')) return; const w = document.createElement('div'); w.className = 'tblwrap'; t.before(w); w.append(t); });
+    res.querySelectorAll('figure.fig > svg').forEach(g => { const w = document.createElement('div'); w.className = 'sx'; g.before(w); w.append(g); });
+    // tocar na figura abre em tela cheia
+    res.querySelectorAll('figure img,figure .sx').forEach(x => { x.classList.add('amp'); x.tabIndex = 0; x.setAttribute('role', 'button'); x.setAttribute('aria-label', 'Ampliar figura: ' + (x.alt || x.firstElementChild?.getAttribute('aria-label') || '').slice(0, 160)); });
+    // a figura já ocupa o lugar dela antes de carregar, e nenhuma passa de 620 px de altura
+    res.querySelectorAll('figure img[height]').forEach(i => { i.style.maxWidth = `min(100%,${Math.round((i.closest('.sm') ? 420 : 620) * i.getAttribute('width') / i.getAttribute('height'))}px)`; });
+    const abre = x => amplia(x.matches('img') ? x : x.firstElementChild, x.closest('figure').querySelector('figcaption')?.innerHTML);
+    res.onclick = e => {
+      const x = e.target.closest('.amp'), a = e.target.closest('a[href^="#"]'); if (x) return abre(x); if (!a) return;
+      // ligação para um ponto do próprio resumo: rola até lá, sem trocar de tela
+      const k = a.getAttribute('href').slice(1), al = k && res.querySelector('#' + CSS.escape(k)); if (al) { e.preventDefault(); solta(); scrollTo({ top: al.getBoundingClientRect().top + scrollY - folga(), behavior: sm() }); } else if (k === 'teoria-' + m.id) { e.preventDefault(); scrollTo({ top: 0, behavior: sm() }); }
+    };
+    res.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.amp')) { e.preventDefault(); abre(e.target); } };
+    // o que está longe do começo só é medido depois que o texto já está na tela
+    adiadas = [...res.querySelectorAll('section')].slice(2); adiadas.forEach(x => x.classList.add('adia'));
+    sr.append(res); $('#s-doc', v).append(gh);
   }
-  // cortes seccionais interativos
-  $$('.cortesApp', v).forEach(el => import('./cortes.js').then(m => m.mount(el)));
-  // rótulos das colunas para as tabelas empilhadas no celular
-  $$('table.stack', v).forEach(t => { const hs = $$('thead th', t).map(th => th.textContent.trim()); $$('tbody tr', t).forEach(tr => [...tr.children].forEach((td, i) => { if (hs[i] && hs.length > 2 && !td.dataset.l) td.dataset.l = hs[i]; })); });
-  const sm = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  const doc = $('#doc', v), toc = $('#toc', v), sm = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', folga = () => innerWidth > 1000 ? 40 : 76;
+  const solta = (ate = adiadas.length) => { for (const x of adiadas.splice(0, ate)) x.classList.remove('adia'); };
   // sumário: as seções do próprio resumo e, depois, tabelas, imagens e questões
   const itens = [];
-  if (gh) gh.shadowRoot.querySelectorAll('section h2').forEach(h => { const c = h.cloneNode(true); c.querySelectorAll('.num').forEach(x => x.remove()); const t = c.textContent.trim().split(/:| · /)[0]; if (t && !/^sum[áa]rio$/i.test(t)) itens.push([h.closest('section') || h, t]); });
-  $$('#doc>section', v).forEach(x => { if (x.id !== 's-doc') { const h = x.querySelector('h2'); if (h) { const n = h.querySelector('.n'); itens.push([x, h.textContent.replace(n ? n.textContent : '', '').trim()]); } } });
-  const lst = () => itens.map(([, t], i) => `<button data-i="${i}">${esc(t)}</button>`).join('');
-  $('#toc', v).innerHTML = `<a class="volta" href="#teoria">${ic('arrowl')}Voltar</a><b>${esc(m.t)}</b>${lst()}`;
-  const vai = i => { const y = () => itens[i][0].getBoundingClientRect().top + scrollY - (innerWidth > 1000 ? 40 : 70), t0 = scrollY; scrollTo({ top: y(), behavior: Math.abs(y() - t0) > 4000 ? 'auto' : sm() });
-    // figuras que carregam no caminho mudam a altura: confere quando a rolagem para
-    let n = 0; const ok = () => { if (n++ > 6 || !v.isConnected) return; if (Math.abs(y() - scrollY) > 8 && y() < document.documentElement.scrollHeight - innerHeight) scrollTo({ top: y() }); }; if ('onscrollend' in window) addEventListener('scrollend', () => { ok(); setTimeout(ok, 350); }, { once: true }); setTimeout(ok, 900); };
-  $('#toc', v).onclick = e => { const b = e.target.closest('[data-i]'); if (b) vai(+b.dataset.i); };
-  v.insertAdjacentHTML('afterbegin', `<div class="barl"><a class="volta" href="#teoria">${ic('arrowl')}Voltar</a><button id="tocfab">Seções</button></div>`);
-  $('#tocfab', v).onclick = () => { const mm = modal(`<div class="row"><h2 style="flex:1">Seções</h2><button class="btn g" data-close>Fechar</button></div><nav class="tocsheet">${lst()}</nav>`); mm.el.querySelector('.tocsheet').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { mm.close(); vai(+b.dataset.i); } }; };
-  const pedida = sessionStorage.getItem('corpus-sec'); sessionStorage.removeItem('corpus-sec');
-  if (pedida) setTimeout(() => document.getElementById(pedida)?.scrollIntoView({ behavior: 'auto' }), 120);
-  $('#done', v).onclick = () => { S.st.theory[m.id] = { p: 100, t: Date.now() }; save(); toast('Módulo marcado como lido'); $('#done', v).classList.remove('p'); $('#done', v).textContent = 'Lido'; };
-  $('#askai', v).onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Faça uma revisão objetiva do tema "${m.t}" para a prova de anatomia, destacando o que mais cai.`); };
-  // progresso de leitura
-  const doc = $('#doc', v);
-  const onScroll = () => {
-    const r = doc.getBoundingClientRect(); const p = Math.max(0, Math.min(100, Math.round(100 * (innerHeight - r.top) / r.height)));
-    const cur = S.st.theory[m.id] || { p: 0 };
-    if (p > cur.p + 4) { S.st.theory[m.id] = { p: p >= 96 ? 100 : p, t: Date.now() }; save(); }
-    let on = -1; itens.forEach(([el], i) => { if (el.getBoundingClientRect().top < 160) on = i; });
-    $$('#toc button', v).forEach((b, i) => { const era = b.classList.contains('on'); b.classList.toggle('on', i === on); if (i === on && !era) { const t = $('#toc', v), a = b.offsetTop; if (a < t.scrollTop || a + b.offsetHeight > t.scrollTop + t.clientHeight) t.scrollTop = a - t.clientHeight / 2; } });
+  if (url) sr.querySelectorAll('section h2').forEach(h => { const c = h.cloneNode(true); c.querySelectorAll('.num').forEach(x => x.remove()); const t = c.textContent.trim().split(/:| · /)[0]; if (t) itens.push([h.closest('section'), t, true]); });
+  $$('#doc>section', v).forEach(x => { if (x.id !== 's-doc') itens.push([x, x.querySelector('h2').textContent.trim(), false]); });
+  const lst = on => itens.map(([, t], i) => `<button data-i="${i}"${i === on ? ' class="on" aria-current="true"' : ''}>${esc(t)}</button>`).join('');
+  toc.innerHTML = `<a class="volta" href="#teoria">${ic('arrowl')}Voltar</a><b>${esc(m.t)}</b><button class="cme" hidden>Ir ao começo</button>${lst()}`;
+  const topoDe = i => itens[i][0].getBoundingClientRect().top + scrollY;
+  // tabelas, fotos e cortes, na ordem da página
+  const cheio = (async () => {
+    for (const [k, , f] of partes) {
+      if (!f) continue; const el = $(`#s-${k}>[data-pt]`, v); if (!el) return; let h; try { h = await f(); } catch (e) { console.warn(e); h = '<p class="mut">Esta parte não carregou. Abra o módulo de novo com internet.</p>'; }
+      el.outerHTML = h; const s = $('#s-' + k, v); if (!s) return;
+      $$('table.stack', s).forEach(t => empilha(t, 2)); await Promise.all($$('.cortesApp', s).map(el => import('./cortes.js').then(x => x.mount(el)))).catch(e => console.warn(e));
+    }
+  })();
+  const vai = async i => {
+    solta(); if (!itens[i][2]) await cheio; if (!v.isConnected) return;
+    const y = Math.max(0, topoDe(i) - folga()); scrollTo({ top: y, behavior: Math.abs(y - scrollY) > 4000 ? 'auto' : sm() });
   };
-  addEventListener('scroll', onScroll, { passive: true }); setTimeout(onScroll, 400);
-  // questões de fixação
-  const qs = m.html ? await guFixation(cat.id, 6) : await fixation(m.fix, 4);
-  const box = $('#fixq', v);
-  if (box) {
-    const ans = {};
+  toc.onclick = e => { const b = e.target.closest('[data-i]'); if (b) vai(+b.dataset.i); };
+  let atual = -1;
+  $('#tocfab', v).onclick = () => { const mm = modal(`<div class="row"><h2 style="flex:1">Seções</h2><button class="btn g" data-close>Fechar</button></div><nav class="tocsheet">${lst(atual)}</nav>`); mm.el.querySelector('.on')?.scrollIntoView({ block: 'center' }); mm.el.querySelector('.tocsheet').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { mm.close(); vai(+b.dataset.i); } }; };
+  const pintaFim = () => { const b = $('#done', v); b.textContent = lido() ? 'Lido' : 'Marcar como lido'; b.disabled = lido(); };
+  pintaFim(); $('#done', v).onclick = () => { S.st.theory[m.id] = { p: 100, t: Date.now() }; save(); toast('Módulo marcado como lido'); pintaFim(); };
+  $('#askai', v).onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Faça uma revisão objetiva do tema "${m.t}" para a prova de anatomia, destacando o que mais cai.`); };
+
+  // ---------- progresso e ponto de parada ----------
+  // theory[id] = { p: % lida, t: quando, s: ponto de parada (opcional) = seção + fração dela, que vale em qualquer largura de tela }
+  const fimDe = i => i + 1 < itens.length ? topoDe(i + 1) : doc.getBoundingClientRect().bottom + scrollY;
+  const ponto = () => { const y = scrollY + folga() + 1; let i = -1; itens.forEach((_, k) => { if (topoDe(k) <= y) i = k; }); if (i < 0) return -1 + Math.min(.999, y / topoDe(0)); const a = topoDe(i); return i + Math.min(.999, (y - a) / Math.max(1, fimDe(i) - a)); };
+  const irAo = s => { const i = Math.floor(s), a = i < 0 ? 0 : topoDe(i); scrollTo({ top: a + (s - i) * ((i < 0 ? topoDe(0) : fimDe(i)) - a) - folga(), behavior: 'auto' }); };
+  let pronto = false, mexeu = false, tGuarda = 0, quadro = 0, parada, foi = false; // parada: último ponto visto (undefined = começo ou fim)
+  const guarda = () => {
+    clearTimeout(tGuarda); if (!mexeu || !pronto) return; mexeu = false;
+    const c = S.st.theory[m.id] || { p: 0 }, s = parada;
+    if (c.s === s || (!c.p && s === undefined)) return; const { s: _, ...r } = c; S.st.theory[m.id] = s === undefined ? { ...r, t: Date.now() } : { ...r, s, t: Date.now() }; save();
+  };
+  const mede = () => {
+    quadro = 0; if (foi || !doc.isConnected) return; const r = doc.getBoundingClientRect(), p = Math.max(0, Math.min(100, Math.round(100 * (innerHeight - r.top) / r.height)));
+    const c = S.st.theory[m.id] || { p: 0 };
+    if (pronto) parada = scrollY + innerHeight > document.documentElement.scrollHeight - innerHeight * .6 || scrollY < innerHeight * .8 ? undefined : +ponto().toFixed(3);
+    if (pronto && p > c.p + 4) { S.st.theory[m.id] = { ...c, p: p >= 96 ? 100 : p, t: Date.now() }; save(); pintaFim(); }
+    let on = -1; itens.forEach(([el], i) => { if (el.getBoundingClientRect().top < 160) on = i; }); if (pronto && scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4) on = itens.length - 1;
+    if (!cme.hidden && (scrollY < innerHeight || Math.abs(scrollY - de) > innerHeight * 3)) mostraCme(false);
+    if (on === atual) return; atual = on; $('#tocfab span', v).textContent = on < 0 ? 'Seções' : itens[on][1];
+    $$('[data-i]', toc).forEach((b, i) => { b.classList.toggle('on', i === on); i === on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'); if (i === on) { const a = b.offsetTop; if (a < toc.scrollTop || a + b.offsetHeight > toc.scrollTop + toc.clientHeight) toc.scrollTop = a - toc.clientHeight / 2; } });
+  };
+  const rola = () => { mexeu = true; quadro ||= requestAnimationFrame(mede); clearTimeout(tGuarda); tGuarda = setTimeout(guarda, 2000); };
+  // ao reabrir um módulo começado, volta ao ponto; "Ir ao começo" fica à mão enquanto se está perto dele
+  const cme = $('.cme', v); let de = 0; const mostraCme = x => { $$('.cme', v).forEach(b => b.hidden = !x); v.querySelector('.barl').classList.toggle('volt', x); };
+  $$('.cme', v).forEach(b => b.onclick = () => { mostraCme(false); scrollTo({ top: 0, behavior: 'auto' }); });
+  const volta = () => {
+    const c = S.st.theory[m.id]; if (!c) return; const alt = innerHeight, dH = () => doc.getBoundingClientRect().height;
+    if (c.s !== undefined) { const i = Math.floor(c.s); if (i >= itens.length) return; const k = i < 0 ? 0 : adiadas.indexOf(itens[i][0]) + 2; if (i >= 0) solta(itens[i][2] ? k : undefined); irAo(c.s); if (i >= 0 && !itens[i][2]) cheio.then(() => { if (doc.isConnected && !tocou) irAo(c.s); }); }
+    else if (c.p > 8 && c.p < 90) { solta(); scrollTo(0, doc.getBoundingClientRect().top + scrollY + c.p / 100 * dH() - alt); } // progresso antigo: só a porcentagem
+    if (scrollY < alt * .5) return; de = scrollY; mostraCme(true); const y = scrollY; document.fonts?.ready.then(() => { if (doc.isConnected && !tocou && c.s !== undefined && Math.abs(scrollY - y) < 3) { irAo(c.s); de = scrollY; } });
+  };
+  // ao sair, guarda antes que o navegador mude a rolagem (fechar uma figura ampliada não conta como sair)
+  const saindo = () => { if (decodeURIComponent(location.hash) !== '#teoria-' + m.id) { guarda(); foi = true; } };
+  let tocou = false; const toque = () => { tocou = true; };
+  const escondeu = () => { if (document.hidden) guarda(); };
+  // impressão: tudo medido e todas as figuras carregadas
+  const imprime = () => { solta(); [...$$('img', v), ...(sr ? sr.querySelectorAll('img') : [])].forEach(i => i.loading = 'eager'); };
+  addEventListener('scroll', rola, { passive: true }); addEventListener('beforeprint', imprime); document.addEventListener('visibilitychange', escondeu); addEventListener('popstate', saindo); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, toque, { passive: true });
+  volta();
+  (async () => { await new Promise(ok => setTimeout(ok, 450)); const vez = fatias(8); while (adiadas.length && doc.isConnected) { const x = adiadas[0]; solta(1); x.getBoundingClientRect(); await vez(); } await cheio; pronto = true; rola(); })();
+
+  // ---------- questões ----------
+  (async () => {
+    const box = $('#fixq', v); if (!box) return; const pega = () => m.html ? guFixation(cat.id, 6) : fixation(m.fix, 4); let qs = await pega(), ans = {};
     const paint = () => {
       box.innerHTML = qs.length ? qs.map((q, i) => `<div class="qf" data-q="${i}">${qHTML(q, ans[i], ans[i] !== undefined && (q.tipo !== 'assoc' || ans[i].every(x => x)))}</div>`).join('') + `<button class="btn" id="moreq">Outras questões</button>` : '<div class="mut">Sem questões para este módulo.</div>';
       $$('[data-q]', box).forEach(el => { const i = +el.dataset.q, q = qs[i]; if (ans[i] !== undefined && q.tipo !== 'assoc') return; bindQ(el, q, () => ans[i], a => { ans[i] = a; if (q.tipo !== 'assoc' || a.every(x => x)) log('fix', { ok: isRight(q, a), name: q.q.slice(0, 60) }); paint(); }); });
-      const mb = $('#moreq', box); if (mb) mb.onclick = async () => { const n = m.html ? await guFixation(cat.id, 6) : await fixation(m.fix, 4); qs.splice(0, qs.length, ...n); for (const k in ans) delete ans[k]; paint(); };
+      const mb = $('#moreq', box); if (mb) mb.onclick = async () => { qs = await pega(); ans = {}; paint(); $('.qf', box)?.scrollIntoView({ block: 'nearest' }); };
     };
     paint();
-  }
-  return () => removeEventListener('scroll', onScroll);
+  })().catch(e => { console.warn(e); const b = $('#fixq', v); if (b) b.innerHTML = '<p class="mut">As questões não carregaram. Abra o módulo de novo com internet.</p>'; });
+  return () => { if (!foi) guarda(); foi = true; removeEventListener('popstate', saindo); clearTimeout(tGuarda); cancelAnimationFrame(quadro); removeEventListener('scroll', rola); removeEventListener('beforeprint', imprime); document.removeEventListener('visibilitychange', escondeu); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) removeEventListener(t, toque); };
 }
