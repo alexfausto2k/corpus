@@ -69,8 +69,10 @@ export function route() {
   const name = Object.keys(VIEWS).find(v => h === v || h.startsWith(v + '-')) || 'inicio';
   return { name, arg: h.length > name.length ? h.slice(name.length + 1) : '' };
 }
-let cleanup = null, token = 0, antes = null, indo = -1;
+let cleanup = null, token = 0, antes = null, indo = -1, emCurso = null;
 const ORDEM = ['inicio', 'teoria', 'flashcards', 'laboratorio', 'cadaver', 'simulados', 'atlas', 'progresso'];
+// telas já baixadas: a troca para elas começa no mesmo instante, sem ceder um quadro (com o 3D do Início girando, cada espera custa um quadro inteiro)
+const baixadas = {}, baixa = async n => baixadas[n] ||= await VIEWS[n]();
 const espere = ms => new Promise(ok => setTimeout(ok, ms));
 // A peça viaja: a figura tocada (ou a figura da tela) vai até a figura da tela nova. Quem quiser escolher o elemento marca com data-peca.
 const PECA = '[data-peca],.sess-f,.peca,.corpo'; let toque = null, levadas = [];
@@ -79,7 +81,7 @@ const acha = r => r ? $$(PECA, r).find(cabe) : null;
 const solta = () => { for (const e of levadas) e.style.viewTransitionName = ''; levadas = []; };
 const leva = e => { if (e) { e.style.viewTransitionName = 'peca'; levadas.push(e); } };
 // quem toca num link já começa a baixar a tela de destino
-const adianta = e => { const a = e.target.closest?.('a[href^="#"]'); if (!a) return; const h = a.getAttribute('href').slice(1), n = Object.keys(VIEWS).find(x => h === x || h.startsWith(x + '-')); if (n) VIEWS[n]().catch(() => { }); };
+const adianta = e => { const a = e.target.closest?.('a[href^="#"]'); if (!a) return; const h = a.getAttribute('href').slice(1), n = Object.keys(VIEWS).find(x => h === x || h.startsWith(x + '-')); if (n) baixa(n).catch(() => { }); };
 addEventListener('pointerdown', adianta, { capture: true, passive: true }); addEventListener('pointerover', adianta, { capture: true, passive: true });
 addEventListener('click', e => { toque = { el: e.target.closest?.('#view a,#view button'), t: performance.now() }; }, true);
 // Troca de tela: o menu responde na hora, a tela antiga segue viva enquanto o código da nova chega, e só então a foto é tirada.
@@ -88,10 +90,11 @@ function render(ev) {
   const r = route(), my = ++token, de = antes, raiz = document.documentElement;
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pesada = r.name === 'atlas' || (de && de.name === 'atlas'); // com o 3D do Atlas, fotografar a tela trava alguns aparelhos
-  if (!de || !ev || calmo || pesada || document.hidden || !document.startViewTransition) { const p = pinta(r, my, ev); if (de && ev) $('#view').classList.add('entra'); return p; }
+  const pressa = !!emCurso; if (pressa && ev) { emCurso.skipTransition(); emCurso = null; solta(); delete raiz.dataset.vai; } // toques seguidos: corta a animação anterior e pinta na hora
+  if (!de || !ev || pressa || calmo || pesada || document.hidden || !document.startViewTransition) { const p = pinta(r, my, ev); if (de && ev) $('#view').classList.add('entra'); return p; }
   indo = my; const lado = de.name === r.name ? (!!r.arg - !!de.arg) : Math.sign(ORDEM.indexOf(r.name) - ORDEM.indexOf(de.name));
   const nasce = toque && performance.now() - toque.t < 1500 && toque.el; toque = null; paintNav();
-  return Promise.race([VIEWS[r.name]().catch(() => { }), espere(400)]).then(() => {
+  const vai = () => {
     if (my !== token) return; // outro toque chegou antes: vale o último
     solta(); raiz.dataset.vai = lado > 0 ? 'dir' : lado < 0 ? 'esq' : 'fica'; leva((nasce && nasce.isConnected && acha(nasce)) || acha($('#view')));
     const t = document.startViewTransition(async () => {
@@ -99,8 +102,9 @@ function render(ev) {
       await Promise.race([pinta(r, my, ev), teto]); if (my !== token) return;
       const a = acha($('#view')), im = a && (a.matches('img') ? a : a.querySelector('img')); if (im && im.src && !deu) await Promise.race([im.decode().catch(() => { }), teto]); if (my === token) leva(a);
     });
-    t.ready.catch(() => { }); t.updateCallbackDone.catch(() => { }); t.finished.catch(() => { }).finally(() => { if (my === token) { delete raiz.dataset.vai; solta(); } });
-  });
+    emCurso = t; t.ready.catch(() => { }); t.updateCallbackDone.catch(() => { }); t.finished.catch(() => { }).finally(() => { if (emCurso === t) { emCurso = null; delete raiz.dataset.vai; solta(); } });
+  };
+  return baixadas[r.name] ? vai() : Promise.race([baixa(r.name).catch(() => { }), espere(400)]).then(vai);
 }
 async function pinta(r, my, ev) {
   if (my !== token) return; antes = r; indo = -1;
@@ -116,7 +120,7 @@ async function pinta(r, my, ev) {
   document.title = `${TIT[r.name]} · Corpus`;
   try {
     if (r.name === 'atlas') { const { libera } = await import('./vitrine.js'); libera(); }
-    const mod = await VIEWS[r.name]();
+    const mod = baixadas[r.name] || await baixa(r.name);
     if (my !== token) return;
     v.innerHTML = '';
     if (ev) window.scrollTo(0, 0);
@@ -168,7 +172,7 @@ render().then(() => {
   // com a primeira tela pronta: o banco de cartões, as outras telas (para a troca ser imediata), a conta e o uso sem internet
   ocioso(async () => {
     await buildBank().catch(() => { });
-    for (const k of ['flashcards', 'teoria', 'laboratorio', 'cadaver', 'simulados', 'progresso', 'biblioteca', 'configuracoes']) try { await VIEWS[k](); } catch { }
+    for (const k of ['flashcards', 'teoria', 'laboratorio', 'cadaver', 'simulados', 'progresso', 'biblioteca', 'configuracoes']) try { await baixa(k); } catch { }
     ocioso(() => { for (const u of ['css/gu_base.css', 'data/gu/gu.css', 'data/teoria/teoria.css']) fetch(u).catch(() => { }); });
   }, 100);
   // a conta Claude ou Google: quem já entrou neste aparelho sincroniza logo; quem nunca entrou não gasta dados com isso na abertura

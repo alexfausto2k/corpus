@@ -118,7 +118,7 @@ export async function vitrine(host, ordem, info, antes) {
   cvs.onpointermove = e => { if (!dedo) return; const dx = e.clientX - dedo.x, k = -dx * .45; giro += k; vel = vel * .6 + k / Math.max(8, e.timeStamp - dedo.t) * 1000 * .4; dedo = { x: e.clientX, t: e.timeStamp }; anda(); };
   cvs.onpointerup = cvs.onpointercancel = () => { if (!dedo) return; dedo = null; vel = Math.max(-240, Math.min(240, vel)); solta = performance.now(); host.classList.remove('pega'); anda(); };
   // primeira visita da sessão: a peça chega apagada e o coral acende
-  if (host.closest('.abre') && !guardada && !calmo.matches) { ap.src = q.img; esp.before(ap); esp.style.visibility = 'hidden'; esp.decode().catch(() => { }).then(() => { esp.style.visibility = ''; esp.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 240, easing: 'cubic-bezier(0,0,.3,1)', fill: 'backwards' }).finished.catch(() => { }).then(() => ap.remove()); }); }
+  let aceso = null; if (host.closest('.abre') && !guardada && !calmo.matches) { ap.src = q.img; esp.before(ap); esp.style.visibility = 'hidden'; aceso = esp.decode().catch(() => { }).then(() => { esp.style.visibility = ''; return esp.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 240, easing: 'cubic-bezier(0,0,.3,1)', fill: 'backwards' }).finished.catch(() => { }).then(() => ap.remove()); }); }
   let comecou = false;
   const comeca = async () => {
     if (comecou) return; comecou = true;
@@ -130,7 +130,7 @@ export async function vitrine(host, ordem, info, antes) {
   };
   if (motor) comeca(); else { // primeira vez: a imagem de espera já está na tela; o 3D entra quando o aparelho estiver livre
     const im = esp.complete ? null : new Promise(ok => { esp.onload = esp.onerror = ok; });
-    Promise.all([im, antes]).then(() => { if (vivo && !poupa) (window.requestIdleCallback || setTimeout)(() => { if (vivo && !document.hidden) comeca(); else if (vivo) document.addEventListener('visibilitychange', () => vivo && comeca(), { once: true }); }, { timeout: 1500 }); });
+    Promise.all([im, antes, aceso]).then(() => { if (vivo && !poupa) (window.requestIdleCallback || setTimeout)(() => { if (vivo && !document.hidden) comeca(); else if (vivo) document.addEventListener('visibilitychange', () => vivo && comeca(), { once: true }); }, { timeout: 1500 }); });
   }
   // nova ordem das peças seguintes (a que está na tela continua)
   const ordena = o => { const cur = ids[n]; ids = [cur, ...o.filter(i => V[i] && i !== cur)]; n = 0; if (!trocando) { texto(); rotulo(); } };

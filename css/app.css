@@ -337,11 +337,11 @@ body.sess{overflow:hidden}body.sess .view{padding:0;max-width:none}
  .atlas{height:calc(100dvh - 65px - env(safe-area-inset-bottom))}.a3sys:not(.dentro){display:none}
  .a3bar{left:12px;right:12px;bottom:10px;padding:4px}.a3bar [role=group]{flex:1}.a3bar [role=group]:nth-child(2){flex:3}.a3bar [role=group]+[role=group]{border:0;margin:0;padding:0}.a3bar button{flex:1;flex-direction:column;justify-content:center;gap:4px;padding:0;min-height:52px;font-size:min(.75rem,15.6px);line-height:1.1}.a3bar svg.i{width:21px;height:21px}.a3vt{left:20px;bottom:76px}.atlas::after{height:120px}
  .a3pn{left:0;right:0;bottom:0;width:auto;max-height:56%;border-radius:14px 14px 0 0;z-index:12}.a3pn[data-p=encefalo]{max-height:46%}.a3pn .sysl{grid-template-columns:auto auto;gap:0 14px;justify-items:stretch}.a3pn .sysl label{min-height:44px;padding:4px 0}
- .a3fx{left:0;right:0;top:auto;bottom:0;width:auto;max-height:58%;background:var(--bg);border-radius:14px 14px 0 0;box-shadow:var(--fl);z-index:11}.a3fx .rol{padding:20px}.a3fx .fx-x{background:var(--bg)}.a3fx h2.nome{font-size:2.125rem}
+ .a3fx{left:0;right:0;top:auto;bottom:0;width:auto;max-height:58%;background:var(--bg);border-radius:14px 14px 0 0;box-shadow:var(--fl);z-index:11}.a3fx .rol{padding:20px}.a3fx .fx-x{background:var(--bg);right:20px}.a3fx h2.nome{font-size:2.125rem}
  .chal{top:var(--top)}
 }
 @media (max-width:759px){.a3lab{font-size:min(.7812rem,16.25px);padding:2px 5px}.a3lab.mg{font-size:min(.8438rem,17.55px);line-height:1.15;padding:1px 0;white-space:normal;width:max-content;max-width:calc(50vw - 26px);background:var(--fig)}}
-@media (min-width:760px) and (max-width:1000px){.a3fx{width:300px;background:var(--bg);box-shadow:var(--fl)}.a3sys:not(.dentro){display:none}.a3pn{left:20px}.a3bar{left:20px}}
+@media (min-width:760px) and (max-width:1000px){.a3fx{width:300px;background:var(--bg);box-shadow:var(--fl)}.a3sys:not(.dentro){display:none}.a3pn{left:20px}.a3bar{left:20px}.ac button{font-size:min(.75rem,15.6px)}.a3fx .rol{padding:20px 18px}}
 @media (min-width:1001px){.a3pn[data-p=camadas]{left:calc(var(--lado) + 176px)}.sysl label{padding:8px 10px;margin-left:-10px;border-radius:4px;background:color-mix(in oklab,var(--fig) 78%,transparent)}}
 body[data-v^=atlas] .top{background:linear-gradient(var(--fig) 72%,transparent)}
 .a3bar [data-pn=mais]{display:none}@media (max-width:759px){.a3bar [data-pn=encefalo],.a3bar [data-pn=desafio]{display:none}.a3bar [data-pn=mais]{display:flex}}
