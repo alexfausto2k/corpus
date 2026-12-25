@@ -4,6 +4,7 @@ import { S, save, setLast } from '../store.js';
 import { buildBank, decks, counts, sessao, preview, fmtIvl, isDue, amanha, CATS, allCards, newToday } from '../srs.js';
 import { pinPct } from '../pins.js';
 import { judge, indice } from '../answer.js';
+import { palco, ligaLista, seletor } from '../palco.js';
 
 export async function render(v, arg) {
   await buildBank();
@@ -12,32 +13,56 @@ export async function render(v, arg) {
   return home(v);
 }
 
-// colunas da tela: [título, baralhos]; os de fotos ficam na aba Prova prática (js/views/lab.js)
+// assuntos da tela: [título, baralhos]; os de fotos ficam na aba Prova prática (js/views/lab.js)
 const GRUPOS = [['Músculos', ['ms-mus', 'mi-mus', 'tr-mus', 'cp-mus', 'inerv']], ['Ossos', ['acid-ms', 'acid-mi', 'acid-cr', 'acid-tr', 'acid', 'osteo']], ['Sistema nervoso', ['tronco', 'nervos', 'neurofn', 'embrio', 'gincana']], ['Vísceras e regiões', ['cardio', 'resp', 'diges', 'endo', 'linf', 'sent', 'irrig', 'topo']]];
 export const FOTOS = ['pratica', 'pratica2', 'cadernos', 'cad-cardio', 'cad-resp', 'cad-dig', 'cad-osso', 'cad-neuro', 'cad-histo', 'cad-gu', 'pecas', 'pecas2', 'vasos'];
 const CURTO = { 'ms-mus': 'Membro superior', 'mi-mus': 'Membro inferior', 'tr-mus': 'Tronco', 'cp-mus': 'Cabeça e pescoço', inerv: 'Só inervação', 'acid-ms': 'Membro superior', 'acid-mi': 'Membro inferior', 'acid-cr': 'Crânio e face', 'acid-tr': 'Coluna, tórax e pelve', acid: 'Todos os acidentes', osteo: 'Pranchas da turma', tronco: 'Tronco e cerebelo em 3D', neurofn: 'Função de cada parte', embrio: 'Embriologia', gincana: 'Gincana', cardio: 'Cardiovascular', resp: 'Respiratório', diges: 'Digestório', endo: 'Endócrino', linf: 'Linfático', irrig: 'Irrigação das vísceras', pratica: 'Todas as estações', pratica2: 'Pranchas da prática 2', cadernos: 'Fotos dos cadernos', pecas: 'Gênito-urinário', pecas2: 'Vasos, coração e respiratório', vasos: 'Revisão de vasos', 'cad-cardio': 'Cardiovascular', 'cad-resp': 'Respiratório', 'cad-dig': 'Digestório', 'cad-osso': 'Ossos e articulações', 'cad-neuro': 'Neuroanatomia', 'cad-histo': 'Histologia', 'cad-gu': 'Urinário e genital' };
 export function tres(cards) { const now = Date.now(); let rv = 0, ap = 0, nw = 0; for (const c of cards) { const s = S.st.srs[c.id]; if (!s) nw++; else if (isDue(s, now)) { if (s.s === 'learn') ap++; else rv++; } } return { rv, ap, nw }; }
 // uma linha por baralho: nome e, à direita, o que vence hoje ou o total
-export const linha = (d, href, extra = '') => { const t = tres(d.cards), due = t.rv + t.ap; return `<div class="dk"><a class="lin ${due ? 'due' : ''}" href="${href}"><b>${esc(CURTO[d.id] || d.n)}</b><span class="num">${due ? `${due} hoje` : d.cards.length}</span></a>${extra}</div>`; };
-// num grupo, os baralhos com revisão vencida vêm primeiro; no celular, os grupos com revisão também (classe tem)
+export const linha = (d, href, extra = '') => { const t = tres(d.cards), due = t.rv + t.ap; return `<div class="dk"><a class="lin ${due ? 'due' : ''}" data-d="${esc(d.id)}" href="${href}"><b>${esc(CURTO[d.id] || d.n)}</b><span class="num">${due ? `${due} hoje` : d.cards.length}</span></a>${extra}</div>`; };
+// num grupo, os baralhos com revisão vencida vêm primeiro
 export const pendentes = ds => { const p = d => { const t = tres(d.cards); return t.rv + t.ap > 0; }; return [...ds.filter(p), ...ds.filter(d => !p(d))]; };
-export const colunas = G => `<div class="cols">${G.map(([n, l]) => `<section class="${/class="lin due"/.test(l) ? 'tem' : ''}"><h2>${esc(n)}</h2>${l}</section>`).join('')}</div>`;
+// quantos cartões vencem hoje num grupo de baralhos, sem contar duas vezes o que está em mais de um
+export const hojeEm = ds => { const m = new Map(); for (const d of ds) for (const c of d.cards) m.set(c.id, c); const t = tres([...m.values()]); return t.rv + t.ap; };
+const maisCheio = ds => { let x = null, n = 0; for (const d of ds) { const t = tres(d.cards), k = t.rv + t.ap; if (k > n) { n = k; x = d; } } return x || ds[0]; };
+
+// o que acende para cada baralho: região dos músculos (m), do esqueleto (o) ou a figura do sistema (f)
+const M = ['ms', 'mi', 'tr', 'pc', 'cb'], O = ['ms', 'mi', 'tr', 'cr'];
+const CENA = { 'ms-mus': { m: 'ms' }, 'mi-mus': { m: 'mi' }, 'tr-mus': { m: 'tr' }, 'cp-mus': { m: ['cb', 'pc'], n: 1 }, inerv: { m: M }, 'acid-ms': { o: 'ms' }, 'acid-mi': { o: 'mi' }, 'acid-tr': { o: 'tr' }, 'acid-cr': { o: 'cr' }, acid: { o: O }, osteo: { o: O }, tronco: { f: 'nervoso' }, nervos: { f: 'nervoso' }, neurofn: { f: 'neuroanatomia' }, embrio: { f: 'neuroanatomia' }, gincana: { f: 'neuroanatomia' }, cardio: { f: 'cardiovascular' }, resp: { f: 'respiratorio' }, diges: { f: 'digestorio' }, endo: { f: 'endocrino' }, linf: { f: 'linfatico' }, sent: { f: 'sentidos' }, irrig: { f: 'cardiovascular' }, topo: { f: 'topografica' } };
+const DO_CORPO = { m: { ms: 'ms-mus', mi: 'mi-mus', tr: 'tr-mus', pc: 'cp-mus', cb: 'cp-mus' }, o: { ms: 'acid-ms', mi: 'acid-mi', tr: 'acid-tr', cr: 'acid-cr' } };
+let assunto = ''; // assunto aberto na tela estreita: voltar de um baralho devolve o mesmo
 
 function home(v) {
   const D = decks().filter(d => !d.aba), T = tres(allCards()), nwHoje = Math.min(T.nw, Math.max(0, S.st.settings.newPerDay - newToday())), tot = T.rv + T.ap + nwHoje;
   const focus = sessionStorage.getItem('corpus-focus'); sessionStorage.removeItem('corpus-focus');
   const usados = new Set([...GRUPOS.flatMap(g => g[1]), ...FOTOS]), meus = D.filter(d => !usados.has(d.id));
-  const G = GRUPOS.map(([n, ids]) => [n, pendentes(ids.map(id => D.find(d => d.id === id)).filter(Boolean)).map(d => linha(d, '#flashcards-' + d.id)).join('')]);
-  if (meus.length) G.push(['Meus baralhos', pendentes(meus).map(d => linha(d, '#flashcards-' + esc(d.id), d.custom ? `<button class="btn g s" data-del="${esc(d.custom.id)}" aria-label="Excluir o baralho ${esc(d.n)}">Excluir</button>` : '')).join('')]);
-  v.innerHTML = `<h1>Praticar</h1>${abas('flashcards')}
-  <div class="hj"><p class="g">${tot ? `${tot} para hoje` : 'Tudo em dia por hoje'}</p>${tot ? '<a class="btn p" href="#flashcards-tudo">Revisar agora</a>' : ''}</div>
-  ${colunas(G)}
-  <div class="row" style="margin-top:36px;gap:22px"><button class="btn g" id="newCard">Criar cartão</button><button class="btn g" id="newDeck">Criar baralho</button></div>`;
-  $$('[data-del]', v).forEach(b => b.onclick = () => { const d = S.st.custom.decks.find(x => x.id === b.dataset.del); const m = modal(`<h2>Excluir “${esc(d.n)}”?</h2><p class="mut">Os cartões continuam nos outros baralhos.</p><div class="row"><span class="sp"></span><button class="btn g" data-close>Cancelar</button><button class="btn bad" id="ok">Excluir</button></div>`); m.el.querySelector('#ok').onclick = () => { S.st.custom.decks = S.st.custom.decks.filter(x => x.id !== b.dataset.del); save(); m.close(); home(v); toast('Baralho excluído'); }; });
-  $('#newCard', v).onclick = () => cardForm(() => home(v));
-  $('#newDeck', v).onclick = () => deckForm(() => home(v));
+  const G = GRUPOS.map(([n, ids]) => [n, ids.map(id => D.find(d => d.id === id)).filter(Boolean)]); if (meus.length) G.push(['Meus baralhos', meus]);
+  const curto = { 'Sistema nervoso': 'Nervoso', 'Vísceras e regiões': 'Vísceras', 'Meus baralhos': 'Meus' }, todos = G.flatMap(g => g[1]), dono = id => (G.find(g => g[1].some(d => d.id === id)) || G[0])[0];
+  if (!G.some(g => g[0] === assunto)) assunto = dono(maisCheio(todos).id);
+  const lin = d => linha(d, '#flashcards-' + esc(d.id), d.custom ? `<button class="btn g s" data-del="${esc(d.custom.id)}" aria-label="Excluir o baralho ${esc(d.n)}">Excluir</button>` : '');
+  v.innerHTML = `<div class="prt fch"><div class="prt-a"><h1>Praticar</h1>${abas('flashcards')}
+  <div class="hj"><p class="g">${tot ? `${tot} para hoje` : 'Tudo em dia por hoje'}</p>${tot ? '<a class="btn p" href="#flashcards-tudo">Revisar agora</a>' : ''}</div></div>
+  <div class="prt-p"><div id="plc"></div><a class="plc-n" id="plcN" tabindex="-1" aria-hidden="true"></a></div>
+  <div class="prt-b">${seletor(G.map(([n, ds]) => [n, curto[n] || n, hojeEm(ds)]), assunto)}<div class="grs">${G.map(([n, ds]) => `<section data-s="${n}" class="${n === assunto ? 'on' : ''}"><h2>${n}</h2>${pendentes(ds).map(lin).join('')}</section>`).join('')}</div>
+  <div class="row cria"><button class="btn g" id="newCard">Criar cartão</button><button class="btn g" id="newDeck">Criar baralho</button></div></div></div>`;
+  let cur = '';
+  const nome = d => { const g = dono(d.id), t = tres(d.cards), h = t.rv + t.ap; return `<b>${esc(CURTO[d.id] || d.n)}</b><span>${curto[g] || g}, ${h ? `${h} hoje` : `${d.cards.length} cartões`}</span>`; };
+  const muda = id => {
+    if (id === cur) return; const d = todos.find(x => x.id === id); if (!d) return; cur = id; P.mostra(CENA[id] || { f: 'geral' });
+    $$('.prt-b [data-d]', v).forEach(a => a.classList.toggle('foco', a.dataset.d === id)); const n = $('#plcN', v); n.innerHTML = nome(d); n.href = '#flashcards-' + id; n.classList.remove('vem'); n.offsetWidth; n.classList.add('vem');
+  };
+  const doCorpo = (g, k) => g && DO_CORPO[k][g.split('-')[0]];
+  const P = palco($('#plc', v), { ao: (g, k) => { const id = doCorpo(g, k); if (id) { muda(id); location.hash = 'flashcards-' + id; } }, passa: (g, k) => { const id = doCorpo(g, k); id && muda(id); } });
+  const abre = n => { assunto = n; $$('.assu button', v).forEach(b => b.setAttribute('aria-pressed', b.dataset.a === n)); $$('.grs section', v).forEach(s => s.classList.toggle('on', s.dataset.s === n)); muda(maisCheio(G.find(g => g[0] === n)[1]).id); };
+  $$('.assu button', v).forEach(b => b.onclick = () => abre(b.dataset.a)); ligaLista(v, muda); abre(assunto);
+  $$('[data-del]', v).forEach(b => b.onclick = () => { const d = S.st.custom.decks.find(x => x.id === b.dataset.del); const m = modal(`<h2>Excluir “${esc(d.n)}”?</h2><p class="mut">Os cartões continuam nos outros baralhos.</p><div class="row"><span class="sp"></span><button class="btn g" data-close>Cancelar</button><button class="btn bad" id="ok">Excluir</button></div>`); m.el.querySelector('#ok').onclick = () => { S.st.custom.decks = S.st.custom.decks.filter(x => x.id !== b.dataset.del); save(); m.close(); refaz(); toast('Baralho excluído'); }; });
+  const refaz = () => { P.solta(); home(v); };
+  $('#newCard', v).onclick = () => cardForm(refaz);
+  $('#newDeck', v).onclick = () => deckForm(refaz);
   if (focus) { try { const f = JSON.parse(focus); const c = allCards().find(c => c.k === f.key); if (c) browse({ n: 'Resultado da busca', cards: allCards().filter(x => x.k === f.key) }); } catch { } }
+  fimHome = P.solta; return () => fimHome();
 }
+let fimHome = () => { };
 
 // imagens já baixadas e decodificadas (a do cartão, a da resposta e as do próximo), para a troca ser imediata
 const prontas = new Map();

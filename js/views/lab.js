@@ -4,12 +4,13 @@ import { S, save, log, master, setLast } from '../store.js';
 import { frase } from '../frase.js';
 import { layout, pinHTML, margem } from '../pins.js';
 import { buildBank, decks } from '../srs.js';
-import { FOTOS, linha } from './flashcards.js';
+import { FOTOS, linha, hojeEm, pendentes } from './flashcards.js';
+import { seletor } from '../palco.js';
 import { judge, indice } from '../answer.js';
 import { parecidos, explica } from '../quizgen.js';
 import { andamento, relogio, mmss } from '../andamento.js';
 
-let LAB = null, EXTRA = [];
+let LAB = null, EXTRA = [], MESA = { wh: {}, capa: {}, rec: {} }; // medidas e capas de data/mesa.json (oficina/mesa.py)
 const SYS = { cardiovascular: 'Cardiovascular', respiratorio: 'Respiratório', nervoso: 'Nervoso', esqueletico: 'Esquelético', digestorio: 'Digestório', urinario: 'Urinário', 'genital-masc': 'Genital masculino', 'genital-fem': 'Genital feminino', outro: 'Outros sistemas' };
 
 // ---------- peças enviadas (banco do artifact ou, sem conta, IndexedDB local) ----------
@@ -23,6 +24,7 @@ let BASE = null, ENV = null, envT = 0;
 async function base() {
   const L = structuredClone(await load('data/lab.json'));
   for (const x of await Promise.all(['data/lab2.json', 'data/lab3.json', 'data/lab_tronco.json'].map(f => load(f).catch(() => null)))) { if (!x) continue; Object.assign(L.regioes, x.regioes); L.pecas.push(...x.pecas.filter(p => !L.pecas.some(q => q.id === p.id))); Object.assign(L.notas, x.notas || {}); Object.assign(L.dicas, x.dicas || {}); }
+  MESA = await load('data/mesa.json').catch(() => MESA);
   LAB = L; return L.pecas.map(p => ({ ...p, sys: L.regioes[p.r].sys, rn: L.regioes[p.r].n, src: 'gu' }));
 }
 async function doBanco() {
@@ -68,6 +70,7 @@ export async function render(v, arg) {
   if (arg === 'enviar') return enviar(v);
   const p = all.find(x => x.id === arg);
   if (p) return viewer(v, p, all);
+  if (/^r-/.test(arg)) { const ps = all.filter(x => regiao(x) === arg.slice(2)); if (ps.length) return assunto(v, ps); }
   return library(v, all);
 }
 
@@ -79,35 +82,71 @@ function retoma(all) {
 const continua = all => { const g = retoma(all); return g ? `<div class="cont"><a class="lin" href="#laboratorio-agora"><b>Continuar a prova</b><span class="num">${g.res.length} de ${g.items.length}</span></a><button class="btn g s" data-larga>Descartar</button></div>` : ''; };
 const ligaContinua = v => { const b = $('[data-larga]', v); if (b) b.onclick = () => { PROVA.apaga(); b.parentElement.remove(); }; };
 
-// busca, filtro, grupos abertos e altura da página ficam guardados: voltar de uma peça devolve a lista como estava
-const LISTA = { fs: '', fq: '', abertos: new Set(), y: 0 }; let ordem = null;
+// ---------- mesa de peças ----------
+// busca, sistema e altura da página ficam guardados: voltar de uma peça devolve a mesa como estava
+const LISTA = { fs: '', fq: '', y: {}, de: '' }; let ordem = null;
 const N = x => (x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const regiao = p => p.r || 'env ' + p.rn; // as peças enviadas não têm região própria: o grupo é o nome
+const fotos = n => `${n} ${n === 1 ? 'foto' : 'fotos'}`;
+// a foto inteira, com as legendas escritas nela cobertas pelas mesmas tarjas do visualizador
+const medida = (p, r) => { const [w, h] = MESA.wh[p.id] || [4, 5]; return r ? [w * r[2], h * r[3]] : [w, h]; };
+const foto = (p, cedo, r) => { const [w, h] = medida(p, r); return `<span class="ft" style="aspect-ratio:${w}/${h}"><span${r ? ` style="width:${1e4 / r[2]}%;height:${1e4 / r[3]}%;left:${-100 * r[0] / r[2]}%;top:${-100 * r[1] / r[3]}%"` : ''}><img ${cedo ? '' : 'loading="lazy"'} decoding="async" src="${esc(p.img)}" alt="">${p.m.map(m => m.box ? `<i style="left:${m.box[0]}%;top:${m.box[1]}%;width:${m.box[2]}%;height:${m.box[3]}%"></i>` : '').join('')}</span></span>`; };
+// fileiras de peças pousadas na mesma linha, com tamanhos diferentes: a área de cada foto segue o ritmo, a largura segue a proporção dela
+const RITMO = [1.5, .8, 1.15, .9, .85, 1.35, .95, 1.2, .8, 1.45, 1, .9], cabem = () => innerWidth < 700 ? 2 : innerWidth < 1200 ? 3 : 5;
+const item = (x, cedo, st) => `<a class="pm" href="${x.href}" style="${st}">${foto(x.p, cedo, x.rec)}<b>${esc(x.n)}</b>${x.s ? `<span>${esc(x.s)}</span>` : ''}</a>`;
+const lado = (x, k) => { const [w, h] = medida(x.p, x.rec), r = RITMO[k % RITMO.length]; return Math.sqrt(w / h * (w / h < .6 ? Math.min(r, .85) : r)); }; // foto muito alta não domina a fileira
+function mesa(itens, { por = cabem(), ini = 0, cedo = 0, corre = false } = {}) {
+  // no celular, com tudo à vista, cada sistema é uma prateleira que corre para o lado
+  if (corre) return `<div class="fil corre">${itens.map((x, k) => item(x, k < cedo, `width:${(9.6 * lado(x, ini + k)).toFixed(1)}rem`)).join('')}</div>`;
+  const out = []; for (let i = 0; i < itens.length;) {
+    // não deixa uma foto sozinha na última fileira
+    const resta = itens.length - i, n = resta === por + 1 && por > 2 ? por - 1 : Math.min(por, resta), F = itens.slice(i, i + n), W = F.map((x, k) => lado(x, ini + i + k));
+    const soma = Math.max(W.reduce((a, b) => a + b, 0), por * .86); out.push(`<div class="fil" style="--n:${n}">${F.map((x, k) => item(x, i + k < cedo, `--w:${(W[k] / soma).toFixed(4)}`)).join('')}</div>`); i += n;
+  } return out.join('');
+}
+// o título que diz a resposta (foto de poucas estruturas) não vai embaixo da foto; na busca, quem digitou já sabe o nome
+const entrega = p => { const t = norm(p.t); return p.m.length < 4 && p.m.some(m => { const n = norm(m.n); return n && t.includes(n); }); };
+const umaPeca = (p, q) => { const i = q ? p.m.findIndex(m => N(m.n).includes(q)) : -1; return { p, href: '#laboratorio-' + esc(p.id), n: q || !entrega(p) ? p.t : vista(p) || p.rn, s: i >= 0 ? p.m[i].n : `${p.m.length} ${p.m.length > 1 ? 'estruturas' : 'estrutura'}` }; };
+const ordCapa = ps => { const i = Object.keys(MESA.capa).indexOf(regiao(ps[0])); return i < 0 ? 99 : i; };
+const capa = ps => ps.find(p => p.id === MESA.capa[regiao(ps[0])]) || ps.find(p => !p.m.some(m => m.box)) || ps[0];
+// guarda a altura ao abrir uma foto; ao trocar de número de colunas (girar o aparelho), refaz as fileiras
+function vida(v, paint) {
+  const k = location.hash, y = LISTA.y[k]; LISTA.de = k; paint(); if (y) requestAnimationFrame(() => requestAnimationFrame(() => scrollTo(0, y)));
+  const sai = e => { if (e.target.closest('.pm')) LISTA.y[k] = scrollY; }; v.addEventListener('click', sai);
+  let c = cabem(); const gira = () => { if (cabem() !== c) { c = cabem(); paint(); } }; addEventListener('resize', gira);
+  return () => { removeEventListener('resize', gira); if (!location.hash.startsWith('#laboratorio')) LISTA.y = {}; };
+}
 function library(v, all) {
-  const wrong = reviewList(all).length;
-  const D = decks(), fl = FOTOS.map(id => D.find(d => d.id === id)).filter(Boolean);
+  const wrong = reviewList(all).length, D = decks(), fl = FOTOS.map(id => D.find(d => d.id === id)).filter(Boolean), h = hojeEm(fl), SI = [...new Set(all.map(p => p.sys))].sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b));
+  if (LISTA.fs && !SI.includes(LISTA.fs)) LISTA.fs = '';
   v.innerHTML = `<h1>Praticar</h1>${abas('laboratorio')}${continua(all)}
-  <div class="hj"><p class="g">${all.length} peças</p><a class="btn p" href="#laboratorio-prova">Montar prova</a><button class="btn g" id="irp">Buscar peça</button>${wrong ? `<a class="btn g" href="#laboratorio-revisao">Refazer ${wrong} ${wrong === 1 ? 'erro' : 'erros'}</a>` : ''}</div>
-  <h2>Flashcards com fotos</h2><div class="fl2">${fl.map(d => linha(d, '#flashcards-' + d.id)).join('')}</div>
-  <div class="cab"><h2>Peças</h2><input class="in" id="lq" type="search" placeholder="Buscar peça ou estrutura" aria-label="Buscar peça ou estrutura" autocomplete="off" value="${esc(LISTA.fq)}"><select class="in" id="lf" aria-label="Sistema"><option value="">Todos os sistemas</option>${[...new Set(all.map(p => p.sys))].map(s => `<option value="${s}" ${s === LISTA.fs ? 'selected' : ''}>${esc(SYS[s] || s)}</option>`).join('')}</select></div>
+  <div class="hj"><p class="g">${all.length} peças</p><a class="btn p" href="#laboratorio-prova">Montar prova</a>${wrong ? `<a class="btn g" href="#laboratorio-revisao">Refazer ${wrong} ${wrong === 1 ? 'erro' : 'erros'}</a>` : ''}<button class="btn g" id="irf">Cartões com fotos${h ? `, ${h} hoje` : ''}</button></div>
+  <div class="cab">${seletor([['', 'Tudo'], ...SI.map(s => [s, esc(SYS[s] || s)])], LISTA.fs)}<input class="in" id="lq" type="search" placeholder="Buscar peça ou estrutura" aria-label="Buscar peça ou estrutura" autocomplete="off" value="${esc(LISTA.fq)}"></div>
   <div id="lg"></div>
+  <section class="cfo" id="cfo"><h2>Cartões com fotos</h2><div class="fl2">${pendentes(fl).map(d => linha(d, '#flashcards-' + d.id)).join('')}</div></section>
   <div class="row" style="margin-top:36px"><a class="btn g" href="#laboratorio-enviar">Enviar uma peça</a></div>
   <details class="notas-f"><summary>Fontes das fotos</summary><p>${esc(LAB.fonte)} Peças enviadas pela monitoria aparecem aqui junto com as originais.</p></details>`;
-  ligaContinua(v); const abertos = LISTA.abertos;
-  const card = (p, q) => { const i = q ? p.m.findIndex(m => N(m.n).includes(q)) : -1; return `<a class="pc" href="#laboratorio-${esc(p.id)}"><img loading="lazy" decoding="async" src="${esc(p.img)}" alt=""><b>${esc(p.t)}</b><span>${i >= 0 ? `${i + 1}. ${esc(p.m[i].n)}` : `${p.m.length} ${p.m.length > 1 ? 'estruturas' : 'estrutura'}`}</span></a>`; };
-  // sem busca, cada grupo é uma linha que abre as suas fotos; com busca ou sistema escolhido, as fotos aparecem direto
+  ligaContinua(v);
+  // sem busca, uma foto por assunto, separadas por sistema; com busca, as fotos que têm a estrutura
   const paint = () => {
     const q = N(LISTA.fq).trim(), fs = LISTA.fs, pal = q.split(/\s+/);
     ordem = all.filter(p => { if (fs && p.sys !== fs) return false; if (!q) return true; const t = N(p.t + ' ' + p.rn), T = [t, ...p.m.map(m => N(m.n))]; return T.some(x => pal.every(w => x.includes(w))); });
-    const groups = {}; for (const p of ordem) (groups[p.rn] ||= []).push(p); const E = Object.entries(groups);
-    $('#lg', v).innerHTML = !E.length ? '<p class="mut" style="margin:24px 0">Nenhuma peça com esse nome. Tente outra estrutura ou outro sistema.</p>' : q ? `<p class="mut" role="status">${ordem.length === 1 ? '1 peça' : ordem.length + ' peças'}</p>` + E.map(([g, ps]) => `<section class="gp"><h3>${esc(g)}</h3><div class="pecas">${ps.map(p => card(p, q)).join('')}</div></section>`).join('')
-      : E.map(([g, ps]) => { const on = abertos.has(g); return `<section class="ga"><button class="lin" data-g="${esc(g)}" aria-expanded="${on}"><b>${esc(g)}</b><span class="num">${ps.length}</span></button>${on ? `<div class="pecas">${ps.map(p => card(p)).join('')}</div>` : ''}</section>`; }).join('');
+    const g = {}; for (const p of ordem) (g[regiao(p)] ||= []).push(p); const E = Object.values(g), el = $('#lg', v);
+    if (!E.length) { el.innerHTML = '<p class="mut" style="margin:24px 0">Nenhuma peça com esse nome. Tente outra estrutura ou outro sistema.</p>'; return; }
+    if (q) { el.innerHTML = `<p class="mut" role="status">${ordem.length === 1 ? '1 peça' : ordem.length + ' peças'}</p><div class="mesa">${mesa(ordem.map(p => umaPeca(p, q)))}</div>`; return; }
+    let k = 0; el.innerHTML = SI.map(s => [s, E.filter(ps => ps[0].sys === s).sort((a, b) => ordCapa(a) - ordCapa(b))]).filter(x => x[1].length).map(([s, R], j) => { const L = R.map(ps => ({ p: capa(ps), rec: MESA.rec[regiao(ps[0])], href: '#laboratorio-' + (ps.length === 1 ? esc(ps[0].id) : 'r-' + esc(encodeURIComponent(regiao(ps[0])))), n: ps[0].rn, s: fotos(ps.length) })), m = mesa(L, { ini: k, cedo: j ? 0 : 5, corre: !fs && cabem() === 2 && L.length > 2 }); k += 5; return `<section class="sis-m">${fs ? '' : `<h2>${esc(SYS[s] || s)}</h2>`}<div class="mesa">${m}</div></section>`; }).join('');
   };
-  paint(); if (LISTA.y) { const y = LISTA.y; requestAnimationFrame(() => requestAnimationFrame(() => scrollTo(0, y))); }
-  $('#lg', v).onclick = e => { if (e.target.closest('.pc')) LISTA.y = scrollY; const b = e.target.closest('[data-g]'); if (!b) return; const g = b.dataset.g; abertos.has(g) ? abertos.delete(g) : abertos.add(g); paint(); $$('[data-g]', v).find(x => x.dataset.g === g)?.focus({ preventScroll: true }); };
-  $('#irp', v).onclick = () => { $('.cab', v).scrollIntoView({ behavior: 'smooth' }); $('#lq', v).focus({ preventScroll: true }); };
+  $('#irf', v).onclick = () => $('#cfo', v).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   let tq; $('#lq', v).oninput = e => { clearTimeout(tq); const x = e.target.value; tq = setTimeout(() => { LISTA.fq = x; paint(); }, 120); };
-  $('#lf', v).onchange = e => { LISTA.fs = e.target.value; paint(); };
-  return () => { clearTimeout(tq); if (!location.hash.startsWith('#laboratorio-')) LISTA.y = 0; };
+  $$('.assu button', v).forEach(b => b.onclick = () => { LISTA.fs = b.dataset.a; $$('.assu button', v).forEach(x => x.setAttribute('aria-pressed', x === b)); paint(); });
+  $('.assu [aria-pressed=true]', v)?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  const fim = vida(v, paint); return () => { clearTimeout(tq); fim(); };
+}
+const ORD = ['cardiovascular', 'respiratorio', 'nervoso', 'esqueletico', 'digestorio', 'urinario', 'genital-masc', 'genital-fem', 'outro'];
+// todas as fotos de um assunto
+function assunto(v, ps) {
+  v.innerHTML = `<a class="volta" href="#laboratorio">Peças</a><h1 class="nome">${esc(ps[0].rn)}</h1><p class="mut">${fotos(ps.length)}</p><div class="mesa as" id="lg"></div>`; ordem = null;
+  return vida(v, () => { $('#lg', v).innerHTML = mesa(ps.map(p => umaPeca(p)), { cedo: 4 }); });
 }
 
 // ---------- palco com zoom e arraste ----------
@@ -168,7 +207,7 @@ async function viewer(v, p, all) {
   const key3d = n => { const k = norm(n); const s = Object.entries(st.s).find(([, x]) => norm(x.n) === k); return s ? s[0] : (mu.m.find(m => norm(m.n) === k) || {}).id; };
   const fila = ordem && ordem.length > 1 && ordem.some(x => x.id === p.id) ? ordem : all, idx = fila.findIndex(x => x.id === p.id), prev = fila[(idx - 1 + fila.length) % fila.length], next = fila[(idx + 1) % fila.length];
   let mode = ultimoModo, cur = null; const done = {};
-  v.innerHTML = `<div class="vz"><a class="volta" href="#laboratorio">Peças</a><h1 id="pt">${esc(p.t)}</h1><nav><a class="btn g s" href="#laboratorio-${esc(prev.id)}">Anterior</a><a class="btn g s" href="#laboratorio-${esc(next.id)}">Próxima</a>${p.src !== 'gu' && (S.canEdit || p.src === 'local') ? '<button class="btn g s" id="delp">Remover</button>' : ''}</nav></div>
+  v.innerHTML = `<div class="vz"><a class="volta" href="${esc(LISTA.de || (all.filter(x => regiao(x) === regiao(p)).length > 1 ? '#laboratorio-r-' + encodeURIComponent(regiao(p)) : '#laboratorio'))}">Peças</a><h1 id="pt" class="nome">${esc(p.t)}</h1><nav><a class="btn g s" href="#laboratorio-${esc(prev.id)}">Anterior</a><a class="btn g s" href="#laboratorio-${esc(next.id)}">Próxima</a>${p.src !== 'gu' && (S.canEdit || p.src === 'local') ? '<button class="btn g s" id="delp">Remover</button>' : ''}</nav></div>
   <div class="lab"><div id="stg"></div><div class="panel" id="pn"></div></div>`;
   let digitou = false; const abre = i => { cur = i; S2.T.sel = i; if (mode === 'estudo') { const R = (S2.T.reveal ||= {}); const c = $('#stg .stagecap', v);
     // segundo toque no mesmo número: esconde o nome de novo
@@ -254,10 +293,13 @@ function reviewList(all) {
 let fimEst = null;
 function prova(v, all) {
   const sysList = [...new Set(all.map(p => p.sys))], cfg = PCFG;
-  v.innerHTML = `<a class="volta" href="#laboratorio">Prova prática</a>${continua(all)}<div id="fr"></div>`; ligaContinua(v);
+  v.innerHTML = `<a class="volta" href="#laboratorio">Prova prática</a>${continua(all)}<div id="fr"></div><div class="mesa mt" id="mt" aria-hidden="true"></div>`; ligaContinua(v);
+  // as peças que podem cair, conforme o sistema escolhido
+  const amostra = () => { const g = {}; for (const p of all) if (!cfg.s.length || cfg.s.includes(p.sys)) (g[p.sys] ||= {})[regiao(p)] ||= p; const F = Object.values(g).map(x => Object.values(x)), L = []; for (let i = 0; L.length < 12 && F.some(f => f[i]); i++) for (const f of F) f[i] && L.push(f[i]); const n = innerWidth < 700 ? 3 : 5; return mesa(L.slice(0, n).map(p => { const c = capa(all.filter(x => regiao(x) === regiao(p))); return { p: c, rec: MESA.rec[regiao(p)], href: '', n: '' }; }), { por: n, cedo: n }).replace(/<a class="pm" href=""/g, '<div class="pm"').replace(/<b><\/b><\/a>/g, '</div>'); };
   const paint = () => {
     frase($('#fr', v), ['Quero uma prova com ', { k: 'n', ops: [[10, '10 estações'], [20, '20 estações'], [30, '30 estações']] }, ' de ', { k: 's', multi: true, vazio: 'todos os sistemas', ops: sysList.map(s => [s, s === 'outro' ? 'outros sistemas' : 'sistema ' + (SYS[s] || s).toLowerCase()]) }, ', com ', { k: 't', ops: [[30, '30 segundos cada'], [60, '1 minuto cada'], [90, '1 minuto e meio cada'], [0, 'tempo livre']] }, '.'], cfg, paint);
     $('#fr', v).insertAdjacentHTML('beforeend', '<button class="btn p lg" id="go">Começar a prova</button><p class="mut" style="margin-top:18px">A correção aparece no final.</p>');
+    $('#mt', v).innerHTML = amostra();
     $('#go', v).onclick = () => {
       // uma estação por foto enquanto houver fotos, e a mesma estrutura não cai duas vezes
       const P = shuffle(all.filter(p => !cfg.s.length || cfg.s.includes(p.sys)).flatMap(p => p.m.map((_, i) => ({ p, i })))), items = [], nomes = new Set(), fotos = new Set();
