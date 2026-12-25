@@ -1,9 +1,11 @@
 // Anatomia Teórica: catálogo por sistemas e leitor de módulos.
-import { $, $$, esc, ic, load, loadText, toast, modal, SECS as SECS0, peca, sisNome, suave, fatias } from '../core.js';
+import { $, $$, esc, ic, load, loadText, toast, modal, SECS as SECS0, sisNome, fatias, fonte } from '../core.js';
 import { S, save, setLast, log } from '../store.js';
 import { fixation, guFixation } from '../quizgen.js';
 import { qHTML, bindQ, isRight } from '../qview.js';
 import { amplia } from '../zoom.js';
+import { corpo as figCorpo } from '../corpo.js';
+import { PECAS, CORPO, pecaDaSecao } from './teoria_pecas.js';
 
 const SECS = SECS0;
 
@@ -14,26 +16,73 @@ export async function render(v, arg) {
 }
 
 const icone = (M, n) => M.icones && M.icones[n] ? `<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${M.icones[n]}</svg>` : '';
-function catalog(v, M) {
-  const p = id => Math.min(100, (S.st.theory[id] || {}).p || 0);
-  const cats = M.cats.filter(c => M.mods.some(m => m.cat === c.id));
-  const ult = S.st.last && String(S.st.last.route).startsWith('teoria-') ? (M.mods.find(m => 'teoria-' + m.id === S.st.last.route) || {}).cat : null;
-  let sel = sessionStorage.getItem('corpus-cat') || ult || 'esqueletico'; if (!cats.some(c => c.id === sel)) sel = cats[0].id;
-  const est = m => p(m.id) >= 90 ? 'Lido' : p(m.id) ? `${p(m.id)}% lido` : `${m.min} min`;
-  const mods = c => M.mods.filter(m => m.cat === c.id).map(m => `<a class="mod" href="#teoria-${m.id}">${icone(M, m.ic)}<b>${esc(m.t)}</b><span class="num">${est(m)}</span></a>`).join('');
-  const mq = matchMedia('(max-width:759px)');
-  v.innerHTML = `<div class="teo"><section><h1>Teoria</h1><div id="tl"></div></section><div class="peca" id="pc"></div></div>`;
-  const paint = foco => {
-    const c = cats.find(x => x.id === sel);
-    $('#tl', v).innerHTML = mq.matches
-      ? `<div class="acc">${cats.map(x => `<button data-c="${x.id}" aria-expanded="${x.id === sel}">${icone(M, x.ic)}${esc(sisNome(x.n))}</button>${x.id === sel ? `<div class="mods">${mods(x)}</div>` : ''}`).join('')}</div>`
-      : `<div class="tcol"><nav class="sis" aria-label="Sistemas">${cats.map(x => `<button data-c="${x.id}" class="${x.id === sel ? 'on' : ''}" aria-pressed="${x.id === sel}">${icone(M, x.ic)}${esc(sisNome(x.n))}</button>`).join('')}</nav><div class="mods"><h2>${esc(c ? c.n : '')}</h2>${c ? mods(c) : ''}</div></div>`;
-    if (foco) $(`[data-c="${foco}"]`, v)?.focus({ preventScroll: true });
-    if (sel && !mq.matches) peca($('#pc', v), sel, { topo: 76, href: '#atlas', nome: false });
+
+// ---------- a peça que acende ----------
+// O gesso é a própria imagem com o coral apagado (filtro #gesso); o coral entra por cima. Um host, uma peça por vez, troca no lugar.
+const GESSO = '<svg class="sr" aria-hidden="true"><filter id="gesso" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0 .968 0 0 0 0 .945 0 0 0 0 0 0 0 1 0"/></filter></svg>';
+const mapaCorpo = q => { const [tp, g] = [q[0], q.slice(2)]; return { tp, gs: g.split('+') }; };
+async function daPeca(q) {
+  if (q.startsWith('f:')) { const f = (await load('data/figuras.json'))[q.slice(2)]; return f && { ...f, src: f.img, n: '', fig: true }; }
+  const c = (await load('data/cadaver.json')).cards.find(x => x.id === 'cva:' + q); return c && { src: await fonte(c.img), w: 800, h: 640, n: c.n, go: c.go };
+}
+// posição de uma figura de sistema no painel: a que tem corte sangra pela borda; as outras cabem inteiras
+function assenta(host, f, els) {
+  const pos = () => {
+    const W = host.clientWidth, H = host.clientHeight; if (!W || !H) return; const R = f.w / f.h, [ct, cb] = f.corte || [], pd = f.corte ? 0 : W < 480 ? 14 : 44; let h = Math.min(H - pd * 2, (W - pd * 2) / R), y = (H - h) / 2;
+    if (f.corte) { h = Math.min(H * 2.4, Math.max(H, W * .5 / R), W * (ct && cb ? 1.05 : .94) / R); y = ct && cb ? Math.min(0, Math.max(H - h, H * .5 - f.pt[1] * h)) : ct ? 0 : H - h; if (!cb && h > H - 28) h = H - 28; }
+    els.forEach(i => i.style.cssText = `width:${h * R}px;height:${h}px;left:${(W - h * R) / 2}px;top:${y}px`);
   };
-  $('#tl', v).onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; const id = b.dataset.c; sel = mq.matches && sel === id ? '' : id; sessionStorage.setItem('corpus-cat', id); suave(() => paint(id)); };
-  const troca = () => { sel ||= cats[0].id; paint(); }; mq.addEventListener('change', troca); paint();
-  return () => mq.removeEventListener('change', troca);
+  pos(); const ro = new ResizeObserver(pos); ro.observe(host); return () => ro.disconnect();
+}
+// host: painel; mostra(q, nome) troca a peça. q vazio apaga.
+function palco(host, { vistas = null, perto = false, nomes = true } = {}) {
+  let vez = 0, cur = null, qAtual; const tira = o => { if (!o) return; o.el.classList.remove('viva'); setTimeout(() => { o.solta && o.solta(); o.el.remove(); }, 260); };
+  const mostra = async q => {
+    if (q === qAtual) return; qAtual = q; const n = ++vez; if (!q) { tira(cur); cur = null; return; }
+    const co = /^[mo]\./.test(q) ? mapaCorpo(q) : null;
+    if (co && cur && cur.c && cur.tp === co.tp) { acendeCorpo(cur, co); return; }
+    const el = document.createElement('div'); el.className = 'pza'; const novo = { el };
+    try {
+      if (co) { const h = document.createElement('div'); el.append(h); host.append(el); h.className = 'corpao'; const vs = vistas || [vistaDe(co)]; novo.tp = co.tp; novo.c = await figCorpo(h, { tipo: co.tp, vistas: vs, folga: vistas ? 34 : perto ? 12 : 20 }); novo.solta = () => novo.c && novo.c.solta(); if (novo.c) acendeCorpo(novo, co); }
+      else {
+        const f = await daPeca(q); if (!f || n !== vez) return; const g = new Image(), c = new Image(); g.className = 'apag'; c.className = 'aceso'; g.alt = c.alt = ''; g.src = c.src = f.src; await g.decode(); if (n !== vez) return;
+        el.append(g, c); if (nomes && f.n) el.insertAdjacentHTML('beforeend', `<a class="pznm" href="${f.go || '#atlas'}">${esc(f.n)}</a>`); host.append(el);
+        if (f.fig) { el.classList.add('fig', ...(f.corte ? [f.corte[0] && 'ct'].filter(Boolean) : [])); novo.solta = assenta(el, f, [g, c]); }
+      }
+    } catch { el.remove(); return; }
+    if (n !== vez || !host.isConnected) { novo.solta && novo.solta(); el.remove(); return; }
+    tira(cur); cur = novo; el.offsetWidth; el.classList.add('viva');
+  };
+  const vistaDe = ({ gs }) => gs.some(g => /ms-(dorso|escapular|post-ext)|mi-(glutea|post-coxa)|tr-dorso/.test(g)) ? 'c' : 'f';
+  const acendeCorpo = (o, co) => { if (!o.c) return; if (!vistas) { const f = vistaDe(co); if (o.c.vista() !== f) o.c.vira(f); } if (perto) { o.el.classList.toggle('alto', !/^mi/.test(co.gs[0])); o.el.classList.toggle('baixo', /^mi/.test(co.gs[0])); } requestAnimationFrame(() => o.c.acende(co.gs)); };
+  return { mostra, solta() { vez++; cur && cur.solta && cur.solta(); } };
+}
+
+function catalog(v, M) {
+  const th = id => S.st.theory[id] || {}, p = id => Math.min(100, th(id).p || 0);
+  const cats = M.cats.filter(c => M.mods.some(m => m.cat === c.id)), noMeio = m => m && p(m.id) < 90 && (p(m.id) > 0 || th(m.id).s !== undefined);
+  // onde a pessoa parou: o último módulo aberto; se ele já foi lido, o mais recente ainda pela metade
+  const ultM = S.st.last && M.mods.find(m => 'teoria-' + m.id === S.st.last.route), segue = noMeio(ultM) ? ultM : M.mods.filter(noMeio).sort((a, b) => (th(b.id).t || 0) - (th(a.id).t || 0))[0];
+  let sel = sessionStorage.getItem('corpus-cat') || (ultM || {}).cat || 'esqueletico'; if (!cats.some(c => c.id === sel)) sel = cats[0].id;
+  const est = m => p(m.id) >= 90 ? 'Lido' : p(m.id) ? `${p(m.id)}% lido` : `${m.min} min`;
+  const mq = matchMedia('(max-width:1000px)');
+  v.innerHTML = `${GESSO}<div class="teo"><h1 class="sr">Teoria</h1><nav class="sis" aria-label="Sistemas">${cats.map(x => `<button data-c="${x.id}">${icone(M, x.ic)}<span>${esc(sisNome(x.n))}</span></button>`).join('')}</nav><section class="teo-m" id="tl"></section><div class="teo-p" id="pc"></div></div>`;
+  let pl; const lista = c => M.mods.filter(m => m.cat === c), cq = m => m && CORPO[m.id] ? (m.cat === 'muscular' ? 'm.' : 'o.') + CORPO[m.id] : '';
+  // a região acesa em repouso é a do próximo módulo a ler
+  const alvo = () => { const L = lista(sel); return cq(L.find(m => m === segue) || L.find(m => p(m.id) < 90) || L[0]); };
+  const acende = m => pl.mostra((m && cq(m)) || alvo() || 'f:' + sel);
+  const paint = () => {
+    const c = cats.find(x => x.id === sel), nm = sisNome(c.n);
+    $('#tl', v).innerHTML = `<h2 class="nomao">${esc(nm)}</h2>${segue ? `<a class="segue" href="#teoria-${segue.id}"><span class="btn p">Continuar</span><span><b>${esc(segue.t)}</b><span class="num">${p(segue.id) ? p(segue.id) + '% lido' : segue.min + ' min'}</span></span></a>` : ''}<div class="mods">${lista(sel).map(m => `<a class="mod" data-m="${m.id}" href="#teoria-${m.id}">${icone(M, m.ic)}<b>${esc(m.t)}</b><span class="num">${est(m)}</span></a>`).join('')}</div>`;
+    $$('.sis button', v).forEach(b => { const on = b.dataset.c === sel; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    acende();
+  };
+  const monta = () => { pl && pl.solta(); $('#pc', v).innerHTML = ''; pl = palco($('#pc', v), mq.matches ? { nomes: false, perto: true } : { nomes: false, vistas: ['f', 'c'] }); };
+  $('.sis', v).onclick = e => { const b = e.target.closest('[data-c]'); if (!b || b.dataset.c === sel) return; sel = b.dataset.c; sessionStorage.setItem('corpus-cat', sel); paint(); if (mq.matches) scrollTo({ top: 0, behavior: 'auto' }); };
+  const tl = $('#tl', v), passa = e => { const a = e.target.closest?.('[data-m]'); if (a) acende(M.mods.find(m => m.id === a.dataset.m)); };
+  tl.addEventListener('pointerover', passa); tl.addEventListener('focusin', passa); tl.addEventListener('pointerleave', () => acende());
+  const troca = () => { monta(); acende(); }; mq.addEventListener('change', troca); monta(); paint();
+  return () => { mq.removeEventListener('change', troca); pl.solta(); };
 }
 
 // ---------- tabelas geradas do banco ----------
@@ -102,8 +151,9 @@ async function reader(v, m, M) {
     for (const [k, t] of SECS) if (m.doc ? fica.has(k) && (m[k] || (k === 'tabelas' && dirs)) : m[k]) partes.push([k, String(m[k]).includes('[[cortes]]') || (k === 'tabelas' && dirs.includes('[[cortes]]')) ? 'Cortes para explorar' : t, k === 'fix' ? null : k === 'resumo' ? () => `<ul class="resumo">${m.resumo.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : async () => `<div class="${k === 'intro' ? 'lede' : 'prose'}">${await expand((k === 'tabelas' && dirs ? dirs + '\n' : '') + (m[k] || ''))}</div>`]);
   }
   const prox = seguinte(M, m), lido = () => ((S.st.theory[m.id] || {}).p || 0) >= 90;
-  v.innerHTML = `<div class="barl"><a class="volta" href="#teoria">${ic('arrowl')}Voltar</a><button class="cme" hidden>Ir ao começo</button><button id="tocfab" aria-haspopup="dialog"><span>Seções</span>${ic('chev')}</button></div><div class="reader"><nav class="toc" id="toc" aria-label="Seções"></nav><article class="doc" id="doc"><h1>${esc(m.t)}</h1><p class="mut">${esc(m.aula || cat.n)}</p>${url ? '<section id="s-doc"></section>' : ''}${partes.map(([k, t, f]) => `<section id="s-${k}"><h2>${esc(t)}</h2>${f ? '<div data-pt></div>' : questoes}</section>`).join('')}
-    <footer class="fim"><a class="btn p" href="#flashcards${deck(m) ? '-' + deck(m) : ''}">Praticar</a><button class="btn g" id="done"></button><button class="btn g" id="askai" data-ai>Perguntar ao assistente</button>${prox ? `<a class="lin" href="#teoria-${prox.id}"><span>A seguir</span><b>${esc(prox.t)}</b><span class="num">${prox.min} min</span></a>` : ''}</footer></article></div>`;
+  const pecas = PECAS[m.id];
+  v.innerHTML = `${pecas ? GESSO : ''}<div class="barl"><a class="volta" href="#teoria">${ic('arrowl')}Voltar</a><button class="cme" hidden>Ir ao começo</button><button id="tocfab" aria-haspopup="dialog"><span>Seções</span>${ic('chev')}</button></div><div class="reader${pecas ? ' peca3' : ''}"><nav class="toc" id="toc" aria-label="Seções"></nav><article class="doc" id="doc"><header class="abre${m.t.length > 45 ? ' longo' : ''}">${pecas && pecas._ ? '<div class="abre-p" id="ap" aria-hidden="true"></div>' : ''}<h1>${esc(m.t)}</h1><p class="mut">${esc(m.aula || cat.n)}<span class="num" id="anda"></span></p></header>${url ? '<section id="s-doc"></section>' : ''}${partes.map(([k, t, f]) => `<section id="s-${k}"><h2>${esc(t)}</h2>${f ? '<div data-pt></div>' : questoes}</section>`).join('')}
+    <footer class="fim"><a class="btn p" href="#flashcards${deck(m) ? '-' + deck(m) : ''}">Praticar</a><button class="btn g" id="done"></button><button class="btn g" id="askai" data-ai>Perguntar ao assistente</button>${prox ? `<a class="lin" href="#teoria-${prox.id}"><span>A seguir</span><b>${esc(prox.t)}</b><span class="num">${prox.min} min</span></a>` : ''}</footer></article>${pecas ? '<aside class="faixa" id="lado"></aside>' : ''}</div>`;
   let adiadas = [];
   if (url) {
     // resumo num shadow DOM com o próprio CSS, para as classes dele (.sec, .toc, .chip, .tag...) não se misturarem com as do app
@@ -134,7 +184,7 @@ async function reader(v, m, M) {
   const solta = (ate = adiadas.length) => { for (const x of adiadas.splice(0, ate)) x.classList.remove('adia'); };
   // sumário: as seções do próprio resumo e, depois, tabelas, imagens e questões
   const itens = [];
-  if (url) sr.querySelectorAll('section h2').forEach(h => { const c = h.cloneNode(true); c.querySelectorAll('.num').forEach(x => x.remove()); const t = c.textContent.trim().split(/:| · /)[0]; if (t) itens.push([h.closest('section'), t, true]); });
+  if (url) sr.querySelectorAll('section h2').forEach(h => { const c = h.cloneNode(true); c.querySelectorAll('.num').forEach(x => x.remove()); const T = c.textContent.trim(), t = T.split(/:| · /)[0]; h.dataset.t = T; if (t) itens.push([h.closest('section'), t, true]); });
   $$('#doc>section', v).forEach(x => { if (x.id !== 's-doc') itens.push([x, x.querySelector('h2').textContent.trim(), false]); });
   const lst = on => itens.map(([, t], i) => `<button data-i="${i}"${i === on ? ' class="on" aria-current="true"' : ''}>${esc(t)}</button>`).join('');
   toc.innerHTML = `<a class="volta" href="#teoria">${ic('arrowl')}Voltar</a><b>${esc(m.t)}</b><button class="cme" hidden>Ir ao começo</button>${lst()}`;
@@ -154,9 +204,24 @@ async function reader(v, m, M) {
   toc.onclick = e => { const b = e.target.closest('[data-i]'); if (b) vai(+b.dataset.i); };
   let atual = -1;
   $('#tocfab', v).onclick = () => { const mm = modal(`<div class="row"><h2 style="flex:1">Seções</h2><button class="btn g" data-close>Fechar</button></div><nav class="tocsheet">${lst(atual)}</nav>`); mm.el.querySelector('.on')?.scrollIntoView({ block: 'center' }); mm.el.querySelector('.tocsheet').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { mm.close(); vai(+b.dataset.i); } }; };
-  const pintaFim = () => { const b = $('#done', v); b.textContent = lido() ? 'Lido' : 'Marcar como lido'; b.disabled = lido(); };
+  const pintaFim = () => { const b = $('#done', v); b.textContent = lido() ? 'Lido' : 'Marcar como lido'; b.disabled = lido(); const q = Math.min(100, (S.st.theory[m.id] || {}).p || 0); $('#anda', v).textContent = q >= 90 ? 'Lido' : q ? q + '% lido' : m.min + ' min'; };
   pintaFim(); $('#done', v).onclick = () => { S.st.theory[m.id] = { p: 100, t: Date.now() }; save(); toast('Módulo marcado como lido'); pintaFim(); };
   $('#askai', v).onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Faça uma revisão objetiva do tema "${m.t}" para a prova de anatomia, destacando o que mais cai.`); };
+
+  // ---------- a peça que acompanha a leitura ----------
+  // só depois do texto na tela; troca quando a rolagem assenta numa seção, para não piscar em rolagem rápida
+  const larga = matchMedia('(min-width:1001px)'); let pl = null, plOnde = null, tPeca = 0;
+  const pecaDe = i => i < 0 ? pecas._ : itens[i] && itens[i][2] ? pecaDaSecao(m.id, itens[i][0].querySelector('h2').dataset.t) : '';
+  const poePeca = () => {
+    if (!pecas || !doc.isConnected) return; const onde = $(larga.matches ? '#lado' : '#ap', v); if (!onde) return;
+    if (plOnde !== onde) { pl && pl.solta(); if (plOnde) plOnde.innerHTML = ''; plOnde = onde; pl = palco(onde, larga.matches ? {} : { nomes: false, perto: true }); }
+    pl.mostra(larga.matches ? pecaDe(atual) : pecas._);
+  };
+  const acompanha = () => { clearTimeout(tPeca); tPeca = setTimeout(poePeca, 160); };
+  larga.addEventListener('change', acompanha);
+  // esquema largo passando ao lado da peça: ela dá lugar a ele
+  const largos = new Set(), olha = new IntersectionObserver(L => { L.forEach(e => e.isIntersecting ? largos.add(e.target) : largos.delete(e.target)); $('#lado', v)?.classList.toggle('sai', largos.size > 0); }, { rootMargin: '-12% 0px -14%' });
+  if (pecas && sr) sr.querySelectorAll('figure.fig:has(.sx)').forEach(f => olha.observe(f));
 
   // ---------- progresso e ponto de parada ----------
   // theory[id] = { p: % lida, t: quando, s: ponto de parada (opcional) = seção + fração dela, que vale em qualquer largura de tela }
@@ -176,7 +241,7 @@ async function reader(v, m, M) {
     if (pronto && p > c.p + 4) { S.st.theory[m.id] = { ...c, p: p >= 96 ? 100 : p, t: Date.now() }; save(); pintaFim(); }
     let on = -1; itens.forEach(([el], i) => { if (el.getBoundingClientRect().top < 160) on = i; }); if (pronto && scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4) on = itens.length - 1;
     if (!cme.hidden && (scrollY < innerHeight || Math.abs(scrollY - de) > innerHeight * 3)) mostraCme(false);
-    if (on === atual) return; atual = on; $('#tocfab span', v).textContent = on < 0 ? 'Seções' : itens[on][1];
+    if (on === atual) return; atual = on; acompanha(); $('#tocfab span', v).textContent = on < 0 ? 'Seções' : itens[on][1];
     $$('[data-i]', toc).forEach((b, i) => { b.classList.toggle('on', i === on); i === on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'); if (i === on) { const a = b.offsetTop; if (a < toc.scrollTop || a + b.offsetHeight > toc.scrollTop + toc.clientHeight) toc.scrollTop = a - toc.clientHeight / 2; } });
   };
   const rola = () => { mexeu = true; quadro ||= requestAnimationFrame(mede); clearTimeout(tGuarda); tGuarda = setTimeout(guarda, 2000); };
@@ -196,7 +261,7 @@ async function reader(v, m, M) {
   // impressão: tudo medido e todas as figuras carregadas
   const imprime = () => { solta(); [...$$('img', v), ...(sr ? sr.querySelectorAll('img') : [])].forEach(i => i.loading = 'eager'); };
   addEventListener('scroll', rola, { passive: true }); addEventListener('beforeprint', imprime); document.addEventListener('visibilitychange', escondeu); addEventListener('popstate', saindo); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, toque, { passive: true });
-  volta();
+  volta(); requestAnimationFrame(() => setTimeout(() => { mede(); acompanha(); }));
   (async () => { await new Promise(ok => setTimeout(ok, 450)); const vez = fatias(8); while (adiadas.length && doc.isConnected) { const x = adiadas[0]; solta(1); x.getBoundingClientRect(); await vez(); } await cheio; pronto = true; rola(); })();
 
   // ---------- questões ----------
@@ -209,5 +274,5 @@ async function reader(v, m, M) {
     };
     paint();
   })().catch(e => { console.warn(e); const b = $('#fixq', v); if (b) b.innerHTML = '<p class="mut">As questões não carregaram. Abra o módulo de novo com internet.</p>'; });
-  return () => { if (!foi) guarda(); foi = true; removeEventListener('popstate', saindo); clearTimeout(tGuarda); cancelAnimationFrame(quadro); removeEventListener('scroll', rola); removeEventListener('beforeprint', imprime); document.removeEventListener('visibilitychange', escondeu); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) removeEventListener(t, toque); };
+  return () => { if (!foi) guarda(); foi = true; removeEventListener('popstate', saindo); clearTimeout(tGuarda); cancelAnimationFrame(quadro); clearTimeout(tPeca); olha.disconnect(); larga.removeEventListener('change', acompanha); pl && pl.solta(); removeEventListener('scroll', rola); removeEventListener('beforeprint', imprime); document.removeEventListener('visibilitychange', escondeu); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) removeEventListener(t, toque); };
 }

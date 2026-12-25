@@ -301,8 +301,6 @@
 .res ol.seq>li:last-child{border-bottom:0}
 
 .res ol.seq>li::before{content:counter(s);position:absolute;left:0;top:6px;width:22px;height:22px;border:1.5px solid var(--ink);border-radius:50%;font-size:12px;font-weight:700;text-align:center;line-height:20px}
-.res h2{text-transform:none!important;letter-spacing:-.015em!important;font-size:22px!important;font-weight:650!important;font-family:var(--fu)!important}
-.res h3{text-transform:none!important;letter-spacing:-.01em!important;font-size:17px!important;font-family:var(--fu)!important}
 .res section{box-shadow:none}
 .res .fig svg,.res img{max-width:100%;height:auto}
 .res table{width:100%;border-collapse:collapse;font:14px/1.5 var(--fu)}
@@ -310,12 +308,12 @@
 
 /* GESSO E CORAL (dez/2026): os resumos seguem a interface nova: sem caixas coloridas, sem caixa-alta, texto na coluna e tabelas em fios */
 .res.res{font:450 18px/1.6 var(--fr);color:var(--ink)}
-.res.res section{background:none;border:0;border-radius:0;padding:0;margin:0 0 60px}
+.res.res section{background:none;border:0;border-radius:0;padding:0;margin:0 0 104px}
 .res.res .toc,.res.res .legend,.res.res .cover .sub{display:none}
-.res.res .cover{margin-bottom:44px}.res.res .cover .meta{font:450 15px/1.55 var(--fu);color:var(--mut);max-width:66ch;margin-bottom:22px}
+.res.res .cover{margin-bottom:88px}.res.res .cover .meta{font:450 15px/1.55 var(--fu);color:var(--mut);max-width:66ch;margin-bottom:22px}
 .res.res .cover-grid{display:block}
-.res.res h2{font:620 28px/1.2 var(--fu);letter-spacing:-.02em;text-transform:none;display:block;margin:0 0 18px;scroll-margin-top:90px}.res.res .num{display:none}
-.res.res h3{font:620 21px/1.3 var(--fu);letter-spacing:-.012em;text-transform:none;margin:32px 0 10px}.res.res h4{font:620 17px/1.35 var(--fu);margin:28px 0 8px}
+.res.res h2{font:560 40px/1.06 var(--fr);letter-spacing:-.025em;text-transform:none;text-wrap:balance;display:block;margin:0 0 22px;scroll-margin-top:90px}.res.res .num{display:none}
+.res.res h3{font:600 25px/1.2 var(--fr);letter-spacing:-.015em;text-transform:none;margin:48px 0 12px}.res.res h4{font:640 17px/1.35 var(--fu);margin:32px 0 8px}
 .res.res p,.res.res ul,.res.res ol{max-width:66ch;margin-bottom:.75em}.res.res li{margin:5px 0}
 .res.res .tag{font:640 15px/1.4 var(--fu);letter-spacing:0;text-transform:none;color:var(--ink)!important;margin-bottom:4px}
 .res.res .box{background:none!important;border:0;border-radius:0;padding:14px 0 0;border-top:1px solid var(--line);margin:26px 0;font-size:17px;color:var(--ink2)}
@@ -323,14 +321,14 @@
 .res.res .grid2,.res.res .grid3{gap:0 40px}
 .res.res table{font:450 14.5px/1.45 var(--fu);width:100%;background:none;border:0}.res.res th{background:none;color:var(--mut);font:600 14px/1.35 var(--fu);text-transform:none;letter-spacing:0;text-align:left;border:0;border-bottom:1px solid var(--line2);padding:10px 14px 10px 0}
 .res.res td,.res.res td[class^="g-"]{background:none;border:0;border-bottom:1px solid var(--line);padding:12px 14px 12px 0;vertical-align:top;color:var(--ink)}.res.res td:first-child{font-weight:620}
-.res.res .tblwrap{border:0;border-radius:0;margin:14px 0 26px}
+.res.res .tblwrap{border:0;border-radius:0;margin:20px 0 34px}
 .res.res .chip,.res.res .mini{background:none;border:0;padding:0;color:inherit;font:inherit}
 .res.res a.atl{background:none;padding:0;border-radius:0;font:600 14px/1.3 var(--fu);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--bd)}.res.res a.atl::before{display:none}
 .res.res .var{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:14px 0 0;color:var(--ink2);font:450 16px/1.55 var(--fr)}.res.res .var::before{font:640 15px/1.4 var(--fu);letter-spacing:0;text-transform:none;color:var(--ink)}
-.res.res figure.fig{margin:30px 0;border:0;background:none;padding:0;box-shadow:none}.res.res figure.fig>img{border:0;border-radius:0;background:#f4f1ea}.res.res .fig svg{border-radius:0}.res.res figcaption{font:450 14px/1.5 var(--fu);color:var(--mut);text-align:left!important;margin-top:10px;max-width:70ch}
+.res.res figure.fig{margin:40px 0;border:0;background:none;padding:0;box-shadow:none}.res.res figure.fig>img{border:0;border-radius:0;background:#f4f1ea}.res.res .fig svg{border-radius:0}.res.res figcaption{font:450 14px/1.5 var(--fu);color:var(--mut);text-align:left!important;margin-top:10px;max-width:70ch}
 .res.res .ideias{border:0;background:none;padding:0;margin:0}.res.res .ideias ol{padding-left:1.25em}.res.res .cover-grid:empty{display:none}
 .res.res .note{font:450 15px/1.5 var(--fu);color:var(--mut)}
-@media (max-width:720px){.res.res{font-size:17.5px}.res.res h2{font-size:25px}.res.res .box.key{padding:16px 18px;font-size:17px}}
+@media (max-width:720px){.res.res{font-size:17.5px}.res.res section{margin-bottom:76px}.res.res .cover{margin-bottom:64px}.res.res h2{font-size:31px}.res.res h3{font-size:22px;margin-top:38px}.res.res .box.key{padding:16px 18px;font-size:17px}}
 .res.res table th,.res.res table.dense th,.res.res.neutro table.dense th{background:none;color:var(--mut);border:0;border-bottom:1px solid var(--line2);padding:10px 14px 10px 0;border-radius:0}
 .res.res table td,.res.res table.dense td{padding:12px 14px 12px 0;line-height:1.45}
 .res.res table td:first-child{line-height:1.45}
@@ -344,9 +342,12 @@
 .res.res p,.res.res li,.res.res figcaption{text-wrap:pretty}
 /* no escuro as figuras claras perdem um pouco de brilho, como no resto do app */
 .res figure img,.res figure .sx{filter:brightness(var(--luz,1))}
+/* ao lado da peça fixa a coluna é mais estreita: o esquema avança sobre a faixa (a peça sai enquanto ele passa) e mantém a letra legível */
+.res.res figure.fig:has(.sx){width:min(860px,100% + var(--sobra,0px));position:relative;z-index:1}
+@media (min-width:1001px){.res.res figure.fig .sx svg{min-width:0}}
 /* linha de leitura curta também dentro das caixas */
 .res.res .box:not(:has(table,figure)),.res.res .var{max-width:70ch}
 /* esquema dentro de duas colunas fica pequeno demais: ocupa a largura toda */
 .res .grid2:has(figure.fig svg){grid-template-columns:minmax(0,1fr)}
 .res .adia{content-visibility:auto;contain-intrinsic-size:auto 2600px}
-@media print{.res.res,.res.res .box.box{font-size:11.5pt}.res.res p,.res.res ul,.res.res ol,.res.res .box.box,.res.res .var,.res.res figcaption{max-width:none}.res .adia{content-visibility:visible}.res.res section{margin-bottom:26pt}.res.res h2,.res.res h3,.res.res h4,.res.res .tag{break-after:avoid}.res.res tr,.res.res figure,.res.res .box.key{break-inside:avoid}.res.res .box{margin:14pt 0}.res.res table.dense,.res.res table{font-size:9.5pt}.res.res figure.fig .sx{overflow:visible}.res.res figure.fig svg{min-width:0;max-height:200mm}.res.res figure.fig>img,.res.res figure.img img{max-height:110mm;width:auto}.res.res .tblwrap{overflow:visible}.res.res a{color:inherit;text-decoration:none!important}.res.res figcaption a.atl{display:none!important}}
+@media print{.res.res figure.fig:has(.sx){width:auto}.res.res h2{font-size:20pt}.res.res,.res.res .box.box{font-size:11.5pt}.res.res p,.res.res ul,.res.res ol,.res.res .box.box,.res.res .var,.res.res figcaption{max-width:none}.res .adia{content-visibility:visible}.res.res section{margin-bottom:26pt}.res.res h2,.res.res h3,.res.res h4,.res.res .tag{break-after:avoid}.res.res tr,.res.res figure,.res.res .box.key{break-inside:avoid}.res.res .box{margin:14pt 0}.res.res table.dense,.res.res table{font-size:9.5pt}.res.res figure.fig .sx{overflow:visible}.res.res figure.fig svg{min-width:0;max-height:200mm}.res.res figure.fig>img,.res.res figure.img img{max-height:110mm;width:auto}.res.res .tblwrap{overflow:visible}.res.res a{color:inherit;text-decoration:none!important}.res.res figcaption a.atl{display:none!important}}
