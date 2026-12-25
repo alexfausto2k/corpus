@@ -1,9 +1,9 @@
 // Casca do aplicativo: navegação, rotas, busca global, tema e assistente.
 import { $, $$, esc, ic, load, norm, toast, peca } from './core.js';
 import { aplicar as aplicarTema, abrirPop, seletor } from './tema.js';
-import { S, initLocal, connect, on, save } from './store.js';
-import { buildBank, counts, allCards } from './srs.js';
-import { openAI, toggleAI } from './ai.js';
+import { S, initLocal, connect, on } from './store.js';
+import { buildBank } from './srs.js';
+import { preparaLogin } from './cloud.js';
 
 const NAV = [['inicio', 'Início', 'home'], ['teoria', 'Teoria', 'book'], ['praticar', 'Praticar', 'cards'], ['atlas', 'Atlas', 'cube'], ['progresso', 'Progresso', 'chart']];
 const PRATICA = ['flashcards', 'laboratorio', 'cadaver', 'simulados'];
@@ -14,13 +14,12 @@ const VIEWS = {
   progresso: () => import('./views/progresso.js'), biblioteca: () => import('./views/biblioteca.js'), configuracoes: () => import('./views/config.js')
 };
 
-let offline = '';
+let off = null; // js/offline.js, carregado depois da primeira tela
 initLocal();
 aplicarTema();
 const app = $('#app');
 // o assistente de IA só funciona dentro do Claude: fora dele os botões somem
 document.documentElement.classList.toggle('noai', !window.claude);
-let dueCount = 0;
 // pílula atrás da aba ativa: desliza até a nova posição
 function pilula(anda) {
   for (const nav of [$('#nav'), $('#mnav')]) {
@@ -37,16 +36,23 @@ function paintNav() {
     new ResizeObserver(() => pilula(false)).observe(N); new ResizeObserver(() => pilula(false)).observe(B); document.fonts?.ready.then(() => pilula(false));
   }
   for (const a of $$('#nav a,#mnav a')) { const on = a.dataset.n === cur; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }
-  pilula(true);
-  $('#ctaBtn').textContent = ((S.me && (S.me.name || S.me.email)) || S.st.name || 'E').trim()[0].toUpperCase();
+  pilula(true); letra();
+}
+function letra() { const b = $('#ctaBtn'), l = (((S.me && (S.me.name || S.me.email)) || S.st.name || '').trim()[0] || 'E').toUpperCase(); if (b.textContent !== l) b.textContent = l; }
+// o que já está salvo para usar sem internet
+function semNet() {
+  const g = off && off.guardado; if (!g || !g.essencial) return off ? 'Salvando para usar sem internet…' : ''; if (g.tudo) return 'Pronto para usar sem internet';
+  return g.pedido ? `Salvando fotos e Atlas… faltam ${g.mb} MB` : 'Textos e cartões prontos para usar sem internet';
 }
 // conta: quem está usando, onde o progresso fica salvo, aparência e as telas menos usadas
 $('#ctaBtn').onclick = e => {
   const quem = (S.me && (S.me.name || S.me.email)) || S.st.name || 'Estudante', onde = S.mode === 'conta' ? (S.cloud ? 'Progresso salvo na nuvem' : 'Progresso salvo na sua conta') : 'Progresso salvo só neste navegador';
-  abrirPop(e.currentTarget, `<div class="pq"><b>${esc(quem)}</b><span>${onde}${offline ? `<br>${offline}` : ''}</span></div>${S.cloud ? (S.uid ? '<div class="row"><button class="btn s" data-c="sync">Sincronizar</button><button class="btn g s" data-c="sair">Sair</button></div>' : '<button class="btn p" data-c="entrar">Entrar com Google</button>') : ''}<div id="popT"></div><nav><a href="#biblioteca">Biblioteca</a><a href="#configuracoes">Configurações</a></nav>`, p => {
-    seletor(p.querySelector('#popT'));
+  abrirPop(e.currentTarget, `<div class="pq"><b>${esc(quem)}</b><span>${onde}<br><i id="popO" style="font-style:normal">${semNet()}</i></span></div>${S.cloud ? (S.uid ? '<div class="row"><button class="btn s" data-c="sync">Sincronizar</button><button class="btn g s" data-c="sair">Sair</button></div>' : '<button class="btn p" data-c="entrar">Entrar com Google</button>') : ''}${off && off.guardado.essencial && off.guardado.falta && !off.guardado.pedido ? `<button class="btn g s" data-c="tudo">Salvar fotos e Atlas (${off.guardado.mb} MB)</button>` : ''}<div id="popT"></div><nav><a href="#biblioteca">Biblioteca</a><a href="#configuracoes">Configurações</a></nav>`, p => {
+    seletor(p.querySelector('#popT')); if (S.cloud && !S.uid) preparaLogin();
+    const conta = () => p.isConnected ? p.querySelector('#popO').textContent = semNet() : removeEventListener('corpus-offline', conta); addEventListener('corpus-offline', conta);
     p.addEventListener('click', async ev => {
       const c = ev.target.closest('[data-c]')?.dataset.c; if (ev.target.closest('nav a')) return p._x(); if (!c) return;
+      if (c === 'tudo') { ev.target.closest('[data-c]').remove(); off.enche(true); return p.querySelector('#popO').textContent = semNet(); }
       try {
         if (c === 'sync') { const { syncNow } = await import('./store.js'); await syncNow(); toast('Progresso sincronizado'); }
         const m = c === 'sync' ? null : await import('./cloud.js');
@@ -57,7 +63,7 @@ $('#ctaBtn').onclick = e => {
 };
 
 export function route() {
-  const h = decodeURIComponent(location.hash.slice(1)) || 'inicio';
+  let h; try { h = decodeURIComponent(location.hash.slice(1)) || 'inicio'; } catch { h = 'inicio'; }
   if (h === 'praticar') return { name: 'flashcards', arg: '' };
   const name = Object.keys(VIEWS).find(v => h === v || h.startsWith(v + '-')) || 'inicio';
   return { name, arg: h.length > name.length ? h.slice(name.length + 1) : '' };
@@ -96,7 +102,8 @@ async function pinta(r, my) {
     cleanup = fim;
   } catch (e) { if (my !== token) return; console.error(e); v.innerHTML = `<h1>Esta tela não abriu</h1><p class="mut" style="margin:12px 0 20px">${esc(e.message)}</p><button class="btn p" onclick="location.reload()">Tentar de novo</button>`; }
 }
-addEventListener('hashchange', render);
+// ao trocar de tela, se há versão nova pronta e nada em andamento, ela entra agora; senão a troca segue normal
+addEventListener('hashchange', ev => { if (off && off.temNova()) off.atualiza().then(foi => { if (!foi) render(ev); }); else render(ev); });
 
 addEventListener('corpus-sync', aplicarTema);
 
@@ -142,27 +149,24 @@ gres.addEventListener('click', e => { const b = e.target.closest('button[data-i]
 $('#busBtn').onclick = abreBusca; $('#busX').onclick = fechaBusca;
 addEventListener('keydown', e => { if (e.key === '/' && bus.hidden && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); abreBusca(); } });
 
-$('#aiBtn').onclick = () => toggleAI();
+$('#aiBtn').onclick = async () => (await import('./ai.js')).toggleAI();
 
-async function refreshDue() { try { await buildBank(); dueCount = counts(allCards()).due; paintNav(); } catch { } }
-on(() => { paintNav(); });
 // outro aparelho trouxe progresso novo: atualiza as telas de resumo (nunca no meio de uma sessão de cartões ou de uma prova)
-addEventListener('corpus-sync', () => { const r = route(); if (['inicio', 'progresso', 'teoria', 'flashcards', 'cadaver', 'simulados', 'configuracoes'].includes(r.name) && !r.arg && !document.body.matches('.quiz,.sess')) { refreshDue(); render(); } else refreshDue(); });
-render();
-// deixa as outras telas prontas, para a troca ser imediata
-setTimeout(() => (window.requestIdleCallback || (f => f()))(async () => { for (const k of ['teoria', 'flashcards', 'laboratorio', 'cadaver', 'simulados', 'progresso']) try { await VIEWS[k](); } catch { } }), 1200);
-refreshDue(); setInterval(refreshDue, 60000);
-// App instalável e offline (só fora do Claude, ex.: GitHub Pages)
-if ('serviceWorker' in navigator && !window.claude && location.protocol === 'https:') {
-  const hadCtl = !!navigator.serviceWorker.controller; let reloaded = false;
-  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {
-    r.update().catch(() => { }); setInterval(() => r.update().catch(() => { }), 30 * 60000);
-    // quando sai uma versão nova, recarrega uma vez para usá-la
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl && !reloaded) { reloaded = true; location.reload(); } });
-    const upd = () => { offline = navigator.serviceWorker.controller ? 'Pronto para usar sem internet' : 'Salvando para usar sem internet…'; paintNav(); };
-    upd(); navigator.serviceWorker.addEventListener('controllerchange', upd);
-    navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'pronto') { offline = 'Pronto para usar sem internet'; paintNav(); } if (e.data && e.data.t === 'progresso') { offline = `Salvando para usar sem internet… ${e.data.p}%`; paintNav(); } });
-  }).catch(() => { });
-}
-connect().then(() => { refreshDue(); if (route().name === 'inicio') render(); });
-export { openAI, refreshDue };
+const refaz = () => { const r = route(); if (['inicio', 'progresso', 'teoria', 'flashcards', 'cadaver', 'simulados', 'configuracoes'].includes(r.name) && !r.arg && !document.body.matches('.quiz,.sess')) render(); };
+on(letra); addEventListener('corpus-sync', refaz);
+// de volta depois de um tempo: a conta de cartões do Início já mudou
+let saiu = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) saiu = Date.now(); else if (saiu && Date.now() - saiu > 10 * 60000 && route().name === 'inicio') render(); });
+
+const ocioso = (f, ms = 0) => setTimeout(() => (window.requestIdleCallback || (g => g()))(f, { timeout: 5000 }), ms);
+render().then(() => {
+  // com a primeira tela pronta: o banco de cartões, as outras telas (para a troca ser imediata), a conta e o uso sem internet
+  ocioso(async () => {
+    await buildBank().catch(() => { });
+    for (const k of ['flashcards', 'teoria', 'laboratorio', 'cadaver', 'simulados', 'progresso', 'biblioteca', 'configuracoes']) try { await VIEWS[k](); } catch { }
+    ocioso(() => { for (const u of ['css/gu_base.css', 'data/gu/gu.css', 'data/teoria/teoria.css']) fetch(u).catch(() => { }); });
+  }, 100);
+  // a conta Claude ou Google: quem já entrou neste aparelho sincroniza logo; quem nunca entrou não gasta dados com isso na abertura
+  connect().then(mudou => { if (mudou) dispatchEvent(new Event('corpus-sync')); else letra(); });
+  if (S.cloud && (S.conta !== false || !navigator.connection?.saveData)) ocioso(() => preparaLogin(), S.conta ? 300 : S.conta === null ? 2500 : 9000);
+  if ('serviceWorker' in navigator && !window.claude && location.protocol === 'https:') ocioso(async () => { off = await import('./offline.js'); off.liga(); }, 1500);
+});
