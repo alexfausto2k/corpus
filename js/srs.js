@@ -91,7 +91,7 @@ export async function buildBank() {
   const CV = await extra('data/cadaver.json');
   if (CV) for (const L of [CV, ...(await Promise.all((CV.pacotes || []).map(extra))).filter(Boolean)]) for (const c of L.cards) {
     const base = { reg: 'cadaver', dk: c.dk, grp: c.g, sys: c.sys || 'topografica', k: c.k || c.id, name: c.n || c.b.slice(0, 60), x: c.x || '' };
-    add({ ...base, id: c.id, cat: c.img ? 'id' : 'cv', f: cvFrente(c.f), b: c.b, ...(c.img ? { img: c.img, img2: c.img2 || '', cr: (CV.creditos || {})[c.cr] || null } : {}), go: c.go || '' });
+    add({ ...base, id: c.id, cat: c.img ? 'id' : 'cv', f: cvFrente(c.f), b: c.b, ...(c.img ? { img: c.img, pt: c.pt || null, img2: c.img2 || '', cr: (CV.creditos || {})[c.cr] || null } : {}), go: c.go || '' });
   }
   bank = cards;
   return cards;
