@@ -1,6 +1,7 @@
 """Modelos 3D leves de Praticar (js/giro.js): m (corpo em músculos), o (esqueleto), v (vísceras) e n (encéfalo). Cada peça mantém a sua identidade, e a tela acende,
 esconde e nomeia qualquer uma sem baixar outro modelo. Joga fora o que nunca aparece no giro, reduz os triângulos e grava atlas/giro/<id>.txt e data/giro.json:
-{id: {src, p: [{k, n, g, l (lado), t (triângulos), oc (1 = só aparece se a cena pedir), c, y0, pt, a, cx}]}}. Uso: python3 oficina/giro.py [m o v n]"""
+{id: {src, tam (letras do .txt), p: [{k, n, g, l (lado), t (triângulos), v (vértices), oc (1 = só aparece se a cena pedir), y0, pt, a, cx}]}}, com as peças de baixo para cima.
+Uso: python3 oficina/giro.py [m o v n]. O formato do .txt está em empacota()."""
 import sys, os, json, struct, base64, time, subprocess, re, numpy as np, fast_simplification
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -14,6 +15,44 @@ def grupo(m):
     if m['s'] == 'esq': return 'ms' if k in MSO else 'mi' if k in MIO else 'tr' if k in TRO else 'cr'
     return ''
 FUNDOS = {'diafragma', 'levantador-do-anus', 'pterigoideo-lateral', 'pterigoideo-medial'}
+def tipsify(F, nv, k=16):
+    """Ordem dos triângulos que reaproveita os vértices já calculados pela placa de vídeo (Sander, Nehab e Barczak, 2007)."""
+    adj = [[] for _ in range(nv)]; F = np.asarray(F).tolist()
+    for t, f in enumerate(F):
+        for a in f: adj[a].append(t)
+    viva = [len(a) for a in adj]; tc = [0] * nv; s = k + 1; pilha = []; em = [False] * len(F); out = []; f = cur = 0
+    while f >= 0:
+        N = []
+        for t in adj[f]:
+            if em[t]: continue
+            em[t] = True; out.append(F[t])
+            for a in F[t]:
+                pilha.append(a); N.append(a); viva[a] -= 1
+                if s - tc[a] > k: tc[a] = s; s += 1
+        f = m = -1
+        for a in N:
+            if viva[a] > 0:
+                p = s - tc[a] if s - tc[a] + 2 * viva[a] <= k else 0
+                if p > m: m, f = p, a
+        while f < 0 and pilha:
+            d = pilha.pop(); f = d if viva[d] > 0 else -1
+        if f < 0:
+            while cur < nv and viva[cur] <= 0: cur += 1
+            f = cur if cur < nv else -1
+    return np.array(out)
+MEIO = 32767  # posições em 15 bits (0,05 mm no corpo inteiro): menos que um pixel em qualquer enquadramento
+def empacota(i, meta, PV, PF, O):
+    """Grava o modelo: 4 float32 (canto x y z e maior lado, em mm); posições de todos os vértices, como diferença para o vértice anterior (zigue-zague),
+    em seis planos de bytes (x y z baixos, x y z altos); e um byte por índice: 0 é um vértice novo, n é o n-ésimo antes dele (255 = ver a lista de uint16 no fim).
+    Assim o servidor comprime o arquivo para a metade e a tela lê tudo numa passada. Lido por malhas() em js/giro.js."""
+    A = np.concatenate(PV); mn, ex = A.min(0), float(np.ptp(A, 0).max()); X, C, ant = [], [], np.zeros((1, 3), int); M = []
+    for j in sorted(range(len(meta)), key=lambda j: (meta[j]['cx'][1] + meta[j]['cx'][4]) / 2):
+        V, F = PV[j], tipsify(PF[j], len(PV[j])); u, p = np.unique(F, return_index=True); o = u[np.argsort(p)]; m = np.full(len(V), -1); m[o] = np.arange(len(o))
+        q = np.round((V[o] - mn) / ex * MEIO).astype(int); d = np.diff(q, axis=0, prepend=ant); ant = q[-1:]; X.append((d << 1) ^ (d >> 31)); h = 0; M.append({**meta[j], 'v': len(o), 't': len(F)})
+        for a in m[F].ravel().tolist(): C.append(h - a); h += a == h
+        assert h == len(o) < 65536
+    X, C = np.concatenate(X), np.array(C); buf = struct.pack('<4f', *mn, ex) + (X & 255).T.astype('u1').tobytes() + (X >> 8).T.astype('u1').tobytes() + np.minimum(C, 255).astype('u1').tobytes() + C[C >= 255].astype('<u2').tobytes()
+    t = base64.b64encode(buf).decode(); open(f'{R}/atlas/giro/{i}.txt', 'w').write(t); O[i] = dict(src=f'atlas/giro/{i}.txt', tam=len(t), p=M); return len(t)
 vis = lambda *ks: (lambda m: m['k'] in ks)
 # modelo: quais malhas, quais ficam ocultas até a cena pedir, conjuntos cuja superfície precisa existir, total de triângulos
 MOD = {
@@ -50,10 +89,8 @@ def main():
                 x = dict(k=k, n=nome, g=grupo(m), l=m.get('side') or '', o=int(m['s'] in ('esq', 'art')), t=len(Ff), v=len(Vv), y0=round(y0), pt=[round(float(z)) for z in pt], a=round(area / 100), cx=[round(float(z)) for z in (*lo, *hi)])
                 if M['oc'](m): x['oc'] = 1
                 meta.append(x); PV.append(Vv); PF.append(Ff)
-            A = np.concatenate(PV); mn, ex = A.min(0), np.ptp(A, 0) + 1e-6; buf = bytearray(struct.pack('<6f', *mn, *ex)); buf += np.round((A - mn) / ex * 65535).astype('<u2').tobytes()
-            for V, F in zip(PV, PF): assert len(V) < 65536; buf += F.astype('<u2').tobytes()  # índices de cada peça a partir do zero dela
-            t = base64.b64encode(bytes(buf)).decode(); open(f'{R}/atlas/giro/{i}.txt', 'w').write(t); O[i] = dict(src=f'atlas/giro/{i}.txt', p=meta)
-            print(i, 'peças', len(L), '→', len(meta), 'faces', len(P), 'visíveis', int(tot), 'finais', sum(x['t'] for x in meta), len(t) // 1024, 'KB', 'sumiram', sorted({m['k'] for m, _, _ in L} - {x['k'] for x in meta}), flush=True)
+            tam = empacota(i, meta, PV, PF, O)
+            print(i, 'peças', len(L), '→', len(meta), 'faces', len(P), 'visíveis', int(tot), 'finais', sum(x['t'] for x in meta), tam // 1024, 'KB', 'sumiram', sorted({m['k'] for m, _, _ in L} - {x['k'] for x in meta}), flush=True)
         b.close()
     srv.terminate(); json.dump(O, open(fj, 'w'), ensure_ascii=False, separators=(',', ':')); print(os.path.getsize(fj) // 1024, 'KB meta')
 if __name__ == '__main__': main()
