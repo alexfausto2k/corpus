@@ -263,7 +263,7 @@ export async function render(v, arg) {
   // ---------- lotes ----------
   // As peças continuam sendo malhas separadas (toque, corte, caixa, cor), mas ficam num grupo que não é desenhado. Quem desenha
   // são os lotes: dezenas de peças num só par de buffers, em que cada trecho seguido com o mesmo material é uma chamada.
-  // Os materiais são os mesmos, então a imagem não muda; o corpo inteiro cai de 943 chamadas para menos de 150.
+  // Os materiais são os mesmos, então a imagem não muda; o corpo inteiro cai de 943 chamadas para cerca de 180 (116 são do encéfalo).
   const LOTE = 33000, lotes = [], pecas = new THREE.Group(); pecas.visible = false; pecas.matrixWorldAutoUpdate = false; scene.add(pecas);
   function novoLote(tv, ti) { return { tv, v: 0, i: 0, pos: new Float32Array(tv * 3), nor: new Int16Array(tv * 4), idx: new Uint16Array(ti), pecas: [], livres: [], mats: [] }; }
   function fechaLote(L) {
@@ -976,8 +976,9 @@ export async function render(v, arg) {
   // ---------- início ----------
   // abre perto, do crânio às coxas, de três quartos; o corpo inteiro está em Vistas
   const entrada = () => frame(new THREE.Box3(new THREE.Vector3(-190, 890, 20), new THREE.Vector3(190, 1735, 120)), new THREE.Vector3(-.34, .03, 1).normalize(), .97);
-  resize(); if (!arg || !/^(encefalo|tronco|corte|sulco)/.test(arg)) { center.set(0, 860, 90); entrada(); } else sysOn.esq = sysOn.art = false;
-  armado = true; loop(); prepara(1); await loadGroup('esqueleto'); if (saiu()) { fim(); return; }
+  const vez = async () => { await respiro(); if (saiu()) fim(); return saiu(); };
+  if (await vez()) return; resize(); if (await vez()) return; if (!arg || !/^(encefalo|tronco|corte|sulco)/.test(arg)) { center.set(0, 860, 90); entrada(); } else sysOn.esq = sysOn.art = false;
+  armado = true; loop(); if (await vez()) return; prepara(1); await loadGroup('esqueleto'); if (saiu()) { fim(); return; }
   if (!sysOn.esq) { sysOn.esq = sysOn.art = true; applyVis(); }
   const b = visBox(); center.copy(b.getCenter(new THREE.Vector3())); entrada(); pronto = true;
   setTimeout(() => { if (!saiu() && !perdeu) prepara(.1); }, 1200); setTimeout(() => { if (!saiu()) indice(); }, 2200);
