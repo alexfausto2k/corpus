@@ -1,14 +1,15 @@
 // Palco das telas de Praticar: uma peça grande que troca conforme o baralho em foco. Cada cena é montada uma vez e as trocas são só opacidade.
 // Por cima delas entra o 3D (js/giro.js): a peça gira e o nome aparece; as imagens ficam enquanto ele não chega ou se o aparelho não tiver 3D.
-//   const p = palco(host, { ao: região => …, passa: região|null => … });  p.mostra({ m: 'ms' }) · { o: 'cr' } · { f: 'cardiovascular' } · { img }
+//   const p = palco(host, { ao: região => …, passa: região|null => … });  p.mostra({ m: 'ms' }) · { o: 'cr' } · { f: 'cardiovascular' } · { img } · null apaga
+// A Teoria traz a própria camada de imagem em `base`: { mostra(q) → promessa que espera a imagem, limpa(), solta() }; q vem na cena. As outras opções seguem para o giro.
 import { load, peca, fonte } from './core.js';
 import { corpo } from './corpo.js';
 import { giro } from './giro.js';
 
-export function palco(host, { ao = null, passa = null } = {}) {
-  const C = new Map(); let vez = 0, vivo = true, ult = null, tL = 0; const G = giro(host, { ao, aoCair: () => ult && P.mostra(ult) });
+export function palco(host, { ao = null, passa = null, base = null, ...motor } = {}) {
+  const C = new Map(); let vez = 0, vivo = true, ult = null, tL = 0; const G = giro(host, { ...motor, ao, aoCair: () => ult && P.mostra(ult) });
   // com o 3D no lugar, as imagens que ficaram por baixo saem da memória
-  const solta1 = c => { c.fora = true; c.c && c.c.solta(); c.e._ro && c.e._ro.disconnect(); c.e.remove(); }, limpa = () => { clearTimeout(tL); tL = setTimeout(() => { if (vivo && host.classList.contains('com3d')) { C.forEach(solta1); C.clear(); } }, 1200); };
+  const solta1 = c => { c.fora = true; c.c && c.c.solta(); c.e._ro && c.e._ro.disconnect(); c.e.remove(); }, limpa = () => { clearTimeout(tL); tL = setTimeout(() => { if (vivo && host.classList.contains('com3d')) { C.forEach(solta1); C.clear(); base && base.limpa(); } }, 1200); };
   const camada = k => { const e = document.createElement('div'); e.className = 'plc'; e.dataset.k = k; host.append(e); return e; };
   const cria = k => {
     const e = camada(k), c = { e };
@@ -20,17 +21,28 @@ export function palco(host, { ao = null, passa = null } = {}) {
     else { e.classList.add('rnd'); const im = new Image(); im.alt = ''; im.decoding = 'async'; im.draggable = false; c.vai = fonte(k.slice(2)).then(u => { im.src = u; e.append(im); return im.decode(); }); }
     C.set(k, c); return c;
   };
+  // põe a imagem da cena, já carregada; vale: esta ainda é a cena pedida
+  const imagem = async (s, vale) => {
+    if (base) { if (!s.q) return false; await base.mostra(s.q); return true; }
+    const k = s.m !== undefined ? 'm' : s.o !== undefined ? 'o' : s.f ? 'f:' + s.f : s.img ? 'i:' + s.img : ''; if (!k) return false; const c = C.get(k) || cria(k);
+    try { await c.vai; } catch (e) { C.delete(k); c.e.remove(); throw e; } // sem rede: fica a cena anterior
+    if (!vale()) return false; const q = s.m !== undefined ? s.m : s.o;
+    if (q !== undefined && c.c) { const L = [q].flat(); if (c.uma) c.c.vira(L.length > 1 ? 'f' : c.c.melhor(L[0])); c.c.acende(L.length > 1 ? Object.fromEntries(L.map(x => [x, s.n || .6])) : L); }
+    for (const [, x] of C) x.e.classList.toggle('on', x === c); return true;
+  };
   const P = {
-    async mostra(s) {
-      if (!s || !vivo) return; const my = ++vez, tem = host.classList.contains('com3d'), quente = G.quente(s), tres = G.mostra(s); ult = s; clearTimeout(tL); tres.then(ok => ok && limpa());
-      if (tem || quente) { if (await tres) return; if (my !== vez || !vivo) return; if (tem) G.some(); }
-      const k = s.m !== undefined ? 'm' : s.o !== undefined ? 'o' : s.f ? 'f:' + s.f : s.img ? 'i:' + s.img : ''; if (!k) return; const c = C.get(k) || cria(k);
-      try { await c.vai; } catch { C.delete(k); c.e.remove(); return; } // sem rede: fica a cena anterior
-      if (my !== vez || !vivo || host.classList.contains('com3d')) return; const q = s.m !== undefined ? s.m : s.o;
-      if (q !== undefined && c.c) { const L = [q].flat(); if (c.uma) c.c.vira(L.length > 1 ? 'f' : c.c.melhor(L[0])); c.c.acende(L.length > 1 ? Object.fromEntries(L.map(x => [x, s.n || .6])) : L); }
-      for (const [, x] of C) x.e.classList.toggle('on', x === c);
+    // tres = false: só a imagem, por enquanto. Nas trocas o que está na tela só sai quando o seguinte está pronto
+    async mostra(s, tres = true) {
+      if (!vivo) return; const my = ++vez, tem = host.classList.contains('com3d'); clearTimeout(tL); ult = s;
+      if (!s) { G.some(); if (base) base.limpa(); else for (const [, x] of C) x.e.classList.remove('on'); return; }
+      let ok = false; const quente = tres && G.quente(s), abre = () => G.mostra(s).then(x => { if (x && my === vez) { ok = true; limpa(); } return x; }), vai = tres ? abre() : Promise.resolve(false), vale = () => my === vez && vivo && !ok; if (!tres && !tem) G.some();
+      // modelo demorado: a imagem da cena nova entra no lugar do 3D da anterior, e o 3D volta quando chegar
+      let demora = false; if (tem || quente) { if (await Promise.race([vai, new Promise(r => setTimeout(() => { demora = !ok; r(false); }, 1500))])) return; if (!vale()) return; }
+      const deu = await imagem(s, vale).catch(() => false); if (!vale() || !tem) return;
+      if (deu || !demora) { G.some(); if (demora) abre(); } else if (!await vai && vale()) G.some(); // sem imagem: espera o 3D; se ele também falhar, a peça de outra cena não fica
     },
-    solta() { vivo = false; clearTimeout(tL); G.solta(); C.forEach(solta1); }
+    quente: s => G.quente(s), pausa: b => G.pausa(b),
+    solta() { vivo = false; clearTimeout(tL); G.solta(); C.forEach(solta1); base && base.solta(); }
   }; return P;
 }
 // liga as linhas da lista à peça: passar o ponteiro ou focar uma linha põe o baralho dela em cena
