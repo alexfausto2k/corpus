@@ -56,6 +56,8 @@ function formas(ans) {
   if (m && !CTX.test(m[2])) { const pre = m[1].trim().split(/\s+/); if (m[3] || /\d|\S\s+\S|^[ivx]+$/.test(m[2])) out.add(`${m[2]} ${m[3]}`); out.add(`${pre[0]} ${m[2]} ${m[3]}`); out.add(`${pre.slice(0, -1).join(' ')} ${m[2]} ${m[3]}`); }
   const r = [...out].map(palavras).filter(l => l.length); memo.set(ans, r); return r;
 }
+// lê os nomes aos poucos (pausa: função de fatias() do core.js), para o índice sair pronto sem travar a tela
+export async function aquece(nomes, pausa) { for (const n of nomes) if (n.length <= 90) { formas(n); await pausa(); } }
 const chave = l => [...new Set(l)].sort().join(' ');
 // índice dos nomes do banco: palavras conhecidas, nomes inteiros e nomes que existem como artéria, veia ou nervo
 export function indice(nomes) {

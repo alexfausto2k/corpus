@@ -1,6 +1,6 @@
 // Progresso: o corpo acende com o que o estudante já fixou. Tocar numa região mostra o que falta nela. Erros, tempo e histórico vêm depois.
 // O critério de "fixado" está em insights.js (dominio). O lugar aberto (região ou grupo) fica em history.state.pg: Voltar e sincronização o preservam.
-import { $, $$, esc, load, fmtMin, lastDays, sisNome, ic } from '../core.js';
+import { $, $$, esc, load, fmtMin, lastDays, sisNome, ic, respiro } from '../core.js';
 import { S, totalTime, streak, weekStats } from '../store.js';
 import { buildBank, allCards, CATS } from '../srs.js';
 import { accByTopic, retencao, respondeu, dominio, soma } from './insights.js';
@@ -18,7 +18,7 @@ const lin = (a, b, h, x = '') => `<${h ? `a href="${esc(h)}"` : 'div'} class="li
 
 export async function render(v) {
   await buildBank();
-  const D = await dominio(), novato = !respondeu() && !Object.keys(S.st.srs).length;
+  await respiro(); const D = await dominio(); await respiro(); const novato = !respondeu() && !Object.keys(S.st.srs).length;
   v.innerHTML = `<div class="pgr"><section class="pg-a" id="pa"></section><div class="pg-b"><div class="pgc" id="pc"></div><p class="pg-n" id="pn"></p></div></div><div class="pg-d" id="pd"></div>`;
   const pa = $('#pa', v), pn = $('#pn', v), aqui = () => history.state && history.state.pg || { t: 'm' };
   let e = aqui(), c = null, tipo = '';
@@ -64,7 +64,7 @@ export async function render(v) {
   // passar pela lista acende a região no corpo
   const so = matchMedia('(hover:hover)').matches; if (so) { pa.onpointerover = ev => { const b = ev.target.closest('[data-e]'); if (!b || !c) return; const x = JSON.parse(b.dataset.e); c.acende([x.t === 'm' && x.g || x.r]); }; pa.onpointerout = ev => { if (ev.target.closest('[data-e]') && !ev.relatedTarget?.closest?.('[data-e]')) acende(); }; }
   const pop = () => { if (!v.isConnected || !/^#progresso$/.test(location.hash)) return; e = aqui(); pinta(true); }; addEventListener('popstate', pop);
-  pinta(); if (!novato || totalTime() >= 60) await detalhe($('#pd', v), D);
+  pinta(); if (!novato || totalTime() >= 60) { await respiro(); if (v.isConnected) await detalhe($('#pd', v), D); }
   return () => { removeEventListener('popstate', pop); c && c.solta(); };
 }
 
@@ -72,8 +72,8 @@ export async function render(v) {
 async function detalhe(v, D) {
   const st = S.st, MJ = await load('data/modules.json'), p = m => Math.min(100, (st.theory[m.id] || {}).p || 0), total = totalTime();
   const days = lastDays(28), seg = days.map(d => st.days[d] || 0), tot = seg.reduce((a, b) => a + b, 0), mx = teto(Math.max(...seg)), est = seg.filter(s => s >= 60).length;
-  const dt = d => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
-  const T = accByTopic(3), erros = T.map(t => ({ ...t, e: t.n_ - t.ok })).filter(t => t.e > 0).sort((a, b) => (b.e + 1) / (b.n_ + 2) - (a.e + 1) / (a.n_ + 2)).slice(0, 5), pior = erros[0];
+  const dt = d => `${+d.slice(8)} de ${['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][d.slice(5, 7) - 1]}`;
+  const T = accByTopic(3), erros = T.map(t => ({ ...t, e: t.n_ - t.ok })).filter(t => t.e > 0).sort((a, b) => (b.e + 1) / (b.n_ + 2) - (a.e + 1) / (a.n_ + 2)).slice(0, 5), pior = erros[0]; await respiro();
   const lidos = MJ.cats.map(c => { const ms = MJ.mods.filter(m => m.cat === c.id); return { c, n: ms.length, ok: ms.filter(m => p(m) >= 90).length }; }).filter(x => x.n);
   const cs = allCards(), sis = {}; for (const c of cs) { const k = CATS[c.cat]; (sis[k] ||= [0, 0]); sis[k][1]++; if (st.srs[c.id]) sis[k][0]++; }
   const vistos = Object.values(sis).reduce((a, x) => a + x[0], 0), sq = streak(), R = retencao();

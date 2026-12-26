@@ -33,12 +33,18 @@ export function layout(pts, W, H, L = 34) {
 
 // HTML de um alfinete: anel no ponto (px, py), linha e número em (bx, by)
 export function pinHTML({ i, px, py, bx, by, txt, cls = '', label = '', W = Infinity, aria = '' }) {
-  const dx = bx - px, dy = by - py, len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
-  const lft = bx > W * .55 || (bx > 150 && dx < -4);
-  return `<span class="pk-ln ${cls}" style="left:${px}px;top:${py}px;width:${len}px;transform:rotate(${ang}deg)"></span>` +
-    `<button class="pk-dot ${cls}" data-i="${i}" style="left:${px}px;top:${py}px" aria-label="${esc(aria)}" tabindex="-1"></button>` +
-    `<button class="pin ${cls} ${lft ? 'lft' : ''}" data-i="${i}" style="left:${bx}px;top:${by}px" aria-label="${esc(aria)}">${txt}${label ? `<span class="lb">${esc(label)}</span>` : ''}</button>`;
+  const T = lugar({ px, py, bx, by, W });
+  return `<span class="pk-ln ${cls}" style="left:0;top:0;width:${T.len}px;transform:${T.ln}"></span>` +
+    `<button class="pk-dot ${cls}" data-i="${i}" style="left:0;top:0;transform:${T.pt}" aria-label="${esc(aria)}" tabindex="-1"></button>` +
+    `<button class="pin ${cls} ${T.lft ? 'lft' : ''}" data-i="${i}" style="left:0;top:0;transform:${T.nm}" aria-label="${esc(aria)}">${txt}${label ? `<span class="lb">${esc(label)}</span>` : ''}</button>`;
 }
+// posições em transform, para a pinça mover os alfinetes sem refazer o HTML nem o layout; em pixels inteiros da tela, para o número não borrar
+function lugar({ px, py, bx, by, W }) {
+  const dx = bx - px, dy = by - py, k = globalThis.devicePixelRatio || 1, r = v => Math.round(v * k) / k;
+  return { len: Math.hypot(dx, dy), ln: `translate(${px}px,${py}px) rotate(${Math.atan2(dy, dx) * 180 / Math.PI}deg)`, pt: `translate(${r(px)}px,${r(py)}px)`, nm: `translate(${r(bx)}px,${r(by)}px)`, lft: bx > W * .55 || (bx > 150 && dx < -4) };
+}
+// move um alfinete já montado: os três elementos de pinHTML, na ordem
+export function movePin([ln, pt, nm], p) { const T = lugar(p); ln.style.transform = T.ln; pt.style.transform = T.pt; nm.style.transform = T.nm; nm.classList.toggle('lft', T.lft); }
 
 // Todos os nomes de uma vez: vão para as margens da foto, em duas colunas, ligados ao ponto por uma linha fina
 export function margem(L, W, H, dir = 62) {

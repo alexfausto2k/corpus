@@ -1,5 +1,5 @@
 // Gerador de questões a partir do banco anatômico + questões escritas (clínicas e das provas).
-import { load, shuffle, norm } from './core.js';
+import { load, shuffle, norm, fatias } from './core.js';
 
 async function data() {
   const op = n => load(`data/${n}.json`).catch(() => null);
@@ -39,7 +39,8 @@ const concorda = (t, pl) => t.replace(/[A-Za-zÀ-ú]+/g, w => { const k = w.toLo
 const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const VAZIAS = new Set('de do da dos das e o a os as no na nos nas em ao aos com por pelo pela pelos pelas um uma que se ou entre para sua seu suas seus ate mais principal principais certa medida ajuda ajudam auxilia forca fraca fracamente logo parte partes tendao pelo todas todos quando estiver esta sobre junto perto lado lados sobretudo classicamente bilateral unilateral'.split(' '));
 const SIN = [[/\b(flex(ao|or|iona)|fletem?)\b/g, 'flete'], [/\bexten(sao|sor)\b|\bestende[m]?\b/g, 'estende'], [/\babdu\w*/g, 'abduz'], [/\badu\w*/g, 'aduz'], [/\b(gira|giram|roda|rodam|rotacao)\b/g, 'roda'], [/\b(inclina|inclinam)\b/g, 'flete'], [/\blateralmente\b/g, 'lateral'], [/\bmedialmente\b/g, 'medial'], [/\b(cotovelo|ulna)\b/g, 'antebraco'], [/\bquadril\b/g, 'coxa'], [/\bjoelho\b/g, 'perna'], [/\b(umero|ombro)\b/g, 'braco'], [/\bpunho\b/g, 'mao'], [/\btornozelo\b/g, 'pe'], [/\bhalux\b/g, 'halux'], [/\binversao\b|\binverte\b/g, 'inversao'], [/\beversao\b|\beverte\b/g, 'eversao'], [/\bdorsiflexao\b/g, 'dorsiflexao'], [/\bcostais?\b|\bcostelas?\b/g, 'costela']];
-const termos = (s, acao) => { let t = fold(s); if (acao) for (const [a, b] of SIN) t = t.replace(a, b); return new Set(t.split(/[^a-z0-9]+/).filter(w => w && !VAZIAS.has(w)).map(w => /\d/.test(w) ? w : w.replace(/(oes|aes)$/, 'ao').replace(/ais$/, 'al').replace(/s$/, '').slice(0, 9))); };
+const lembra = f => { const M = new Map(); return (s, k) => { const c = k ? '1' + s : '0' + s; let v = M.get(c); if (v === undefined) M.set(c, v = f(s, k)); return v; }; }; // os mesmos textos são comparados centenas de vezes (o resultado não é alterado por quem usa)
+const termos = lembra((s, acao) => { let t = fold(s); if (acao) for (const [a, b] of SIN) t = t.replace(a, b); return new Set(t.split(/[^a-z0-9]+/).filter(w => w && !VAZIAS.has(w)).map(w => /\d/.test(w) ? w : w.replace(/(oes|aes)$/, 'ao').replace(/ais$/, 'al').replace(/s$/, '').slice(0, 9))); });
 const OPOSTOS = [['medial', 'lateral'], ['superior', 'inferior'], ['anterior', 'posterior'], ['maior', 'menor'], ['longo', 'curto'], ['proximal', 'distal'], ['proximal', 'media'], ['media', 'distal'], ['dorsal', 'plantar'], ['dorsal', 'palmar'], ['interna', 'externa'], ['interno', 'externo'], ['direito', 'esquerdo'], ['direita', 'esquerda'], ['flete', 'estende'], ['abduz', 'aduz'], ['eleva', 'abaixa'], ['superficial', 'profundo'], ['inversao', 'eversao'], ['mao', 'pe']];
 // a e b coincidem em quase tudo (uma cabe na outra) e nada as opõe: não podem ser alternativas da mesma questão
 function mesma(a, b, acao, lim = .67) {
@@ -62,7 +63,7 @@ const nervos = s => { const t = fold(s), out = []; for (const [r, p] of NERVOS) 
 const mesmoNervo = (a, b) => { const A = nervos(a), B = nervos(b); return A.some(x => B.some(y => x === y || x.startsWith(y + '.') || y.startsWith(x + '.'))); };
 // palavras do nome que apareceriam na resposta (ou na pergunta) e a entregariam
 const COMUNS = new Set('nucleo nucleos longo curto medial lateral anterior posterior superior inferior maior menor medio interno externo externos internos direita direito esquerda esquerdo dedos dedo minimo profundo superficial musculo musculos nervo nervos arteria arterias parte partes cabeca corpo osso ossos face margem espinha linha fossa forame sulco crista processo tuberculo regiao trigono canal espaco sistema glandula glandulas primaria primeira area areas dorsais dorsal terceiro maximo minima intermedio sobre entre primeiro abdome pescoco coracao torax membro extremidade cavidade veia veias raiz base arco colo ramo ramos vias dois tres quatro acima abaixo pela pelo com'.split(' '));
-const radicais = s => fold(s).replace(/\((mao|pe)\)/g, '').split(/[^a-z]+/).filter(w => w.length > 3 && !COMUNS.has(w)).map(w => w.slice(0, 6));
+const radicais = lembra(s => fold(s).replace(/\((mao|pe)\)/g, '').split(/[^a-z]+/).filter(w => w.length > 3 && !COMUNS.has(w)).map(w => w.slice(0, 6)));
 const entrega = (nome, txt) => { const T = new Set(radicais(txt)); return radicais(nome).some(w => T.has(w)); };
 // tira da resposta o trecho final que cita o próprio nome; se não der, devolve null e a questão não é feita
 function semNome(txt, nome) { let t = txt; while (entrega(nome, t)) { const k = Math.max(t.lastIndexOf(', '), t.lastIndexOf('; '), t.lastIndexOf(' (')); if (k < 12) return null; t = t.slice(0, k).trim(); } return t; }
@@ -268,12 +269,13 @@ export async function generate(cfg) {
   const PESO = { mc: 5, img: 3, vf: [0, 3, 2, 1][dif], assoc: [0, .3, .6, 1][dif] };
   for (const f in G) for (const s in G[f]) G[f][s] = shuffle(G[f][s]);
   const sorteia = (L, p) => { let t = L.reduce((a, x) => a + p(x), 0) * Math.random(); for (const x of L) if ((t -= p(x)) <= 0) return x; return L[L.length - 1]; };
-  const sobra = [];
+  const sobra = [], pausa = fatias(8); // em fatias, para a tela não congelar enquanto monta
   while (out.length < cfg.n) {
+    await pausa();
     const F = Object.keys(G).filter(f => Object.values(G[f]).some(a => a.length)); if (!F.length) break;
     const f = sorteia(F, x => PESO[x]), S = Object.keys(G[f]).filter(s => G[f][s].length), s = sorteia(S, x => Math.sqrt(G[f][x].length)), faz = G[f][s].pop(); if (!aceita(faz())) sobra.push(faz);
   }
-  for (const faz of sobra) { if (out.length >= cfg.n) break; aceita(faz(), true); }
+  for (const faz of sobra) { if (out.length >= cfg.n) break; await pausa(); aceita(faz(), true); }
   for (const q of fixed) { if (out.length >= cfg.n) break; aceita(q); }
   return shuffle(out).slice(0, cfg.n);
 }

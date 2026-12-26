@@ -1,12 +1,12 @@
 // Laboratório Prático: fotografias de peças reais com alfinetes, modos de estudo e envio de novas peças.
-import { $, $$, esc, ic, load, norm, shuffle, toast, modal, uid, abas } from '../core.js';
+import { $, $$, esc, ic, load, norm, shuffle, toast, modal, uid, abas, fatias, respiro } from '../core.js';
 import { S, save, log, master, setLast } from '../store.js';
 import { frase } from '../frase.js';
-import { layout, pinHTML, margem } from '../pins.js';
+import { layout, pinHTML, movePin, margem } from '../pins.js';
 import { buildBank, decks } from '../srs.js';
 import { FOTOS, linha, hojeEm, pendentes } from './flashcards.js';
 import { seletor } from '../palco.js';
-import { judge, indice } from '../answer.js';
+import { judge, indice, aquece } from '../answer.js';
 import { parecidos, explica } from '../quizgen.js';
 import { andamento, relogio, mmss } from '../andamento.js';
 import { regua, placar } from '../qview.js';
@@ -16,15 +16,15 @@ const SYS = { cardiovascular: 'Cardiovascular', respiratorio: 'Respiratório', n
 
 // ---------- peças enviadas (banco do artifact ou, sem conta, IndexedDB local) ----------
 function idb() { return new Promise((res, rej) => { const r = indexedDB.open('corpus-lab', 1); r.onupgradeneeded = () => r.result.createObjectStore('pecas', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
-async function idbAll() { try { const d = await idb(); return await new Promise(r => { const q = d.transaction('pecas').objectStore('pecas').getAll(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); }); } catch { return []; } }
-async function idbPut(o) { const d = await idb(); return new Promise((r, j) => { const t = d.transaction('pecas', 'readwrite'); t.objectStore('pecas').put(o); t.oncomplete = r; t.onerror = () => j(t.error); }); }
-async function idbDel(id) { const d = await idb(); return new Promise(r => { const t = d.transaction('pecas', 'readwrite'); t.objectStore('pecas').delete(id); t.oncomplete = r; }); }
+async function idbAll() { try { const d = await idb(); return await new Promise(r => { const q = d.transaction('pecas').objectStore('pecas').getAll(); d.close(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); }); } catch { return []; } }
+async function idbPut(o) { const d = await idb(); return new Promise((r, j) => { const t = d.transaction('pecas', 'readwrite'); t.objectStore('pecas').put(o); d.close(); t.oncomplete = r; t.onerror = () => j(t.error); }); }
+async function idbDel(id) { const d = await idb(); return new Promise(r => { const t = d.transaction('pecas', 'readwrite'); t.objectStore('pecas').delete(id); d.close(); t.oncomplete = r; }); }
 
 // as peças do app são lidas uma vez por visita; as enviadas à turma vêm do banco sem segurar a tela (cópia de até 5 minutos)
 let BASE = null, ENV = null, envT = 0;
 async function base() {
-  const L = structuredClone(await load('data/lab.json'));
-  for (const x of await Promise.all(['data/lab2.json', 'data/lab3.json', 'data/lab_tronco.json'].map(f => load(f).catch(() => null)))) { if (!x) continue; Object.assign(L.regioes, x.regioes); L.pecas.push(...x.pecas.filter(p => !L.pecas.some(q => q.id === p.id))); Object.assign(L.notas, x.notas || {}); Object.assign(L.dicas, x.dicas || {}); }
+  const l = await load('data/lab.json'), L = { ...l, regioes: { ...l.regioes }, pecas: [...l.pecas], notas: { ...l.notas }, dicas: { ...l.dicas } }, ids = new Set(L.pecas.map(p => p.id)); // listas novas: o banco de cartões usa o original
+  for (const x of await Promise.all(['data/lab2.json', 'data/lab3.json', 'data/lab_tronco.json'].map(f => load(f).catch(() => null)))) { if (!x) continue; Object.assign(L.regioes, x.regioes); for (const p of x.pecas) if (!ids.has(p.id)) { ids.add(p.id); L.pecas.push(p); } Object.assign(L.notas, x.notas || {}); Object.assign(L.dicas, x.dicas || {}); }
   MESA = await load('data/mesa.json').catch(() => MESA);
   LAB = L; return L.pecas.map(p => ({ ...p, sys: L.regioes[p.r].sys, rn: L.regioes[p.r].n, src: 'gu' }));
 }
@@ -51,11 +51,13 @@ const vista = p => { const v = ' ' + norm(p.v) + ' '; return p.m.some(m => norm(
 // a leitura do texto é a de js/answer.js; aqui: artéria não vale por veia ou nervo, lado trocado é erro e lado esquecido é aceito com aviso
 const TIPO = [['a', /^(a\.?|arteria|ramo|r\.)\s/], ['v', /^(v\.?|veia)\s/], ['n', /^(n\.?|nervo)\s/], ['m', /^(m\.?|musculo)\s/], ['l', /^(lig\.?|ligamento)\s/], ['o', /^osso\s/]];
 const semAc = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); const tipo = s => (TIPO.find(([, r]) => r.test(semAc(s))) || [])[0]; const lados = s => semAc(s).match(/\b(direit|esquerd)[oa]\b/g) || [];
-let IX; // nomes de todas as peças: o nome de outra estrutura é erro, não "quase"
+// nomes de todas as peças: o nome de outra estrutura é erro, não "quase". Montado aos poucos, com a tela já pronta, e só de novo se as peças mudarem
+let IX = null, ixN = null, ixK = ''; const ix = () => IX ||= indice(ixN);
+function preparaIX(all) { const n = all.flatMap(p => p.m.map(m => m.n)), k = n.length + '|' + EXTRA.map(p => p.id).join(); if (k === ixK) return; ixK = k; ixN = n; IX = null; setTimeout(() => aquece(n, fatias(8)).then(() => { if (ixN === n) ix(); }), 700); }
 function avalia(val, alvo) {
   if (!norm(val)) return { ok: false }; const a = tipo(val), b = tipo(alvo); if (a && b && a !== b) return { ok: false };
-  const L = lados(val), M = lados(alvo), j = judge(val, alvo, IX); if (j === 'ok') return { ok: true }; if (j !== 'quase') return { ok: false };
-  const tira = s => semAc(s).replace(/\b(direit|esquerd)[oa]\b/g, ' '); if ((L.length && M.length) || judge(tira(val), tira(alvo), IX) !== 'ok') return { ok: false };
+  const L = lados(val), M = lados(alvo), j = judge(val, alvo, ix()); if (j === 'ok') return { ok: true }; if (j !== 'quase') return { ok: false };
+  const tira = s => semAc(s).replace(/\b(direit|esquerd)[oa]\b/g, ' '); if ((L.length && M.length) || judge(tira(val), tira(alvo), ix()) !== 'ok') return { ok: false };
   return { ok: true, nota: M.length ? 'faltou o lado' : '' };
 }
 
@@ -64,7 +66,7 @@ const ordena = all => { const g = {}; for (const p of all) (g[p.rn] ||= []).push
 export async function render(v, arg) {
   if (!arg) await buildBank(); // só a lista mostra os baralhos
   const all = ordena(await loadAll(arg));
-  IX = indice(all.flatMap(p => p.m.map(m => m.n)));
+  preparaIX(all);
   if (arg === 'prova') return prova(v, all);
   if (arg === 'agora') { const g = retoma(all); if (g) return stations(v, g.items, g.secs, g.title, g); history.replaceState(null, '', '#laboratorio-prova'); return prova(v, all); }
   if (arg === 'revisao') return revisao(v, all);
@@ -72,7 +74,7 @@ export async function render(v, arg) {
   const p = all.find(x => x.id === arg);
   if (p) return viewer(v, p, all);
   if (/^r-/.test(arg)) { const ps = all.filter(x => regiao(x) === arg.slice(2)); if (ps.length) return assunto(v, ps); }
-  return library(v, all);
+  const D = decks(); await respiro(); if (v.isConnected) return library(v, all, D);
 }
 
 const PROVA = andamento('pratica');
@@ -117,8 +119,8 @@ function vida(v, paint) {
   let c = cabem(); const gira = () => { if (cabem() !== c) { c = cabem(); paint(); } }; addEventListener('resize', gira);
   return () => { removeEventListener('resize', gira); if (!location.hash.startsWith('#laboratorio')) LISTA.y = {}; };
 }
-function library(v, all) {
-  const wrong = reviewList(all).length, D = decks(), fl = FOTOS.map(id => D.find(d => d.id === id)).filter(Boolean), h = hojeEm(fl), SI = [...new Set(all.map(p => p.sys))].sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b));
+function library(v, all, D = decks()) {
+  const wrong = reviewList(all).length, fl = FOTOS.map(id => D.find(d => d.id === id)).filter(Boolean), h = hojeEm(fl), SI = [...new Set(all.map(p => p.sys))].sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b));
   if (LISTA.fs && !SI.includes(LISTA.fs)) LISTA.fs = '';
   v.innerHTML = `<h1>Praticar</h1>${abas('laboratorio')}${continua(all)}
   <div class="hj"><p class="g">${all.length} peças</p><a class="btn p" href="#laboratorio-prova">Montar prova</a>${wrong ? `<a class="btn g" href="#laboratorio-revisao">Refazer ${wrong} ${wrong === 1 ? 'erro' : 'erros'}</a>` : ''}<button class="btn g" id="irf">Cartões com fotos${h ? `, ${h} hoje` : ''}</button></div>
@@ -156,23 +158,30 @@ export function stage(host, p, opts = {}) {
   <div class="stagebar"><button data-a="in" title="Ampliar" aria-label="Ampliar">${ic('zin')}</button><button data-a="out" title="Reduzir" aria-label="Reduzir">${ic('zout')}</button><button data-a="fit" title="Enquadrar" aria-label="Enquadrar a foto">${ic('reset')}</button><button data-a="hide" title="Esconder os números para ver a peça (tecla H)" aria-label="Esconder os números" aria-pressed="false">${ic('pin')}</button>${opts.labels !== false ? `<button data-a="lab" title="Mostrar ou ocultar legendas" aria-label="Mostrar legendas" aria-pressed="false">${ic('eye')}</button>` : ''}</div><div class="stagecap">${esc(opts.labels === false ? vista(p) : p.v || '')}</div></div>`;
   const st = host.querySelector('.stage'), cv = st.querySelector('.cv'), img = cv.querySelector('img'), pl = st.querySelector('.pins'), mk = st.querySelector('.masks');
   let s = 1, s0 = 1, tx = 0, ty = 0, iw = 1, ih = 1; const toque = matchMedia('(pointer:coarse)').matches; const T = { show: !!opts.show, sel: opts.marca ?? null, marks: {}, only: opts.only ?? null };
+  // medidas guardadas: ler o tamanho a cada movimento do dedo obrigava o navegador a refazer o layout
+  let la = [0, 0], R0 = null; const tam = () => la[0] ? la : [st.clientWidth, st.clientHeight], canto = () => R0 || st.getBoundingClientRect();
   let quadro = 0; // no máximo um redesenho por quadro da tela, mesmo com muitos alfinetes
   const apply = () => {
     // a foto não escapa da moldura: folga só até um quarto da tela
-    const W = st.clientWidth, H = st.clientHeight, w = iw * s, h = ih * s; tx = w <= W ? (W - w) / 2 : Math.min(W * .25, Math.max(W * .75 - w, tx)); ty = h <= H ? (H - h) / 2 : Math.min(H * .25, Math.max(H * .75 - h, ty));
+    const [W, H] = tam(), w = iw * s, h = ih * s; tx = w <= W ? (W - w) / 2 : Math.min(W * .25, Math.max(W * .75 - w, tx)); ty = h <= H ? (H - h) / 2 : Math.min(H * .25, Math.max(H * .75 - h, ty));
     quadro ||= requestAnimationFrame(() => { quadro = 0; cv.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; st.classList.toggle('zoomed', s > s0 * 1.02); place(); });
   };
+  let sm = null, sp = null; // o que está montado: enquanto for o mesmo, as peças só mudam de lugar
   const place = () => {
     // legendas escritas na própria foto: tarjas que as cobrem enquanto as legendas estão ocultas
-    mk.innerHTML = p.m.map((m, i) => !m.box || T.show || T.marks[i] === 'ok' || T.reveal?.[i] ? '' : `<button class="mask ${T.sel === i ? 'sel' : ''}" data-i="${i}" style="left:${tx + s * m.box[0] / 100 * iw}px;top:${ty + s * m.box[1] / 100 * ih}px;width:${s * m.box[2] / 100 * iw}px;height:${s * m.box[3] / 100 * ih}px" aria-label="Legenda oculta ${i + 1}"></button>`).join('');
+    const tj = p.m.map((m, i) => i).filter(i => p.m[i].box && !(T.show || T.marks[i] === 'ok' || T.reveal?.[i])), km = tj + '|' + T.sel;
+    if (km === sm) tj.forEach((i, k) => { const b = p.m[i].box, e = mk.children[k].style; e.left = tx + s * b[0] / 100 * iw + 'px'; e.top = ty + s * b[1] / 100 * ih + 'px'; e.width = s * b[2] / 100 * iw + 'px'; e.height = s * b[3] / 100 * ih + 'px'; });
+    else sm = km, mk.innerHTML = tj.map(i => { const m = p.m[i]; return `<button class="mask ${T.sel === i ? 'sel' : ''}" data-i="${i}" style="left:${tx + s * m.box[0] / 100 * iw}px;top:${ty + s * m.box[1] / 100 * ih}px;width:${s * m.box[2] / 100 * iw}px;height:${s * m.box[3] / 100 * ih}px" aria-label="Legenda oculta ${i + 1}"></button>`; }).join('');
     // o número fica afastado do ponto, ligado por uma linha, para não cobrir a estrutura
-    const W = st.clientWidth, H = st.clientHeight, nomes = T.show && W >= 700; // no celular os nomes aparecem na lista logo abaixo, sem tapar a foto
+    const [W, H] = tam(), nomes = T.show && W >= 700; // no celular os nomes aparecem na lista logo abaixo, sem tapar a foto
     const vis = p.m.map((m, i) => i).filter(i => !T.hide && p.m[i].x !== undefined && !((T.only !== null && T.only !== i) || (p.m[i].box && T.show)));
     const P = vis.map(i => [tx + s * p.m[i].x / 100 * iw, ty + s * p.m[i].y / 100 * ih]);
     st.classList.toggle('nopins', !!T.hide);
-    if (nomes) { pl.innerHTML = margem(vis.map((i, k) => ({ i, n: p.m[i].n, px: P[k][0], py: P[k][1], cls: T.sel === i ? 'sel' : '' })).filter(x => x.px > 0 && x.py > 0 && x.px < W && x.py < H), W, H); return; }
+    if (nomes) { sp = null; pl.innerHTML = margem(vis.map((i, k) => ({ i, n: p.m[i].n, px: P[k][0], py: P[k][1], cls: T.sel === i ? 'sel' : '' })).filter(x => x.px > 0 && x.py > 0 && x.px < W && x.py < H), W, H); return; }
     const B = layout(P, W, H, W < 560 ? 28 : 34);
-    pl.innerHTML = vis.map((i, k) => { const m = p.m[i]; return pinHTML({ i, px: P[k][0], py: P[k][1], bx: B[k][0], by: B[k][1], W, txt: T.only !== null ? '?' : i + 1, cls: `${T.sel === i ? 'sel' : ''} ${T.marks[i] || ''}`, label: T.marks[i] === 'ok' || T.reveal?.[i] ? m.n : '', aria: `Alfinete ${i + 1}` }); }).join('');
+    const E = vis.map((i, k) => ({ i, px: P[k][0], py: P[k][1], bx: B[k][0], by: B[k][1], W, txt: T.only !== null ? '?' : i + 1, cls: `${T.sel === i ? 'sel' : ''} ${T.marks[i] || ''}`, label: T.marks[i] === 'ok' || T.reveal?.[i] ? p.m[i].n : '', aria: `Alfinete ${i + 1}` })), kp = W + '|' + E.map(e => [e.i, e.cls, !!e.label, e.txt]).join(';');
+    if (kp === sp) { const C = pl.children; E.forEach((e, k) => movePin([C[k * 3], C[k * 3 + 1], C[k * 3 + 2]], e)); return; }
+    sp = kp; pl.innerHTML = E.map(pinHTML).join('');
   };
   const fit = () => { const W = st.clientWidth, H = st.clientHeight; if (!W || !H) return; s = s0 = Math.min(W / iw, H / ih); tx = (W - iw * s) / 2; ty = (H - ih * s) / 2; apply(); };
   img.onload = () => { iw = img.naturalWidth; ih = img.naturalHeight; cv.style.width = iw + 'px'; fit(); };
@@ -181,22 +190,22 @@ export function stage(host, p, opts = {}) {
   st.addEventListener('wheel', e => { e.preventDefault(); const r = st.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   st.addEventListener('dblclick', e => { if (e.target.closest('.stagebar,.pin,.pk-dot,.pk-m,.mask')) return; const r = st.getBoundingClientRect(); s > s0 * 1.02 ? fit() : zoom(2.5, e.clientX - r.left, e.clientY - r.top); });
   const pts = new Map(); let last = null, moved = 0, pinchD = 0;
-  st.addEventListener('pointerdown', e => { if (e.target.closest('.stagebar,.pin,.pk-dot,.pk-m,.mask')) return; st.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = [e.clientX, e.clientY]; moved = 0; st.classList.add('drag'); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinchD = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+  st.addEventListener('pointerdown', e => { if (e.target.closest('.stagebar,.pin,.pk-dot,.pk-m,.mask')) return; st.setPointerCapture(e.pointerId); R0 = st.getBoundingClientRect(); pts.set(e.pointerId, [e.clientX, e.clientY]); last = [e.clientX, e.clientY]; moved = 0; st.classList.add('drag'); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinchD = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
   st.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const r = st.getBoundingClientRect(); if (pinchD) zoom(d / pinchD, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); pinchD = d; return; }
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const r = canto(); if (pinchD) zoom(d / pinchD, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); pinchD = d; return; }
     // no toque, um dedo só arrasta a foto depois de ampliar (sem ampliação, o dedo rola a página)
     if (toque && s <= s0 * 1.02) { last = [e.clientX, e.clientY]; return; }
     tx += e.clientX - last[0]; ty += e.clientY - last[1]; moved += Math.abs(e.clientX - last[0]) + Math.abs(e.clientY - last[1]); last = [e.clientX, e.clientY]; apply();
   });
-  const up = e => { pts.delete(e.pointerId); if (!pts.size) st.classList.remove('drag'); pinchD = 0; if (pts.size === 1) last = [...pts.values()][0]; };
+  const up = e => { pts.delete(e.pointerId); if (!pts.size) { R0 = null; st.classList.remove('drag'); } pinchD = 0; if (pts.size === 1) last = [...pts.values()][0]; };
   st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
   st.querySelector('.stagebar').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'in') zoom(1.3); if (a === 'out') zoom(1 / 1.3); if (a === 'fit') fit(); if (a === 'hide') { T.hide = !T.hide; b.classList.toggle('on', !!T.hide); b.setAttribute('aria-pressed', !!T.hide); place(); } if (a === 'lab') { T.show = !T.show; b.classList.toggle('on', T.show); b.setAttribute('aria-pressed', T.show); place(); opts.onLabels && opts.onLabels(T.show); } };
   pl.addEventListener('click', e => { const b = e.target.closest('.pin,.pk-dot,.pk-m'); if (b && opts.onPin) opts.onPin(+b.dataset.i); });
   mk.addEventListener('click', e => { const b = e.target.closest('.mask'); if (b && opts.onPin) opts.onPin(+b.dataset.i); });
   st.addEventListener('keydown', e => { if (e.key === '+' || e.key === '=') zoom(1.2); if (e.key === '-') zoom(1 / 1.2); if (e.key === '0') fit(); if (e.key === 'h' || e.key === 'H') st.querySelector('[data-a=hide]').click(); const d = s > s0 * 1.02 && { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); tx += d[0]; ty += d[1]; apply(); } });
   // o teclado do celular muda a altura do palco: quem ampliou não perde o ponto que estava vendo
-  let la = [0, 0]; const ro = new ResizeObserver(() => { const W = st.clientWidth, H = st.clientHeight; if (iw > 1 && W && H) { if (s <= s0 * 1.02) fit(); else { tx += (W - la[0]) / 2; ty += (H - la[1]) / 2; s0 = Math.min(W / iw, H / ih); s = Math.max(s, s0); apply(); } } la = [W, H]; }); ro.observe(st);
+  const ro = new ResizeObserver(() => { const W = st.clientWidth, H = st.clientHeight, [w0, h0] = la; la = [W, H]; R0 = null; if (iw > 1 && W && H) { if (s <= s0 * 1.02) fit(); else { tx += (W - w0) / 2; ty += (H - h0) / 2; s0 = Math.min(W / iw, H / ih); s = Math.max(s, s0); apply(); } } }); ro.observe(st);
   return { T, place, fit, destroy: () => { ro.disconnect(); cancelAnimationFrame(quadro); quadro = 1; } };
 }
 
@@ -363,9 +372,11 @@ function stations(v, items, secs, title, g) {
       const ok = run.ok, er = res.length - ok, L = res.map((r, j) => [r, j]);
       v.innerHTML = `<div class="cheio res"><div class="res-a"><section><a class="volta" href="#laboratorio">Prova prática</a>${res.length ? placar(ok, res.length) : '<h1>Prova encerrada</h1>'}<p class="mut">${res.length ? `${title}, ${Math.max(1, Math.round(dur / 60))} min` : 'Nenhuma estação respondida.'}</p>${res.length ? regua(res.map(r => ({ ok: r.ok, vazio: !r.ok && !r.val }))) : ''}
       <div class="row">${er ? `<button class="btn p lg" id="rfz">Refazer ${er === 1 ? 'a errada' : `as ${er} erradas`}</button>` : ''}<a class="btn ${er ? 'g' : 'p lg'}" href="#laboratorio${er ? '' : '-prova'}">${er ? 'Voltar às peças' : 'Montar prova'}</a></div></section></div>
-      ${res.length ? `<div class="res-b">${er ? `<h2>${er === 1 ? 'A errada' : 'Erradas'}</h2><div class="erros">${L.filter(([r]) => !r.ok).map(([r, j]) => { const m = r.p.m[r.i], nt = note(r.p, m.n) || hint(m.n); return `<article data-q="${j}" tabindex="-1"><span class="n num">${j + 1}</span><div>${r.val ? `<p class="sua"><span class="sr">Você escreveu: </span><s>${esc(r.val)}</s></p>` : '<p class="sua">Sem resposta</p>'}<p class="cta ${m.n.length > 44 ? 'lo' : ''}"><span class="sr">Resposta certa: </span>${esc(m.n)}</p>${nt ? `<p class="pq-t">${esc(nt)}</p>` : ''}${r.val ? `<button class="btn g s" data-v="${j}">Contar como certa</button>` : ''}</div><a class="rec" href="#laboratorio-${esc(r.p.id)}" aria-label="Abrir a peça" style="background-image:url('${esc(r.p.img)}');background-position:${m.x}% ${m.y}%"><i style="left:${m.x}%;top:${m.y}%"></i></a></article>`; }).join('')}</div>` : ''}
+      ${res.length ? `<div class="res-b">${er ? `<h2>${er === 1 ? 'A errada' : 'Erradas'}</h2><div class="erros">${L.filter(([r]) => !r.ok).map(([r, j]) => { const m = r.p.m[r.i], nt = note(r.p, m.n) || hint(m.n); return `<article data-q="${j}" tabindex="-1"><span class="n num">${j + 1}</span><div>${r.val ? `<p class="sua"><span class="sr">Você escreveu: </span><s>${esc(r.val)}</s></p>` : '<p class="sua">Sem resposta</p>'}<p class="cta ${m.n.length > 44 ? 'lo' : ''}"><span class="sr">Resposta certa: </span>${esc(m.n)}</p>${nt ? `<p class="pq-t">${esc(nt)}</p>` : ''}${r.val ? `<button class="btn g s" data-v="${j}">Contar como certa</button>` : ''}</div><a class="rec" href="#laboratorio-${esc(r.p.id)}" aria-label="Abrir a peça" data-bg="${esc(r.p.img)}" style="background-position:${m.x}% ${m.y}%"><i style="left:${m.x}%;top:${m.y}%"></i></a></article>`; }).join('')}</div>` : ''}
       ${ok ? `<h2>Certas</h2><div class="certas">${L.filter(([r]) => r.ok).map(([r, j]) => `<a class="lin" data-q="${j}" href="#laboratorio-${esc(r.p.id)}"><span class="n num">${j + 1}</span><b>${esc(r.p.m[r.i].n)}</b>${r.nota ? `<span>${esc(r.nota)}</span>` : ''}</a>`).join('')}</div>` : ''}</div>` : ''}</div>`;
       $$('.regua [data-r]', v).forEach(b => b.onclick = () => { const d = $(`.res-b [data-q="${b.dataset.r}"]`, v); d.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); d.focus({ preventScroll: true }); });
+      // as fotos das erradas só baixam ao chegar perto da tela
+      const io = new IntersectionObserver(E => E.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); e.target.style.backgroundImage = `url("${e.target.dataset.bg}")`; }), { rootMargin: '600px 0px' }); $$('.rec', v).forEach(e => io.observe(e));
       const rf = $('#rfz', v); if (rf) rf.onclick = () => stations(v, shuffle(res.filter(r => !r.ok).map(({ p, i }) => ({ p, i }))), 0, 'Revisão');
       // o corretor não conhece todos os sinônimos: o estudante pode validar a própria resposta
       $$('[data-v]', v).forEach(b => b.onclick = () => { const r = res[+b.dataset.v], m = r.p.m[r.i]; r.ok = true; r.nota = ''; soma(); master(norm(m.n), true, { name: m.n, sys: r.p.sys, reg: 'gu', src: 'lab' }); const l = S.st.log.find(l => l.k === 'lab' && l.name === m.n); if (l) l.ok = true; save(); pinta(); });
