@@ -153,7 +153,7 @@ export async function baixaB64(url, tam, anda, signal) {
     const { done, value } = await rd.read(); if (done) break; got += value.length; const s = resto + td.decode(value).replace(/\s+/g, ''), k = s.length - s.length % 4;
     for (let i = 0; i < k; i += 131072) { poe(s.slice(i, Math.min(k, i + 131072))); await pausa(); } resto = s.slice(k); anda && anda(got);
   }
-  if (resto) poe(resto); return out.buffer.slice(0, n);
+  if (resto) poe(resto); return n === out.length ? out.buffer : out.buffer.slice(0, n);
 }
 // troca de conteúdo dentro da mesma tela com um esmaecer curto
 export function suave(fn) { if (!document.startViewTransition || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return fn(); document.documentElement.dataset.vai = 'fica'; const t = document.startViewTransition(fn); t.ready.catch(() => { }); t.finished.catch(() => { }).finally(() => delete document.documentElement.dataset.vai); }

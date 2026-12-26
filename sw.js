@@ -1,11 +1,11 @@
 // Corpus · Anatomia: funciona sem internet depois da primeira abertura.
 // Gerado por oficina/construir_pwa.py: não edite à mão.
 const F = {
-"./":["07e171d8cb",0,10],
+"./":["1a003e3f05",0,10],
 "icone-180.png":["3dab0af4e0",0,7],
 "icone-192.png":["c60e9c53cb",0,7],
 "icone-512.png":["e9ff5ea9d7",0,20],
-"index.html":["07e171d8cb",0,10],
+"index.html":["1a003e3f05",0,10],
 "manifest.json":["e6e2edd201",0,1],
 "atlas/esqueleto.txt":["db81b4c7d5",2,3066],
 "atlas/manifest.json":["a76a82b977",0,112],
@@ -13,10 +13,10 @@ const F = {
 "atlas/neuro.txt":["34ea1faa90",2,6030],
 "atlas/visceras.txt":["6ac0e5da53",2,1778],
 "atlas/vitrine.json":["53219e967f",1,1],
-"atlas/giro/m.txt":["c226f2fc0f",2,1978],
-"atlas/giro/n.txt":["051ff392b8",2,1013],
-"atlas/giro/o.txt":["8fab493302",2,1968],
-"atlas/giro/v.txt":["dca86bbe68",2,805],
+"atlas/giro/m.txt":["4f25e3361b",2,1375],
+"atlas/giro/n.txt":["8656a17d8a",2,720],
+"atlas/giro/o.txt":["3a91c2ffb3",2,1369],
+"atlas/giro/v.txt":["77a6968b11",2,570],
 "atlas/vitrine/cerebelo.txt":["21db601b36",1,704],
 "atlas/vitrine/coracao.txt":["18b8e4782e",1,102],
 "atlas/vitrine/deltoide.txt":["997a884327",1,770],
@@ -25,7 +25,7 @@ const F = {
 "atlas/vitrine/osso-do-quadril.txt":["272dc2a371",1,413],
 "atlas/vitrine/rim.txt":["9d1cae5106",1,128],
 "atlas/vitrine/traqueia.txt":["86840a78bd",1,197],
-"css/app.css":["539797064c",0,100],
+"css/app.css":["1ee060ec0e",0,100],
 "css/gu_base.css":["bfec610765",0,1],
 "data/acidentes3d.json":["30b7449f66",0,33],
 "data/cadaver.json":["7fc96e64a5",0,350],
@@ -35,7 +35,7 @@ const F = {
 "data/cortes.json":["5b3bd3753f",0,306],
 "data/encefalo.json":["75de989073",0,69],
 "data/figuras.json":["ee4e4e23de",0,4],
-"data/giro.json":["78c4c224fe",0,151],
+"data/giro.json":["3af9104f7d",0,151],
 "data/inicio.json":["f035b8560e",0,3],
 "data/lab.json":["9226f236a2",0,67],
 "data/lab2.json":["c0d5d7fec0",0,93],
@@ -55,7 +55,7 @@ const F = {
 "data/tronco.json":["8c43dee9be",0,74],
 "data/visceras.json":["e899e34b5b",0,55],
 "data/gu/fem.html":["8b62e34678",1,59],
-"data/gu/gu.css":["0577c63222",0,20],
+"data/gu/gu.css":["28b6f12fa0",0,20],
 "data/gu/masc.html":["47b07ee41a",1,77],
 "data/gu/uri.html":["203e1bd87d",1,78],
 "data/teoria/articulacoes.html":["d7e661ed5a",1,38],
@@ -724,41 +724,41 @@ const F = {
 "img/tronco/post.webp":["248dfd3e21",1,27],
 "js/ai.js":["22f9af1efe",0,8],
 "js/andamento.js":["1f21847097",0,1],
-"js/answer.js":["7588f0f61e",0,10],
-"js/busca.js":["407ab3ad8d",0,12],
+"js/answer.js":["ffe42047c2",0,11],
+"js/busca.js":["585572c5a2",0,12],
 "js/cloud.js":["049bbc0084",0,3],
-"js/core.js":["1b2c877710",0,21],
-"js/corpo.js":["fb9847b3e8",0,6],
+"js/core.js":["a6f21417e6",0,21],
+"js/corpo.js":["c6c0bc70f9",0,6],
 "js/firebase-config.js":["3a05c6f678",0,1],
 "js/frase.js":["5eedce771e",0,2],
-"js/giro.js":["581e305d5c",0,20],
-"js/main.js":["8c85e201fa",0,19],
-"js/merge.js":["2b7d1e6576",0,5],
+"js/giro.js":["f4b09b91f2",0,25],
+"js/main.js":["35ffced547",0,19],
+"js/merge.js":["93483701b7",0,5],
 "js/offline.js":["22b7f4bab8",0,4],
-"js/palco.js":["f423960fcc",0,3],
-"js/pins.js":["f9a9023461",0,4],
-"js/quizgen.js":["16ee93d205",0,37],
+"js/palco.js":["ad1ce46a0d",0,4],
+"js/pins.js":["94a3ee7ade",0,5],
+"js/quizgen.js":["85bd8c9c4e",0,38],
 "js/qview.js":["924bf56af2",0,7],
-"js/srs.js":["fd76241eca",0,27],
-"js/store.js":["22933df43d",0,12],
+"js/srs.js":["fc885d852f",0,29],
+"js/store.js":["f383936abc",0,13],
 "js/tema.js":["53cf6d27f0",0,7],
-"js/vitrine.js":["c424bf1e14",0,16],
-"js/zoom.js":["8a78aa970e",0,7],
-"js/views/atlas.js":["f1a3801389",0,101],
-"js/views/atlas_corte.js":["83ad9bd71d",0,11],
-"js/views/atlas_neuro.js":["5ab2d82a6a",0,24],
-"js/views/atlas_tronco.js":["fae572410c",0,13],
+"js/vitrine.js":["24a14795ad",0,23],
+"js/zoom.js":["2c52dfb196",0,8],
+"js/views/atlas.js":["4423793c95",0,113],
+"js/views/atlas_corte.js":["85d776e63d",0,11],
+"js/views/atlas_neuro.js":["3be1a2256d",0,25],
+"js/views/atlas_tronco.js":["0f929d5b7e",0,14],
 "js/views/biblioteca.js":["1f864838b7",0,9],
 "js/views/cadaver.js":["d756ad677a",0,6],
 "js/views/config.js":["b54373c169",0,8],
 "js/views/cortes.js":["115bc4eb94",0,8],
 "js/views/dashboard.js":["cfa205799d",0,6],
-"js/views/flashcards.js":["fff7a35d4e",0,39],
+"js/views/flashcards.js":["6a7bd6bd26",0,40],
 "js/views/insights.js":["ba8f5843fd",0,9],
-"js/views/lab.js":["423ed1a749",0,49],
-"js/views/progresso.js":["91e1ad1552",0,13],
-"js/views/simulados.js":["f75a43950f",0,28],
-"js/views/teoria.js":["6f95d9cf5b",0,35],
+"js/views/lab.js":["08fba084e6",0,51],
+"js/views/progresso.js":["aabd275e97",0,13],
+"js/views/simulados.js":["c0ba3d2b16",0,28],
+"js/views/teoria.js":["347bbe370a",0,36],
 "js/views/teoria_pecas.js":["efa274bb39",0,7],
 "vendor/three/three.module.min.js":["2992ecd75d",0,655],
 "vendor/three/controls/OrbitControls.js":["7909173281",0,29]
@@ -767,6 +767,8 @@ const PASTAS = {"img/cadaver/atlas": "12d8329ae2", "img/cadaver/bl": "a2f9162103
 const NAO_HA = ['data/lab_atlas.json', 'data/cards_atlas.json']; // só existem na versão privada
 const ARQ = 'corpus-arquivos', CAD = 'corpus-cadaver', velho = k => /^corpus-([0-9a-f]{10}|cadaver-\d+)$/.test(k);
 const ESC = self.registration.scope, chave = u => u + '?v=' + F[u][0], abs = k => new URL(k, ESC).href;
+// o cache é aberto uma vez por vida do service worker, e o endereço de cada arquivo é montado uma vez só
+const abertos = {}, abre = n => abertos[n] ||= caches.open(n).catch(e => { delete abertos[n]; throw e; }), ENDS = new Map(), fim = u => { let x = ENDS.get(u); if (!x) ENDS.set(u, x = abs(chave(u))); return x; };
 const poupa = () => !!(self.navigator.connection && self.navigator.connection.saveData);
 // na primeira visita a página acabou de baixar quase tudo: aproveita o que o navegador já tem, conferindo o hash, em vez de baixar outra vez
 async function doNavegador(u) {
@@ -804,16 +806,17 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
   const novas = new Set((await (await caches.open(CAD)).keys()).map(r => r.url)), atual = r => { const p = decodeURIComponent(r.url.split('?')[0].slice(ESC.length)); return abs(encodeURI(p) + '?v=' + PASTAS[p.slice(0, p.lastIndexOf('/'))]); };
   for (const k of (await caches.keys()).filter(k => k.startsWith('corpus-cadaver'))) { const v = await caches.open(k); for (const r of await v.keys()) if (novas.has(atual(r)) && r.url !== atual(r)) await v.delete(r); }
 })()));
-let fazendo = null;
+let fazendo = null, faltam = null; // faltam: arquivos ainda não guardados (o cache só é listado na primeira vez; são centenas de entradas)
 self.addEventListener('message', e => {
   const m = e.data || {}, porta = e.ports[0];
   if (m.t === 'assume') return self.skipWaiting();
   // guarda mais n arquivos e diz quanto falta (quem dita o ritmo é a página: só com ela aberta e ociosa)
   if (m.t === 'guarda') e.waitUntil(fazendo = Promise.resolve(fazendo).catch(() => { }).then(async () => {
-    const c = await caches.open(ARQ), tem = new Set((await c.keys()).map(r => r.url)), falta = Object.keys(F).filter(u => !tem.has(abs(chave(u)))), fila = falta.filter(u => F[u][1] < 2 || m.tudo).sort((a, b) => F[a][1] - F[b][1]);
+    const c = await abre(ARQ); if (!faltam) { const tem = new Set((await c.keys()).map(r => r.url)); faltam = new Set(Object.keys(F).filter(u => !tem.has(fim(u)))); }
+    const falta = [...faltam], fila = falta.filter(u => F[u][1] < 2 || m.tudo).sort((a, b) => F[a][1] - F[b][1]);
     const vez = []; let kb = 0; for (const u of fila) { if (vez.length >= m.n || (vez.length && kb + F[u][2] > 3000)) break; vez.push(u); kb += F[u][2]; }
     const foi = new Set(); await Promise.all(vez.map(u => baixa(c, u, { priority: 'low' }).then(s => { if (s === 200) foi.add(u); }).catch(() => { })));
-    const resta = falta.filter(u => !foi.has(u));
+    foi.forEach(u => faltam.delete(u)); const resta = [...faltam];
     porta.postMessage({ fez: foi.size, falta: resta.length, mb: Math.max(1, Math.round(resta.reduce((a, u) => a + F[u][2], 0) / 1024)), resta: fila.length - foi.size });
   }));
 });
@@ -824,9 +827,9 @@ async function trecho(r, pedido) {
   return new Response(b.slice(ini, fim + 1), { status: 206, headers: { 'Content-Type': r.headers.get('Content-Type') || '', 'Content-Range': `bytes ${ini}-${fim}/${T}`, 'Content-Length': String(fim - ini + 1), 'Accept-Ranges': 'bytes' } });
 }
 async function serve(e, nome, k, baixar) {
-  const c = await caches.open(nome), pede = e.request.headers.get('range'), hit = await c.match(k); if (hit) return pede ? trecho(hit, pede) : hit;
+  const c = await abre(nome), pede = e.request.headers.get('range'), hit = await c.match(k); if (hit) return pede ? trecho(hit, pede) : hit;
   if (pede) return fetch(e.request);
-  const r = await fetch(baixar); if (r.status === 200) { const copia = r.clone(); e.waitUntil(c.put(k, copia).catch(() => { })); return r; }
+  const r = await fetch(baixar); if (r.status === 200) { const copia = r.clone(); e.waitUntil(c.put(k, copia).then(() => faltam && nome === ARQ && faltam.delete(k.slice(0, k.lastIndexOf('?v=')))).catch(() => { })); return r; }
   return fetch(e.request);
 }
 self.addEventListener('fetch', e => {
