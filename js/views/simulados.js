@@ -1,5 +1,5 @@
 // Simulados: criação personalizada, prova com cronômetro opcional, gabarito comentado e histórico.
-import { $, $$, esc, toast, abas, modal, shuffle, load } from '../core.js';
+import { $, $$, esc, toast, abas, modal, shuffle, load, respiro } from '../core.js';
 import { palco } from '../palco.js';
 import { frase } from '../frase.js';
 import { S, save, log, master, setLast } from '../store.js';
@@ -214,7 +214,7 @@ async function review(v, q) {
   // as peças acendem quando chegam à tela; quem não tem render nosso fica só com o texto
   const io = new IntersectionObserver(E => E.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); pecaQ(q.items[+e.target.closest('[data-q]').dataset.q].qid).then(p => { if (p) return acendePeca(e.target, p); e.target.closest('article').classList.add('so'); }).catch(() => { }); }), { rootMargin: '0px 0px 200px' });
   $$('.erros .pq', v).forEach(f => { io.observe(f); }); let P = null, fora = false; parar = () => { fora = true; io.disconnect(); P && P.solta(); parar = null; };
-  if (onde) { P = painel($('.res .pain', v)); P.mostra({ t: onde.t, q: [] }).then(() => setTimeout(() => !fora && P.mostra(onde), 260)); }
+  if (onde) respiro().then(() => { if (fora || !v.isConnected) return; P = painel($('.res .pain', v)); P.mostra({ t: onde.t, q: [] }).then(() => setTimeout(() => !fora && P.mostra(onde), 260)); }); // o texto primeiro, o corpo na tarefa seguinte
   const er = $('#err', v); if (er) er.onclick = () => start(v, q.cfg, 0, 'fim', q.title.startsWith('Erros: ') ? q.title : 'Erros: ' + q.title, shuffle(erradas.map(j => { const { _opts, ...x } = q.qs[j]; return x; })));
   const rd = $('#redo', v); if (rd) rd.onclick = () => start(v, q.cfg, 0, 'fim', q.title.replace(/^Erros: /, ''));
   $('#ai', v).onclick = async () => { const { openAI } = await import('../ai.js'); const wrong = q.items.filter(x => !x.ok).slice(0, 8).map(x => `Questão: ${x.q}\nMarcada: ${x.ans || '—'}\nCorreta: ${x.cor}`).join('\n\n'); openAI(wrong ? `Explique o raciocínio correto destas questões que errei e o que devo revisar:\n\n${wrong}` : 'Acertei todas as questões deste simulado. O que devo estudar a seguir?'); };

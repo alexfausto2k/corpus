@@ -1,5 +1,5 @@
 // Flashcards: baralhos por sistema, repetição espaçada (SM-2), criação de cartões e baralhos.
-import { $, $$, esc, ic, toast, modal, uid, abas, fonte, load, fatias } from '../core.js';
+import { $, $$, esc, ic, toast, modal, uid, abas, fonte, load, fatias, respiro } from '../core.js';
 import { corpo } from '../corpo.js';
 import { S, save, setLast } from '../store.js';
 import { buildBank, decks, counts, sessao, preview, fmtIvl, isDue, amanha, CATS, allCards, newToday } from '../srs.js';
@@ -12,7 +12,7 @@ export async function render(v, arg) {
   if (arg === 'tudo') return study(v, { id: 'tudo', n: 'Todos os pendentes', cards: allCards() });
   if (arg && arg.startsWith('g-')) { const g = arg.slice(2), M = await load('data/muscles.json'), ks = new Set(M.m.filter(m => m.g === g).map(m => m.id)); if (ks.size) return study(v, { id: arg, n: M.grupos[g].split(' · ').pop(), cards: allCards().filter(c => /^m:/.test(c.id) && ks.has(c.k)) }); } // um grupo de músculos (vem do Progresso)
   if (arg) { const d = decks().find(x => x.id === arg); if (d) return study(v, d); }
-  return home(v);
+  const D = decks(); await respiro(); if (v.isConnected) return home(v, D); // separar os baralhos e montar a tela em duas tarefas
 }
 
 // assuntos da tela: [título, baralhos]; os de fotos ficam na aba Prova prática (js/views/lab.js)
@@ -35,8 +35,8 @@ const CENA = { 'ms-mus': { m: 'ms' }, 'mi-mus': { m: 'mi' }, 'tr-mus': { m: 'tr'
 const DO_CORPO = { m: { ms: 'ms-mus', mi: 'mi-mus', tr: 'tr-mus', pc: 'cp-mus', cb: 'cp-mus' }, o: { ms: 'acid-ms', mi: 'acid-mi', tr: 'acid-tr', cr: 'acid-cr' } };
 let assunto = ''; // assunto aberto na tela estreita: voltar de um baralho devolve o mesmo
 
-function home(v) {
-  const D = decks().filter(d => !d.aba), T = tres(allCards()), nwHoje = Math.min(T.nw, Math.max(0, S.st.settings.newPerDay - newToday())), tot = T.rv + T.ap + nwHoje;
+function home(v, todosD = decks()) {
+  const D = todosD.filter(d => !d.aba), T = tres(allCards()), nwHoje = Math.min(T.nw, Math.max(0, S.st.settings.newPerDay - newToday())), tot = T.rv + T.ap + nwHoje;
   const focus = sessionStorage.getItem('corpus-focus'); sessionStorage.removeItem('corpus-focus');
   const usados = new Set([...GRUPOS.flatMap(g => g[1]), ...FOTOS]), meus = D.filter(d => !usados.has(d.id));
   const G = GRUPOS.map(([n, ids]) => [n, ids.map(id => D.find(d => d.id === id)).filter(Boolean)]); if (meus.length) G.push(['Meus baralhos', meus]);

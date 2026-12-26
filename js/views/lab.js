@@ -1,5 +1,5 @@
 // Laboratório Prático: fotografias de peças reais com alfinetes, modos de estudo e envio de novas peças.
-import { $, $$, esc, ic, load, norm, shuffle, toast, modal, uid, abas, fatias } from '../core.js';
+import { $, $$, esc, ic, load, norm, shuffle, toast, modal, uid, abas, fatias, respiro } from '../core.js';
 import { S, save, log, master, setLast } from '../store.js';
 import { frase } from '../frase.js';
 import { layout, pinHTML, movePin, margem } from '../pins.js';
@@ -74,7 +74,7 @@ export async function render(v, arg) {
   const p = all.find(x => x.id === arg);
   if (p) return viewer(v, p, all);
   if (/^r-/.test(arg)) { const ps = all.filter(x => regiao(x) === arg.slice(2)); if (ps.length) return assunto(v, ps); }
-  return library(v, all);
+  const D = decks(); await respiro(); if (v.isConnected) return library(v, all, D);
 }
 
 const PROVA = andamento('pratica');
@@ -119,8 +119,8 @@ function vida(v, paint) {
   let c = cabem(); const gira = () => { if (cabem() !== c) { c = cabem(); paint(); } }; addEventListener('resize', gira);
   return () => { removeEventListener('resize', gira); if (!location.hash.startsWith('#laboratorio')) LISTA.y = {}; };
 }
-function library(v, all) {
-  const wrong = reviewList(all).length, D = decks(), fl = FOTOS.map(id => D.find(d => d.id === id)).filter(Boolean), h = hojeEm(fl), SI = [...new Set(all.map(p => p.sys))].sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b));
+function library(v, all, D = decks()) {
+  const wrong = reviewList(all).length, fl = FOTOS.map(id => D.find(d => d.id === id)).filter(Boolean), h = hojeEm(fl), SI = [...new Set(all.map(p => p.sys))].sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b));
   if (LISTA.fs && !SI.includes(LISTA.fs)) LISTA.fs = '';
   v.innerHTML = `<h1>Praticar</h1>${abas('laboratorio')}${continua(all)}
   <div class="hj"><p class="g">${all.length} peças</p><a class="btn p" href="#laboratorio-prova">Montar prova</a>${wrong ? `<a class="btn g" href="#laboratorio-revisao">Refazer ${wrong} ${wrong === 1 ? 'erro' : 'erros'}</a>` : ''}<button class="btn g" id="irf">Cartões com fotos${h ? `, ${h} hoje` : ''}</button></div>
