@@ -742,7 +742,7 @@ const F = {
 "js/srs.js":["fc885d852f",0,29],
 "js/store.js":["f383936abc",0,13],
 "js/tema.js":["53cf6d27f0",0,7],
-"js/vitrine.js":["24a14795ad",0,23],
+"js/vitrine.js":["75f8609461",0,23],
 "js/zoom.js":["2c52dfb196",0,8],
 "js/views/atlas.js":["4423793c95",0,113],
 "js/views/atlas_corte.js":["85d776e63d",0,11],

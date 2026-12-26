@@ -33,19 +33,21 @@ async function constroi() {
   const eixo = new T.Group(); cena.add(eixo); await segue();
   // o sistema pode tomar o contexto de volta (memória curta, app em segundo plano): o motor é desfeito e quem estava na tela é avisado
   cv.addEventListener('webglcontextlost', () => { if (!motor || motor.cv !== cv) return; const Q = [...motor.quedas]; descarta(); Q.forEach(f => f()); });
-  return motor = { cv, rd, cena, cam, mats, eixo, nitidez: 2, quedas: new Set() };
+  return motor = { cv, rd, cena, cam, mats, eixo, nitidez: nitido, quedas: new Set() };
   } catch (e) { larga(); throw e; }
 }
 // há janela, busca ou folha por cima da tela: o giro para até ela sair
 export const coberta = () => document.body.classList.contains('travado') || !!document.querySelector('.modal-bg,.busca:not([hidden])');
 export function aoCobrir(f) { const o = new MutationObserver(f); o.observe(document.body, { attributes: true, attributeFilter: ['class'], childList: true }); return () => o.disconnect(); }
-// Aparelho sem força para o 3D: vale a mediana de 24 quadros, em janelas seguidas, fora do começo da cena e sem modelo sendo aberto,
+// Aparelho sem força para o 3D: vale a mediana de cada janela, fora do começo da cena e sem modelo sendo aberto,
 // para um engasgo passageiro não deixar parado um aparelho bom. mede() devolve 'nitidez', 'para' ou ''.
+let nitido = 2, fraco = false; // o que se descobriu vale até fechar o app, mesmo que o motor seja refeito
 export function folego() {
-  let L = [], lentas = 0, desde = 0;
-  return { zera(t) { L = []; lentas = 0; desde = t; }, mede(t, dt, M) {
-    if (obra.n || t - desde < 1500) { L = []; return ''; } L.push(dt); if (L.length < 24) return ''; const m = L.sort((a, b) => a - b)[12]; L = []; lentas = m > 42 ? lentas + 1 : 0; if (lentas < 2) return '';
-    if (M.nitidez > 1) { this.zera(t); return 'nitidez'; } return m > 55 && lentas > 2 ? 'para' : '';
+  let L = [], soma = 0, lentas = 0, desde = 0; const zera = t => { L = []; soma = lentas = 0; desde = t; };
+  return { zera, mede(t, dt, M) {
+    if (obra.n || t - desde < 1500) { L = []; soma = 0; return ''; } L.push(dt); soma += dt; if (L.length < 24 && (soma < 1200 || L.length < 5)) return ''; // 24 quadros, ou 1,2 s se nem isso o aparelho consegue
+    const m = L.sort((a, b) => a - b)[L.length >> 1]; L = []; soma = 0; lentas = m > 42 ? lentas + 1 : 0; if (lentas < (fraco || m > 90 ? 1 : 2)) return '';
+    if (M.nitidez > 1) { nitido = 1; zera(t - 1000); return 'nitidez'; } if (m > 55) { fraco = true; return 'para'; } return '';
   } };
 }
 // Malha enxuta: posições de 16 bits lidas direto pela placa (a escala vai na matriz) e normais de 8 bits; 12 bytes por vértice em vez de 28.
