@@ -19,6 +19,7 @@ const ICO = {
   buscar: ic('search'), camadas: ic('layers'), vistas: ic('eye'), encefalo: ic('sys-neuro'), desafio: ic('target'), mais: ic('more'),
   corte: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 4.800a7.500 7.500 0 0 0 0 14.400ZM15 4.900a7.500 7.500 0 0 1 0 14.200"/><path d="M12.250 2v20" stroke-dasharray="2.500 2.500"/></svg>',
   iso: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.500"/></svg>',
+  acid: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c4-4.500 6.500-7.800 6.500-11a6.500 6.500 0 0 0-13 0c0 3.200 2.500 6.500 6.500 11Z"/><circle cx="12" cy="10" r="2.300"/></svg>',
   hide: ic('eyeoff'), focus: ic('zin'), tr: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.500" cy="12" r="6"/><path d="M13.500 6.600a6 6 0 1 1 0 10.800" stroke-dasharray="2.400 2.400"/></svg>'
 };
 const FERR = { buscar: 'Buscar', camadas: 'Camadas', vistas: 'Vistas', corte: 'Cortar', encefalo: 'Encéfalo', desafio: 'Desafio', mais: 'Mais' };
@@ -474,7 +475,7 @@ export async function render(v, arg) {
   // ossos e discos em série (vértebras, costelas, falanges...): o toque escolhe um só; a busca pelo conjunto, todos
   const group = m => (byKey[m.userData.k] || []).filter(x => (x.userData.side === m.userData.side || !m.userData.side) && (x.userData.n === m.userData.n || (m === sel && selTodo) || !/^(esq|art)$/.test(m.userData.s)));
   function select(m, focus, todo = false) {
-    sel = m; selTodo = todo; highlight(); if (!m) return closeFx();
+    if (acOsso) setAcid(acOsso.antes); sel = m; selTodo = todo; highlight(); if (!m) return closeFx();
     if (ghost.size && ghost.has(m.uuid)) { ghost.clear(); const g = new Set(group(m)); for (const x of meshes) if (!g.has(x)) ghost.add(x.uuid); applyVis(); } // com o resto translúcido, a vez passa para a nova estrutura
     showFx(ficha(m.userData)); fx.querySelector('[data-x]').onclick = () => { ghost.clear(); select(null); applyVis(); }; hooks.fichaWire && hooks.fichaWire(fx, m.userData);
     fx.querySelectorAll('[data-acid]').forEach(b => b.onclick = () => goAcid(b.dataset.acid));
@@ -496,8 +497,9 @@ export async function render(v, arg) {
     if (!body.replace(/<[^>]+>/g, '').trim()) body = '<p class="mut">Ficha ainda não escrita.</p>';
     const ac = (a, n) => `<button data-a="${a}">${ICO[a]}<span>${n}</span></button>`, fato = (t, x) => x ? `<div><dt>${t}</dt><dd>${esc(x)}</dd></div>` : '';
     const func = M ? M.a : s.fun || (r && r.f) || s.loc || (EN && EN.giros[d.k] || {}).d, nerv = M ? M.nv + (M.rz ? ` (${M.rz})` : '') : s.inv;
+    const nAc = sel ? acidentesDe(sel).length : 0;
     return `<button class="btn g s fx-x" data-x>Fechar</button><div><h2 class="nome">${esc(M ? M.n : (s.n || d.n))}</h2><p class="mut" style="font-size:15px;margin-top:4px">${!M && !selTodo && s.n && s.n !== d.n && /^(esq|art)$/.test(d.s) ? esc(d.n) + '. ' : ''}${esc(SYS[d.s][0])}${side ? ', lado ' + side : ''}</p></div>${func ? `<dl class="fatos">${fato(M ? 'Ação' : s.fun || (r && r.f) ? 'Função' : 'Localização', func)}${M ? fato('Inervação', nerv) : ''}</dl>` : ''}
-    <div class="ac">${ac('iso', iso ? 'Ver o resto' : 'Isolar')}${ac('hide', 'Ocultar')}${ac('tr', transp.has((byId[d.id] || {}).uuid) ? 'Opaco' : 'Translúcido')}${ac('focus', 'Aproximar')}</div>
+    <div class="ac">${ac('iso', iso ? 'Ver o resto' : 'Isolar')}${ac('hide', 'Ocultar')}${ac('tr', transp.has((byId[d.id] || {}).uuid) ? 'Opaco' : 'Translúcido')}${ac('focus', 'Aproximar')}${nAc ? `<button data-a="acid" class="lac">${ICO.acid}<span>Acidentes ósseos</span><i class="num">${nAc}</i></button>` : ''}</div>
     <details><summary>Ficha completa</summary><div class="kv">${body}</div><button class="btn g s" data-ai style="margin-top:14px">Explicar com o assistente</button></details>`;
   }
   // toque simples escolhe; arrasto e gesto de dois dedos não; dois toques seguidos aproximam da estrutura
@@ -519,8 +521,9 @@ export async function render(v, arg) {
   fx.addEventListener('click', e => { if (mqC.matches && e.detail && performance.now() - abriu < 380) { e.stopPropagation(); e.preventDefault(); } }, true);
   function toca(e) {
     if (marking) return markAt(e.clientX, e.clientY);
-    if (!chal) { const a = pickAcid(e.clientX, e.clientY); if (a) return showAcid(a); }
+    if (!chal) { const a = pickAcid(e.clientX, e.clientY); if (a) return acOsso ? entraAcid(a) : showAcid(a); }
     const m = pickAt(e.clientX, e.clientY);
+    if (acOsso && m && acOsso.g.includes(m)) { const a = acPerto(); if (a) return entraAcid(a); return listaOsso(); } // no próprio osso, vale a marca mais próxima do toque
     if (!chal && hooks.click && hooks.click(m, lastHit)) return;
     if (chal) return chalClick(m);
     if (m && $('#peel', v).checked) { for (const x of group(m)) hidden.add(x.uuid); applyVis(); return; }
@@ -537,6 +540,7 @@ export async function render(v, arg) {
     if (b.dataset.a === 'hide') { g.forEach(m => hidden.add(m.uuid)); select(null); applyVis(); }
     if (b.dataset.a === 'tr') { const on = !transp.has(g[0].uuid); g.forEach(m => on ? transp.add(m.uuid) : transp.delete(m.uuid)); b.lastElementChild.textContent = on ? 'Opaco' : 'Translúcido'; applyVis(); }
     if (b.dataset.a === 'focus') frame(boxOf(g));
+    if (b.dataset.a === 'acid') abreOsso(sel);
   });
   $('#a3vt', v).onclick = $('#showAll', v).onclick = () => { if (ghost.size) closeFx(), sel = acSel = null, highlight(); region = ''; $('#a3reg', v).value = ''; hidden.clear(); transp.clear(); ghost.clear(); iso = null; applyVis(); frame(visBox()); };
   $('#natu', v).onchange = e => { S.st.settings.gesso = e.target.checked; save(); for (const m of meshes) if (m.userData.s === 'mus') m.userData.base = e.target.checked ? new THREE.Color(GESSO) : m.userData.base0.clone(); highlight(); };
@@ -693,6 +697,7 @@ export async function render(v, arg) {
   const acMatSel = new THREE.MeshStandardMaterial({ color: '#ffb020', emissive: '#8a5200', emissiveIntensity: .6, transparent: true, opacity: .75, depthWrite: false });
   const dotMat = new THREE.MeshBasicMaterial({ color: '#7a1f0c' });
   let acSel = null, acChal = null, marking = null;
+  let acOsso = null; // osso em exame: { m, g, L, ids, antes }
   // as marcações comuns saem em três chamadas (eram duas por acidente): bolinhas atrás da escolhida, na frente dela e pontos.
   // As malhas de acG guardam estado e recebem o toque; só a escolhida é desenhada por si (camada 0)
   const acEsf = new THREE.SphereGeometry(1, 24, 16), acPt = new THREE.SphereGeometry(1.4, 10, 8), poeAc = (m, p) => { m.position.set(...p); m.layers.set(1); m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); };
@@ -718,14 +723,14 @@ export async function render(v, arg) {
   }
   function paintAcid() {
     if (!acG) return;
-    for (const c of acG.children) { const b = c.userData.m && byId[c.userData.m]; const id = c.userData.acid || c.userData.dot; c.visible = acChal ? (acChal.show === id) : (!b || (b.visible && !ghost.has(b.uuid)) || id === acSel); if (c.userData.acid) { const on = id === acSel || (acChal && acChal.show === id); c.material = on ? acMatSel : acMat; c.layers.set(on ? 0 : 1); } }
+    for (const c of acG.children) { const b = c.userData.m && byId[c.userData.m]; const id = c.userData.acid || c.userData.dot; c.visible = acChal ? (acChal.show === id) : (!b || (b.visible && !ghost.has(b.uuid)) || id === acSel) && (!acOsso || acOsso.ids.has(id)); if (c.userData.acid) { const on = id === acSel || (acChal && acChal.show === id); c.material = on ? acMatSel : acMat; c.layers.set(on ? 0 : 1); } }
     req();
   }
-  function setAcid(on) { acG.visible = on; $('#acOn', v).checked = on; if (on && !acG.children.length) buildAcid(); paintAcid(); }
+  function setAcid(on) { acOsso = null; acG.visible = on; $('#acOn', v).checked = on; if (on && !acG.children.length) buildAcid(); paintAcid(); }
   $('#acOn', v).onchange = e => { setAcid(e.target.checked); if (e.target.checked) toast('Toque numa marcação laranja para ver o que passa ou se fixa ali'); };
   function acidFicha(id) {
     const l = LA[id], a = acPos()[id], row = (t, x) => x ? `<div><b>${t}</b>${esc(x)}</div>` : '';
-    return `<button class="btn g s fx-x" data-x>Fechar</button><div><h2 class="nome">${esc(l.n)}</h2><p class="mut" style="font-size:15px;margin-top:4px">${esc(l.osso)}</p></div>
+    return `<button class="btn g s fx-x" data-x>Fechar</button>${acOsso ? `<button class="volta osso" data-osso>${ic('arrowl')}${esc(acOsso.nome)}</button>` : ''}<div><h2 class="nome">${esc(l.n)}</h2><p class="mut" style="font-size:15px;margin-top:4px">${esc(l.osso)}</p></div>
     <div class="kv">${row(l.t === 'passa' ? 'O que passa' : l.t === 'ref' ? 'O que é e com o que se relaciona' : 'O que se fixa', l.c)}${row('Correlação clínica', l.cl)}
     </div><details ${a ? '' : 'open'}><summary>Marcação no modelo</summary><div class="kv">${a ? `<div><span class="xs mut">${a.meu ? 'Marcada por você (vale no lugar da marcação original).' : 'Calculada a partir do próprio modelo (' + esc(a.como || '') + '); lado direito.'}${a.solto ? ' Região aproximada entre estruturas.' : ''}</span></div>` : `<div><span class="xs mut">${isOff(id) ? 'Marcação original retirada por você (estava errada).' : 'Ainda sem posição no modelo 3D.'}</span></div>`}${S.st.acidRev[id] && S.st.acidRev[id].v ? `<div><b>Sinalizado para revisão</b><span class="xs mut">${esc(S.st.acidRev[id].nota || 'Você marcou este acidente para conferir.')}</span></div>` : ''}</div>
     <div class="row" style="margin-top:12px"><button class="btn s" data-mark>${a ? (a.meu ? 'Remarcar' : 'Marcar outro ponto') : 'Marcar no modelo'}</button>${a && a.meu ? `<button class="btn s g" data-unmark>Apagar minha marcação</button>` : ''}${a && !a.meu ? `<button class="btn s g" data-off>Retirar: está errada</button>` : ''}${!a && isOff(id) ? `<button class="btn s g" data-restore>Restaurar a original</button>` : ''}<button class="btn s g" data-flag>${S.st.acidRev[id] && S.st.acidRev[id].v ? 'Tirar sinalização' : 'Sinalizar para revisão'}</button></div></details><button class="btn g s" data-ai style="justify-self:start">Explicar com o assistente</button>${revBar()}`;
@@ -736,6 +741,7 @@ export async function render(v, arg) {
     acSel = id; sel = null; highlight(); paintAcid(); const det = !!revisao || (focus !== true && !!fx.querySelector('details[open] [data-mark]')); showFx(acidFicha(id)); if (det) fx.querySelector('details').open = true;
     fx.querySelector('[data-x]').onclick = () => { acSel = null; revisao = null; ghost.clear(); select(null); applyVis(); };
     fx.querySelector('[data-ai]').onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Explique o acidente ósseo "${LA[id].n}" (${LA[id].osso}): onde fica, ${LA[id].t === 'passa' ? 'o que passa por ele' : LA[id].t === 'ref' ? 'com o que se articula ou se relaciona' : 'o que se fixa nele'} e a importância clínica.`); };
+    const vo = fx.querySelector('[data-osso]'); if (vo) vo.onclick = () => { listaOsso(); frame(boxOf(acOsso.g), null, 1.25); };
     fx.querySelector('[data-mark]').onclick = () => startMark(id);
     const u = fx.querySelector('[data-unmark]'); if (u) u.onclick = () => { S.st.acid3d[id] = { apagado: true, t: Date.now() }; save(); buildAcid(); showAcid(id); };
     const fo = fx.querySelector('[data-off]'); if (fo) fo.onclick = () => { S.st.acidOff[id] = { t: Date.now(), v: true }; save(); buildAcid(); showAcid(id); toast('Marcação retirada. Dá para restaurar quando quiser.'); };
@@ -746,8 +752,38 @@ export async function render(v, arg) {
     const a = acPos()[id];
     if (focus && a) { const c = new THREE.Vector3(...a.p); const b = new THREE.Box3().setFromCenterAndSize(c, new THREE.Vector3(90, 90, 90)); const bm = byId[a.m]; frame(bm ? b.union(new THREE.Box3().setFromCenterAndSize(c, bm.geometry.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(.5))) : b, new THREE.Vector3(...viewDir(a))); }
   }
+  // ---------- acidentes de um osso só (regras em doOsso(), no fim do arquivo) ----------
+  // numa série aberta pela busca (todas as costelas), junta o que há em cada osso dela
+  function acidentesDe(m) {
+    const P = acPos(), J = new Map(), nomes = new Map(group(m).map(x => [x.userData.n, x.userData])); if (m.userData.s !== 'esq') return [];
+    for (const d of nomes.values()) for (const x of doOsso(d, la.l, P, i => (byId[i] || {}).userData)) { const y = J.get(x.l.id); if (!y) J.set(x.l.id, x); else y.aqui ||= x.aqui; }
+    return [...J.values()].sort((a, b) => (b.aqui - a.aqui) || (!!b.onde - !!a.onde));
+  }
+  function abreOsso(m) {
+    const antes = acG.visible, d = m.userData, L = acidentesDe(m), todo = selTodo, nome = todo || !group(m).some(x => x.userData.n !== fx.querySelector('h2').textContent) || (byKey[d.k] || []).every(x => x.userData.n === d.n) ? fx.querySelector('h2').textContent : d.n; if (!L.length) return;
+    const g0 = group(m), dir = d.side === 'E' ? (byKey[d.k] || []).filter(x => (todo || x.userData.n === d.n) && x.userData.side === 'D') : [], g = dir.length ? dir : g0; // as marcas são do lado direito
+    iso = null; hidden.clear(); transp.clear(); setAcid(true); acOsso = { m: g[0], nome, todo, g, L, ids: new Set(L.filter(x => x.aqui).map(x => x.l.id)), antes, outro: dir.length > 0 }; region = ''; $('#a3reg', v).value = '';
+    listaOsso(); frame(boxOf(g), null, 1.25);
+  }
+  const realca = (...ms) => { const t = new Set([...acOsso.g, ...ms]); ghost.clear(); for (const x of meshes) if (!t.has(x)) ghost.add(x.uuid); applyVis(); };
+  function listaOsso() {
+    const { m, L, outro, nome, todo } = acOsso; acSel = null; sel = null; highlight(); realca(); paintAcid();
+    showFx(`<button class="btn g s fx-x" data-x>Fechar</button><button class="volta osso" data-ficha>${ic('arrowl')}Ficha do osso</button><div><h2 class="nome">${esc(nome)}</h2><p class="mut" style="font-size:15px;margin-top:4px">${L.length} ${L.length > 1 ? 'acidentes ósseos' : 'acidente ósseo'}${outro ? ', no lado direito' : ''}</p></div>
+    <div class="acl">${L.map(({ l, onde, aqui }) => `<button data-ac="${l.id}"><span>${esc(l.n)}</span>${aqui ? '' : `<i>${onde ? esc(byId[onde].userData.n) : 'Sem posição'}</i>`}</button>`).join('')}</div>`);
+    fx.querySelector('[data-x]').onclick = () => { ghost.clear(); select(null); applyVis(); };
+    fx.querySelector('[data-ficha]').onclick = () => { ghost.clear(); select(m, false, todo); applyVis(); };
+    fx.querySelectorAll('[data-ac]').forEach(b => b.onclick = () => entraAcid(b.dataset.ac));
+  }
+  function entraAcid(id) { const a = acPos()[id], b = a && byId[a.m]; realca(...(b ? [b] : [])); acOsso.ids = new Set(acOsso.L.filter(x => x.aqui || x.l.id === id).map(x => x.l.id)); showAcid(id, true); }
+  function acPerto() { let q = null, d = 14; const P = acPos(); for (const id of acOsso.ids) if (P[id]) { const x = lastHit.distanceTo(vz.set(...P[id].p)) - P[id].r * .8; if (x < d) { d = x; q = id; } } return q; }
   // direção de câmera que olha a marcação de frente (do centro do osso para o ponto)
-  function viewDir(a) { const bm = byId[a.m]; if (!bm) return [0, 0, 1]; const c = bm.geometry.boundingBox.getCenter(new THREE.Vector3()); const d = new THREE.Vector3(...a.p).sub(c); d.y = 0; if (d.length() < 3) d.set(bm.userData.side === 'E' ? 1 : -1, 0, 0); d.normalize(); return [d.x, .3, d.z]; }
+  function viewDir(a) { const bm = byId[a.m]; if (!bm) return [0, 0, 1]; const c = bm.geometry.boundingBox.getCenter(new THREE.Vector3()); const d = new THREE.Vector3(...a.p).sub(c); d.y = 0; if (d.length() < 3) d.set(bm.userData.side === 'E' ? 1 : -1, 0, 0); d.normalize();
+    // de frente se der; senão, a direção mais próxima da qual o próprio osso não cobre a marca (forames da base, face interna...)
+    const p = new THREE.Vector3(...a.p), livre = new THREE.Raycaster(), c0 = new THREE.Vector3(d.x, .3, d.z).normalize(), C = [c0];
+    for (const y of [.3, 0, .8, -.5, 1.8, -1.2, -2.6]) for (let k = 0; k < 12; k++) { const g = k * Math.PI / 6; C.push(new THREE.Vector3(Math.sin(g), y, Math.cos(g)).normalize()); }
+    C.sort((x, y) => y.dot(c0) - x.dot(c0));
+    const cobre = x => { livre.set(p.clone().addScaledVector(x, a.r * .6 + 1.5), x); livre.far = 260; return livre.intersectObject(bm, false).length; };
+    const v = C.find(x => !cobre(x)) || c0; return [v.x, v.y, v.z]; }
   async function goAcid(id) {
     soCorpo(); const a = acPos()[id]; sysOn.esq = true; sysOn.art = true; await loadGroup('esqueleto'); region = ''; $('#a3reg', v).value = ''; paintSys();
     if (saiu()) return; acSel = id; setAcid(true); ghost.clear(); hidden.clear(); transp.clear(); iso = null;
@@ -984,4 +1020,37 @@ export async function render(v, arg) {
   setTimeout(() => { if (!saiu() && !perdeu) prepara(.1); }, 1200); setTimeout(() => { if (!saiu()) indice(); }, 2200);
   if (arg && arg.startsWith('tronco') && tronco) await tronco.entrar(arg.split(':')[1]); else if (arg === 'encefalo' && neuro) await neuro.entrar(); else if (arg && arg.startsWith('corte:') && neuro) { await neuro.entrar(); neuro.corteClassico(arg.slice(6)); } else if (arg && arg.startsWith('acid:')) await goAcid(arg.slice(5)); else if (arg) await goKey(arg);
   if (saiu()) fim(); return fim;
+}
+
+// Acidentes ósseos de um osso só (botão "Acidentes" da ficha do osso no Atlas).
+// A posição vem de data/acidentes3d.json, marcada em um osso do lado direito; aqui se diz a que osso cada acidente pertence.
+//   doOsso(d, L, pos, info) → [{ l: acidente, onde: id da malha marcada | '', aqui: true se a marca está neste osso ou na borda dele }]
+// espaços e canais entre músculos: ficam perto do osso, mas não são acidentes dele
+const FORA = new Set(['espaco-quadrangular', 'espaco-triangular', 'intervalo-triangular', 'fossa-cubital', 'tunel-do-carpo', 'canal-ulnar', 'tabaqueira-anatomica', 'lacuna-musculos', 'lacuna-vasos', 'canal-dos-adutores', 'hiato-dos-adutores', 'fossa-poplitea', 'tunel-do-tarso']);
+// acidentes na junção de dois ou mais ossos: os outros ossos além do marcado (chave ou nome da malha)
+const JUNTO = {
+  'forame-lacerado': ['esfenoide', 'occipital'], 'forame-jugular': ['occipital'], 'fissura-orbital-inferior': ['esfenoide'], 'forames-etmoidais': ['frontal'], 'forame-cego': ['etmoide'], 'fossa-saco-lacrimal': ['maxila'], 'arco-zigomatico': ['temporal'],
+  bregma: ['parietal'], lambda: ['parietal'], pterio: ['frontal', 'parietal', 'temporal'], 'face-auricular': ['osso-do-quadril'], 'angulo-esterno': ['Corpo do esterno'], 'cuneiforme-medial': ['1º metatarsal']
+};
+// ossos em série: o acidente existe em todos estes, mas a marca fica em um só
+const vert = d => /^vertebras-/.test(d.k), costela = d => d.k === 'costelas' ? parseInt(d.n) : 0;
+const SERIE = {
+  'forame-transversario': d => d.k === 'vertebras-cervicais' && d.n !== 'Vértebra C7' || d.k === 'atlas' || d.k === 'axis', 'forame-intervertebral': d => vert(d) || d.k === 'axis', 'canal-vertebral': d => vert(d) || d.k === 'atlas' || d.k === 'axis',
+  'processos-espinhosos-c7-t12': d => d.n === 'Vértebra C7' || d.k === 'vertebras-toracicas',
+  'cabeca-costela': d => costela(d) > 0, 'tuberculo-costela': d => costela(d) > 0 && costela(d) < 11, 'angulo-costela': d => costela(d) > 2 && costela(d) < 10, 'sulco-da-costela': d => costela(d) > 2 && costela(d) < 10,
+  'base-metacarpal': d => d.k === 'metacarpais', 'corpo-metacarpal': d => d.k === 'metacarpais', 'cabeca-metacarpal': d => d.k === 'metacarpais',
+  'base-falange': d => d.k === 'falanges-mao', 'corpo-falange': d => d.k === 'falanges-mao', 'cabeca-falange': d => d.k === 'falanges-mao' && !/distal/.test(d.n), 'tuberosidade-falange-distal': d => d.k === 'falanges-mao' && /distal/.test(d.n)
+};
+// ainda sem posição no modelo
+const SEM = { 'forame-espinhoso': 'esfenoide', 'canal-carotico': 'temporal', 'meato-acustico-interno': 'temporal', 'forame-nutricio-clavicula': 'clavicula', 'forame-nutricio-ulna': 'ulna', 'forame-nutricio-radio': 'radio', 'ossos-sesamoides-mao': '1º metacarpal' };
+const eh = (d, q) => d.k === q || d.n === q;
+function doOsso(d, L, pos, info) {
+  if (d.s !== 'esq') return []; const R = [];
+  for (const l of L) {
+    if (FORA.has(l.id)) continue; const p = pos[l.id], m = p && info(p.m), dele = m && m.k === d.k && m.n === d.n; let sim, aqui = true;
+    if (SERIE[l.id]) { sim = SERIE[l.id](d); aqui = !!dele; }
+    else sim = dele || (JUNTO[l.id] || []).some(q => eh(d, q)) || !p && SEM[l.id] && eh(d, SEM[l.id]);
+    if (sim) R.push({ l, onde: p ? p.m : '', aqui: !!p && aqui });
+  }
+  return R.sort((a, b) => (b.aqui - a.aqui) || (!!b.onde - !!a.onde));
 }
