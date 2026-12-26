@@ -16,8 +16,9 @@ export async function corpo(host, { tipo = 'm', vistas = ['f'], ao = null, passa
   host.classList.add('corpo'); host.innerHTML = `<div class="cp-q" role="img" aria-label="${rotulo}"></div>`; const Q = host.firstElementChild, faces = {};
   const face = v => { if (faces[v]) return faces[v]; const b = base(v), e = document.createElement('div'); e.className = 'cp-f'; e.innerHTML = `<img src="${b.img}" width="${b.w}" height="${b.h}" alt="" draggable="false" decoding="async">`; Q.append(e); return faces[v] = { e, b, c: {} }; };
   const ids = q => Object.keys(G).filter(g => g === q || g.startsWith(q + '-'));
-  const camada = (f, v, g) => { if (f.c[g] || !G[g] || !G[g][v]) return f.c[g]; const l = G[g][v], i = document.createElement('img'); i.className = 'cp-c'; i.alt = ''; i.draggable = false; i.src = l.img; i.style.cssText = `left:${l.x * 100}%;top:${l.y * 100}%;width:${l.w * 100}%;height:${l.h * 100}%`; f.e.append(i); i.offsetWidth; return f.c[g] = i; };
-  const pinta = () => { for (const v of vis) { const f = face(v); for (const g of new Set([...Object.keys(f.c), ...Object.keys(aceso)])) { const i = aceso[g] ? camada(f, v, g) : f.c[g]; if (i) i.style.opacity = aceso[g] || 0; } } };
+  const camada = (f, v, g) => { if (f.c[g] || !G[g] || !G[g][v]) return f.c[g]; const l = G[g][v], i = document.createElement('img'); i.className = 'cp-c'; i.alt = ''; i.draggable = false; i.src = l.img; i.style.cssText = `left:${l.x * 100}%;top:${l.y * 100}%;width:${l.w * 100}%;height:${l.h * 100}%`; f.e.append(i); return f.c[g] = i; };
+  // cria as camadas que faltam, mede uma vez só (para a transição começar do zero) e então acende
+  const pinta = () => { const L = []; let nova = false; for (const v of vis) { const f = face(v); for (const g of new Set([...Object.keys(f.c), ...Object.keys(aceso)])) { const tinha = f.c[g], i = aceso[g] ? camada(f, v, g) : tinha; if (i) { L.push([i, aceso[g] || 0]); nova ||= !tinha; } } } if (nova) Q.offsetWidth; for (const [i, o] of L) i.style.opacity = o; };
   const quadro = () => {
     const W = host.clientWidth, H = host.clientHeight; if (!W || !H) return; const n = vis.length, larg = vis.map(v => face(v).b.w / face(v).b.h), vao = n > 1 ? .04 : 0, tot = larg.reduce((a, b) => a + b, 0) + vao * (n - 1);
     let bx = [0, 0, tot, 1]; // caixa a enquadrar, em alturas do corpo

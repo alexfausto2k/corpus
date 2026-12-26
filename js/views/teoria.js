@@ -136,6 +136,9 @@ function empilha(t, minimo) {
   if (hs.length > minimo) t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (i && hs[i]) td.dataset.l = hs[i]; })); return true;
 }
 
+// altura de cada seção já medida neste aparelho: ao reabrir no meio do resumo, o que ficou para trás ocupa o lugar certo sem ser montado de uma vez
+const ALT = 'corpus-alturas', alturas = () => { try { return JSON.parse(localStorage.getItem(ALT)) || {}; } catch { return {}; } };
+
 async function reader(v, m, M) {
   const cat = M.cats.find(c => c.id === m.cat);
   setLast('teoria-' + m.id, m.t, `${cat.n} · ${m.aula}`);
@@ -154,7 +157,7 @@ async function reader(v, m, M) {
   const pecas = PECAS[m.id];
   v.innerHTML = `${pecas ? GESSO : ''}<div class="barl"><a class="volta" href="#teoria">${ic('arrowl')}Voltar</a><button class="cme" hidden>Ir ao começo</button><button id="tocfab" aria-haspopup="dialog"><span>Seções</span>${ic('chev')}</button></div><div class="reader${pecas ? ' peca3' : ''}"><nav class="toc" id="toc" aria-label="Seções"></nav><article class="doc" id="doc"><header class="abre${m.t.length > 45 ? ' longo' : ''}">${pecas && pecas._ ? '<div class="abre-p" id="ap" aria-hidden="true"></div>' : ''}<h1>${esc(m.t)}</h1><p class="mut">${esc(m.aula || cat.n)}<span class="num" id="anda"></span></p></header>${url ? '<section id="s-doc"></section>' : ''}${partes.map(([k, t, f]) => `<section id="s-${k}"><h2>${esc(t)}</h2>${f ? '<div data-pt></div>' : questoes}</section>`).join('')}
     <footer class="fim"><a class="btn p" href="#flashcards${deck(m) ? '-' + deck(m) : ''}">Praticar</a><button class="btn g" id="done"></button><button class="btn g" id="askai" data-ai>Perguntar ao assistente</button>${prox ? `<a class="lin" href="#teoria-${prox.id}"><span>A seguir</span><b>${esc(prox.t)}</b><span class="num">${prox.min} min</span></a>` : ''}</footer></article>${pecas ? '<aside class="faixa" id="lado"></aside>' : ''}</div>`;
-  let adiadas = [];
+  let adiadas = [], medidas = false, chaveAlt = () => ''; const secs = [];
   if (url) {
     // resumo num shadow DOM com o próprio CSS, para as classes dele (.sec, .toc, .chip, .tag...) não se misturarem com as do app
     const gh = sr.host; gh.className = 'gushadow'; const res = document.createElement('div'); res.className = 'res'; res.lang = 'pt-BR'; res.innerHTML = corpo;
@@ -177,8 +180,9 @@ async function reader(v, m, M) {
     };
     res.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.amp')) { e.preventDefault(); abre(e.target); } };
     // o que está longe do começo só é medido depois que o texto já está na tela
-    adiadas = [...res.querySelectorAll('section')].slice(2); adiadas.forEach(x => x.classList.add('adia'));
+    adiadas = [...res.querySelectorAll('section')].slice(2); adiadas.forEach(x => x.classList.add('adia')); secs.push(...adiadas);
     sr.append(res); $('#s-doc', v).append(gh);
+    chaveAlt = () => [corpo.length, res.clientWidth, getComputedStyle(res).fontSize].join(); const a = alturas()[m.id]; if (a && a.h.length === secs.length && a.k === chaveAlt()) { medidas = true; secs.forEach((x, i) => { x.style.containIntrinsicSize = `auto ${a.h[i]}px`; }); }
   }
   const doc = $('#doc', v), toc = $('#toc', v), sm = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', folga = () => innerWidth > 1000 ? 40 : 76;
   const solta = (ate = adiadas.length) => { for (const x of adiadas.splice(0, ate)) x.classList.remove('adia'); };
@@ -250,7 +254,7 @@ async function reader(v, m, M) {
   $$('.cme', v).forEach(b => b.onclick = () => { mostraCme(false); scrollTo({ top: 0, behavior: 'auto' }); });
   const volta = () => {
     const c = S.st.theory[m.id]; if (!c) return; const alt = innerHeight, dH = () => doc.getBoundingClientRect().height;
-    if (c.s !== undefined) { const i = Math.floor(c.s); if (i >= itens.length) return; const k = i < 0 ? 0 : adiadas.indexOf(itens[i][0]) + 2; if (i >= 0) solta(itens[i][2] ? k : undefined); irAo(c.s); if (i >= 0 && !itens[i][2]) cheio.then(() => { if (doc.isConnected && !tocou) irAo(c.s); }); }
+    if (c.s !== undefined) { const i = Math.floor(c.s); if (i >= itens.length) return; const k = i < 0 ? 0 : adiadas.indexOf(itens[i][0]) + 2; if (i >= 0 && !(medidas && itens[i][2])) solta(itens[i][2] ? k : undefined); irAo(c.s); if (i >= 0 && !itens[i][2]) cheio.then(() => { if (doc.isConnected && !tocou) irAo(c.s); }); }
     else if (c.p > 8 && c.p < 90) { solta(); scrollTo(0, doc.getBoundingClientRect().top + scrollY + c.p / 100 * dH() - alt); } // progresso antigo: só a porcentagem
     if (scrollY < alt * .5) return; de = scrollY; mostraCme(true); const y = scrollY; document.fonts?.ready.then(() => { if (doc.isConnected && !tocou && c.s !== undefined && Math.abs(scrollY - y) < 3) { irAo(c.s); de = scrollY; } });
   };
@@ -262,7 +266,7 @@ async function reader(v, m, M) {
   const imprime = () => { solta(); [...$$('img', v), ...(sr ? sr.querySelectorAll('img') : [])].forEach(i => i.loading = 'eager'); };
   addEventListener('scroll', rola, { passive: true }); addEventListener('beforeprint', imprime); document.addEventListener('visibilitychange', escondeu); addEventListener('popstate', saindo); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, toque, { passive: true });
   volta(); requestAnimationFrame(() => setTimeout(() => { mede(); acompanha(); }));
-  (async () => { await new Promise(ok => setTimeout(ok, 450)); const vez = fatias(8); while (adiadas.length && doc.isConnected) { const x = adiadas[0]; solta(1); x.getBoundingClientRect(); await vez(); } await cheio; pronto = true; rola(); })();
+  (async () => { await new Promise(ok => setTimeout(ok, 450)); const vez = fatias(8); while (adiadas.length && doc.isConnected) { const x = adiadas[0]; solta(1); x.getBoundingClientRect(); await vez(); } await cheio; pronto = true; rola(); await document.fonts?.ready; if (doc.isConnected && secs.length && !adiadas.length) { const A = alturas(), h = secs.map(x => +x.getBoundingClientRect().height.toFixed(1)); A[m.id] = { k: chaveAlt(), h }; try { localStorage.setItem(ALT, JSON.stringify(A)); } catch { } } })();
 
   // ---------- questões ----------
   (async () => {

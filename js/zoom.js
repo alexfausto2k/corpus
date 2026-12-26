@@ -4,14 +4,18 @@ import { ic } from './core.js';
 // liga pinça, roda, toque duplo e arraste a uma caixa. `alvo` é o elemento que se move dentro dela.
 // Sem aproximação, um dedo continua rolando a página (a menos que `livre` seja falso).
 export function pinca(caixa, alvo, { max = 6, livre = true, toque, arrasta, muda } = {}) {
-  const P = new Map(); let s = 1, x = 0, y = 0, ini = null, andou = false, t0 = 0, ult = 0, espera = 0;
+  const P = new Map(); let G = null, quadro = 0, fimG = 0, s = 1, x = 0, y = 0, ini = null, andou = false, t0 = 0, ult = 0, espera = 0;
   alvo.style.transformOrigin = '0 0'; caixa.style.touchAction = livre ? 'pan-y' : 'none';
   // geometria do alvo sem o transform
-  const base = () => { const a = alvo.getBoundingClientRect(), b = caixa.getBoundingClientRect(); return { l: a.left - x - b.left, t: a.top - y - b.top, w: a.width / s, h: a.height / s, W: b.width, H: b.height, bl: b.left, bt: b.top }; };
+  // (medida uma vez por gesto: ler a cada movimento do dedo refazia o layout)
+  const base = () => { if (G) return G; pinta(); const a = alvo.getBoundingClientRect(), b = caixa.getBoundingClientRect(); return { l: a.left - x - b.left, t: a.top - y - b.top, w: a.width / s, h: a.height / s, W: b.width, H: b.height, bl: b.left, bt: b.top }; };
+  // no máximo uma pintura por quadro; durante o gesto o alvo é uma camada própria, que só estica, e volta a ficar nítido quando o dedo para
+  const pinta = () => { if (!quadro) return; cancelAnimationFrame(quadro); quadro = 0; const t = s === 1 ? '' : `translate(${x}px,${y}px) scale(${s})`; if (alvo.style.transform !== t) alvo.style.transform = t; };
+  const gesto = () => { if (alvo.style.willChange !== 'transform') alvo.style.willChange = 'transform'; clearTimeout(fimG); fimG = setTimeout(() => { alvo.style.willChange = ''; }, 140); };
   const poe = (b = base()) => {
     const eixo = (p, o, tam, cx) => tam * s <= cx ? (cx - tam * s) / 2 - o : Math.min(-o, Math.max(cx - tam * s - o, p));
     if (s <= 1.001) { s = 1; x = y = 0; } else { x = eixo(x, b.l, b.w, b.W); y = eixo(y, b.t, b.h, b.H); }
-    alvo.style.transform = s === 1 ? '' : `translate(${x}px,${y}px) scale(${s})`; caixa.style.touchAction = livre && s === 1 ? 'pan-y' : 'none'; caixa.classList.toggle('perto', s > 1); muda && muda(s);
+    quadro ||= requestAnimationFrame(pinta); if (P.size) gesto(); else pinta(); caixa.style.touchAction = livre && s === 1 ? 'pan-y' : 'none'; caixa.classList.toggle('perto', s > 1); muda && muda(s);
   };
   const para = (n, cx, cy) => { const b = base(), k = Math.min(max, Math.max(1, n)) / s; cx -= b.bl + b.l; cy -= b.bt + b.t; x = cx - (cx - x) * k; y = cy - (cy - y) * k; s *= k; poe(b); };
   const meio = () => { const [a, b] = [...P.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
@@ -20,6 +24,7 @@ export function pinca(caixa, alvo, { max = 6, livre = true, toque, arrasta, muda
     if (e.button || e.target.closest('button,a')) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (P.size === 1) { andou = false; t0 = e.timeStamp; ini = { x: e.clientX, y: e.clientY }; } else andou = true;
     if (P.size > 1) for (const id of P.keys()) prende(id);
+    G = null; G = base();
   });
   caixa.addEventListener('pointermove', e => {
     const p = P.get(e.pointerId); if (!p) return;
@@ -29,7 +34,7 @@ export function pinca(caixa, alvo, { max = 6, livre = true, toque, arrasta, muda
     p.x = e.clientX; p.y = e.clientY;
   });
   const solta = e => {
-    if (!P.delete(e.pointerId) || P.size) return;
+    if (!P.delete(e.pointerId) || P.size) return; G = null; pinta();
     if (e.type === 'pointercancel') { arrasta && arrasta(0, 0, false); return; }
     if (andou) { if (s === 1 && arrasta) arrasta(e.clientX - ini.x, e.clientY - ini.y, true); return; }
     if (e.timeStamp - t0 > 500) return; clearTimeout(espera);

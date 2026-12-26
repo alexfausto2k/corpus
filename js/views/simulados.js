@@ -33,7 +33,7 @@ function tela(v, arg) {
 const respondidas = g => g.qs.filter((q, j) => isAnswered(q, g.ans[j] ?? undefined)).length;
 
 const cfg = { n: 20, s: [], r: [], t: [], dif: 2, tempo: 0, modo: 'fim' };
-const largo = matchMedia('(min-width:760px)'), nf = n => n.toLocaleString('pt-BR');
+const largo = matchMedia('(min-width:760px)'), nf = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 // quantas questões existem para a escolha (data/contagem.json, gerado por oficina/contagem.mjs)
 const conta = (C, c) => { const R = c.r.flatMap(r => C.regs[r] || [r]); return C.q.reduce((t, [s, r, f, n]) => t + ((!c.s.length || c.s.includes(s)) && (!R.length || R.includes(r)) && (!c.t.length || c.t.includes(f)) ? n : 0), 0); };
 // o que o painel acende: o corpo em músculos ou ossos quando a escolha cabe nele; senão, a peça do sistema escolhido

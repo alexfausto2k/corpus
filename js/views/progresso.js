@@ -72,7 +72,7 @@ export async function render(v) {
 async function detalhe(v, D) {
   const st = S.st, MJ = await load('data/modules.json'), p = m => Math.min(100, (st.theory[m.id] || {}).p || 0), total = totalTime();
   const days = lastDays(28), seg = days.map(d => st.days[d] || 0), tot = seg.reduce((a, b) => a + b, 0), mx = teto(Math.max(...seg)), est = seg.filter(s => s >= 60).length;
-  const dt = d => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+  const dt = d => `${+d.slice(8)} de ${['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][d.slice(5, 7) - 1]}`;
   const T = accByTopic(3), erros = T.map(t => ({ ...t, e: t.n_ - t.ok })).filter(t => t.e > 0).sort((a, b) => (b.e + 1) / (b.n_ + 2) - (a.e + 1) / (a.n_ + 2)).slice(0, 5), pior = erros[0];
   const lidos = MJ.cats.map(c => { const ms = MJ.mods.filter(m => m.cat === c.id); return { c, n: ms.length, ok: ms.filter(m => p(m) >= 90).length }; }).filter(x => x.n);
   const cs = allCards(), sis = {}; for (const c of cs) { const k = CATS[c.cat]; (sis[k] ||= [0, 0]); sis[k][1]++; if (st.srs[c.id]) sis[k][0]++; }

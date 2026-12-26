@@ -1,10 +1,10 @@
 // Flashcards: baralhos por sistema, repetição espaçada (SM-2), criação de cartões e baralhos.
-import { $, $$, esc, ic, toast, modal, uid, abas, fonte, load, pecaDe } from '../core.js';
+import { $, $$, esc, ic, toast, modal, uid, abas, fonte, load, fatias } from '../core.js';
 import { corpo } from '../corpo.js';
 import { S, save, setLast } from '../store.js';
 import { buildBank, decks, counts, sessao, preview, fmtIvl, isDue, amanha, CATS, allCards, newToday } from '../srs.js';
 import { pinPct } from '../pins.js';
-import { judge, indice } from '../answer.js';
+import { judge, indice, aquece as aqueceNomes } from '../answer.js';
 import { palco, ligaLista, seletor } from '../palco.js';
 
 export async function render(v, arg) {
@@ -19,14 +19,15 @@ export async function render(v, arg) {
 const GRUPOS = [['Músculos', ['ms-mus', 'mi-mus', 'tr-mus', 'cp-mus', 'inerv']], ['Ossos', ['acid-ms', 'acid-mi', 'acid-cr', 'acid-tr', 'acid', 'osteo']], ['Sistema nervoso', ['tronco', 'nervos', 'neurofn', 'embrio', 'gincana']], ['Vísceras e regiões', ['cardio', 'resp', 'diges', 'endo', 'linf', 'sent', 'irrig', 'topo']]];
 export const FOTOS = ['pratica', 'pratica2', 'cadernos', 'cad-cardio', 'cad-resp', 'cad-dig', 'cad-osso', 'cad-neuro', 'cad-histo', 'cad-gu', 'pecas', 'pecas2', 'vasos'];
 const CURTO = { 'ms-mus': 'Membro superior', 'mi-mus': 'Membro inferior', 'tr-mus': 'Tronco', 'cp-mus': 'Cabeça e pescoço', inerv: 'Só inervação', 'acid-ms': 'Membro superior', 'acid-mi': 'Membro inferior', 'acid-cr': 'Crânio e face', 'acid-tr': 'Coluna, tórax e pelve', acid: 'Todos os acidentes', osteo: 'Pranchas da turma', tronco: 'Tronco e cerebelo em 3D', neurofn: 'Função de cada parte', embrio: 'Embriologia', gincana: 'Gincana', cardio: 'Cardiovascular', resp: 'Respiratório', diges: 'Digestório', endo: 'Endócrino', linf: 'Linfático', irrig: 'Irrigação das vísceras', pratica: 'Todas as estações', pratica2: 'Pranchas da prática 2', cadernos: 'Fotos dos cadernos', pecas: 'Gênito-urinário', pecas2: 'Vasos, coração e respiratório', vasos: 'Revisão de vasos', 'cad-cardio': 'Cardiovascular', 'cad-resp': 'Respiratório', 'cad-dig': 'Digestório', 'cad-osso': 'Ossos e articulações', 'cad-neuro': 'Neuroanatomia', 'cad-histo': 'Histologia', 'cad-gu': 'Urinário e genital' };
+const conta = d => d._t ||= tres(d.cards); // a conta de um baralho vale enquanto a tela está aberta (decks() devolve objetos novos)
 export function tres(cards) { const now = Date.now(); let rv = 0, ap = 0, nw = 0; for (const c of cards) { const s = S.st.srs[c.id]; if (!s) nw++; else if (isDue(s, now)) { if (s.s === 'learn') ap++; else rv++; } } return { rv, ap, nw }; }
 // uma linha por baralho: nome e, à direita, o que vence hoje ou o total
-export const linha = (d, href, extra = '') => { const t = tres(d.cards), due = t.rv + t.ap; return `<div class="dk"><a class="lin ${due ? 'due' : ''}" data-d="${esc(d.id)}" href="${href}"><b>${esc(CURTO[d.id] || d.n)}</b><span class="num">${due ? `${due} hoje` : d.cards.length}</span></a>${extra}</div>`; };
+export const linha = (d, href, extra = '') => { const t = conta(d), due = t.rv + t.ap; return `<div class="dk"><a class="lin ${due ? 'due' : ''}" data-d="${esc(d.id)}" href="${href}"><b>${esc(CURTO[d.id] || d.n)}</b><span class="num">${due ? `${due} hoje` : d.cards.length}</span></a>${extra}</div>`; };
 // num grupo, os baralhos com revisão vencida vêm primeiro
-export const pendentes = ds => { const p = d => { const t = tres(d.cards); return t.rv + t.ap > 0; }; return [...ds.filter(p), ...ds.filter(d => !p(d))]; };
+export const pendentes = ds => { const p = d => { const t = conta(d); return t.rv + t.ap > 0; }; return [...ds.filter(p), ...ds.filter(d => !p(d))]; };
 // quantos cartões vencem hoje num grupo de baralhos, sem contar duas vezes o que está em mais de um
 export const hojeEm = ds => { const m = new Map(); for (const d of ds) for (const c of d.cards) m.set(c.id, c); const t = tres([...m.values()]); return t.rv + t.ap; };
-const maisCheio = ds => { let x = null, n = 0; for (const d of ds) { const t = tres(d.cards), k = t.rv + t.ap; if (k > n) { n = k; x = d; } } return x || ds[0]; };
+const maisCheio = ds => { let x = null, n = 0; for (const d of ds) { const t = conta(d), k = t.rv + t.ap; if (k > n) { n = k; x = d; } } return x || ds[0]; };
 
 // o que acende para cada baralho: região dos músculos (m), do esqueleto (o) ou a figura do sistema (f)
 const M = ['ms', 'mi', 'tr', 'pc', 'cb'], O = ['ms', 'mi', 'tr', 'cr'];
@@ -48,7 +49,7 @@ function home(v) {
   <div class="prt-b">${seletor(G.map(([n, ds]) => [n, curto[n] || n, hojeEm(ds)]), assunto)}<div class="grs">${G.map(([n, ds]) => `<section data-s="${n}" class="${n === assunto ? 'on' : ''}"><h2>${n}</h2>${pendentes(ds).map(lin).join('')}</section>`).join('')}</div>
   <div class="row cria"><button class="btn g" id="newCard">Criar cartão</button><button class="btn g" id="newDeck">Criar baralho</button></div></div></div>`;
   let cur = '';
-  const nome = d => { const g = dono(d.id), t = tres(d.cards), h = t.rv + t.ap; return `<b>${esc(CURTO[d.id] || d.n)}</b><span>${curto[g] || g}, ${h ? `${h} hoje` : `${d.cards.length} cartões`}</span>`; };
+  const nome = d => { const g = dono(d.id), t = conta(d), h = t.rv + t.ap; return `<b>${esc(CURTO[d.id] || d.n)}</b><span>${curto[g] || g}, ${h ? `${h} hoje` : `${d.cards.length} cartões`}</span>`; };
   const muda = id => {
     if (id === cur) return; const d = todos.find(x => x.id === id); if (!d) return; cur = id; P.mostra(CENA[id] || { f: 'geral' });
     $$('.prt-b [data-d]', v).forEach(a => a.classList.toggle('foco', a.dataset.d === id)); const n = $('#plcN', v); n.innerHTML = nome(d); n.href = '#flashcards-' + id; n.classList.remove('vem'); n.offsetWidth; n.classList.add('vem');
@@ -71,8 +72,8 @@ const prontas = new Map();
 function prepara(u) {
   if (!u) return null; let p = prontas.get(u); if (p) { prontas.delete(u); prontas.set(u, p); return p; }
   const im = new Image(); im.alt = 'Imagem do cartão'; im.draggable = false;
-  p = { im, ok: false }; p.vai = fonte(u).then(s => { im.src = s; return im.decode(); }).then(() => { p.ok = true; }).catch(e => { if (im.naturalWidth) { p.ok = true; return; } prontas.delete(u); throw e; }); p.vai.catch(() => { });
-  prontas.set(u, p); if (prontas.size > 12) prontas.delete(prontas.keys().next().value); return p;
+  p = { im, u, ok: false }; p.vai = fonte(u).then(s => { im.src = s; return im.decode(); }).then(() => { p.ok = true; }).catch(e => { if (im.naturalWidth) { p.ok = true; return; } prontas.delete(u); throw e; }); p.vai.catch(() => { });
+  prontas.set(u, p); if (prontas.size > 8) prontas.delete(prontas.keys().next().value); return p;
 }
 // ---------- a peça do cartão: gesso com a estrutura em coral, sangrando no painel ----------
 const slug = u => (String(u).match(/cv[ao]-[\w-]+/) || [''])[0];
@@ -84,7 +85,8 @@ async function ligaPecas(cards) {
   if (P) for (const t in P) for (const k in P[t]) if (t === 'l' && P[t][k].pt) PONTO.set(slug(P[t][k].img), P[t][k].pt);
   GRUPO ||= new Map((mu ? mu.m : []).map(m => [m.id, m.g])); CORPO = cp;
   if (!PARTE.size) for (const c of allCards()) if (/^cva:/.test(c.id)) PARTE.set(slug(c.img), c.b);
-  await Promise.all(cards.map(async c => { if (c.img || PECA.has(c.id)) return; const p = await pecaDe(c.id); if (p && !(FALSA[slug(p.img)] || []).includes(c.id.split(':')[1])) PECA.set(c.id, p); }));
+  // o mesmo que pecaDe() do core.js, sem uma promessa por cartão
+  if (P) for (const c of cards) { if (c.img || PECA.has(c.id)) continue; const [t, i] = c.id.replace(/^g:/, '').split(':'), p = (P[{ m: 'm', l: 'l', vi: 'v', n: 'n' }[t]] || {})[i]; if (p && !(FALSA[slug(p.img)] || []).includes(c.id.split(':')[1])) PECA.set(c.id, p); }
 }
 const plano = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|^(glandula|arteria|parte|lobulo) |mao|pe$|\bd[aoe]s?\b/g, '').replace(/[^a-z]/g, '');
 // quando o render mostra só uma parte do que se pergunta, a prancha diz qual
@@ -93,12 +95,14 @@ const arte = c => {
   if (c.img) return /cadaver\/atlas|cv[ao]-/.test(c.img) ? { t: 'peca', id: true, img: c.img, pt: /^cvo:/.test(c.id) ? c.pt || PONTO.get(slug(c.img)) : null } : { t: 'foto' };
   const p = PECA.get(c.id); return p && !QUEBROU.has(p.img) ? { t: 'peca', ...p, so: !/^l:/.test(c.id), oculta: c.cat === 'oi', leg: parte(c) } : { t: 'letra' };
 };
-const aquece = c => { if (!c) return; const a = arte(c); if (a.t === 'peca') [a.img, a.ap].forEach(prepara); else prepara(c.img); prepara(c.img2); if (a.oculta && !a.ap) gesso(c); };
+const livre = f => (window.requestIdleCallback || (g => setTimeout(g, 120)))(f, { timeout: 1500 });
+const aquece = c => { if (!c) return; const a = arte(c); if (a.t === 'peca') { [a.img, a.ap].forEach(prepara); const p = prepara(a.img); p.vai.then(() => livre(() => caixa(p)), () => { }); } else prepara(c.img); prepara(c.img2); if (a.oculta && !a.ap) gesso(c); };
 // caixa do que está em coral, em frações da imagem: é o que a composição põe no centro
+const CAIXA = new Map(); // por endereço da imagem: ler os pixels custa caro, então é feito uma vez e, no próximo cartão, com a tela livre
 function caixa(p) {
-  if (p.cx) return p.cx; const w = 100, h = 80, k = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = k.getContext('2d', { willReadFrequently: true }); let a = 1, b = 1, c = 0, d = 0;
+  if (!p.cx) { const v = CAIXA.get(p.u); if (v) [p.cx, p.coral] = v; } if (p.cx) return p.cx; const w = 100, h = 80, k = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = k.getContext('2d', { willReadFrequently: true }); let a = 1, b = 1, c = 0, d = 0;
   try { x.drawImage(p.im, 0, 0, w, h); const D = x.getImageData(0, 0, w, h).data; for (let i = 0; i < w * h; i++) { const r = D[i * 4], g = D[i * 4 + 1]; if (D[i * 4 + 3] > 128 && r > 110 && r > g * 1.42 && r > D[i * 4 + 2] * 1.55) { const X = i % w / w, Y = (i / w | 0) / h; a = Math.min(a, X); b = Math.min(b, Y); c = Math.max(c, X + 1 / w); d = Math.max(d, Y + 1 / h); } } } catch { }
-  p.coral = c > a; return p.cx = c > a ? [a, b, c, d] : [.3, .3, .7, .7];
+  p.coral = c > a; p.cx = c > a ? [a, b, c, d] : [.3, .3, .7, .7]; CAIXA.set(p.u, [p.cx, p.coral]); return p.cx;
 }
 // corpo em gesso, sem nada aceso, na altura da região: a frente de origem e inserção enquanto não há o gesso da própria peça
 function gesso(c) { const g = GRUPO.get(c.k), G = CORPO && CORPO.m[g]; if (!G) return null; const v = G.c && (!G.f || G.c.w * G.c.h > G.f.w * G.f.h * 1.6) ? 'c' : 'f', B = CORPO.base[v], l = G[v]; prepara(B.img); return { img: B.img, r: B.w / B.h, y: l.y + l.h / 2 }; }
@@ -147,7 +151,9 @@ function vozes(c) {
 const pergunta = c => { const p = vozes(c); return p.f ? esc(p.f) : `${p.antes ? `<span>${esc(p.antes)}</span> ` : ''}${esc(p.n)}${p.par ? `<small>${esc(p.par)}</small>` : ''}${p.antes ? '' : `<span class="q">${esc(p.q)}</span>`}`; };
 // cartão sem figura: o nome é a figura
 const letra = c => { const p = vozes(c), t = p.n || p.f, n = t.length, w = Math.max(...t.split(/[\s/-]+/).map(x => x.length)); return `<h1 class="${p.f ? 'tx' : ''}" style="--w:${w};--k:${p.f ? n < 60 ? 9.5 : n < 110 ? 7.4 : n < 200 ? 6 : 5 : n < 13 ? 17 : n < 26 ? 13 : n < 50 ? 10 : 7.4}">${p.antes ? `<span>${esc(p.antes)}</span>` : ''}${esc(p.antes ? mai(t) : t)}${p.par ? `<small>${esc(p.par)}</small>` : ''}${p.q && !p.antes ? `<span>${esc(p.q)}</span>` : ''}</h1>`; };
-let IDX = null; const nomes = () => IDX ||= indice(new Set(allCards().map(c => c.cat === 'id' && IDENT.test(c.f) ? c.b : c.name || '')));
+let IDX = null, aqN = null; const listaN = () => new Set(allCards().map(c => c.cat === 'id' && IDENT.test(c.f) ? c.b : c.name || '')), nomes = () => IDX ||= indice(listaN());
+// quem responde digitando: o índice fica pronto antes da primeira resposta, em fatias
+const aprontaNomes = () => { if (!IDX) aqN ||= new Promise(ok => setTimeout(ok, 600)).then(() => aqueceNomes(listaN(), fatias(8))).then(nomes); };
 
 // a resposta; em origem e inserção as duas têm o mesmo peso, primeiro a que foi pedida
 const br = t => esc(t).replace(/\n(.*)/g, '<span class="pg">$1</span>');
@@ -170,7 +176,7 @@ export async function study(v, d, volta = '#flashcards') {
   const desfaz = () => { if (!q.desfaz()) return; flip = false; res = null; typed = ''; startT(); paint(); };
   const opcoes = () => {
     const P = prova(), m = modal(`<div class="row"><h2 style="flex:1">${esc(d.n)}</h2><button class="btn g" data-close>Fechar</button></div><div class="ops"><label class="chk"><input type="checkbox" id="ptyped" ${P.typed ? 'checked' : ''}><span>Responder digitando nos cartões com imagem</span></label><label class="chk"><input type="checkbox" id="ptimer" ${P.timer ? 'checked' : ''}><span>Tempo de estação, ${P.secs} segundos por imagem</span></label><button class="lin" id="verT"><b>Ver todos os cartões</b><span class="num">${all.length}</span></button></div>`), L = x => m.el.querySelector(x);
-    L('#ptyped').onchange = e => { prova().typed = e.target.checked; save(); if (!flip) paint(); }; L('#ptimer').onchange = e => { prova().timer = e.target.checked; save(); startT(); if (!flip) paint(); };
+    L('#ptyped').onchange = e => { prova().typed = e.target.checked; save(); if (e.target.checked) aprontaNomes(); if (!flip) paint(); }; L('#ptimer').onchange = e => { prova().timer = e.target.checked; save(); startT(); if (!flip) paint(); };
     L('#verT').onclick = () => { m.close(); browse({ n: d.n, cards: all }); };
   };
   // fim: o que foi visto aceso no corpo (força do coral = acerto do grupo); sem músculo, a peça mais errada
@@ -253,7 +259,7 @@ export async function study(v, d, volta = '#flashcards') {
     if (vai) { e.preventDefault(); if (flip) grade(+($('.notas .sug', v)?.dataset.g ?? 2)); else if (!digita(q.atual) && $('#show', v)) vira(); } else if (flip && '1234'.includes(e.key)) grade(+e.key - 1);
   };
   addEventListener('keydown', key);
-  startT(); paint();
+  startT(); paint(); if (prova().typed) aprontaNomes();
   return () => { removeEventListener('keydown', key); vv?.removeEventListener('resize', teclado); vv?.removeEventListener('scroll', teclado); stopT(); ro && ro.disconnect(); solta && solta(); document.body.classList.remove('sess'); };
 }
 
