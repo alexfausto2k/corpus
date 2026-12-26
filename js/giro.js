@@ -84,7 +84,7 @@ async function abre(id) {
 }
 // um material só para todos os modelos: trocar de modelo muda a textura de estado, não o programa de desenho
 function tinta(M) {
-  if (M.tinta) return M.tinta; const cor = c => ({ value: new T.Color(c) }), u = { est: { value: null }, qt: { value: 1 }, op: { value: 1 }, cO: cor('#ecdcc4'), cG: cor('#e2cabf'), cC: cor('#dc6a45') }, mat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .55, metalness: 0, envMapIntensity: .8, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor });
+  if (M.tinta) return M.tinta; const cor = c => ({ value: new T.Color(c) }), u = { est: { value: null }, qt: { value: 1 }, op: { value: 1 }, cO: cor('#ecdcc4'), cG: cor('#e2cabf'), cC: cor('#dc6a45') }, mat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .55, metalness: 0, envMapIntensity: .8, side: T.DoubleSide, blending: T.NoBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor }); // a mistura só liga na dissolução; não muda o programa de desenho
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = 'attribute vec4 dados; uniform sampler2D est; uniform float qt; varying vec4 vE;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vE = texture2D(est, vec2((dados.w + .5) / qt, .5)); if (vE.g > .5) gl_Position = vec4(2., 2., 2., 1.);');
@@ -125,7 +125,7 @@ export function giro(host, { ao = null, botao = true, aoCair = null, topo: tp = 
     if (!sai) { poe(); rd.render(ce, cam); return f; }
     // dissolução exata: cada modelo só com a frente dele (profundidade antes), pesos que somam 1
     const w = Math.min(1, sai.u), k = w * w * (3 - 2 * w); rd.autoClear = false; rd.clear();
-    for (const [m, ce1, est, p] of [[sai.mo, sai.cena, sai.copia || sai.mo.est, 1 - k], [mo, cena, mo.est, k]]) { poe(m); recorta(m, ce1); u.est.value = est; u.qt.value = m.P.length; u.op.value = p; rd.clearDepth(); mat.colorWrite = false; rd.render(ce, cam); mat.colorWrite = true; mat.blendDst = 201; rd.render(ce, cam); mat.blendDst = 200; }
+    for (const [m, ce1, est, p] of [[sai.mo, sai.cena, sai.copia || sai.mo.est, 1 - k], [mo, cena, mo.est, k]]) { poe(m); recorta(m, ce1); u.est.value = est; u.qt.value = m.P.length; u.op.value = p; rd.clearDepth(); mat.colorWrite = false; rd.render(ce, cam); mat.colorWrite = true; mat.blending = T.CustomBlending; rd.render(ce, cam); mat.blending = T.NoBlending; }
     u.op.value = 1; rd.autoClear = true; return f; };
   // envia uma malha à placa com um triângulo invisível; o quadro de verdade vem logo depois, no mesmo passo
   const envia = (m, p) => { const { rd, cena: ce, cam } = M, { mat, u } = M.tinta; camera(); poe(m); for (const x of m.partes) x.me.visible = x === p; p.me.geometry.setDrawRange(0, 3); u.est.value = m.est; u.qt.value = m.P.length; mat.colorWrite = false; rd.render(ce, cam); mat.colorWrite = true; u.est.value = mo.est; u.qt.value = mo.P.length; p.la = true; };
