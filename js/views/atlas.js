@@ -1,7 +1,7 @@
 // Atlas Anatômico 3D (Three.js) com malhas reais do BodyParts3D e o modo Desafio 3D.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { $, $$, esc, ic, load, norm, shuffle, toast, modal, baixaB64, fatias } from '../core.js';
+import { $, $$, esc, ic, load, norm, shuffle, toast, modal, baixaB64, fatias, respiro } from '../core.js';
 import { S, save, log, master, setLast } from '../store.js';
 import { makeCorte } from './atlas_corte.js';
 import { makeNeuro } from './atlas_neuro.js';
@@ -66,6 +66,7 @@ export async function render(v, arg) {
   <aside class="a3fx" id="a3f" aria-label="Ficha da estrutura" aria-live="polite"><div class="rol"></div></aside></div>`;
   const atl = $('#atl', v), cvs = $('#cv', v), host = $('#a3c', v), fx = $('#a3f', v), side = $('#a3s', v), neu = $('#a3neu', v);
   atl.classList.add('nofx'); fx.style.display = 'none';
+  let armado = false; // os botões só valem depois da montagem, que é feita em pedaços
   // painel de ferramentas: um por vez, aberto pela barra de baixo
   const painel = k => {
     const ab = side.classList.contains('on') && side.dataset.p === k, vai = !!k && !ab, foco = side.contains(document.activeElement), antes = side.dataset.p;
@@ -87,17 +88,20 @@ export async function render(v, arg) {
   addEventListener('popstate', aoVoltar);
   const aoTeclar = e => { if (e.key === 'Escape' && !document.querySelector('.modal-bg,.busca:not([hidden]),.pop') && aberto()) { e.preventDefault(); fecha(); } };
   document.addEventListener('keydown', aoTeclar);
-  $('#a3bar', v).onclick = e => { const b = e.target.closest('[data-pn]'); if (b) painel(b.dataset.pn); };
+  $('#a3bar', v).onclick = e => { const b = e.target.closest('[data-pn]'); if (b && armado) painel(b.dataset.pn); };
   side.addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) painel(b.dataset.ir); });
   side.querySelector('[data-fecha]').onclick = () => painel('');
   // no celular a lista de sistemas mora dentro de Camadas
   const mqA = matchMedia('(max-width:1000px)'), lugar = () => (mqA.matches ? $('#a3sm', v) : $('#a3sw', v)).append($('#a3sys', v)); lugar(); mqA.addEventListener('change', lugar);
+  // abrir o contexto, a luz de ambiente e o tamanho são pedaços separados: juntos, seguravam a tela
+  const cede = async () => { await respiro(); if (v.isConnected) return false; mqA.removeEventListener('change', lugar); removeEventListener('popstate', aoVoltar); document.removeEventListener('keydown', aoTeclar); return true; };
 
   // ---------- cena ----------
-  const renderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  if (await cede()) return; const renderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 760 ? 1.75 : 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-  const scene = new THREE.Scene(); scene.environment = ambiente(renderer);
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.debug.checkShaderErrors = false; // a conferência obriga a esperar a compilação
+  const larga = () => { renderer.dispose(); renderer.forceContextLoss(); };
+  if (await cede()) return larga(); const scene = new THREE.Scene(); scene.environment = ambiente(renderer); if (await cede()) return larga();
   const cam = new THREE.PerspectiveCamera(32, 1, 5, 20000);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, .55));
   const key = new THREE.DirectionalLight(0xfff6ec, 1.5); key.position.set(600, 1400, 1600); cam.add(key); scene.add(cam); // luz principal acompanha a câmera
@@ -105,15 +109,16 @@ export async function render(v, arg) {
   const fill = new THREE.DirectionalLight(0xe8f0ff, .45); fill.position.set(-900, 400, -1200); scene.add(fill);
   const ctr = new OrbitControls(cam, cvs); ctr.enableDamping = true; ctr.dampingFactor = .09; ctr.screenSpacePanning = true; ctr.rotateSpeed = .8; ctr.zoomSpeed = 1.1;
   let need = true; const req = () => need = true; ctr.addEventListener('change', req);
-  const resize = () => { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; for (const L of Object.values(labSets)) for (const l of L) if (l.el.offsetWidth) { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; } desloca(true); };
+  const tam = { w: 1, h: 1, side: 0, fx: 0 }; // medidas guardadas: ler a página a cada quadro obrigava a refazer o layout
+  const resize = () => { const w = tam.w = host.clientWidth, h = tam.h = host.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; for (const L of Object.values(labSets)) for (const l of L) if (l.el.offsetWidth) { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; } desloca(true); };
   // o que está aberto por cima não cobre o modelo: ele se desloca (e, no celular, encolhe) para a parte livre da tela.
   // enq guarda quanto da tela o último enquadramento ocupa; nas capturas de figuras nada disso se aplica
   const captura = () => !!document.getElementById('__cap') || !!ctx?.parado, calmo = matchMedia('(prefers-reduced-motion: reduce)');
   let ctx = null, voo = null, enq = null; const pos0 = { x: 0, y: 0, z: 1 }, alvo = { x: 0, y: 0, z: 1 };
-  const aplica = () => { const w = host.clientWidth, h = host.clientHeight; cam.zoom = pos0.z; if (pos0.x || pos0.y) cam.setViewOffset(w, h, Math.round(pos0.x), Math.round(pos0.y), w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); req(); };
+  const aplica = () => { const { w, h } = tam; cam.zoom = pos0.z; if (pos0.x || pos0.y) cam.setViewOffset(w, h, Math.round(pos0.x), Math.round(pos0.y), w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); req(); };
   function desloca(ja) {
     const w = host.clientWidth, h = host.clientHeight, fic = fx.classList.contains('on'), pn = side.classList.contains('on'); let x = 0, y = 0, z = 1;
-    const enc = (neuro && neuro.st.on) || (tronco && tronco.st.on);
+    tam.side = pn ? side.offsetHeight : 0; tam.fx = fic ? fx.offsetHeight : 0; const enc = (neuro && neuro.st.on) || (tronco && tronco.st.on);
     if (w > 1000) { if (fic) { x = w * .1; if (enq && !enc) z = Math.min(1, Math.max(.35, Math.min(w * .4 - 60, w * .6 - 410) / (w / 2)) / enq.w); } else if (pn && side.dataset.p === 'camadas' && !enc) x = -w * .12; else if (enc) x = -w * (pn && side.dataset.p === 'encefalo' ? .127 : .06); }
     else if (w >= 760) { const d = (fic ? 320 : 0) - (pn ? 330 : 0); x = d / 2; if (enq && d) z = Math.min(1, (w - (fic ? 320 : 0) - (pn ? 330 : 0)) / w * .94 / enq.w); }
     else {
@@ -126,14 +131,16 @@ export async function render(v, arg) {
   let pronto = false;
   const ro = new ResizeObserver(resize); ro.observe(host); const rf = new ResizeObserver(() => desloca()); rf.observe(fx); rf.observe(side);
   let ultq = 0, somaq = 0, nq = 0, nit = renderer.getPixelRatio(), perdeu = false;
-  cvs.addEventListener('webglcontextlost', e => { if (!v.isConnected) return; e.preventDefault(); perdeu = true; fx.style.display = 'none'; painel(''); atl.insertAdjacentHTML('beforeend', '<div class="a3load" style="pointer-events:auto;z-index:30;background:var(--fig)"><div><b>O aparelho fechou o modelo 3D</b><p class="mut" style="margin:8px 0 16px">Faltou memória. Abra de novo com menos camadas ligadas.</p><button class="btn p" data-reabre>Abrir de novo</button></div></div>'); $('[data-reabre]', v).onclick = () => window.dispatchEvent(new Event('hashchange')); });
-  let acabou = false, raf = 0, occDirty = false, lastChg = 0;
+  const reabre = () => window.dispatchEvent(new Event('hashchange')), voltou = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', voltou); if (perdeu && !acabou && v.isConnected) reabre(); };
+  cvs.addEventListener('webglcontextlost', e => { if (!v.isConnected || acabou) return; e.preventDefault(); perdeu = true; if (document.hidden) document.addEventListener('visibilitychange', voltou); // o sistema soltou o modelo com o app em segundo plano: reabre sozinho na volta
+    fx.style.display = 'none'; painel(''); atl.insertAdjacentHTML('beforeend', '<div class="a3load" style="pointer-events:auto;z-index:30;background:var(--fig)"><div><b>O aparelho fechou o modelo 3D</b><p class="mut" style="margin:8px 0 16px">Faltou memória. Abra de novo com menos camadas ligadas.</p><button class="btn p" data-reabre>Abrir de novo</button></div></div>'); $('[data-reabre]', v).onclick = reabre; });
+  let acabou = false, ocupado = false, raf = 0, occDirty = false, lastChg = 0;
   const loop = () => {
     if (!v.isConnected) return fim(); // saiu da tela, mesmo no meio do carregamento: solta tudo
-    raf = requestAnimationFrame(loop); if (perdeu) return; if (voo) anda(); if (ctr.update()) need = true;
+    raf = requestAnimationFrame(loop); if (perdeu || ocupado) return; if (voo) anda(); if (ctr.update()) need = true;
     if (Math.abs(pos0.x - alvo.x) + Math.abs(pos0.y - alvo.y) + Math.abs(pos0.z - alvo.z) * 300 > .6) { for (const k in alvo) pos0[k] += (alvo[k] - pos0[k]) * .24; aplica(); } else if (pos0.x !== alvo.x || pos0.y !== alvo.y || pos0.z !== alvo.z) { Object.assign(pos0, alvo); aplica(); }
     // aparelho com dificuldade: baixa a nitidez enquanto o modelo se move
-    const ag = performance.now(); if (need && ultq && ag - ultq < 250) { somaq += ag - ultq; if (++nq === 24) { if (somaq / nq > 40 && nit > 1) { nit = Math.max(1, nit - .5); renderer.setPixelRatio(nit); resize(); } somaq = nq = 0; } } ultq = need ? ag : 0;
+    const ag = performance.now(); if (need && ultq && ag - ultq < 250 && !cargas.size) { somaq += ag - ultq; if (++nq === 24) { if (somaq / nq > 40 && nit > 1) { nit = Math.max(1, nit - .5); renderer.setPixelRatio(nit); resize(); } somaq = nq = 0; } } ultq = need ? ag : 0;
     if (need) { renderer.render(scene, cam); occOk = false; occDirty = true; lastChg = performance.now(); placeLabels(); need = false; }
     else if (occDirty && performance.now() - lastChg > 160) { occDirty = false; if (Object.values(labSets).some(a => a.length)) { occPass(); placeLabels(); } }
   };
@@ -177,7 +184,7 @@ export async function render(v, arg) {
   }
   function placeLabels() {
     const all = Object.values(labSets).flat(); if (!all.length) { if (labSvg.firstChild) labSvg.replaceChildren(); return; }
-    const w = host.clientWidth, h = host.clientHeight, placed = [], fora = [];
+    const { w, h } = tam, placed = [], fora = [];
     all.sort((a, b) => (b.pri || 0) - (a.pri || 0));
     for (const l of all) {
       let ok = !l.test || l.test();
@@ -198,14 +205,14 @@ export async function render(v, arg) {
   // coloca os nomes nos dois lados da peça (no celular, em cima e embaixo) e traça a linha até o ponto
   function naMargem(L, w, h) {
     if (!L.length) { if (labSvg.firstChild) labSvg.replaceChildren(); return; }
-    const chao = w < 760 && !captura() ? h - (side.classList.contains('on') ? side.offsetHeight - 52 : fx.classList.contains('on') ? fx.offsetHeight - 52 : 0) : h;
+    const chao = w < 760 && !captura() ? h - (side.classList.contains('on') ? tam.side - 52 : fx.classList.contains('on') ? tam.fx - 52 : 0) : h;
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (const m of meshes) { if (!m.visible || m.material.opacity < .3) continue; const b = m.geometry.boundingBox; for (let k = 0; k < 8; k++) { pv.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).applyMatrix4(m.matrixWorld).project(cam); const X = (pv.x + 1) / 2 * w, Y = (1 - pv.y) / 2 * h; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } }
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, out = [], cel = w <= 1000, linhas = w < 760 ? 3 : 7, nomes = new Set();
     // um nome só por estrutura (as duas metades do encéfalo repetem o nome): fica o ponto mais perto da borda
     L.sort((a, b) => (b.pri || 0) - (a.pri || 0) || Math.abs(b.px - cx) - Math.abs(a.px - cx));
     L = L.filter(l => { const ok = !nomes.has(l.t); nomes.add(l.t); if (!ok) l.el.style.display = 'none'; return ok; });
-    const mostra = (l, x, y, ax, ay) => { l.el.style.display = ''; l.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; out.push(`<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${l.px.toFixed(1)}" y2="${l.py.toFixed(1)}"/><circle cx="${l.px.toFixed(1)}" cy="${l.py.toFixed(1)}" r="2.6"/>`); };
+    const mostra = (l, x, y, ax, ay) => { l.el.style.display = ''; l.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; out.push([ax.toFixed(1), ay.toFixed(1), l.px.toFixed(1), l.py.toFixed(1)]); };
     if (!cel) {
       const pn = side.classList.contains('on') && w > 1000 && /camadas|encefalo/.test(side.dataset.p), e0 = pn ? (side.dataset.p === 'camadas' ? 590 : 384) : w > 1000 ? 226 : 20, d0 = w - (w > 1000 && fx.classList.contains('on') ? 384 : 24);
       for (const l of L) if (!l.lado || Math.abs(l.px - cx) > 24) l.lado = l.px < cx ? 'e' : 'd';
@@ -230,7 +237,8 @@ export async function render(v, arg) {
         }
       }
     }
-    labSvg.innerHTML = out.join('');
+    while (labSvg.children.length > out.length * 2) labSvg.lastChild.remove();
+    out.forEach(([a, b, c, d], i) => { let l = labSvg.children[i * 2], o = labSvg.children[i * 2 + 1]; if (!l) { l = labSvg.appendChild(document.createElementNS(labSvg.namespaceURI, 'line')); o = labSvg.appendChild(document.createElementNS(labSvg.namespaceURI, 'circle')); o.setAttribute('r', '2.6'); } l.setAttribute('x1', a); l.setAttribute('y1', b); l.setAttribute('x2', c); l.setAttribute('y2', d); o.setAttribute('cx', c); o.setAttribute('cy', d); });
   }
 
   // ---------- malhas ----------
@@ -252,6 +260,56 @@ export async function render(v, arg) {
   }
   const semNormal = function (r, out) { const n = this.geometry.attributes.normal; delete this.geometry.attributes.normal; THREE.Mesh.prototype.raycast.call(this, r, out); if (n) this.geometry.attributes.normal = n; };
   const solta = function () { this.array = null; }; // as normais só servem à placa de vídeo: saem da memória depois de enviadas
+  // ---------- lotes ----------
+  // As peças continuam sendo malhas separadas (toque, corte, caixa, cor), mas ficam num grupo que não é desenhado. Quem desenha
+  // são os lotes: dezenas de peças num só par de buffers, em que cada trecho seguido com o mesmo material é uma chamada.
+  // Os materiais são os mesmos, então a imagem não muda; o corpo inteiro cai de 943 chamadas para menos de 150.
+  const LOTE = 33000, lotes = [], pecas = new THREE.Group(); pecas.visible = false; pecas.matrixWorldAutoUpdate = false; scene.add(pecas);
+  function novoLote(tv, ti) { return { tv, v: 0, i: 0, pos: new Float32Array(tv * 3), nor: new Int16Array(tv * 4), idx: new Uint16Array(ti), pecas: [], livres: [], mats: [] }; }
+  function fechaLote(L) {
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(L.pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(L.nor, 4, true).onUpload(solta)); geo.setIndex(new THREE.BufferAttribute(L.idx, 1).onUpload(solta));
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 860, 90), 1000); L.malha = new THREE.Mesh(geo, L.mats); L.malha.userData.lote = true; L.malha.frustumCulled = false; L.malha.matrixAutoUpdate = false; L.malha.raycast = () => { }; L.pos = L.nor = L.idx = null; lotes.push(L); scene.add(L.malha);
+  }
+  // posições, normais (média pela área, como computeVertexNormals), caixa e esfera de uma peça, direto nos arrays
+  let nTmp = new Float32Array(30000);
+  function decodifica(q, I, mn, ex, pos, n16) {
+    const n3 = q.length, N = nTmp.length < n3 ? (nTmp = new Float32Array(n3)) : nTmp; N.fill(0, 0, n3); let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    for (let j = 0; j < n3; j += 3) {
+      pos[j] = mn[0] + q[j] / 65535 * ex[0]; pos[j + 1] = mn[1] + q[j + 1] / 65535 * ex[1]; pos[j + 2] = mn[2] + q[j + 2] / 65535 * ex[2]; const x = pos[j], y = pos[j + 1], z = pos[j + 2];
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+    }
+    for (let j = 0; j < I.length; j += 3) {
+      const a = I[j] * 3, b = I[j + 1] * 3, c = I[j + 2] * 3, bx = pos[b], by = pos[b + 1], bz = pos[b + 2], ux = pos[c] - bx, uy = pos[c + 1] - by, uz = pos[c + 2] - bz, wx = pos[a] - bx, wy = pos[a + 1] - by, wz = pos[a + 2] - bz, nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+      N[a] += nx; N[a + 1] += ny; N[a + 2] += nz; N[b] += nx; N[b + 1] += ny; N[b + 2] += nz; N[c] += nx; N[c + 1] += ny; N[c + 2] += nz;
+    }
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2; let r = 0;
+    for (let j = 0, k = 0; j < n3; j += 3, k += 4) { const l = Math.sqrt(N[j] * N[j] + N[j + 1] * N[j + 1] + N[j + 2] * N[j + 2]) || 1; n16[k] = Math.round(N[j] / l * 32767); n16[k + 1] = Math.round(N[j + 1] / l * 32767); n16[k + 2] = Math.round(N[j + 2] / l * 32767); const x = pos[j] - cx, y = pos[j + 1] - cy, z = pos[j + 2] - cz, d = x * x + y * y + z * z; if (d > r) r = d; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(I, 1));
+    geo.boundingBox = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), Math.sqrt(r)); return geo;
+  }
+  // peça translúcida (fantasma, opacidade): a ordem de trás para a frente aparece na imagem, então é desenhada sozinha, com os buffers do lote
+  function solo(m) {
+    if (m.solo) return m.solo; const { L, i0, ni } = m.lote, G = L.malha.geometry, g = new THREE.BufferGeometry(); g.setAttribute('position', G.attributes.position); g.setAttribute('normal', G.attributes.normal); g.setIndex(G.index); g.setDrawRange(i0, ni); g.boundingSphere = m.geometry.boundingSphere;
+    const s = m.solo = new THREE.Mesh(g, m.material); s.matrixAutoUpdate = false; s.renderOrder = 2; s.userData.lote = true; s.raycast = () => { }; scene.add(s); return s;
+  }
+  const visao = new THREE.Frustum(), mvp = new THREE.Matrix4(), ordem = new Map(), FURO = 9000;
+  // antes de cada desenho: lê visibilidade e material das peças e refaz os trechos de cada lote
+  function monta(c) {
+    c.updateWorldMatrix(true, false); visao.setFromProjectionMatrix(mvp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+    for (const L of lotes) {
+      const G = L.malha.geometry.groups, M = L.malha.material = L.mats; let n = 0, u = null, um = null; M.length = 0; ordem.clear();
+      for (const m of L.pecas) {
+        const mt = m.material, so = m.visible && mt.transparent; if (so || m.solo) { const s = solo(m); s.visible = so; s.material = mt; }
+        if (!m.visible || so) { u = null; continue; } if (!visao.intersectsSphere(m.geometry.boundingSphere)) continue; // fora da tela não corta o trecho
+        const { i0, ni } = m.lote; if (u && um === mt && i0 - u.start - u.count <= FURO) { u.count = i0 + ni - u.start; continue; }
+        let k = ordem.get(mt); if (k === undefined) { k = M.length; M.push(mt); ordem.set(mt, k); }
+        u = G[n] = L.livres[n] ||= { start: 0, count: 0, materialIndex: 0 }; n++; um = mt; u.start = i0; u.count = ni; u.materialIndex = k;
+      }
+      G.length = n; L.malha.visible = n > 0;
+    }
+    montaAcid(c);
+  }
+  { const cru = renderer.render; renderer.render = (s, c) => { if (s === scene) monta(c); cru.call(renderer, s, c); }; }
   async function loadGroup(g) {
     if (loaded[g]) return loaded[g];
     loaded[g] = (async () => {
@@ -265,20 +323,23 @@ export async function render(v, arg) {
       const dv = new DataView(buf.buffer); let p = 4; const n = dv.getUint32(p, true); p += 4;
       const mn = [dv.getFloat32(p, true), dv.getFloat32(p + 4, true), dv.getFloat32(p + 8, true)]; p += 12;
       const ex = [dv.getFloat32(p, true), dv.getFloat32(p + 4, true), dv.getFloat32(p + 8, true)]; p += 12;
+      // tamanho de cada peça, para já saber quais cabem no mesmo lote (o encéfalo fica solto: os hemisférios se afastam)
+      const H = []; for (let i = 0, k = p; i < n; i++) { const nv = dv.getUint32(k, true), ni = dv.getUint32(k + 4, true), i32 = dv.getUint8(k + 8), v0 = k + 12, i0 = (v0 + nv * 6 + 3) & ~3; k = (i0 + ni * (i32 ? 4 : 2) + 3) & ~3; H.push({ nv, ni, i32, v0, i0 }); }
+      let L = null;
       for (let i = 0; i < n; i++) {
         await pausa(); if (saiu()) return; // uma fatia por vez: a tela continua respondendo
-        const nv = dv.getUint32(p, true), ni = dv.getUint32(p + 4, true), i32 = dv.getUint8(p + 8); p += 12;
-        const q = new Uint16Array(buf.buffer, p, nv * 3); p += nv * 6; p = (p + 3) & ~3;
-        const pos = new Float32Array(nv * 3); for (let j = 0; j < nv * 3; j += 3) { pos[j] = mn[0] + q[j] / 65535 * ex[0]; pos[j + 1] = mn[1] + q[j + 1] / 65535 * ex[1]; pos[j + 2] = mn[2] + q[j + 2] / 65535 * ex[2]; }
-        const idx = i32 && nv > 65535 ? new Uint32Array(buf.buffer.slice(p, p + ni * 4)) : Uint16Array.from(i32 ? new Uint32Array(buf.buffer, p, ni) : new Uint16Array(buf.buffer, p, ni)); p += ni * (i32 ? 4 : 2); p = (p + 3) & ~3;
-        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeVertexNormals(); geo.computeBoundingSphere(); geo.computeBoundingBox();
-        const nf = geo.attributes.normal.array, n16 = new Int16Array(nf.length); for (let j = 0; j < nf.length; j++) n16[j] = Math.round(nf[j] * 32767);
-        geo.setAttribute('normal', new THREE.BufferAttribute(n16, 3, true).onUpload(solta));
+        const { nv, ni, i32, v0, i0 } = H[i], q = new Uint16Array(ab0, v0, nv * 3), I = new (i32 ? Uint32Array : Uint16Array)(ab0, i0, ni);
+        if (g !== 'neuro' && !L) { let tv = 0, ti = 0; for (let k = i; k < n && (k === i || tv + H[k].nv <= LOTE); k++) { tv += H[k].nv; ti += H[k].ni; } L = novoLote(tv, ti); }
+        const base = L ? L.v : 0, pos = L ? L.pos.subarray(base * 3, (base + nv) * 3) : new Float32Array(nv * 3), n16 = L ? L.nor.subarray(base * 4, (base + nv) * 4) : new Int16Array(nv * 4), geo = decodifica(q, I, mn, ex, pos, n16);
         const meta = info.meshes[i], cor = new THREE.Color(baseColor(meta));
         const mesh = new THREE.Mesh(geo, undefined); mesh.material.dispose(); mesh.matrixAutoUpdate = false; mesh.raycast = semNormal; mesh.userData = { ...meta, base: cor, base0: cor.clone() };
         if (meta.s === 'mus' && S.st.settings.gesso) mesh.userData.base = new THREE.Color(GESSO); veste(mesh);
-        mesh.visible = !!sysOn[meta.s] && !region && !iso && !chal && !ghost.size && !(neuro && neuro.st.on) && !(tronco && tronco.st.on); if (mesh.visible && i % Math.ceil(n / 5) === 0) req(); // o corpo vai aparecendo enquanto monta
-        scene.add(mesh); meshes.push(mesh); (byKey[meta.k] ||= []).push(mesh); byId[meta.id] = mesh; if (i % 12 === 0) { c.p = .8 + .2 * i / n; pintaCarga(); }
+        mesh.visible = !!sysOn[meta.s] && !region && !iso && !chal && !ghost.size && !(neuro && neuro.st.on) && !(tronco && tronco.st.on);
+        if (L) {
+          for (let j = 0; j < ni; j++) L.idx[L.i + j] = I[j] + base; mesh.lote = { L, i0: L.i, ni }; L.pecas.push(mesh); L.v += nv; L.i += ni; pecas.add(mesh);
+          if (L.v === L.tv) { fechaLote(L); L = null; req(); } // o corpo vai aparecendo enquanto monta
+        } else { geo.setAttribute('normal', new THREE.BufferAttribute(n16, 4, true).onUpload(solta)); scene.add(mesh); }
+        meshes.push(mesh); (byKey[meta.k] ||= []).push(mesh); byId[meta.id] = mesh; if (i % 12 === 0) { c.p = .8 + .2 * i / n; pintaCarga(); }
       }
       cargas.delete(g); pintaCarga(); applyVis(); paintSys(); req();
     })();
@@ -290,6 +351,9 @@ export async function render(v, arg) {
   const cacheMat = new Map();
   // na passada das costas o three inverte o sentido da frente: o lado sai da própria geometria, não de gl_FrontFacing
   const LADO = THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', 'dot( vNormal, cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ) < 0.0 ? - 1.0 : 1.0');
+  const novoMat = (aca, op) => new THREE.MeshStandardMaterial({ roughness: { t: .55, o: .72, n: .58, m: .5 }[aca], metalness: 0, envMapIntensity: { t: .8, o: .55, n: .85, m: .85 }[aca], side: THREE.DoubleSide, opacity: op, transparent: op < 1, depthWrite: op >= .99, forceSinglePass: true });
+  // manda compilar antes de precisar (a placa compila enquanto as malhas baixam): sem isso, o primeiro quadro e a primeira busca engasgam
+  const provas = [], prepara = op => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int16Array(12), 4, true)); const m = new THREE.Mesh(g, novoMat('o', op)); provas.push(m); renderer.compile(m, cam, scene); };
   function veste(m) {
     const d = m.userData, op = d.op ?? 1, cor = (d.cor || d.base).getHex(), em = d.em || ''; if (d.vCor === cor && d.vOp === op && d.vEm === em && m.material === d.vMat) return;
     const aca = d.tronco ? 't' : d.s === 'esq' ? 'o' : d.s === 'ner' ? 'n' : 'm', k = aca + cor + '|' + op + '|' + em; let mt = cacheMat.get(k);
@@ -297,7 +361,7 @@ export async function render(v, arg) {
       if (cacheMat.size > 160) { const uso = new Set(meshes.map(x => x.material)); for (const [q, x] of cacheMat) if (!uso.has(x)) { x.dispose(); cacheMat.delete(q); } }
       // translúcido: o three desenha cada malha em duas passadas (costas e frente) e refaz o programa a cada uma, o que custava
       // 30 ms por quadro. Nas quase invisíveis basta uma passada; nas outras ficam as duas, com o mesmo programa dos dois lados
-      mt = new THREE.MeshStandardMaterial({ roughness: { t: .55, o: .72, n: .58, m: .5 }[aca], metalness: 0, envMapIntensity: { t: .8, o: .55, n: .85, m: .85 }[aca], side: THREE.DoubleSide, opacity: op, transparent: op < 1, depthWrite: op >= .99, forceSinglePass: true });
+      mt = novoMat(aca, op);
       mt.color.setHex(cor); if (em) { const [c, f] = em.split('*'); mt.emissive.set(c).multiplyScalar(+f); } cacheMat.set(k, mt);
       if (op < 1 && op > .3) { mt.userData.duas = true; Object.defineProperty(mt, 'needsUpdate', { set() { } }); mt.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', LADO); setTimeout(() => { mt.forceSinglePass = false; req(); }); }; }
     }
@@ -367,12 +431,32 @@ export async function render(v, arg) {
 
   // ---------- seleção e ficha ----------
   const AMBAR = new THREE.Color('#f2b04a'), CORALC = new THREE.Color(CORAL);
-  let sel = null, selTodo = false; const ray = new THREE.Raycaster(); const ptr = new THREE.Vector2();
+  let sel = null, selTodo = false; const ray = new THREE.Raycaster(), pr = new THREE.Vector3(); ray.layers.enable(1); const ptr = new THREE.Vector2();
   let lastHit = null;
+  // primeira superfície no caminho do raio: caixas em ordem de distância, e só abre os triângulos das que podem ganhar
+  function raio(o, d, lista, corta) {
+    const F = [], ix = 1 / d.x, iy = 1 / d.y, iz = 1 / d.z; let bt = Infinity, bo = null;
+    for (const m of lista) {
+      const g = m.geometry, e = m.matrixWorld.elements, b = g.boundingBox || (g.computeBoundingBox(), g.boundingBox), x = o.x - e[12], y = o.y - e[13], z = o.z - e[14];
+      const a0 = (b.min.x - x) * ix, a1 = (b.max.x - x) * ix, b0 = (b.min.y - y) * iy, b1 = (b.max.y - y) * iy, c0 = (b.min.z - z) * iz, c1 = (b.max.z - z) * iz;
+      const t0 = Math.max(Math.min(a0, a1), Math.min(b0, b1), Math.min(c0, c1), 0), t1 = Math.min(Math.max(a0, a1), Math.max(b0, b1), Math.max(c0, c1)); if (t1 < t0 - 1e-3) continue; F.push([t0 || 0, m, x, y, z]);
+    }
+    F.sort((a, b) => a[0] - b[0]);
+    for (const [t0, m, x, y, z] of F) {
+      if (t0 > bt + 1e-3) break; const g = m.geometry, P = g.attributes.position.array, I = g.index && g.index.array, n = I ? I.length : P.length / 3, cap = !!m.userData.cap, frente = m.material.side === THREE.FrontSide;
+      for (let i = 0; i < n; i += 3) {
+        const a = (I ? I[i] : i) * 3, b = (I ? I[i + 1] : i + 1) * 3, c = (I ? I[i + 2] : i + 2) * 3, ax = P[a], ay = P[a + 1], az = P[a + 2], ux = P[b] - ax, uy = P[b + 1] - ay, uz = P[b + 2] - az, wx = P[c] - ax, wy = P[c + 1] - ay, wz = P[c + 2] - az;
+        const px = d.y * wz - d.z * wy, py = d.z * wx - d.x * wz, pz = d.x * wy - d.y * wx, det = ux * px + uy * py + uz * pz; if (det === 0 || (frente && det < 0)) continue;
+        const f = 1 / det, sx = x - ax, sy = y - ay, sz = z - az, k = (sx * px + sy * py + sz * pz) * f; if (k < 0 || k > 1) continue;
+        const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, l = (d.x * qx + d.y * qy + d.z * qz) * f; if (l < 0 || k + l > 1) continue;
+        const t = (wx * qx + wy * qy + wz * qz) * f; if (t < 0 || t >= bt) continue; if (corta && !cap && !corte.keeps(pr.copy(o).addScaledVector(d, t))) continue; bt = t; bo = m;
+      }
+    }
+    return bo && { object: bo, distance: bt, point: o.clone().addScaledVector(d, bt) };
+  }
   function pickAt(x, y) {
     const r = cvs.getBoundingClientRect(); ptr.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, cam);
-    const caps = corte && corte.st.on ? corte.capG.children : [];
-    const first = list => ray.intersectObjects(list, false).find(h => h.object.userData.cap || !corte || corte.keeps(h.point));
+    const caps = corte && corte.st.on ? corte.capG.children : [], first = list => raio(ray.ray.origin, ray.ray.direction, list, corte && corte.st.on);
     const hit = first(meshes.filter(m => m.visible && m.material.opacity > .3).concat(caps)) || first(meshes.filter(m => m.visible));
     lastHit = hit ? hit.point.clone() : null; return hit ? (hit.object.userData.cap ? hit.object.userData.src : hit.object) : null;
   }
@@ -463,12 +547,12 @@ export async function render(v, arg) {
   // ---------- busca ----------
   // nomes antigos e populares que o estudante ainda encontra em livro, prova e serviço
   const SIN = { escapula: 'omoplata', patela: 'rotula', fibula: 'peronio perone', ulna: 'cubito', 'osso-do-quadril': 'iliaco ilio isquio pubis coxal bacia pelve', zigomatico: 'malar', talus: 'astragalo', atlas: 'c1', axis: 'c2', mandibula: 'queixo', 'triceps-sural': 'aquiles panturrilha calcanear', gastrocnemio: 'gemeos panturrilha', 'fibular-longo': 'peroneiro', 'fibular-curto': 'peroneiro', 'fibular-terceiro': 'peroneiro', esternocleidomastoideo: 'ecom', 'latissimo-do-dorso': 'grande dorsal', 'peitoral-maior': 'grande peitoral', 'gluteo-maximo': 'grande gluteo', 'levantador-do-anus': 'elevador assoalho pelvico', 'levantador-da-escapula': 'elevador', 'reto-femoral': 'quadriceps', 'vasto-lateral': 'quadriceps', 'vasto-medial': 'quadriceps', 'vasto-intermedio': 'quadriceps', 'biceps-femoral': 'isquiotibiais', semitendineo: 'isquiotibiais', semimembranaceo: 'isquiotibiais', supraespinal: 'manguito rotador supraespinhal', infraespinal: 'manguito rotador infraespinhal', 'redondo-menor': 'manguito rotador', subescapular: 'manguito rotador', 'psoas-maior': 'iliopsoas', iliaco: 'iliopsoas', 'bulbo-do-olho': 'globo ocular', bulbo: 'medula oblonga', pineal: 'epifise', hipofise: 'pituitaria', suprarrenal: 'adrenal', 'corpo-amigdaloide': 'amigdala', putame: 'putamen', 'jejuno-ileo': 'intestino delgado', colo: 'intestino grosso colon', 'glandula-seminal': 'vesicula seminal', esofago: 'esofagico', cerebelo: 'fossa posterior' };
-  const nomeMu = k => { const x = mu.m.find(q => q.id === k); return x && 'M. ' + x.n; };
+  const MU = new Map(mu.m.map(x => [x.id, x])), nomeMu = k => { const x = MU.get(k); return x && 'M. ' + x.n; };
   let names = null;
   function indice() {
     if (names) return names; names = []; const ja = new Set(), poe = (k, n, t, ...extra) => { if (ja.has(k)) return; ja.add(k); names.push({ k, n, t, q: norm(n).split(' '), x: norm(extra.join(' ')).split(' ') }); };
     poe('encefalo', 'Encéfalo', 'Giros, sulcos e lobos', 'cerebro'); if (TR) poe('tronco', 'Tronco encefálico', 'Nervos cranianos e cerebelo', 'mesencefalo ponte bulbo');
-    for (const info of Object.values(man.groups)) for (const m of info.meshes) { const M = mu.m.find(x => x.id === m.k), s0 = st.s[m.k] || {}; poe(m.k, nomeMu(m.k) || s0.n || m.n, SYS[m.s][0], (M || s0).lat || '', SIN[m.k] || ''); }
+    for (const info of Object.values(man.groups)) for (const m of info.meshes) { const M = MU.get(m.k), s0 = st.s[m.k] || {}; poe(m.k, nomeMu(m.k) || s0.n || m.n, SYS[m.s][0], (M || s0).lat || '', SIN[m.k] || ''); }
     // cada peça de um conjunto pelo próprio nome (escafoide, vértebra T7, 5ª costela, cabeça longa...)
     for (const info of Object.values(man.groups)) for (const m of info.meshes) if (norm(m.n) !== norm(nomeMu(m.k) || (st.s[m.k] || {}).n || m.n)) poe('malha:' + m.k + ':' + m.n, m.n, SYS[m.s][0], m.n.replace(/(\d+)[ºª]/g, '$1'));
     if (EN) for (const s of EN.sulcos) poe('sulco:' + s.id, s.n, 'Sulco');
@@ -533,33 +617,33 @@ export async function render(v, arg) {
     if (s === 'mus') { sysOn.esq = true; }
     region = r; $('#a3reg', v).value = r; hidden.clear(); iso = null; transp.clear(); ghost.clear(); select(null); paintSys();
     setAcid(false); if (corte.st.on) setCorte({ on: false }); let cand = Object.entries(byKey).filter(([, ms]) => !ms[0].userData.tronco).map(([k, ms]) => ({ k, ms, r: ms[0].userData.r, s: ms[0].userData.s, size: Math.max(...ms.map(m => m.geometry.boundingSphere.radius)) })).filter(x => sysSet.has(x.s) && (!r || x.r === r));
-    const alc = alcancaveis(cand, sysSet, s === 'mus', r); cand = cand.filter(x => alc.has(x.k)); // só pede o que dá para tocar sem tirar camadas
+    const alc = await alcancaveis(cand, sysSet, s === 'mus', r); if (saiu()) return; cand = cand.filter(x => alc.has(x.k)); // só pede o que dá para tocar sem tirar camadas
     cand.sort((a, b) => b.size - a.size);
     const cut = d === 1 ? cand.slice(0, Math.max(8, Math.ceil(cand.length * .45))) : d === 3 ? cand.slice(Math.floor(cand.length * .35)) : cand;
     const n = d === 1 ? 8 : d === 2 ? 10 : 12;
     const targets = shuffle(cut).slice(0, n);
-    if (targets.length < 3) return toast('Poucas estruturas nessa combinação; escolha outra região');
+    if (targets.length < 3) return applyVis(), toast('Poucas estruturas nessa combinação; escolha outra região');
     const label = `${{ esq: 'Ossos', mus: 'Músculos', ner: 'Encéfalo', vis: 'Vísceras' }[s]}${r ? ' · ' + REG.find(x => x[0] === r)[1] : ''} · ${['', 'fácil', 'médio', 'difícil'][d]}`;
     chal = { sysSet: new Set([...sysSet, ...(s === 'mus' ? ['esq'] : [])]), targets, i: 0, score: 0, ok: 0, streak: 0, best: 0, d, label, t0: Date.now(), tries: 0 };
     applyVis(); host.insertAdjacentHTML('beforeend', `<div class="chal" id="chal"></div>`);
     nextTarget(); frame(visBox(), new THREE.Vector3(0, 0, 1));
   }
   // desenha a cena em cores de identificação, de várias direções, e devolve as estruturas que aparecem por fora
-  function alcancaveis(cand, sysSet, comOsso, r) {
-    const N = 400, rt = new THREE.WebGLRenderTarget(N, N), buf = new Uint8Array(N * N * 4), idx = new Map(), tr = [], px = new Map(), c2 = new THREE.PerspectiveCamera(32, 1, 5, 20000), box = new THREE.Box3(), mats = [];
+  async function alcancaveis(cand, sysSet, comOsso, r) {
+    const N = 400, rt = new THREE.WebGLRenderTarget(N, N), buf = new Uint8Array(N * N * 4), idx = new Map(), tr = [], px = new Uint32Array(1024), n = new Uint32Array(1024), c2 = new THREE.PerspectiveCamera(32, 1, 5, 20000), box = new THREE.Box3(), mats = [];
     const mt = i => mats[i] ||= new THREE.MeshBasicMaterial({ color: new THREE.Color((i % 32) * 8 / 255, (i >> 5) * 8 / 255, 0), side: THREE.DoubleSide, toneMapped: false });
     cand.forEach((x, i) => x.ms.forEach(m => idx.set(m, i + 1)));
     for (const m of meshes) { const d = m.userData, vis = (sysSet.has(d.s) || (comOsso && d.s === 'esq')) && !d.tronco && (!r || d.r === r); tr.push([m, m.material, m.visible]); m.visible = vis; if (vis) { m.material = mt(idx.get(m) || 0); box.union(m.geometry.boundingBox); } }
     const fora = scene.children.filter(o => !o.isMesh && !o.isLight && o.visible && o !== cam); fora.forEach(o => o.visible = false);
-    const bg = renderer.getClearColor(new THREE.Color()), ba = renderer.getClearAlpha(), ce = box.getCenter(new THREE.Vector3()), R = box.getSize(new THREE.Vector3()).length() / 2; renderer.setRenderTarget(rt); renderer.setClearColor(0, 1);
+    const bg = renderer.getClearColor(new THREE.Color()), ba = renderer.getClearAlpha(), ce = box.getCenter(new THREE.Vector3()), R = box.getSize(new THREE.Vector3()).length() / 2; ocupado = true;
     const alto = box.max.y - box.min.y, passo = r || alto < 500 ? [0] : [-.36, -.12, .12, .36]; // corpo inteiro: quatro faixas de altura, para as peças pequenas contarem
     for (const dy of passo) for (const d of [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, 1, .01], [0, -1, .01]]) {
       if (passo.length > 1 && Math.abs(d[1]) > .5 && dy !== (d[1] > 0 ? .36 : -.36)) continue; const m = ce.clone(); m.y += alto * dy; const raio = passo.length > 1 ? alto * .15 : R;
-      c2.position.copy(m).addScaledVector(new THREE.Vector3(...d), raio / Math.tan(16 * Math.PI / 180) + 40); c2.lookAt(m); c2.updateMatrixWorld(); renderer.clear(); renderer.render(scene, c2); renderer.readRenderTargetPixels(rt, 0, 0, N, N, buf);
-      const n = new Map(); for (let i = 0; i < buf.length; i += 4) { const k = Math.round(buf[i] / 8) + 32 * Math.round(buf[i + 1] / 8); if (k) n.set(k, (n.get(k) || 0) + 1); } for (const [k, x] of n) px.set(k, Math.max(px.get(k) || 0, x));
+      c2.position.copy(m).addScaledVector(new THREE.Vector3(...d), raio / Math.tan(16 * Math.PI / 180) + 40); c2.lookAt(m); c2.updateMatrixWorld(); await respiro(); if (saiu()) return new Set(); renderer.setRenderTarget(rt); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(scene, c2); renderer.readRenderTargetPixels(rt, 0, 0, N, N, buf); renderer.setRenderTarget(null); renderer.setClearColor(bg, ba);
+      n.fill(0); for (let i = 0; i < buf.length; i += 4) n[(((buf[i] + 4) >> 3) + 32 * ((buf[i + 1] + 4) >> 3)) & 1023]++; for (let k = 1; k < 1024; k++) if (n[k] > px[k]) px[k] = n[k];
     }
-    renderer.setRenderTarget(null); renderer.setClearColor(bg, ba); rt.dispose(); mats.forEach(m => m && m.dispose()); fora.forEach(o => o.visible = true); for (const [m, a, b] of tr) { m.material = a; m.visible = b; }
-    return new Set(cand.filter((x, i) => (px.get(i + 1) || 0) >= 40).map(x => x.k));
+    ocupado = false; rt.dispose(); mats.forEach(m => m && m.dispose()); fora.forEach(o => o.visible = true); for (const [m, a, b] of tr) { m.material = a; m.visible = b; }
+    return new Set(cand.filter((x, i) => px[i + 1] >= 40).map(x => x.k));
   }
   const nameOf = k => (mu.m.find(x => x.id === k) ? 'M. ' + mu.m.find(x => x.id === k).n : (st.s[k] || {}).n) || byKey[k][0].userData.n;
   function nextTarget() {
@@ -609,20 +693,32 @@ export async function render(v, arg) {
   const acMatSel = new THREE.MeshStandardMaterial({ color: '#ffb020', emissive: '#8a5200', emissiveIntensity: .6, transparent: true, opacity: .75, depthWrite: false });
   const dotMat = new THREE.MeshBasicMaterial({ color: '#7a1f0c' });
   let acSel = null, acChal = null, marking = null;
+  // as marcações comuns saem em três chamadas (eram duas por acidente): bolinhas atrás da escolhida, na frente dela e pontos.
+  // As malhas de acG guardam estado e recebem o toque; só a escolhida é desenhada por si (camada 0)
+  const acEsf = new THREE.SphereGeometry(1, 24, 16), acPt = new THREE.SphereGeometry(1.4, 10, 8), poeAc = (m, p) => { m.position.set(...p); m.layers.set(1); m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); };
+  acG.matrixWorldAutoUpdate = false; const acI = new THREE.Group(); scene.add(acI); let acL = null; const vz = new THREE.Vector3();
+  function montaAcid(c) {
+    acI.visible = acG.visible && acG.children.length > 0; if (!acI.visible) return; const n = acG.children.length / 2;
+    if (!acL || acL[0].instanceMatrix.count < n) { if (acL) for (const x of acL) { acI.remove(x); x.dispose(); } acL = [[acEsf, acMat, 5], [acEsf, acMat, 5.2], [acPt, dotMat, 6]].map(([g, m, o]) => { const x = new THREE.InstancedMesh(g, m, n + 40); x.renderOrder = o; x.userData.lote = true; x.frustumCulled = false; x.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 860, 90), 1000); x.raycast = () => { }; acI.add(x); return x; }); }
+    const E = []; let zs = -Infinity; for (const x of acL) x.count = 0;
+    for (const m of acG.children) { if (!m.visible) continue; if (m.userData.dot) { acL[2].setMatrixAt(acL[2].count++, m.matrixWorld); continue; } const z = vz.copy(m.position).applyMatrix4(mvp).z; if (m.layers.mask & 1) zs = z; else E.push([z, m]); }
+    E.sort((a, b) => b[0] - a[0]); for (const [z, m] of E) { const x = acL[z >= zs ? 0 : 1]; x.setMatrixAt(x.count++, m.matrixWorld); }
+    for (const x of acL) { x.visible = x.count > 0; x.instanceMatrix.needsUpdate = true; }
+  }
   function buildAcid() {
-    for (const c of [...acG.children]) { acG.remove(c); c.geometry.dispose(); }
+    acG.clear();
     for (const [id, a] of Object.entries(acPos())) {
       if (!LA[id]) continue;
-      const sph = new THREE.Mesh(new THREE.SphereGeometry(Math.max(3, a.r * .8), 24, 16), id === acSel ? acMatSel : acMat);
-      sph.position.set(...a.p); sph.userData = { acid: id, m: a.m }; sph.renderOrder = 5; acG.add(sph);
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 8), dotMat); dot.position.set(...a.p); dot.userData = { m: a.m, dot: id }; dot.renderOrder = 6; acG.add(dot);
+      const sph = new THREE.Mesh(acEsf, id === acSel ? acMatSel : acMat);
+      sph.scale.setScalar(Math.max(3, a.r * .8)); poeAc(sph, a.p); sph.userData = { acid: id, m: a.m }; sph.renderOrder = 5.1; acG.add(sph);
+      const dot = new THREE.Mesh(acPt, dotMat); poeAc(dot, a.p); dot.userData = { m: a.m, dot: id }; dot.renderOrder = 6; acG.add(dot);
     }
     $('#acCnt', v).textContent = `(${Object.keys(acPos()).filter(k => LA[k]).length} de ${la.l.length})`;
     paintAcid();
   }
   function paintAcid() {
     if (!acG) return;
-    for (const c of acG.children) { const b = c.userData.m && byId[c.userData.m]; const id = c.userData.acid || c.userData.dot; c.visible = acChal ? (acChal.show === id) : (!b || (b.visible && !ghost.has(b.uuid)) || id === acSel); if (c.userData.acid) c.material = id === acSel || (acChal && acChal.show === id) ? acMatSel : acMat; }
+    for (const c of acG.children) { const b = c.userData.m && byId[c.userData.m]; const id = c.userData.acid || c.userData.dot; c.visible = acChal ? (acChal.show === id) : (!b || (b.visible && !ghost.has(b.uuid)) || id === acSel); if (c.userData.acid) { const on = id === acSel || (acChal && acChal.show === id); c.material = on ? acMatSel : acMat; c.layers.set(on ? 0 : 1); } }
     req();
   }
   function setAcid(on) { acG.visible = on; $('#acOn', v).checked = on; if (on && !acG.children.length) buildAcid(); paintAcid(); }
@@ -705,7 +801,7 @@ export async function render(v, arg) {
     for (const x of meshes) if (x.userData.side === 'E') hidden.add(x.uuid);
     applyVis();
     // só entra o que dá para tocar: de alguma direção o ponto não pode estar atrás de outro osso (ex.: cavidade glenoidal sob a cabeça do úmero)
-    const vis = meshes.filter(m => m.visible), lado = a => { const p = new THREE.Vector3(...a.p); for (const d of [viewDir(a), [0, 0, 1], [0, 0, -1], [-1, 0, 0], [-.7, .2, .7], [-.7, .2, -.7], [0, 1, .2], [0, -1, .2], [1, 0, 0], [0, -.7, .7], [0, -.7, -.7]]) { const u = new THREE.Vector3(...d).normalize(); ray.set(p.clone().addScaledVector(u, 900), u.clone().negate()); const h = ray.intersectObjects(vis, false)[0]; if (h && h.point.distanceTo(p) <= Math.max(a.r, 6) + 2) return u; } return null; };
+    const vis = meshes.filter(m => m.visible), lado = a => { const p = new THREE.Vector3(...a.p); for (const d of [viewDir(a), [0, 0, 1], [0, 0, -1], [-1, 0, 0], [-.7, .2, .7], [-.7, .2, -.7], [0, 1, .2], [0, -1, .2], [1, 0, 0], [0, -.7, .7], [0, -.7, -.7]]) { const u = new THREE.Vector3(...d).normalize(); const h = raio(p.clone().addScaledVector(u, 900), u.clone().negate(), vis); if (h && h.point.distanceTo(p) <= Math.max(a.r, 6) + 2) return u; } return null; };
     const targets = []; for (const k of ids) { const dir = lado(P[k]); if (dir) targets.push({ k, a: P[k], dir }); if (targets.length === n) break; }
     acChal = { show: null }; setAcid(true);
     chal = { acid: true, sysSet: new Set(['esq', 'art']), targets, i: 0, score: 0, ok: 0, streak: 0, best: 0, d, label: 'Acidentes ósseos · ' + ['', 'fácil', 'médio', 'difícil'][d], t0: Date.now(), tries: 0 };
@@ -734,7 +830,7 @@ export async function render(v, arg) {
   }
 
   // ---------- cortes e modo neuroanatomia ----------
-  ctx = { scene, renderer, cam, meshes, byKey, byId, req, hooks, labels, highlight, select, showFx, closeFx, applyVis, paintSys, loadGroup, frame, visBox, sysOn, side, neu, painel, host, v, st, paintRank,
+  ctx = { saiu, scene, renderer, cam, meshes, byKey, byId, req, hooks, labels, highlight, select, showFx, closeFx, applyVis, paintSys, loadGroup, frame, visBox, sysOn, side, neu, painel, host, v, st, paintRank,
     veste, setRegion: r => { region = r; $('#a3reg', v).value = r; }, setCorte };
   const lblName = m => m.userData.s === 'mus' && mu.m.find(x => x.id === m.userData.k) ? 'M. ' + mu.m.find(x => x.id === m.userData.k).n : m.userData.n.replace(/\s*\([^)]*\)/g, '');
   ctx.onCaps = list => labels('corte', $('#cutLab', v).checked ? list.slice().sort((a, b) => b.area - a.area).slice(0, 45).map(c => ({ p: c.p, t: lblName(c.mesh), cls: 'cut', onCut: true, pri: 1 + Math.min(.9, c.area / 5e4), test: () => c.mesh.visible, onClick: () => select(c.mesh, false) })) : []);
@@ -778,6 +874,7 @@ export async function render(v, arg) {
     if (o.palido) for (const m of meshes) if (m.userData.s !== 'esq' && m.userData.s !== 'sen') m.userData.base = new THREE.Color(o.palido); // corpo em gesso, só o destaque em cor
     if (cor) for (const m of dest) m.userData.base = new THREE.Color(cor);
     for (const [k, c] of Object.entries(cores)) for (const m of pick(k)) m.userData.base = new THREE.Color(c);
+    for (const m of dest) if (!m.geometry.attributes.normal) m.geometry.computeVertexNormals(); // os recortes da oficina copiam a geometria da peça
     highlight(); applyVis();
     // área do canvas: centro da imagem; as margens laterais ficam para os rótulos
     let st0 = document.getElementById('__cap'); if (!st0) { st0 = document.createElement('style'); st0.id = '__cap'; document.head.appendChild(st0); }
@@ -830,7 +927,7 @@ export async function render(v, arg) {
     if (idLab.length) {
       const rw = 480, rh = Math.round(480 * H / cw), rt = new THREE.WebGLRenderTarget(rw, rh), buf = new Uint8Array(rw * rh * 4), sw = [], bm = {};
       const mat = i => bm[i] ||= new THREE.MeshBasicMaterial({ color: new THREE.Color(i * 8 / 255, 0, 0), side: THREE.DoubleSide });
-      scene.traverse(x => { if (!x.isMesh || !x.visible) return; const src = x.userData.cap ? x.userData.src : x; const op = x.material && !Array.isArray(x.material) ? x.material.opacity : 1;
+      scene.traverse(x => { if (!x.isMesh || !x.visible || x.userData.lote) return; const src = x.userData.cap ? x.userData.src : x; const op = x.material && !Array.isArray(x.material) ? x.material.opacity : 1;
         if (x.material && x.material.transparent && op < .5 && !x.userData.cap) { x.visible = false; sw.push([x, null]); return; }
         const m2 = mat(idOf.get(src) || 0).clone(); m2.clippingPlanes = x.material.clippingPlanes || null; sw.push([x, x.material]); x.material = m2; });
       const bgc = renderer.getClearColor(new THREE.Color()), bga = renderer.getClearAlpha();
@@ -875,14 +972,15 @@ export async function render(v, arg) {
   };
 
   // ---------- fim da tela ----------
-  function fim() { if (acabou) return; acabou = true; morto = true; clearTimeout(espera); chal = null; neuro && neuro.parar(); mqA.removeEventListener('change', lugar); cancelAnimationFrame(raf); labHost.remove(); clearInterval(ctimer); ro.disconnect(); rf.disconnect(); ab.abort(); removeEventListener('popstate', aoVoltar); document.removeEventListener('keydown', aoTeclar); removeEventListener('pointerup', solto); removeEventListener('pointercancel', solto); ctr.dispose(); occRT.dispose(); scene.environment?.dispose(); renderer.dispose(); for (const m of meshes) m.geometry.dispose(); for (const m of cacheMat.values()) m.dispose(); perdeu = true; renderer.forceContextLoss(); }
+  function fim() { if (acabou) return; acabou = true; morto = true; clearTimeout(espera); chal = null; neuro && neuro.parar(); mqA.removeEventListener('change', lugar); cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', voltou); labHost.remove(); clearInterval(ctimer); ro.disconnect(); rf.disconnect(); ab.abort(); removeEventListener('popstate', aoVoltar); document.removeEventListener('keydown', aoTeclar); removeEventListener('pointerup', solto); removeEventListener('pointercancel', solto); ctr.dispose(); occRT.dispose(); scene.environment?.dispose(); renderer.dispose(); for (const m of [...meshes, ...provas, ...lotes.map(L => L.malha)]) m.geometry.dispose(); for (const m of provas) m.material.dispose(); for (const m of cacheMat.values()) m.dispose(); perdeu = true; renderer.forceContextLoss(); }
   // ---------- início ----------
   // abre perto, do crânio às coxas, de três quartos; o corpo inteiro está em Vistas
   const entrada = () => frame(new THREE.Box3(new THREE.Vector3(-190, 890, 20), new THREE.Vector3(190, 1735, 120)), new THREE.Vector3(-.34, .03, 1).normalize(), .97);
   resize(); if (!arg || !/^(encefalo|tronco|corte|sulco)/.test(arg)) { center.set(0, 860, 90); entrada(); } else sysOn.esq = sysOn.art = false;
-  loop(); await loadGroup('esqueleto'); if (saiu()) { fim(); return; }
+  armado = true; loop(); prepara(1); await loadGroup('esqueleto'); if (saiu()) { fim(); return; }
   if (!sysOn.esq) { sysOn.esq = sysOn.art = true; applyVis(); }
   const b = visBox(); center.copy(b.getCenter(new THREE.Vector3())); entrada(); pronto = true;
+  setTimeout(() => { if (!saiu() && !perdeu) prepara(.1); }, 1200); setTimeout(() => { if (!saiu()) indice(); }, 2200);
   if (arg && arg.startsWith('tronco') && tronco) await tronco.entrar(arg.split(':')[1]); else if (arg === 'encefalo' && neuro) await neuro.entrar(); else if (arg && arg.startsWith('corte:') && neuro) { await neuro.entrar(); neuro.corteClassico(arg.slice(6)); } else if (arg && arg.startsWith('acid:')) await goAcid(arg.slice(5)); else if (arg) await goKey(arg);
   if (saiu()) fim(); return fim;
 }
