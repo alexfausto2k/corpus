@@ -29,7 +29,7 @@ const GRUPO = .58; // num grupo aceso, a estrutura do nome fica em coral cheio e
 // cena → { id do modelo, acesas, visíveis, enquadramento, candidatas a nome }
 function resolve(s, D) {
   if (s.m !== undefined || s.o !== undefined) {
-    const id = s.m !== undefined ? 'm' : 'o', L = [s[id]].flat().filter(Boolean), P = D[id].p, luz = P.map(x => L.length > 0 && !x.oc && comeca(x.g, L)); const reg = L.length === 1 ? L[0] : L.length && L.every(x => x === 'cb' || x === 'pc') ? 'cb' : '';
+    const id = s.m !== undefined ? 'm' : 'o', L = [s[id]].flat().filter(Boolean), P = D[id].p, luz = P.map(x => L.length > 0 && !x.oc && (id === 'o' || !x.o) && comeca(x.g, L)); const reg = L.length === 1 ? L[0] : L.length && L.every(x => x === 'cb' || x === 'pc') ? 'cb' : '';
     return { id, luz, some: P.map(x => !!x.oc), q: eixoDe(CORPO[reg] || CORPO[''], P, luz), so: !L.length, chave: id + L.join('+') };
   }
   let F = s.f ? ORG[s.f] : FICHA[s.r]; if (typeof F === 'string') F = ORG[F];
