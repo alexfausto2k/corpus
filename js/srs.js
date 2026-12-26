@@ -1,5 +1,5 @@
 // Banco de flashcards gerado a partir dos dados anatômicos + agendamento SM-2 (com etapas de aprendizagem).
-import { load, norm } from './core.js';
+import { load, norm, fatias } from './core.js';
 import { S, save, log, master } from './store.js';
 
 export const CATS = {
@@ -18,14 +18,16 @@ const comOsso = (n, osso) => { const b = osso.replace(/\s*\(([^()]*)\)/g, ', $1'
 const CVF = { 'Qual é a origem embriológica': 'origem embriológica', 'O que passa por': 'o que passa por aqui?', 'Que tipo de fibra tem': 'que tipos de fibra tem?', 'De que níveis da medula vem': 'níveis medulares de origem', 'Onde se fixa': 'fixações', 'Qual é a inervação': 'inervação', 'Qual é a ação': 'ação' };
 const cvFrente = f => { if (/ducto nasolacrimal \(canal ósseo\)/.test(f)) return 'Canal lacrimonasal: o que passa por aqui e onde se abre?'; const m = f.match(/^([^:]+): (.+)\?$/); return m && CVF[m[1]] ? `${mai(m[2])}: ${CVF[m[1]]}` : f; };
 
-let bank = null;
-export async function buildBank() {
-  if (bank) return bank;
+let bank = null, vindo = null;
+// quem pedir enquanto o banco é montado espera a mesma montagem (antes o Início e a casca montavam um cada)
+export function buildBank() { return bank ? Promise.resolve(bank) : vindo ||= montaBanco().catch(e => { vindo = null; throw e; }); }
+async function montaBanco() {
   const [mu, la, ne, lab, vi, a3, stc] = await Promise.all([load('data/muscles.json'), load('data/landmarks.json'), load('data/neuro.json'), load('data/lab.json'), load('data/visceras.json'), load('data/acidentes3d.json'), load('data/structures.json')]);
   const rg = await load('data/regioes.json').catch(() => ({ grupos: {}, r: [] }));
-  const cards = [];
+  const cards = [], pausa = fatias(8); // são uns 5 mil cartões: montados em fatias, sem prender a tela
   const add = c => cards.push(c);
   for (const m of mu.m) {
+    if (!(cards.length & 63)) await pausa();
     const reg = m.g.split('-')[0], grp = mu.grupos[m.g];
     const base = { reg, grp, k: m.id, sys: 'muscular', name: m.n };
     add({ ...base, id: `m:${m.id}:o`, cat: 'oi', f: `Origem ${doMusculo(m.n)}`, b: m.o, x: m.i ? `Inserção: ${m.i}` : '' });
@@ -34,6 +36,7 @@ export async function buildBank() {
     add({ ...base, id: `m:${m.id}:a`, cat: 'fn', f: `Ação ${doMusculo(m.n)}`, b: m.a, x: m.cl || '' });
   }
   for (const l of la.l) {
+    if (!(cards.length & 63)) await pausa();
     const pass = l.t === 'passa';
     add({ id: `l:${l.id}`, cat: 'ac', reg: l.reg, grp: 'Acidentes ósseos', k: l.id, sys: 'esqueletico', name: l.n,
       f: `${comOsso(l.n, l.osso)}: ${pass ? 'o que passa por aqui?' : l.t === 'ref' ? 'o que é e com o que se relaciona?' : 'o que se fixa aqui?'}`, b: l.c, x: l.cl || '', go: a3.a[l.id] ? '#atlas-acid:' + l.id : '' });
@@ -43,6 +46,7 @@ export async function buildBank() {
     const o = stc.s[k]; if (!o) continue;
     add({ id: `l:${id}`, cat: 'ac', reg: 'ms', grp: 'Ossos do carpo', k, sys: 'esqueletico', name: o.n, f: `${o.n} (osso do carpo): onde fica e com o que se articula?`, b: `${o.loc}. ${o.mor}${o.rel && !o.rel.startsWith('Ver ') ? '. ' + o.rel : ''}`, x: o.cl || '', go: '#atlas-carpo' });
   }
+  await pausa();
   for (const p of ne.p) {
     if (p.e) add({ id: `n:${p.id}:e`, cat: 'em', reg: 'neuro', grp: p.grp, k: p.id, sys: 'nervoso', name: p.n, f: `${p.n}: origem embriológica`, b: p.e, x: '' });
     if (p.f) add({ id: `n:${p.id}:f`, cat: 'ne', reg: 'neuro', grp: p.grp, k: p.id, sys: 'nervoso', name: p.n, f: `${p.n}: o que é e o que faz?`, b: p.f + (p.loc ? `\nLocalização: ${p.loc}` : ''), x: p.cl || '' });
@@ -54,6 +58,7 @@ export async function buildBank() {
   }
   for (const p of ne.plexos) for (const [n, rz, t] of p.ramos) add({ id: `px:${norm(n).replace(/ /g, '-')}`, cat: 'px', reg: 'neuro', grp: p.n, k: norm(n), sys: 'nervoso', name: n, f: `${n}: raízes e território`, b: `${rz}. ${t}`, x: '' });
   // Vísceras e grandes vasos (cardiovascular, respiratório, digestório)
+  await pausa();
   for (const x of vi.v) {
     const base = { reg: x.g.split('-')[0], grp: vi.grupos[x.g], k: x.k3 || x.id, sys: x.sys, name: x.n };
     if (x.loc) add({ ...base, id: `vi:${x.id}:loc`, cat: 'vi', f: `${x.n}: localização e relações`, b: x.loc + (x.rel ? `\n${x.rel}` : ''), x: '' });
@@ -74,14 +79,14 @@ export async function buildBank() {
   const px = {}, extra = f => px[f] ||= fetch(f).then(r => r.ok ? r.json() : null).catch(() => null);
   ['data/lab2.json', 'data/lab3.json', 'data/lab_tronco.json', 'data/pratica.json', 'data/questions.json', 'data/cadaver.json'].forEach(extra); // todos de uma vez, não em fila
   const L2 = [lab, await extra('data/lab2.json'), await extra('data/lab3.json'), await extra('data/lab_tronco.json')].filter(Boolean);
-  for (const L of L2) for (const pc of L.pecas.filter(x => x.src2 !== 'pratica')) { const masks = pc.m.filter(m => m.box).map(m => m.box); pc.m.forEach((m, i) => {
+  for (const L of L2) for (const pc of L.pecas.filter(x => x.src2 !== 'pratica')) { await pausa(); const masks = pc.m.filter(m => m.box).map(m => m.box); pc.m.forEach((m, i) => {
     const R = L.regioes[pc.r];
     add({ id: `lab:${pc.id}:${i}`, cat: 'id', reg: L === lab ? 'gu' : pc.src2 === 'osteo' ? 'osteo' : pc.src2 === 'cadernos' ? 'cadernos' : pc.r === 'atlas-tronco' ? 'tronco' : 'lab2', grp: R ? R.n : 'Peças', sys: R ? R.sys : 'urinario', k: norm(m.n), name: m.n,
       f: 'Qual estrutura está marcada?', img: pc.img, pin: [m.x, m.y], masks, b: m.n, x: nota(m.note || (L.notas || {})[m.n] || lab.notas[m.n] || '', R), hint: lab.dicas[m.n] || '' });
   }); }
   // Prova prática · Prática 2: pranchas da turma recortadas por foto, rótulos cobertos e um destacado
   const PR = await extra('data/pratica.json');
-  if (PR) for (const c of PR.cards) add({ id: c.id, cat: 'id', reg: 'pratica', grp: 'Prática 2 · ' + c.grp, sys: c.sys, k: norm(c.n), name: c.n,
+  await pausa(); if (PR) for (const c of PR.cards) add({ id: c.id, cat: 'id', reg: 'pratica', grp: 'Prática 2 · ' + c.grp, sys: c.sys, k: norm(c.n), name: c.n,
     f: 'Qual é o nome no rótulo destacado? Siga a linha até a estrutura.', img: c.img, masks: c.masks, hi: c.hi, b: c.n, x: c.note || '', hint: '' });
   // Gincana de neuroanatomia em texto (pública)
   const QS = await extra('data/questions.json');
@@ -90,13 +95,15 @@ export async function buildBank() {
   // Aba Cadáver (roteiro do baralho ComprehensiveCadaver): textos e imagens próprias, mais fotos de licença aberta com crédito
   const CV = await extra('data/cadaver.json');
   if (CV) for (const L of [CV, ...(await Promise.all((CV.pacotes || []).map(extra))).filter(Boolean)]) for (const c of L.cards) {
+    if (!(cards.length & 63)) await pausa();
     const base = { reg: 'cadaver', dk: c.dk, grp: c.g, sys: c.sys || 'topografica', k: c.k || c.id, name: c.n || c.b.slice(0, 60), x: c.x || '' };
     add({ ...base, id: c.id, cat: c.img ? 'id' : 'cv', f: cvFrente(c.f), b: c.b, ...(c.img ? { img: c.img, pt: c.pt || null, img2: c.img2 || '', cr: (CV.creditos || {})[c.cr] || null } : {}), go: c.go || '' });
   }
   bank = cards;
   return cards;
 }
-export const allCards = () => [...(bank || []), ...S.st.custom.cards.map(c => ({ ...c, cat: 'cu', reg: c.reg || 'cu', grp: c.deck || 'Meus cartões', sys: c.sys || 'custom' }))];
+const meus = () => S.st.custom.cards.map(c => ({ ...c, cat: 'cu', reg: c.reg || 'cu', grp: c.deck || 'Meus cartões', sys: c.sys || 'custom' }));
+export const allCards = () => [...(bank || []), ...meus()];
 
 // ---------- Baralhos ----------
 // ordem embaralhada, mas sempre a mesma (senão L1, L2, L3... entregam a resposta)
@@ -129,9 +136,7 @@ export const CADAVER = [
   ['auton', 'Autônomo e sensibilidade', 'Gânglios, nervos esplâncnicos, língua e laringe', TX],
   ['clinica', 'Relações e clínica', 'Hérnias, seios da face, diafragma, fraturas e mais', TX]
 ];
-export function decks() {
-  const cs = allCards();
-  const D = [
+const FIXOS = [
     { id: 'ms-mus', n: 'Membro superior · Músculos', d: 'Origem, inserção, inervação e ação', f: c => c.reg === 'ms' && ['oi', 'nv', 'fn'].includes(c.cat) },
     { id: 'mi-mus', n: 'Membro inferior · Músculos', d: 'Origem, inserção, inervação e ação', f: c => c.reg === 'mi' && ['oi', 'nv', 'fn'].includes(c.cat) },
     { id: 'tr-mus', n: 'Tronco · Músculos', d: 'Tórax, abdome, dorso e pelve', f: c => c.reg === 'tr' && ['oi', 'nv', 'fn'].includes(c.cat) },
@@ -169,12 +174,21 @@ export function decks() {
     { id: 'vasos', n: 'Revisão de vasos · fotos da turma', d: 'Artérias e veias da cabeça, do pescoço e dos membros nas peças, com as legendas cobertas', f: c => c.cat === 'id' && c.reg === 'lab2' && c.sys === 'cardiovascular' && !/câmaras/.test(c.grp || '') },
     { id: 'tronco', n: 'Tronco encefálico e cerebelo · modelo 3D', d: 'Pranchas do modelo 3D e fotos do modelo da aula, com os rótulos cobertos: faces, cortes, nervos cranianos, fissuras e lóbulos do cerebelo', f: c => c.cat === 'id' && c.reg === 'tronco' },
     { id: 'gincana', n: 'Gincana de neuroanatomia', d: 'Perguntas da gincana com o gabarito revisado (com as figuras na versão privada)', f: c => c.cat === 'im' || c.cat === 'gt' },
-    { id: 'inerv', n: 'Só inervação (todos os músculos)', d: 'Revisão transversal', f: c => c.cat === 'nv' }
-  ];
-  for (const [id, n, d, g] of CADAVER) D.push({ id: 'cv-' + id, n, d, aba: 'cadaver', grupo: g, f: c => c.reg === 'cadaver' && c.dk === id });
+    { id: 'inerv', n: 'Só inervação (todos os músculos)', d: 'Revisão transversal', f: c => c.cat === 'nv' },
+    ...CADAVER.map(([id, n, d, g]) => ({ id: 'cv-' + id, n, d, aba: 'cadaver', grupo: g, f: c => c.reg === 'cadaver' && c.dk === id }))
+];
+// o banco não muda depois de montado: os cartões de cada baralho fixo são separados uma vez só (o progresso fica fora daqui, em S.st.srs)
+const separados = new Map(), ordena = (d, l) => d.aba && d.grupo !== TX ? mistura(l) : l;
+const doBanco = d => { let l = separados.get(d.id); if (!l) { l = ordena(d, (bank || []).filter(d.f)); if (bank) separados.set(d.id, l); } return l; };
+// deixa todos prontos enquanto o app está ocioso, para a primeira ida a Praticar não esperar
+export async function separa() { const pausa = fatias(8); for (const d of FIXOS) { doBanco(d); await pausa(); } }
+// as listas de cartões são compartilhadas entre as telas: não ordene nem altere no lugar
+export function decks() {
+  const ex = meus(), cs = [...(bank || []), ...ex], D = [];
   for (const d of S.st.custom.decks) D.push({ id: 'c:' + d.id, n: d.n, d: 'Baralho personalizado', custom: d, f: c => (d.cats || []).includes(c.cat) && (!d.regs || !d.regs.length || d.regs.includes(c.reg)) || (d.ids || []).includes(c.id) || (c.cat === 'cu' && c.deck === d.n) });
   if (S.st.custom.cards.length) D.push({ id: 'meus', n: 'Meus cartões', d: 'Criados por você', f: c => c.cat === 'cu' });
-  return D.map(d => ({ ...d, cards: d.aba && d.grupo !== TX ? mistura(cs.filter(d.f)) : cs.filter(d.f) })).filter(d => d.cards.length || (d.id !== 'tronco' && d.aba !== 'cadaver'));
+  const F = FIXOS.map(d => { const l = doBanco(d), x = ex.filter(d.f); return { ...d, cards: x.length ? ordena(d, [...l, ...x]) : l }; });
+  return [...F, ...D.map(d => ({ ...d, cards: cs.filter(d.f) }))].filter(d => d.cards.length || (d.id !== 'tronco' && d.aba !== 'cadaver'));
 }
 
 // ---------- repetição espaçada (SM-2 com etapas de aprendizagem) ----------

@@ -1,7 +1,6 @@
 // Mescla dois estados de estudo (de dispositivos diferentes) sem perder nada de nenhum lado.
 // Regras: cada item vence pelo próprio carimbo de tempo; listas viram união; o tempo de estudo é somado por dispositivo.
 // A função é simétrica e idempotente: mesclar A com B e B com A dá o mesmo resultado, e repetir não muda nada.
-const J = x => JSON.parse(JSON.stringify(x));
 const num = x => +x || 0;
 
 // tempo de estudo: days = soma dos dispositivos; daysDev[dispositivo][dia] = segundos. 'legacy' guarda o que existia antes da sincronização.
@@ -26,7 +25,7 @@ function unionBy(a, b, key, sort) {
 export function merge(local, remote) {
   if (!remote) return local;
   if (!local) return remote;
-  const A = J(local), B = J(remote);
+  const A = { ...local }, B = { ...remote }; // só as listas e tabelas são refeitas; os itens passam como estão (copiar tudo custa caro com milhares de cartões)
   // "Apagar tudo" cria uma nova época: a época mais recente vence inteira (senão o outro aparelho traria tudo de volta)
   if (num(A.epoch) !== num(B.epoch)) return num(A.epoch) > num(B.epoch) ? A : B;
   ensureDev(A); ensureDev(B);

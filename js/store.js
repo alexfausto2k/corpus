@@ -1,6 +1,6 @@
 // Estado do estudante: progresso, repetição espaçada, histórico e metas.
 // Persistência: navegador (sempre) + banco do artifact por usuário (quando a conta está disponível).
-import { todayKey, uid } from './core.js';
+import { todayKey, uid, respiro } from './core.js';
 import { merge, ensureDev, sumDays } from './merge.js';
 import { cloudOn, watch } from './cloud.js';
 
@@ -18,10 +18,10 @@ export const S = { st: blank(), cloud: false, db: null, user: null, uid: null, m
 const DEV = (() => { try { let d = localStorage.getItem('corpus-dev'); if (!d) { d = uid(); localStorage.setItem('corpus-dev', d); } return d; } catch { return 'dev'; } })();
 function readLocal() { try { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch { return null; } }
 // gravar tudo a cada resposta pesa quando há milhares de cartões: junta as gravações e escreve quando a tela está livre; ao sair ou esconder o app, escreve na hora
-let gravaT = 0;
-export function salvaJa() { if (!gravaT) return; clearTimeout(gravaT); gravaT = 0; try { localStorage.setItem(KEY, JSON.stringify(S.st)); } catch (e) { console.warn('Progresso não coube neste navegador', e); } }
-function writeLocal(ja) { if (!gravaT) gravaT = setTimeout(() => (window.requestIdleCallback || (f => f()))(salvaJa, { timeout: 600 }), 250); if (ja) salvaJa(); }
-addEventListener('pagehide', salvaJa);
+let gravaT = 0, sujo = false; // sujo: só o relógio de estudo andou; espera a próxima gravação
+export function salvaJa(txt) { if (!gravaT && !sujo) return; clearTimeout(gravaT); gravaT = 0; sujo = false; try { localStorage.setItem(KEY, typeof txt === 'string' ? txt : JSON.stringify(S.st)); } catch (e) { console.warn('Progresso não coube neste navegador', e); } }
+function writeLocal(ja) { if (!gravaT) gravaT = setTimeout(() => (window.requestIdleCallback || (f => f()))(() => salvaJa(), { timeout: 600 }), 250); if (ja) salvaJa(); }
+addEventListener('pagehide', () => salvaJa());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { salvaJa(); if (saveT) { clearTimeout(saveT); flush(); } } });
 function fix(st) { const b = blank(); for (const k in b) if (st[k] === undefined) st[k] = b[k]; for (const k in b.settings) if (st.settings[k] === undefined) st.settings[k] = b.settings[k]; for (const k in b.goals) if (st.goals[k] === undefined) st.goals[k] = b.goals[k]; return st; }
 
@@ -32,7 +32,7 @@ export function mergeIn(remote) { S.st = fix(merge(fix(S.st), fix(remote))); set
 export function resetAll() { const { theme, cor } = S.st.settings; const b = blank(); Object.assign(b.settings, { theme, cor }); b.name = S.st.name; b.epoch = Date.now(); b.updatedAt = Date.now(); S.st = b; writeLocal(true); scheduleSave(300); emit(); }
 
 let refs = null, saveT = 0, saveEm = 0, saving = false, again = false;
-const lastSent = {};
+const lastSent = {}, visto = {}; // o último texto de cada documento e a forma em que ele está na conta (compactado ou não)
 // um documento da conta tem tamanho máximo (256 KiB no Claude, 1 MiB no Firestore): com milhares de cartões vistos ele vai compactado, no campo z
 const aperta = async t => { if (!window.CompressionStream) return null; const u = new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); let b = ''; for (let i = 0; i < u.length; i += 32768) b += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(b); };
 const solta = z => new Response(new Blob([Uint8Array.from(atob(z), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
@@ -53,7 +53,7 @@ function conta(v) { S.conta = v; try { localStorage.setItem('corpus-conta', v ? 
 async function connectCloud() {
   if (!cloudOn()) return;
   await watch(async (u, r) => {
-    for (const k in lastSent) delete lastSent[k];
+    for (const k in lastSent) { delete lastSent[k]; delete visto[k]; }
     if (!u) { const saiu = S.uid || S.conta; refs = null; S.uid = null; S.me = null; S.mode = 'local'; conta(false); emit(); if (saiu) dispatchEvent(new Event('corpus-sync')); return; }
     const novo = !S.conta; S.uid = u.uid; S.me = { name: u.name, email: u.email }; refs = r; S.mode = 'conta'; conta(true);
     const mudou = await pull(true); startLoops(); if (mudou || novo) dispatchEvent(new Event('corpus-sync'));
@@ -84,21 +84,25 @@ async function pull(first) {
   if (!refs || pulling) return; pulling = true; let mudou = false;
   try {
     // o documento "estado" muda a cada gravação de qualquer aparelho: se já o lemos igual duas vezes, os outros três também não mudaram
+    const cru = s => { const x = s.exists && s.data(); return x && (x.z || x.json) || ''; };
     const a = await withTimeout(refs.estado.get(), 10000);
-    if (!first && a && a.exists && a.data() && a.data().json === lastSent.estado) { if (++iguais > 1) { pulling = false; return; } } else iguais = 0;
+    if (!first && a && cru(a) && cru(a) === visto.estado) { if (++iguais > 1) { pulling = false; return; } } else iguais = 0;
     const [b, c, d] = await Promise.all(['srs', 'log', 'quiz'].map(k => withTimeout(refs[k].get(), 10000)));
     if (!a || !b || !c || !d) throw new Error('sem resposta'); // leitura incompleta: não mescla nem grava por cima do que não foi lido
-    const rd = async s => { const x = s.exists && s.data(); return x && x.z ? JSON.parse(await solta(x.z)) : x && x.json ? JSON.parse(x.json) : null; };
-    const [ra, rb, rc, rq] = await Promise.all([a, b, c, d].map(rd));
-    const before = JSON.stringify(S.st);
-    if (ra) {
-      const remote = { ...ra, srs: (rb && rb.srs) || {}, log: (rc && rc.log) || [], quizzes: (rq && rq.quizzes) || [] };
-      for (const [k, v] of Object.entries(parts(remote))) lastSent[k] = JSON.stringify(v);
-      S.st = fix(merge(fix(S.st), fix(remote)));
+    const docs = { estado: a, srs: b, log: c, quiz: d }, novos = Object.keys(docs).filter(k => !visto[k] || cru(docs[k]) !== visto[k]);
+    if (novos.length) { // nada diferente do que já foi lido ou enviado: não há o que mesclar
+      const lido = {}, R = {};
+      for (const k in docs) { const x = docs[k].exists && docs[k].data(), t = x && x.z ? await solta(x.z) : x && x.json || ''; R[k] = t ? JSON.parse(t) : null; if (t) lido[k] = t; await respiro(); }
+      let depois = '';
+      if (R.estado) {
+        const remote = { ...R.estado, srs: (R.srs && R.srs.srs) || {}, log: (R.log && R.log.log) || [], quizzes: (R.quiz && R.quiz.quizzes) || [] }, antes = JSON.stringify(S.st);
+        S.st = fix(merge(fix(S.st), fix(remote))); depois = JSON.stringify(S.st); mudou = depois !== antes;
+        for (const k in docs) { delete lastSent[k]; delete visto[k]; if (lido[k]) { lastSent[k] = lido[k]; visto[k] = cru(docs[k]); } }
+      }
+      setAnt = setJ();
+      if (mudou) { sujo = true; salvaJa(depois); if (!first) dispatchEvent(new Event('corpus-sync')); }
     }
     S.mode = 'conta';
-    setAnt = setJ();
-    mudou = JSON.stringify(S.st) !== before; if (mudou) { writeLocal(true); if (!first) dispatchEvent(new Event('corpus-sync')); }
     scheduleSave(first ? 300 : 800);
     S.sync = true;
   } catch (e) { S.sync = false; if (first) console.warn('Falha ao ler a conta', e); }
@@ -121,7 +125,7 @@ async function flush() {
       if (lastSent[k] === js) continue;
       const z = js.length > (S.cloud ? 700000 : 180000) ? await aperta(js) : null;
       await refs[k].set(z ? { z, json: '', updatedAt: S.st.updatedAt } : { json: js, updatedAt: S.st.updatedAt });
-      lastSent[k] = js;
+      lastSent[k] = js; visto[k] = z || js;
     }
     S.mode = 'conta';
   } catch (e) { console.warn('Falha ao salvar no banco', e); S.mode = 'local'; }
@@ -152,12 +156,13 @@ export function master(key, ok, meta = {}) {
 export const dominated = () => Object.values(S.st.mastery).filter(m => m.st >= 2 && m.ok / m.n >= .7).length;
 
 // ---------- tempo de estudo (conta só com a aba visível e uso recente) ----------
-let lastAct = Date.now();
+let lastAct = Date.now(), tique = 0;
 ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(e => addEventListener(e, () => lastAct = Date.now(), { passive: true }));
 setInterval(() => {
   if (document.visibilityState !== 'visible' || Date.now() - lastAct > 120000) return;
   const k = todayKey(); ensureDev(S.st); const dv = S.st.daysDev[DEV] || (S.st.daysDev[DEV] = {}); dv[k] = (dv[k] || 0) + 15; S.st.days = sumDays(S.st.daysDev);
-  S.st.updatedAt = Date.now(); writeLocal(); scheduleSave(60000);
+  S.st.updatedAt = Date.now(); scheduleSave(60000);
+  if (++tique % 4) sujo = true; else writeLocal(); // o progresso inteiro vai para o disco uma vez por minuto; ao sair ou esconder o app, na hora
 }, 15000);
 
 export function totalTime() { return Object.values(S.st.days).reduce((a, b) => a + b, 0); }

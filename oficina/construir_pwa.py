@@ -43,6 +43,8 @@ const PASTAS = @PASTAS@; // aba Cadáver: versão de cada pasta de imagens
 const NAO_HA = ['data/lab_atlas.json', 'data/cards_atlas.json']; // só existem na versão privada
 const ARQ = 'corpus-arquivos', CAD = 'corpus-cadaver', velho = k => /^corpus-([0-9a-f]{10}|cadaver-\\d+)$/.test(k);
 const ESC = self.registration.scope, chave = u => u + '?v=' + F[u][0], abs = k => new URL(k, ESC).href;
+// o cache é aberto uma vez por vida do service worker, e o endereço de cada arquivo é montado uma vez só
+const abertos = {}, abre = n => abertos[n] ||= caches.open(n).catch(e => { delete abertos[n]; throw e; }), ENDS = new Map(), fim = u => { let x = ENDS.get(u); if (!x) ENDS.set(u, x = abs(chave(u))); return x; };
 const poupa = () => !!(self.navigator.connection && self.navigator.connection.saveData);
 // na primeira visita a página acabou de baixar quase tudo: aproveita o que o navegador já tem, conferindo o hash, em vez de baixar outra vez
 async function doNavegador(u) {
@@ -80,16 +82,17 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
   const novas = new Set((await (await caches.open(CAD)).keys()).map(r => r.url)), atual = r => { const p = decodeURIComponent(r.url.split('?')[0].slice(ESC.length)); return abs(encodeURI(p) + '?v=' + PASTAS[p.slice(0, p.lastIndexOf('/'))]); };
   for (const k of (await caches.keys()).filter(k => k.startsWith('corpus-cadaver'))) { const v = await caches.open(k); for (const r of await v.keys()) if (novas.has(atual(r)) && r.url !== atual(r)) await v.delete(r); }
 })()));
-let fazendo = null;
+let fazendo = null, faltam = null; // faltam: arquivos ainda não guardados (o cache só é listado na primeira vez; são centenas de entradas)
 self.addEventListener('message', e => {
   const m = e.data || {}, porta = e.ports[0];
   if (m.t === 'assume') return self.skipWaiting();
   // guarda mais n arquivos e diz quanto falta (quem dita o ritmo é a página: só com ela aberta e ociosa)
   if (m.t === 'guarda') e.waitUntil(fazendo = Promise.resolve(fazendo).catch(() => { }).then(async () => {
-    const c = await caches.open(ARQ), tem = new Set((await c.keys()).map(r => r.url)), falta = Object.keys(F).filter(u => !tem.has(abs(chave(u)))), fila = falta.filter(u => F[u][1] < 2 || m.tudo).sort((a, b) => F[a][1] - F[b][1]);
+    const c = await abre(ARQ); if (!faltam) { const tem = new Set((await c.keys()).map(r => r.url)); faltam = new Set(Object.keys(F).filter(u => !tem.has(fim(u)))); }
+    const falta = [...faltam], fila = falta.filter(u => F[u][1] < 2 || m.tudo).sort((a, b) => F[a][1] - F[b][1]);
     const vez = []; let kb = 0; for (const u of fila) { if (vez.length >= m.n || (vez.length && kb + F[u][2] > 3000)) break; vez.push(u); kb += F[u][2]; }
     const foi = new Set(); await Promise.all(vez.map(u => baixa(c, u, { priority: 'low' }).then(s => { if (s === 200) foi.add(u); }).catch(() => { })));
-    const resta = falta.filter(u => !foi.has(u));
+    foi.forEach(u => faltam.delete(u)); const resta = [...faltam];
     porta.postMessage({ fez: foi.size, falta: resta.length, mb: Math.max(1, Math.round(resta.reduce((a, u) => a + F[u][2], 0) / 1024)), resta: fila.length - foi.size });
   }));
 });
@@ -100,9 +103,9 @@ async function trecho(r, pedido) {
   return new Response(b.slice(ini, fim + 1), { status: 206, headers: { 'Content-Type': r.headers.get('Content-Type') || '', 'Content-Range': `bytes ${ini}-${fim}/${T}`, 'Content-Length': String(fim - ini + 1), 'Accept-Ranges': 'bytes' } });
 }
 async function serve(e, nome, k, baixar) {
-  const c = await caches.open(nome), pede = e.request.headers.get('range'), hit = await c.match(k); if (hit) return pede ? trecho(hit, pede) : hit;
+  const c = await abre(nome), pede = e.request.headers.get('range'), hit = await c.match(k); if (hit) return pede ? trecho(hit, pede) : hit;
   if (pede) return fetch(e.request);
-  const r = await fetch(baixar); if (r.status === 200) { const copia = r.clone(); e.waitUntil(c.put(k, copia).catch(() => { })); return r; }
+  const r = await fetch(baixar); if (r.status === 200) { const copia = r.clone(); e.waitUntil(c.put(k, copia).then(() => faltam && nome === ARQ && faltam.delete(k.slice(0, k.lastIndexOf('?v=')))).catch(() => { })); return r; }
   return fetch(e.request);
 }
 self.addEventListener('fetch', e => {
