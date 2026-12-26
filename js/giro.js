@@ -128,7 +128,7 @@ export function giro(host, { ao = null, botao = true, aoCair = null } = {}) {
   const passo = t => {
     raf = 0; if (!visivel()) return; const luz = mudou, calma = !dedo && !voo && Math.abs(vel) < GIRO * 1.5;
     if (calma && !luz && ant && t - ant < QUADRO - 4) return anda(); const real = t - (ant || t), dt = Math.min(60, real); ant = t;
-    if (real > 0 && !dedo && !voo) { const f = forca.mede(t, real); if (f === 'nitidez') M.nitidez = 1; else if (f && !parado) { parado = true; pinta(); } }
+    if (real > 0 && !dedo && !voo) { const f = forca.mede(t, real, M); if (f === 'nitidez') M.nitidez = 1; else if (f && !parado) { parado = true; pinta(); } }
     if (luz) { mudou = false; const k = 1 - Math.exp(-dt / 110); for (let i = 0; i < mo.cur.length; i++) { const a = mo.alvo[i]; let c = mo.cur[i]; if (c === a) continue; c += (a - c) * k; if (Math.abs(a - c) < .01) c = a; else mudou = true; mo.cur[i] = c; mo.dados[i * 4] = Math.round(c * 255); } mo.est.needsUpdate = true; }
     if (voo) { const u = Math.min(1, (t - voo.t) / voo.d), k = suave(u); Q = voo.a.map((x, i) => x + (voo.b[i] - x) * k); giroA = voo.g + (voo.h - voo.g) * k; if (u === 1) { voo = null; vel = parado ? 0 : GIRO; proximo(); } }
     else if (!dedo) { vel += ((parado ? 0 : GIRO) - vel) * Math.min(1, dt / 420); giroA += vel * dt / 1000; }

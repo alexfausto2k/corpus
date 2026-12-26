@@ -731,7 +731,7 @@ const F = {
 "js/corpo.js":["c6c0bc70f9",0,6],
 "js/firebase-config.js":["3a05c6f678",0,1],
 "js/frase.js":["5eedce771e",0,2],
-"js/giro.js":["f4b09b91f2",0,25],
+"js/giro.js":["0ff355c558",0,25],
 "js/main.js":["35ffced547",0,19],
 "js/merge.js":["93483701b7",0,5],
 "js/offline.js":["22b7f4bab8",0,4],
