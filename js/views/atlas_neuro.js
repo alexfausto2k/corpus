@@ -2,7 +2,7 @@
 // hemisférios separáveis, camadas profundas, sulcos traçados a partir do próprio modelo, rótulos, cortes clássicos
 // e desafio dos sulcos. Conteúdo em data/encefalo.json (oficina/sulcos.py e oficina/encefalo_conteudo.py).
 import * as THREE from 'three';
-import { $, $$, esc, ic, toast, shuffle, modal } from '../core.js';
+import { $, $$, esc, ic, toast, shuffle, modal, fatias } from '../core.js';
 import { S, save, log, master } from '../store.js';
 
 const GPAL = ['#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f', '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#86bcb6', '#d37295', '#a0cbe8', '#ffbe7d', '#8cd17d', '#b6992d', '#499894', '#d4a6c8', '#f1ce63'];
@@ -75,15 +75,16 @@ export function makeNeuro(ctx, EN) {
   const sMat = new THREE.MeshStandardMaterial({ color: '#1e3a66', roughness: .4, emissive: '#0b1c38', emissiveIntensity: .55 });
   const sMatSel = new THREE.MeshStandardMaterial({ color: '#ffb020', roughness: .4, emissive: '#8a5200', emissiveIntensity: .7 });
   const sulPts = EN.sulcos.map(s => ({ s, P: s.pts.map(p => new THREE.Vector3(...p)) }));
-  function buildSulcos() {
-    if (sulG.children.length) return;
+  let feitos = null; const buildSulcos = () => feitos ||= (async () => { // aos poucos: de uma vez, segurava a tela ao entrar no encéfalo
+    const pausa = fatias();
     for (const { s, P } of sulPts) {
+      await pausa(); if (ctx.saiu()) return;
       const curve = new THREE.CatmullRomCurve3(P, false, 'centripetal');
       const t = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, P.length * 2), s.face === 'profundo' ? .45 : .6, 6, false), sMat);
       t.userData = { sulco: s.id, lado: s.lado }; t.renderOrder = 2; sulG.add(t);
     }
     ctx.corte.clipAll();
-  }
+  })();
   const hemiOk = lado => st.hemi === 'ambos' || st.hemi === lado;
   const sulcoVis = s => st.on && st.sulcos && st.cam.has('cortex') && hemiOk(s.lado) && !st.foco;
   function visSulcos() {
@@ -178,6 +179,7 @@ export function makeNeuro(ctx, EN) {
   }
 
   // ---------- painel ----------
+  const espQ = new Set(), noQuadro = f => { if (espQ.has(f)) return; espQ.add(f); requestAnimationFrame(() => { espQ.delete(f); if (!ctx.saiu()) f(); }); }; // no máximo uma vez por quadro
   let box = null;
   function panel() {
     if (!box) { box = document.createElement('div'); box.className = 'npanel'; ctx.neu.append(box); }
@@ -207,8 +209,8 @@ export function makeNeuro(ctx, EN) {
     </div>`;
     box.querySelectorAll('.nseg').forEach(sg => sg.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const g = sg.dataset.g; st[g] = b.dataset.v; if (g === 'cor') { st.foco = null; paint(); } ctx.applyVis(); panel(); if (g === 'hemi') { ctx.corte.update(); } });
     box.querySelectorAll('[data-foco]').forEach(b => b.onclick = () => { st.foco = st.foco === b.dataset.foco ? null : b.dataset.foco; ctx.applyVis(); panel(); });
-    box.querySelector('#nsep').oninput = e => { st.sep = +e.target.value; applySep(); };
-    box.querySelector('#nopc').oninput = e => { st.opC = +e.target.value; ctx.applyVis(); };
+    box.querySelector('#nsep').oninput = e => { st.sep = +e.target.value; noQuadro(applySep); };
+    box.querySelector('#nopc').oninput = e => { st.opC = +e.target.value; noQuadro(ctx.applyVis); };
     box.querySelectorAll('[data-o]').forEach(i => i.onchange = () => { st[i.dataset.o] = i.checked; visSulcos(); rotulos(); });
     box.querySelectorAll('[data-cam]').forEach(i => i.onchange = () => { i.checked ? st.cam.add(i.dataset.cam) : st.cam.delete(i.dataset.cam); ctx.applyVis(); });
     box.querySelectorAll('[data-vw]').forEach(b => b.onclick = () => vista(b.dataset.vw));
@@ -236,8 +238,8 @@ export function makeNeuro(ctx, EN) {
   async function entrar() {
     st.on = true;
     for (const k of Object.keys(ctx.sysOn)) ctx.sysOn[k] = false; ctx.sysOn.ner = true;
-    await ctx.loadGroup('neuro'); ctx.setRegion('');
-    buildSulcos(); paint(); applySep(); ctx.applyVis(); ctx.paintSys(); panel(); ctx.v.classList.add('neuro');
+    await ctx.loadGroup('neuro'); if (ctx.saiu()) return; ctx.setRegion('');
+    await buildSulcos(); if (ctx.saiu() || !st.on) return; paint(); applySep(); ctx.applyVis(); ctx.paintSys(); panel(); ctx.v.classList.add('neuro');
     ctx.frame(brainBox(), new THREE.Vector3(-1, .18, .22).normalize());
     log('3d', { name: 'Encéfalo (modo neuroanatomia)', view: true });
   }
@@ -247,7 +249,7 @@ export function makeNeuro(ctx, EN) {
     paint(); applySep(); sulG.visible = false; rotulos(); ctx.setCorte({ on: false });
     ctx.applyVis(); ctx.paintSys(); panel(); ctx.v.classList.remove('neuro'); ctx.frame(ctx.visBox(), new THREE.Vector3(0, 0, 1));
   }
-  function goSulco(id) { if (!SUL[id] && SUL['sulco-' + id]) id = 'sulco-' + id; const go = () => { const s = (SUL[id] || []).find(x => x.lado === 'D') || (SUL[id] || [])[0]; if (!s) return toast('Sulco não encontrado'); st.sulcos = true; st.foco = null; if (s.face === 'medial') corteMedial('D'); ctx.applyVis(); panel(); fichaSulco(id, s.lado); const P = sulPts.find(x => x.s === s).P; const b = new THREE.Box3().setFromPoints(P).expandByScalar(25); const dir = new THREE.Vector3(...s.nrm); if (dir.lengthSq() < .1) dir.set(-1, 0, 0); ctx.frame(b, dir.normalize()); }; return st.on ? go() : entrar().then(go); }
+  function goSulco(id) { if (!SUL[id] && SUL['sulco-' + id]) id = 'sulco-' + id; const go = () => { const s = (SUL[id] || []).find(x => x.lado === 'D') || (SUL[id] || [])[0]; if (!s) return toast('Sulco não encontrado'); st.sulcos = true; st.foco = null; if (s.face === 'medial') corteMedial('D'); ctx.applyVis(); panel(); fichaSulco(id, s.lado); const P = sulPts.find(x => x.s === s).P; const b = new THREE.Box3().setFromPoints(P).expandByScalar(25); const dir = new THREE.Vector3(...s.nrm); if (dir.lengthSq() < .1) dir.set(-1, 0, 0); ctx.frame(b, dir.normalize()); }; return st.on ? go() : entrar().then(() => { if (!ctx.saiu()) go(); }); }
 
   // ---------- desafio dos sulcos ----------
   let chal = null, tmr = null;

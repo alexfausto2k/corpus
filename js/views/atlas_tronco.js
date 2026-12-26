@@ -3,7 +3,7 @@
 // A geometria extra é nossa (oficina/tronco3d.py → data/tronco.json); as malhas de base são as do BodyParts3D.
 // Também gera as pranchas com alfinetes (prancha(id), chamada por oficina/tronco_pranchas.py).
 import * as THREE from 'three';
-import { esc, ic, load, toast } from '../core.js';
+import { esc, ic, load, toast, fatias } from '../core.js';
 import { log } from '../store.js';
 
 const ROMANO = { II: 'II', III: 'III', IV: 'IV', Vs: 'V', Vm: 'V', VI: 'VI', VII: 'VII', VIIi: 'VII', VIII: 'VIII', IX: 'IX', X: 'X', XI: 'XI', XII: 'XII' };
@@ -41,27 +41,29 @@ export function makeTronco(ctx, TR, neuro) {
   const KEYS = new Set(TR.keys), VENT = new Set(TR.ventriculos), ESC = new Set(TR.escondidos);
   let NC = null; load('data/neuro.json').then(d => NC = d.nc).catch(() => { });
   const prev = { ...ctx.hooks };
-  let built = false; const extra = [];
+  let feito = null; const extra = [];
   const linG = new THREE.Group(); linG.visible = false; scene.add(linG);
   const lMat = new THREE.MeshStandardMaterial({ color: '#1e3a66', roughness: .4, emissive: '#0b1c38', emissiveIntensity: .55 });
 
-  function build() {
-    if (built) return; built = true;
+  const build = () => feito ||= (async () => { // em fatias, para não segurar a tela
+    const pausa = fatias();
     const add = (geo, ud, cor) => {
       const m = new THREE.Mesh(geo, undefined); m.material.dispose(); m.userData = { s: 'ner', r: 'cabeca', tronco: true, ...ud, base: new THREE.Color(cor), base0: new THREE.Color(cor) }; ctx.veste(m);
       m.visible = false; scene.add(m); meshes.push(m); (byKey[ud.k] ||= []).push(m); byId[ud.id] = m; extra.push(m);
     };
-    for (const nv of TR.nervos) add(mergeTubes(nv.ramos), { id: 'tr-' + nv.id + nv.lado, n: nv.n, k: 'tr-nervo-' + nv.id, side: nv.lado, nervo: nv.id, nota: nv.nota || '' }, nv.cor || '#f3e3b0');
+    for (const nv of TR.nervos) { await pausa(); if (ctx.saiu()) return; add(mergeTubes(nv.ramos), { id: 'tr-' + nv.id + nv.lado, n: nv.n, k: 'tr-nervo-' + nv.id, side: nv.lado, nervo: nv.id, nota: nv.nota || '' }, nv.cor || '#f3e3b0'); }
     for (const mm of TR.malhas) {
+      await pausa(); if (ctx.saiu()) return;
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(mm.V, 3)); geo.setIndex(mm.F); geo.computeVertexNormals(); geo.computeBoundingBox(); geo.computeBoundingSphere();
       add(geo, { id: 'tr-' + mm.id, n: mm.n, k: 'tr-' + mm.id, side: '', nota: mm.como }, '#e6b5a3');
     }
     for (const l of TR.linhas) {
+      await pausa(); if (ctx.saiu()) return;
       const P = l.pts.map(p => new THREE.Vector3(...p)); const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P, false, 'centripetal'), Math.max(8, P.length * 2), .45, 6, false), lMat);
       t.userData = { linha: l.id, lado: l.lado }; t.renderOrder = 2; linG.add(t);
     }
     ctx.corte && ctx.corte.clipAll();
-  }
+  })();
 
   // ---------- visibilidade ----------
   ctx.hooks.vis = m => {
@@ -134,7 +136,7 @@ export function makeTronco(ctx, TR, neuro) {
   async function entrar(k) {
     if (neuro && neuro.st.on) neuro.sair();
     st.on = true; for (const s of Object.keys(ctx.sysOn)) ctx.sysOn[s] = false; ctx.sysOn.ner = true;
-    await ctx.loadGroup('neuro'); ctx.setRegion(''); build();
+    await ctx.loadGroup('neuro'); if (ctx.saiu()) return; ctx.setRegion(''); await build(); if (ctx.saiu() || !st.on) return;
     ctx.applyVis(); ctx.paintSys(); panel(); ctx.v.classList.add('neuro');
     vista(k || 'ant'); if (!k) { st.cer = true; ctx.applyVis(); panel(); ctx.frame(visBox(), new THREE.Vector3(-.75, .05, .66).normalize()); }
     log('3d', { name: 'Tronco encefálico e cerebelo (modelo 3D)', view: true });

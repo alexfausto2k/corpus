@@ -35,7 +35,9 @@ export function makeCorte(ctx) {
     });
   }
 
-  function clearCaps() { for (const c of [...capG.children]) { capG.remove(c); c.geometry.dispose(); c.material.dispose(); } cortadas = []; feito = null; capG.position.set(0, 0, 0); capG.updateMatrixWorld(); }
+  // tampas da mesma cor dividem o material (eram dezenas criados e descartados a cada passo do corte)
+  const tintas = new Map(), tinta = m => { const k = m.color.getHex() + '|' + m.emissive.getHex(); let t = tintas.get(k); if (!t) { if (tintas.size > 120) { for (const x of tintas.values()) x.dispose(); tintas.clear(); } tintas.set(k, t = new THREE.MeshStandardMaterial({ color: m.color.clone().multiplyScalar(.8), roughness: 1, metalness: 0, envMapIntensity: .3, side: THREE.FrontSide, emissive: m.emissive.clone() })); } return t; };
+  function clearCaps() { for (const c of [...capG.children]) { capG.remove(c); c.geometry.dispose(); } cortadas = []; feito = null; capG.position.set(0, 0, 0); capG.updateMatrixWorld(); }
   // enquanto o plano anda, as tampas prontas andam junto; as novas entram quando ficam prontas
   function acompanha() { if (!feito) return; const i = I3[feito.eixo], dv = st.pos - feito.pos; capG.position.setComponent(i, dv); capG.updateMatrixWorld(); const fd = faceDir().getComponent(i) * .5; for (const c of cortadas) c.p.setComponent(i, st.pos + fd); }
 
@@ -85,7 +87,7 @@ export function makeCorte(ctx) {
     pend = false; const my = ++vez; if (!st.on) { clearCaps(); req(); return; }
     const direto = !!document.getElementById('__cap') || ctx.parado; let t0 = performance.now(); const base = { eixo: st.eixo, pos: st.pos, manter: st.manter }, planoB = plane.clone();
     const mudou = () => my !== vez || !st.on || base.eixo !== st.eixo || base.manter !== st.manter;
-    const [iu, iv] = UV[st.eixo]; const fd = faceDir();
+    const [iu, iv] = UV[st.eixo], ie = I3[st.eixo], fd = faceDir(), sinal = fd.getComponent(ie), giro = sinal * ((iu + 1) % 3 === iv ? 1 : -1);
     const cand = meshes.filter(m => m.visible && m.material.opacity >= .5 && !m.userData.noCap);
     const list = [];
     for (const m of cand) {
@@ -104,7 +106,7 @@ export function makeCorte(ctx) {
         if (s.a < .5) continue;
         let tri; try { tri = THREE.ShapeUtils.triangulateShape(s.c, s.holes); } catch { continue; }
         const all = s.c.concat(...s.holes); tot += s.a;
-        for (const t of tri) for (const k of t) { const q = all[k]; const v3 = new THREE.Vector3(); v3.setComponent(iu, q.x); v3.setComponent(iv, q.y); pos.push(v3); }
+        for (const t of tri) for (const k of t) { const q = all[k]; pos.push(q.x, q.y); }
         if (!best || s.a > best.a) best = { s, tri, all };
       }
       if (!pos.length) continue;
@@ -116,25 +118,22 @@ export function makeCorte(ctx) {
         tris.sort((a, b) => b.a - a.a);
         for (const t of tris.slice(0, 60)) { let dm = 1e9; for (const L of edges) for (let i = 0, j = L.length - 1; i < L.length; j = i++) dm = Math.min(dm, segDist(t.c, L[i], L[j])); if (dm > bd) { bd = dm; lp = t.c; } }
       }
-      list.push({ m, pos, tot, lp });
+      // triângulos no plano, todos virados para quem olha o corte (senão a luz os escurece); a altura entra no fim
+      const n = pos.length / 2, arr = new Float32Array(n * 3), nrm = new Float32Array(n * 3);
+      for (let t = 0; t < n; t += 3) {
+        const ax = pos[2 * t], ay = pos[2 * t + 1], vira = ((pos[2 * t + 2] - ax) * (pos[2 * t + 5] - ay) - (pos[2 * t + 3] - ay) * (pos[2 * t + 4] - ax)) * giro < 0;
+        for (let k = 0; k < 3; k++) { const o = 3 * (t + k), d = 2 * (t + (vira && k ? 3 - k : k)); arr[o + iu] = pos[d]; arr[o + iv] = pos[d + 1]; nrm[o + ie] = sinal; }
+      }
+      list.push({ m, arr, nrm, tot, lp });
     }
     list.sort((a, b) => b.tot - a.tot);
     if (mudou()) return; clearCaps(); feito = base; const axisVal = base.pos;
     list.forEach((it, rank) => {
       const off = .02 + .006 * rank; // estruturas menores ficam por cima das maiores
-      const arr = new Float32Array(it.pos.length * 3);
-      it.pos.forEach((p, i) => { p.setComponent('xyz'.indexOf(st.eixo), axisVal); p.addScaledVector(fd, off); arr[3 * i] = p.x; arr[3 * i + 1] = p.y; arr[3 * i + 2] = p.z; });
-      // todos os triângulos virados para quem olha o corte (senão a luz os escurece)
-      for (let t = 0; t < arr.length; t += 9) {
-        const ux = arr[t + 3] - arr[t], uy = arr[t + 4] - arr[t + 1], uz = arr[t + 5] - arr[t + 2], vx = arr[t + 6] - arr[t], vy = arr[t + 7] - arr[t + 1], vz = arr[t + 8] - arr[t + 2];
-        if ((uy * vz - uz * vy) * fd.x + (uz * vx - ux * vz) * fd.y + (ux * vy - uy * vx) * fd.z < 0) for (let k = 0; k < 3; k++) { const a = arr[t + 3 + k]; arr[t + 3 + k] = arr[t + 6 + k]; arr[t + 6 + k] = a; }
-      }
+      const { arr, nrm } = it, h = axisVal + sinal * off; for (let i = ie; i < arr.length; i += 3) arr[i] = h;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-      const nrm = new Float32Array(arr.length); for (let i = 0; i < nrm.length; i += 3) { nrm[i] = fd.x; nrm[i + 1] = fd.y; nrm[i + 2] = fd.z; }
       g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); g.computeBoundingSphere();
-      const col = it.m.material.color.clone().multiplyScalar(.8);
-      const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 1, metalness: 0, envMapIntensity: .3, side: THREE.FrontSide, emissive: it.m.material.emissive.clone() });
-      const cap = new THREE.Mesh(g, mat); cap.userData = { src: it.m, cap: true }; cap.renderOrder = 1; capG.add(cap);
+      const cap = new THREE.Mesh(g, tinta(it.m.material)); cap.userData = { src: it.m, cap: true }; cap.renderOrder = 1; capG.add(cap);
       if (it.lp) { const p = new THREE.Vector3(); p.setComponent(UV[st.eixo][0], it.lp.x); p.setComponent(UV[st.eixo][1], it.lp.y); p.setComponent('xyz'.indexOf(st.eixo), axisVal); p.addScaledVector(fd, .5); cortadas.push({ mesh: it.m, p, area: it.tot }); }
     });
     acompanha(); ctx.onCaps && ctx.onCaps(cortadas);
