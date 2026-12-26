@@ -15,7 +15,7 @@ function quadro(q, W, H) {
 }
 const DIST = q => 7 * Math.max(q.h / 2, q.r);
 
-async function monta() {
+export async function monta() {
   if (motor) return motor;
   T = await import('three'); if (motor) return motor;
   const cv = document.createElement('canvas'), rd = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -31,10 +31,10 @@ async function monta() {
   const eixo = new T.Group(); cena.add(eixo);
   return motor = { cv, rd, cena, cam, mats, eixo, nitidez: 2 };
 }
-const deTexto = async s => { const out = new Uint8Array(s.length * 3 / 4 + 3), pausa = fatias(); let n = 0; for (let i = 0; i < s.length; i += 131072) { const b = atob(s.slice(i, i + 131072)); for (let k = 0; k < b.length; k++) out[n++] = b.charCodeAt(k); await pausa(); } return out.buffer.slice(0, n); };
+export const deTexto = async s => { const out = new Uint8Array(s.length * 3 / 4 + 3), pausa = fatias(); let n = 0; for (let i = 0; i < s.length; i += 131072) { const b = atob(s.slice(i, i + 131072)); for (let k = 0; k < b.length; k++) out[n++] = b.charCodeAt(k); await pausa(); } return out.buffer.slice(0, n); };
 // devolve a memória da placa de vídeo (antes de abrir o Atlas, que é pesado)
 export function libera() {
-  if (!motor) return; for (const k in geos) { Promise.resolve(geos[k]).then(g => g.traverse(m => m.geometry && m.geometry.dispose())).catch(() => { }); delete geos[k]; }
+  if (!motor) return; motor.aoLiberar && motor.aoLiberar(); for (const k in geos) { Promise.resolve(geos[k]).then(g => g.traverse(m => m.geometry && m.geometry.dispose())).catch(() => { }); delete geos[k]; }
   motor.mats.forEach(m => m.dispose()); motor.cena.environment?.dispose(); motor.rd.dispose(); motor.rd.forceContextLoss(); motor.cv.remove(); motor = null;
 }
 async function geometria(id, src) {

@@ -79,6 +79,8 @@ const PECA = '[data-peca],.sess-f,.peca,.corpo'; let toque = null, levadas = [];
 const cabe = e => { const b = e.getBoundingClientRect(); return b.width > 60 && b.height > 60 && b.bottom > 40 && b.top < innerHeight - 40 && getComputedStyle(e).visibility !== 'hidden'; };
 const acha = r => r ? $$(PECA, r).find(cabe) : null;
 const solta = () => { for (const e of levadas) e.style.viewTransitionName = ''; levadas = []; };
+// quem viaja é a moldura que recorta a figura: o corpo é maior que o painel e, solto, passaria por cima do texto
+const moldura = e => { for (let p = e && e.parentElement; p && p.id !== 'view'; p = p.parentElement) if (/hidden|clip/.test(getComputedStyle(p).overflowY)) return moldura(p); return e; };
 const leva = e => { if (e) { e.style.viewTransitionName = 'peca'; levadas.push(e); } };
 // quem toca num link já começa a baixar a tela de destino
 const adianta = e => { const a = e.target.closest?.('a[href^="#"]'); if (!a) return; const h = a.getAttribute('href').slice(1), n = Object.keys(VIEWS).find(x => h === x || h.startsWith(x + '-')); if (n) baixa(n).catch(() => { }); };
@@ -90,19 +92,21 @@ function render(ev) {
   const r = route(), my = ++token, de = antes, raiz = document.documentElement;
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pesada = r.name === 'atlas' || (de && de.name === 'atlas'); // com o 3D do Atlas, fotografar a tela trava alguns aparelhos
-  const pressa = !!emCurso; if (pressa && ev) { emCurso.skipTransition(); emCurso = null; solta(); delete raiz.dataset.vai; } // toques seguidos: corta a animação anterior e pinta na hora
+  const pressa = !!emCurso; if (pressa && ev) { emCurso.skipTransition(); emCurso = null; solta(); delete raiz.dataset.vai; delete raiz.dataset.par; } // toques seguidos: corta a animação anterior e pinta na hora
   if (!de || !ev || pressa || calmo || pesada || document.hidden || !document.startViewTransition) { const p = pinta(r, my, ev); if (de && ev) $('#view').classList.add('entra'); return p; }
   indo = my; const lado = de.name === r.name ? (!!r.arg - !!de.arg) : Math.sign(ORDEM.indexOf(r.name) - ORDEM.indexOf(de.name));
   const nasce = toque && performance.now() - toque.t < 1500 && toque.el; toque = null; paintNav();
   const vai = () => {
     if (my !== token) return; // outro toque chegou antes: vale o último
-    solta(); raiz.dataset.vai = lado > 0 ? 'dir' : lado < 0 ? 'esq' : 'fica'; leva((nasce && nasce.isConnected && acha(nasce)) || acha($('#view')));
+    solta(); delete raiz.dataset.par; raiz.dataset.vai = lado > 0 ? 'dir' : lado < 0 ? 'esq' : 'fica'; const velha = moldura((nasce && nasce.isConnected && acha(nasce)) || acha($('#view'))), y0 = velha && velha.getBoundingClientRect().top; leva(velha);
     const t = document.startViewTransition(async () => {
       if (my !== token) return; let deu = false; const teto = espere(180).then(() => { deu = true; }); // com a tela congelada, nunca mais que isto
       await Promise.race([pinta(r, my, ev), teto]); if (my !== token) return;
-      const a = acha($('#view')), im = a && (a.matches('img') ? a : a.querySelector('img')); if (im && im.src && !deu) await Promise.race([im.decode().catch(() => { }), teto]); if (my === token) leva(a);
+      const a = moldura(acha($('#view'))), im = a && (a.matches('img') ? a : a.querySelector('img')); if (im && im.src && !deu) await Promise.race([im.decode().catch(() => { }), teto]); 
+      // as duas molduras só viram uma quando estão na mesma altura; senão uma atravessaria o texto da outra tela, e cada figura apaga e acende no seu lugar
+      if (my === token && a && velha && Math.abs(a.getBoundingClientRect().top - y0) < 40) { leva(a); raiz.dataset.par = ''; }
     });
-    emCurso = t; t.ready.catch(() => { }); t.updateCallbackDone.catch(() => { }); t.finished.catch(() => { }).finally(() => { if (emCurso === t) { emCurso = null; delete raiz.dataset.vai; solta(); } });
+    emCurso = t; t.ready.catch(() => { }); t.updateCallbackDone.catch(() => { }); t.finished.catch(() => { }).finally(() => { if (emCurso === t) { emCurso = null; delete raiz.dataset.vai; delete raiz.dataset.par; solta(); } });
   };
   return baixadas[r.name] ? vai() : Promise.race([baixa(r.name).catch(() => { }), espere(400)]).then(vai);
 }

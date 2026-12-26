@@ -12,6 +12,8 @@ const CENA = {
   'ac-cr': 'b:Osso temporal', 'ac-ms': 'b:Escápula', 'ac-mi': 'b:Osso do quadril', 'ac-tr': 'b:Sacro',
   embrio: 'vi:estomago', forames: 'b:Osso esfenoide', musculos: 'm:masseter', fibras: 'n:ponte', niveis: 'n:bulbo', auton: 'vi:traqueia', clinica: 'm:esternocleidomastoideo'
 };
+// ossos do 3D (js/giro.js) para os baralhos de acidentes
+const OSSO3 = { 'b:Osso temporal': 'o:temporal', 'b:Escápula': 'o:escapula', 'b:Osso do quadril': 'o:osso-do-quadril', 'b:Sacro': 'o:sacro', 'b:Osso esfenoide': 'o:esfenoide' };
 const PARTE = [['pecas', 'Peças reais', g => /foto|peças/i.test(g)], ['atlas', 'Atlas', g => /Atlas|Acidentes|ósseos/i.test(g)], ['conteudo', 'Conteúdo', () => true]];
 let parte = '';
 
@@ -37,7 +39,7 @@ export async function render(v, arg) {
   const muda = async id => {
     if (id === cur) return; const d = D.find(x => x.id === id); if (!d) return; cur = id;
     $$('.prt-b [data-d]', v).forEach(a => a.classList.toggle('foco', a.dataset.d === id)); const n = $('#plcN', v), t = tres(d.cards), h = t.rv + t.ap; n.innerHTML = `<b class="${sem(d.n).length > 24 ? 'lo' : ''}">${esc(sem(d.n))}</b><span>${dono(id)[1]}, ${h ? `${h} hoje` : `${d.cards.length} cartões`}</span>`; n.href = '#cadaver-' + id.slice(3); n.classList.remove('vem'); n.offsetWidth; n.classList.add('vem');
-    const img = await cena(id.slice(3)); if (img && cur === id) P.mostra({ img });
+    const img = await cena(id.slice(3)); if (img && cur === id) { const c = CENA[id.slice(3)]; P.mostra({ img, r: OSSO3[c] || c }); }
   };
   const abre = k => { parte = k; $$('.assu button', v).forEach(b => b.setAttribute('aria-pressed', b.dataset.a === k)); $$('.grs section', v).forEach(s => s.classList.toggle('on', s.dataset.s === k)); muda(cheio(doP(L.find(p => p[0] === k))).id); };
   $$('.assu button', v).forEach(b => b.onclick = () => abre(b.dataset.a)); ligaLista(v, muda); abre(parte);

@@ -134,15 +134,17 @@ details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-
 .top{view-transition-name:topo}.mnav{view-transition-name:barra}h1:has(+.abas){view-transition-name:titulo;width:max-content}
 ::view-transition{pointer-events:none}::view-transition-group(*){animation-duration:var(--t3);animation-timing-function:var(--entra)}::view-transition-group(aba){animation-duration:var(--t4);animation-timing-function:var(--mola)}
 /* a peça viaja: a moldura anda e muda de tamanho; a figura fica cortada dentro dela, sem deformar */
-::view-transition-group(peca){z-index:3;overflow:hidden;overflow:clip;animation-duration:var(--t4);animation-timing-function:var(--vai)}::view-transition-image-pair(peca){isolation:isolate}::view-transition-old(peca),::view-transition-new(peca){width:100%;height:100%;object-fit:cover}
-::view-transition-old(peca){animation:some var(--t3) var(--vai) both}::view-transition-new(peca){animation:surge var(--t3) var(--entra) both}::view-transition-old(peca):only-child{animation:some var(--t2) var(--sai) both}
+::view-transition-group(peca){z-index:3;overflow:hidden;overflow:clip;animation-duration:var(--t4);animation-timing-function:var(--vai)}
+/* uma figura sai antes de a outra entrar, no mesmo fundo: sem dois corpos misturados */
+::view-transition-old(peca){animation:some 170ms linear both}::view-transition-new(peca){animation:surge 280ms var(--entra) 110ms both}[data-par]::view-transition-group(peca){background:var(--fig)}::view-transition-old(peca):only-child{animation:tela-sai 110ms linear both}
 ::view-transition-group(topo){z-index:5}::view-transition-group(barra){z-index:6}
-::view-transition-old(root){animation:sai var(--t2) var(--sai) both}::view-transition-new(root){animation:chega var(--t3) var(--entra) 40ms both}
+::view-transition-old(root){animation:tela-sai 110ms linear both}::view-transition-new(root){animation:tela-chega 280ms var(--entra) 100ms both}
 [data-vai=dir]{--dx:22px}[data-vai=esq]{--dx:-22px}[data-vai=fica]{--dx:0px}
 [data-vai=tema]::view-transition-group(*){animation:none}[data-vai=tema]::view-transition-old(*){animation:none;opacity:1}[data-vai=tema]::view-transition-new(*){animation:surge var(--t4) linear;opacity:1}
 ::view-transition-old(topo),::view-transition-old(barra),::view-transition-old(titulo){animation:none;opacity:0}::view-transition-new(topo),::view-transition-new(barra),::view-transition-new(titulo){animation:none;opacity:1}
-::view-transition-old(topo):only-child,::view-transition-old(barra):only-child,::view-transition-old(titulo):only-child{animation:some var(--t2) both}
-@keyframes sai{from{opacity:1}to{opacity:0;transform:translateX(calc(var(--dx,0px)*-.5))}}@keyframes chega{from{opacity:0;transform:translateX(var(--dx,0px))}to{opacity:1;transform:none}}@keyframes surge{from{opacity:0}}@keyframes some{to{opacity:0}}
+::view-transition-old(topo):only-child,::view-transition-old(barra):only-child,::view-transition-old(titulo):only-child,::view-transition-old(aba):only-child{animation:tela-sai 110ms linear both;opacity:1}
+::view-transition-new(titulo):only-child,::view-transition-new(aba):only-child{animation:tela-chega 280ms var(--entra) 100ms both}
+@keyframes tela-sai{from{opacity:1}to{opacity:0;transform:translateX(calc(var(--dx,0px)*-.5))}}@keyframes tela-chega{from{opacity:0;transform:translateX(var(--dx,0px))}to{opacity:1;transform:none}}@keyframes surge{from{opacity:0}}@keyframes some{to{opacity:0}}
 .entra{animation:surge var(--t3) var(--entra)}
 .pop{animation:sobe var(--t3) var(--entra)}.modal-bg{animation:surge var(--t2)}.modal{animation:sobe var(--t3) var(--entra)}.busca{animation:surge var(--t2)}@keyframes sobe{from{opacity:0;transform:translateY(12px)}}
 
@@ -192,6 +194,8 @@ body[data-v=inicio] .view,body[data-v=teoria] .view{padding:0;max-width:none}
 .teo-p{position:sticky;top:0;height:100dvh;background:var(--fig);overflow:hidden}
 .pza{position:absolute;inset:0;opacity:0;transition:opacity var(--t2) var(--sai)}.pza.viva{opacity:1;transition:opacity var(--t3) var(--entra)}.pza .corpao{position:absolute;inset:0;background:none}
 .pza>img{position:absolute;max-width:none}.pza .apag{filter:url(#gesso) brightness(var(--luz))}.pza .aceso{opacity:0;filter:brightness(var(--luz));transition:opacity var(--t4) var(--entra) 80ms}.pza.viva .aceso{opacity:1}
+/* névoa em cima e embaixo, como na peça do Início */
+.teo-p::before,.teo-p::after{content:"";position:absolute;left:0;right:0;z-index:1;pointer-events:none}.teo-p::before{top:0;height:96px;background:linear-gradient(color-mix(in oklab,var(--fig) 82%,transparent),transparent)}.teo-p::after{bottom:0;height:min(150px,30%);background:linear-gradient(transparent,var(--fig) 84%)}
 .teo-p .pza{top:var(--top)}.pza.alto,.pza.baixo{top:0!important}.alto .corpao{bottom:auto;height:185%}.baixo .corpao{top:auto;height:185%}.teo-p .fig.ct{-webkit-mask:linear-gradient(transparent,#000 120px);mask:linear-gradient(transparent,#000 120px)}
 @media (max-width:1000px){
  .teo{grid-template-columns:210px minmax(0,1fr);grid-template-rows:clamp(380px,46dvh,560px) auto}.teo-p{order:-1;grid-column:1/-1;position:relative;height:auto}.teo .sis{padding-top:40px}.teo-m{padding:34px var(--lado) 72px 40px}}
@@ -252,11 +256,13 @@ body[data-v=flashcards] .view,body[data-v=cadaver] .view{padding:0;max-width:non
 .prt{--pe:max(var(--lado),calc((100vw - 1440px)/2 + var(--lado)));display:grid;min-height:100dvh}.prt-a{padding:calc(var(--top) + 48px) var(--lado) 0 var(--pe)}.prt-b{padding:0 var(--lado) 72px var(--pe)}.prt-p{position:relative;background:var(--fig);overflow:hidden}
 #plc{position:absolute;inset:0}.plc{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity var(--t3) var(--entra)}.plc.on{opacity:1;pointer-events:auto}.plc.corpo,.plc.peca{background:none}.plc.corpo{opacity:0}.plc.corpo.on{opacity:1}
 .plc.rnd img{position:absolute;bottom:0;right:4%;height:100%;width:auto;max-width:none;filter:brightness(var(--luz))}.plc.rnd,.plc.rnd img,.plc[data-k="f:cardiovascular"] img{-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 92%,transparent)}.fch .plc.peca{-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.g3.peca{position:absolute;inset:0;background:none;opacity:0;pointer-events:none;transition:opacity var(--t3)}.g3.on{opacity:1;pointer-events:auto}.com3d>.plc{opacity:0!important;pointer-events:none;transition-duration:var(--t4)}.g3 .foto{position:absolute;inset:0;width:100%;height:100%}.pain>.plc{inset:64px 0 0}
+@media (max-width:759px){.g3.vit::before{height:34px;background:linear-gradient(var(--fig),transparent)}.g3.vit::after{height:104px}}
 .plc-n{text-decoration:none}.plc-n b{display:block;font:540 clamp(1.75rem,2.7vw,2.5rem)/1.08 var(--fr);letter-spacing:-.018em;text-wrap:balance}.plc-n span{display:block;margin-top:8px;color:var(--mut)}.plc-n.vem{animation:nomev var(--t3) var(--entra) 80ms both}@keyframes nomev{from{opacity:0;transform:translateY(8px)}}
 .grs h2{font-size:1.0625rem;margin-bottom:10px}.grs h3{font:500 .875rem/1.3 var(--fu);color:var(--mut);letter-spacing:0;margin:18px 0 8px}.cad .grs h3{margin:0 0 9px}
 .assu{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none}.assu button{flex:none;min-height:44px;color:var(--mut);font-weight:560;white-space:nowrap}.assu button:hover,.assu [aria-pressed=true]{color:var(--ink)}.assu [aria-pressed=true]{font-weight:660;box-shadow:inset 0 -2px 0 var(--ink)}.assu span{margin-left:5px;font-variant-numeric:tabular-nums;font-weight:560}
 .cria{margin-top:36px;gap:22px}
-.fch{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr}.fch .prt-p{grid-column:2;grid-row:1/3;position:sticky;top:0;height:100dvh}.fch #plc{inset:calc(var(--top) - 12px) 0 104px}.fch .plc-n{position:absolute;left:40px;right:40px;bottom:32px;display:flex;align-items:baseline;gap:18px}.fch .plc-n span{margin:0}
+.fch{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr}.fch .prt-p{grid-column:2;grid-row:1/3;position:sticky;top:0;height:100dvh}.fch #plc{inset:calc(var(--top) - 12px) 0 104px}.fch #plc.com3d{inset:0}.fch #plc.com3d+.plc-n{display:none}.fch .plc-n{position:absolute;left:40px;right:40px;bottom:32px;display:flex;align-items:baseline;gap:18px}.fch .plc-n span{margin:0}
 .fch .grs{display:grid;grid-template-columns:1fr 1fr;gap:34px 40px;align-items:start}
 .cad{grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:min(64vh,600px) auto;align-content:start}.cad .prt-a{background:var(--fig);display:flex;flex-direction:column;z-index:1}.cad .prt-a>*{flex:none}.cad .plc-n{margin:auto 0 40px;font-size:1rem}.cad .plc-n b{max-width:9em}.cad .plc-n b.lo{font-size:clamp(1.75rem,3vw,2.75rem);line-height:1.06;max-width:11em}.cad .plc-n b:not(.lo){font-size:clamp(2.25rem,4.4vw,4rem);line-height:1}.cad .plc-n span{margin-top:14px}.cad #plc{inset:0 0 0 0}
 .cad .abas{border-color:var(--line2)}.cad .hj{margin-bottom:20px}.cad .prt-b{grid-column:1/3;padding-top:44px}.cad .grs{display:grid;grid-template-columns:4fr 8fr 5fr;gap:0 48px}.cad .grs [data-s=atlas]>div{display:grid;grid-template-columns:1fr 1fr;gap:0 48px}

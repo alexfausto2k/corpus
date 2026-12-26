@@ -59,11 +59,11 @@ json.dump(fg, open(f'{OUT}/data/figuras.json', 'w'), ensure_ascii=False, separat
 # peças 3D do Início: num arquivo só
 vt = {i: {'src': open(f"{R}/{x['src']}").read().strip()} for i, x in json.load(open(f'{R}/atlas/vitrine.json')).items()}; os.makedirs(f'{OUT}/atlas', exist_ok=True)
 json.dump(vt, open(f'{OUT}/atlas/vitrine.json', 'w'), separators=(',', ':')); files.append({'as': 'atlas/vitrine.json', 'path': f'{OUT}/atlas/vitrine.json'})
-# resumos da Teoria: de três em três (o módulo aponta com pk:)
+# resumos da Teoria: de quatro em quatro (o módulo aponta com pk:)
 MD = json.load(open(f'{R}/data/modules.json')); T = [f for f in files if f['as'].startswith('data/teoria/')]; files = [f for f in files if f not in T]; vai = {}
-for i in range(0, len(T), 3):
-    n = f'data/teoria/pacote{i // 3}.json'; json.dump({os.path.basename(f['as'])[:-5]: open(f['path'], encoding='utf-8').read() for f in T[i:i + 3]}, open(f'{OUT}/{n}', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': n, 'path': f'{OUT}/{n}'})
-    for f in T[i:i + 3]: vai[f['as']] = f"pk:{n}:{os.path.basename(f['as'])[:-5]}"
+for i in range(0, len(T), 4):
+    n = f'data/teoria/pacote{i // 4}.json'; json.dump({os.path.basename(f['as'])[:-5]: open(f['path'], encoding='utf-8').read() for f in T[i:i + 4]}, open(f'{OUT}/{n}', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': n, 'path': f'{OUT}/{n}'})
+    for f in T[i:i + 4]: vai[f['as']] = f"pk:{n}:{os.path.basename(f['as'])[:-5]}"
 for m in MD['mods']:
     if m.get('doc') in vai: m['doc'] = vai[m['doc']]
 json.dump(MD, open(f'{OUT}/data/modules.json', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': 'data/modules.json', 'path': f'{OUT}/data/modules.json'})

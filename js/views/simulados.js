@@ -1,6 +1,6 @@
 // Simulados: criação personalizada, prova com cronômetro opcional, gabarito comentado e histórico.
-import { $, $$, esc, toast, abas, modal, shuffle, load, peca } from '../core.js';
-import { corpo } from '../corpo.js';
+import { $, $$, esc, toast, abas, modal, shuffle, load } from '../core.js';
+import { palco } from '../palco.js';
 import { frase } from '../frase.js';
 import { S, save, log, master, setLast } from '../store.js';
 import { generate, SYSTEMS, REGIONS, TYPES } from '../quizgen.js';
@@ -44,12 +44,8 @@ function alvo(c) {
   if (o || c.r.includes('osteo')) return { t: 'o', q: ['ms', 'mi', 'tr', 'cr'] };
   const s = c.s[c.s.length - 1] || DAREG[c.r[c.r.length - 1]]; return s === 'muscular' || !s ? { t: 'm', q: [] } : { t: 'fig', q: s };
 }
-// painel com as três camadas (músculos, ossos, peça); cada uma só é baixada quando aparece pela primeira vez
-function painel(host, ao) {
-  const P = {}; let vez = 0;
-  const camada = t => { if (P[t]) return P[t]; const el = document.createElement('div'); el.className = t === 'fig' ? 'cam peca' : 'cam'; host.append(el); const x = P[t] = { el }; if (t !== 'fig') x.c = corpo(el, { tipo: t, vistas: host.clientWidth < 400 ? ['f'] : ['f', 'c'], folga: 28, ao: ao && (g => ao({ pc: 'cp', cb: 'cp', cr: 'cp' }[g.split('-')[0]] || g.split('-')[0])) }); return x; };
-  return { async mostra(a) { const n = ++vez, x = camada(a.t); if (a.t === 'fig') { if (x.q !== a.q) { x.q = a.q; await peca(x.el, a.q, { topo: 76 }); } } else { const c = await x.c; if (n !== vez) return; c && c.acende(a.q); } if (n === vez) for (const k in P) P[k].el.classList.toggle('on', k === a.t); }, async solta() { for (const k in P) { P[k].el._ro?.disconnect(); (await P[k].c)?.solta(); } } };
-}
+// o painel é o palco de Praticar: o corpo gira e acende conforme a frase
+const painel = (host, ao) => { const p = palco(host, { ao: ao && (g => ao({ pc: 'cp', cb: 'cp', cr: 'cp' }[g.split('-')[0]] || g.split('-')[0])) }); return { mostra: a => p.mostra(a.t === 'fig' ? { f: a.q } : { [a.t]: a.q, n: 1 }), solta: p.solta }; };
 function builder(v, tudo) {
   parar && parar(); const H = S.st.quizzes, g = GUARDA.le(); const low = L => L.map(([k, n]) => [k, n.charAt(0).toLowerCase() + n.slice(1)]);
   v.innerHTML = `<div class="cheio simu"><section><h1>Praticar</h1>${abas('simulados')}${g ? `<div class="cont"><a class="lin" href="#simulados-agora"><b>Continuar ${esc(g.title.charAt(0).toLowerCase() + g.title.slice(1))}</b><span class="num">${respondidas(g)} de ${g.qs.length}</span></a><button class="btn g s" id="larga">Descartar</button></div>` : ''}<div id="fr"></div>

@@ -1,10 +1,12 @@
 // Palco das telas de Praticar: uma peça grande que troca conforme o baralho em foco. Cada cena é montada uma vez e as trocas são só opacidade.
+// Por cima delas entra o 3D (js/giro.js): a peça gira e o nome aparece; as imagens ficam enquanto ele não chega ou se o aparelho não tiver 3D.
 //   const p = palco(host, { ao: região => …, passa: região|null => … });  p.mostra({ m: 'ms' }) · { o: 'cr' } · { f: 'cardiovascular' } · { img }
 import { load, peca, fonte } from './core.js';
 import { corpo } from './corpo.js';
+import { giro } from './giro.js';
 
 export function palco(host, { ao = null, passa = null } = {}) {
-  const C = new Map(); let vez = 0, vivo = true;
+  const C = new Map(); let vez = 0, vivo = true; const G = giro(host, { ao });
   const camada = k => { const e = document.createElement('div'); e.className = 'plc'; e.dataset.k = k; host.append(e); return e; };
   const cria = k => {
     const e = camada(k), c = { e };
@@ -18,13 +20,14 @@ export function palco(host, { ao = null, passa = null } = {}) {
   };
   return {
     async mostra(s) {
-      if (!s || !vivo) return; const my = ++vez, k = s.m ? 'm' : s.o ? 'o' : s.f ? 'f:' + s.f : 'i:' + s.img, c = C.get(k) || cria(k);
+      if (!s || !vivo) return; const my = ++vez, tres = G.mostra(s); if (host.classList.contains('com3d')) { if (await tres) return; if (my !== vez || !vivo) return; G.some(); }
+      const k = s.m !== undefined ? 'm' : s.o !== undefined ? 'o' : s.f ? 'f:' + s.f : s.img ? 'i:' + s.img : ''; if (!k) return; const c = C.get(k) || cria(k);
       try { await c.vai; } catch { C.delete(k); c.e.remove(); return; } // sem rede: fica a cena anterior
-      if (my !== vez || !vivo) return; const q = s.m || s.o;
-      if (q && c.c) { const L = [q].flat(); if (c.uma) c.c.vira(L.length > 1 ? 'f' : c.c.melhor(L[0])); c.c.acende(L.length > 1 ? Object.fromEntries(L.map(x => [x, s.n || .6])) : L); }
+      if (my !== vez || !vivo) return; const q = s.m !== undefined ? s.m : s.o;
+      if (q !== undefined && c.c) { const L = [q].flat(); if (c.uma) c.c.vira(L.length > 1 ? 'f' : c.c.melhor(L[0])); c.c.acende(L.length > 1 ? Object.fromEntries(L.map(x => [x, s.n || .6])) : L); }
       for (const [, x] of C) x.e.classList.toggle('on', x === c);
     },
-    solta() { vivo = false; for (const [, x] of C) { x.c && x.c.solta(); x.e._ro && x.e._ro.disconnect(); } }
+    solta() { vivo = false; G.solta(); for (const [, x] of C) { x.c && x.c.solta(); x.e._ro && x.e._ro.disconnect(); } }
   };
 }
 // liga as linhas da lista à peça: passar o ponteiro ou focar uma linha põe o baralho dela em cena
