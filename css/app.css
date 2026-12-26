@@ -209,13 +209,14 @@ body[data-v=inicio] .view,body[data-v=teoria] .view{padding:0;max-width:none}
  .mod{padding:14px 0}.mod b{font-size:1.0625rem}.mods .mod:first-child{border-top:0}}
 /* o 3D no painel usa a névoa do painel, não a dele */
 .teo-p .g3::before,.teo-p .g3::after{content:none}.abre-p .g3.vit::before{content:none}.abre-p .g3.vit::after{height:46px;background:linear-gradient(transparent,var(--fig))}
-.faixa .g3::before,.faixa .g3::after{transition:opacity var(--t3)}[data-par=vivo] .faixa .g3::before,[data-par=vivo] .faixa .g3::after{opacity:0}
+.faixa .g3::before,.faixa .g3::after,.faixa .cvs::after{transition:opacity var(--t3)}[data-par=vivo] .faixa .g3::before,[data-par=vivo] .faixa .g3::after,[data-par=vivo] .faixa .cvs::after{opacity:0}
 /* leitor */
 .reader{display:grid;grid-template-columns:230px minmax(0,1fr);gap:64px;align-items:start}
 .reader.peca3{--fx:clamp(210px,22vw,320px);grid-template-columns:clamp(180px,14vw,200px) minmax(0,1fr) var(--fx);gap:clamp(32px,3.6vw,56px)}@media (min-width:1001px){.peca3 .doc{--sobra:calc(var(--fx) + 20px)}.peca3 #s-tabelas .scroll{width:min(860px,100% + var(--sobra))}}
 /* a peça fixa ao lado do texto: sangra pela borda da janela e se dissolve no papel */
 .faixa{position:sticky;top:0;height:100dvh;margin:calc(-48px - var(--top)) calc((min(100vw,1440px) - 100vw)/2 - var(--lado)) 0 0;overflow:hidden;pointer-events:none;container-type:inline-size;transition:opacity var(--t3) var(--entra)}.faixa.sai{opacity:0;visibility:hidden}.faixa{--fig:var(--bg)}.faixa .vbt button,.faixa .nm{pointer-events:auto}.faixa.cede .g3,.faixa.cede .g3 *{pointer-events:none}
 .faixa .pza>img,.abre-p .pza:not(.fig)>img{width:126%;height:auto;left:50%;top:46%;transform:translate(-50%,-50%)}.faixa .pza>img{-webkit-mask:var(--ma),var(--mb);-webkit-mask-composite:source-in;mask:var(--ma),var(--mb);mask-composite:intersect;--ma:linear-gradient(90deg,transparent 9%,#000 21%);--mb:linear-gradient(transparent,#000 20%,#000 80%,transparent)}
+.faixa .cvs::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,var(--fig),transparent 13%)}
 .faixa .pza .corpao{inset:12% 0 10%}
 .pznm{position:absolute;left:8%;top:calc(46% + 49cqw);font:560 1.375rem/1.15 var(--fr);letter-spacing:-.01em;text-decoration:none;pointer-events:auto}.pznm:hover{text-decoration:underline;text-decoration-color:var(--bd)}
 .abre h1{font:560 clamp(3.25rem,5vw,4.5rem)/1 var(--fr);letter-spacing:-.035em;margin-left:-.04em}.abre p.mut{font:450 .9375rem/1.5 var(--fu);margin:22px 0 40px}.abre p .num::before{content:"·";margin:0 .45em}.abre-p{display:none}.abre.ja h1{animation:none}
