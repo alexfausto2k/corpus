@@ -105,7 +105,7 @@ function render(ev) {
       await Promise.race([pinta(r, my, ev), teto]); if (my !== token) return;
       const a = moldura(acha($('#view'))), im = a && (a.matches('img') ? a : a.querySelector('img')); if (im && im.src && !deu) await Promise.race([im.decode().catch(() => { }), teto]); 
       // as duas molduras só viram uma quando estão na mesma altura; senão uma atravessaria o texto da outra tela, e cada figura apaga e acende no seu lugar
-      if (my === token && a && velha && Math.abs(a.getBoundingClientRect().top - y0) < 40) { leva(a); raiz.dataset.par = ''; }
+      if (my === token && a && velha && Math.abs(a.getBoundingClientRect().top - y0) < 40) { leva(a); raiz.dataset.par = 'vivo' in a.dataset && a.classList.contains('com3d') ? 'vivo' : a.dataset.peca || ''; } // 'vivo': a mesma peça 3D segue girando na tela nova
     });
     emCurso = t; t.ready.catch(() => { }); t.updateCallbackDone.catch(() => { }); t.finished.catch(() => { }).finally(() => { if (emCurso === t) { emCurso = null; delete raiz.dataset.vai; delete raiz.dataset.par; solta(); } });
   };
