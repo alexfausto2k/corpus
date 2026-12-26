@@ -341,7 +341,7 @@
 .res .amp{cursor:zoom-in}.res .amp:focus-visible,.res a:focus-visible,.res summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .res.res p,.res.res li,.res.res figcaption{text-wrap:pretty}
 /* no escuro as figuras claras perdem um pouco de brilho, como no resto do app */
-.res figure img,.res figure .sx{filter:brightness(var(--luz,1))}
+.res figure img,.res figure .sx{filter:var(--luzf,none)}
 /* ao lado da peça fixa a coluna é mais estreita: o esquema avança sobre a faixa (a peça sai enquanto ele passa) e mantém a letra legível */
 .res.res figure.fig:has(.sx){width:min(860px,100% + var(--sobra,0px));position:relative;z-index:1}
 @media (min-width:1001px){.res.res figure.fig .sx svg{min-width:0}}
