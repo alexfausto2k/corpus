@@ -3,7 +3,7 @@ import { $, $$, esc, ic, toast, peca } from './core.js';
 import { indice, procura, figura, recentes, lembra } from './busca.js';
 import { aplicar as aplicarTema, abrirPop, seletor } from './tema.js';
 import { S, initLocal, connect, on } from './store.js';
-import { buildBank } from './srs.js';
+import { buildBank, separa } from './srs.js';
 import { preparaLogin } from './cloud.js';
 
 const NAV = [['inicio', 'Início', 'home'], ['teoria', 'Teoria', 'book'], ['praticar', 'Praticar', 'cards'], ['atlas', 'Atlas', 'cube'], ['progresso', 'Progresso', 'chart']];
@@ -99,6 +99,7 @@ function render(ev) {
   const vai = () => {
     if (my !== token) return; // outro toque chegou antes: vale o último
     solta(); delete raiz.dataset.par; raiz.dataset.vai = lado > 0 ? 'dir' : lado < 0 ? 'esq' : 'fica'; const velha = moldura((nasce && nasce.isConnected && acha(nasce)) || acha($('#view'))), y0 = velha && velha.getBoundingClientRect().top; leva(velha);
+    if (!de.arg && cleanup) { try { cleanup(); } catch { } cleanup = null; } // o 3D da tela que sai para no último quadro: a foto não disputa a placa de vídeo com ele
     const t = document.startViewTransition(async () => {
       if (my !== token) return; let deu = false; const teto = espere(180).then(() => { deu = true; }); // com a tela congelada, nunca mais que isto
       await Promise.race([pinta(r, my, ev), teto]); if (my !== token) return;
@@ -187,7 +188,7 @@ const ocioso = (f, ms = 0) => setTimeout(() => (window.requestIdleCallback || (g
 render().then(() => {
   // com a primeira tela pronta: o banco de cartões, as outras telas (para a troca ser imediata), a conta e o uso sem internet
   ocioso(async () => {
-    await buildBank().catch(() => { });
+    await buildBank().then(separa).catch(() => { });
     for (const k of ['flashcards', 'teoria', 'laboratorio', 'cadaver', 'simulados', 'progresso', 'biblioteca', 'configuracoes']) try { await baixa(k); } catch { }
     ocioso(() => { for (const u of ['css/gu_base.css', 'data/gu/gu.css', 'data/teoria/teoria.css']) fetch(u).catch(() => { }); });
   }, 100);
