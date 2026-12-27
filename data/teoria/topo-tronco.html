@@ -110,9 +110,9 @@ A topografia do tronco usa três tipos de referência: <b>linhas verticais</b> (
   <line x1="102" y1="250" x2="408" y2="250" stroke="#567fac" stroke-width="1.6"/>
   <!-- nomes -->
   <g font-size="9.6" font-weight="700" fill="#2a231b" text-anchor="middle">
-    <text x="150" y="100">hipocôndrio</text><text x="150" y="113">direito</text>
-    <text x="255" y="104">epigástrio</text>
-    <text x="362" y="100">hipocôndrio</text><text x="362" y="113">esquerdo</text>
+    <text data-halo="1" paint-order="stroke" stroke="#f6efe7" stroke-width="3" stroke-linejoin="round" x="150" y="100">hipocôndrio</text><text x="150" y="113">direito</text>
+    <text data-halo="1" paint-order="stroke" stroke="#f6efe7" stroke-width="3" stroke-linejoin="round" x="255" y="104">epigástrio</text>
+    <text data-halo="1" paint-order="stroke" stroke="#f6efe7" stroke-width="3" stroke-linejoin="round" x="362" y="100">hipocôndrio</text><text x="362" y="113">esquerdo</text>
     <text x="150" y="192">flanco</text><text x="150" y="205">direito</text>
     <text x="255" y="198">umbilical</text>
     <text x="362" y="192">flanco</text><text x="362" y="205">esquerdo</text>
@@ -223,6 +223,7 @@ O <b>mediastino</b> é o compartimento central do tórax, entre as duas <b>pleur
   <!-- esterno -->
   <path d="M70 40 L96 40 L104 120 L100 330 L80 350 L70 330 Z" fill="#f2eae3" stroke="#928c85" stroke-width="1.5"/>
   <text x="30" y="200" font-size="10" font-weight="700" fill="#564e45" transform="rotate(-90 30 200)">esterno</text>
+  <path d="M104 40 L470 40 L470 146 L100 112 Z" fill="#f3e2dd" opacity="0.65"/>
   <circle cx="100" cy="112" r="5" fill="#b44b29"/>
   <text x="108" y="104" font-size="9.4" font-weight="700" fill="#7e2f15">ângulo do esterno</text>
   <!-- coluna -->
@@ -233,7 +234,7 @@ O <b>mediastino</b> é o compartimento central do tórax, entre as duas <b>pleur
   <!-- plano -->
   <line x1="100" y1="112" x2="470" y2="146" stroke="#b44b29" stroke-width="2.2" stroke-dasharray="7 4"/>
   <!-- superior -->
-  <path d="M104 40 L470 40 L470 146 L100 112 Z" fill="#f3e2dd" opacity="0.65"/>
+  
   <text x="250" y="66" font-size="12" font-weight="800" fill="#7e2f15">MEDIASTINO SUPERIOR</text>
   <text x="200" y="84" font-size="9.2" fill="#54200f">timo · veias braquiocefálicas e VCS · arco da aorta e ramos</text>
   <text x="200" y="98" font-size="9.2" fill="#54200f">traqueia · esôfago · ducto torácico · vagos e frênicos</text>
@@ -382,9 +383,9 @@ A camada membranácea (Scarpa) continua no períneo como <b>fáscia de Colles</b
   <!-- anel femoral -->
   <ellipse cx="236" cy="330" rx="11" ry="7" fill="#dde8f0" stroke="#567fac" stroke-width="2"/>
   <!-- rótulos das pregas (lado direito do desenho) -->
-  <text x="350" y="206" font-size="9" fill="#564e45">prega umbilical mediana (úraco)</text>
-  <text x="410" y="236" font-size="9" fill="#9b482d">prega umbilical medial</text>
-  <text x="410" y="248" font-size="9" fill="#9b482d">(artéria umbilical ocluída)</text>
+  <text data-halo="1" paint-order="stroke" stroke="#fdfaf3" stroke-width="3" stroke-linejoin="round" x="350" y="206" font-size="9" fill="#564e45">prega umbilical mediana (úraco)</text>
+  <text data-halo="1" paint-order="stroke" stroke="#fdfaf3" stroke-width="3" stroke-linejoin="round" x="410" y="236" font-size="9" fill="#9b482d">prega umbilical medial</text>
+  <text data-halo="1" paint-order="stroke" stroke="#fdfaf3" stroke-width="1.8" stroke-linejoin="round" x="410" y="248" font-size="9" fill="#9b482d">(artéria umbilical ocluída)</text>
   <text x="470" y="132" font-size="9" fill="#7e2f15">prega umbilical lateral</text>
   <text x="470" y="144" font-size="9" fill="#7e2f15">(vasos epigástricos inferiores)</text>
   <!-- fossas (lado esquerdo do desenho) -->
@@ -399,7 +400,7 @@ A camada membranácea (Scarpa) continua no períneo como <b>fáscia de Colles</b
   <text x="32" y="171" font-size="9.2" fill="#283e57">→ hérnia <tspan font-weight="700">femoral</tspan></text>
   <text x="40" y="262" font-size="9" font-weight="700" fill="#3a5739">fossa ing. lateral</text>
   <text x="206" y="262" font-size="9" font-weight="700" fill="#9b482d">fossa ing. medial</text>
-  <text x="300" y="300" font-size="9" fill="#564e45" text-anchor="end">supravesical</text>
+  <text data-halo="1" paint-order="stroke" stroke="#fdfaf3" stroke-width="3" stroke-linejoin="round" x="300" y="300" font-size="9" fill="#564e45" text-anchor="end">supravesical</text>
   <text x="250" y="352" font-size="9" fill="#283e57" text-anchor="end">anel femoral</text>
   <text x="20" y="392" font-size="8.8" fill="#716c65">Parede anterior inferior vista de dentro (de trás): o lado direito do paciente fica à direita do desenho · esquema próprio</text>
 </svg><figcaption><b>Figura 3.</b> Pregas umbilicais e fossas da parede abdominal anterior, vistas de dentro. A prega lateral (vasos epigástricos inferiores) é a fronteira: <b>lateral</b> a ela, o anel profundo (hérnia indireta); <b>medial</b>, o trígono inguinal (hérnia direta). A femoral sai abaixo do ligamento inguinal.</figcaption></figure>
