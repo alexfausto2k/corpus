@@ -3,12 +3,29 @@ import { $, esc, toast, modal, todayKey } from '../core.js';
 import { seletor } from '../tema.js';
 import { S, save, mergeIn, resetAll, syncNow } from '../store.js';
 
+// o arquivo pode ter vindo de outra pessoa: número é número, endereço de figura é figura e nenhum código entra pela cópia
+const NUM = new Set('v updatedAt created settingsAt epoch t t0 last d i e r l st n ok nw p g score dur best min cards quiz newPerDay x y'.split(' '));
+function limpa(o) {
+  for (const k in o) {
+    const x = o[k]; if (x && typeof x === 'object') { limpa(x); continue; } if (typeof x !== 'string') continue;
+    if (/^img2?$/.test(k)) { if (!/^(img\/|pk:|data:image\/(jpeg|png|webp);)[^"'<>\s]*$/.test(x)) delete o[k]; }
+    else if (NUM.has(k) && isFinite(x)) o[k] = +x;
+    else if (/^(id|qid|k|tema|reg|sys|cat|cor|theme|side|route|st|p|dur|score|ok|newPerDay|min|cards|quiz)$/.test(k) && /[<>"]/.test(x) && !('qid' in o && k === 'cor')) o[k] = x.replace(/[<>"]/g, '');
+  }
+}
 // recusa cedo o que não é uma cópia do Corpus, sem tocar no progresso atual
 function leCopia(txt) {
   const o = JSON.parse(txt), obj = x => x && typeof x === 'object' && !Array.isArray(x);
   if (!obj(o) || o.v !== 1 || !obj(o.srs)) throw 0;
   for (const k of ['theory', 'mastery', 'days', 'settings', 'goals']) if (o[k] !== undefined && !obj(o[k])) throw 0;
   for (const k of ['log', 'quizzes', 'challenges', 'labRuns']) if (o[k] !== undefined && !Array.isArray(o[k])) throw 0;
+  for (const k of ['srs', 'theory', 'mastery', 'daysDev', 'acid3d', 'acidOff', 'acidRev']) for (const i in o[k] || {}) if (!obj(o[k][i])) delete o[k][i];
+  for (const k of ['log', 'quizzes', 'challenges', 'labRuns']) if (o[k]) o[k] = o[k].filter(obj);
+  for (const k of ['quizzes', 'challenges', 'labRuns']) for (const x of o[k] || []) for (const n of ['n', 'ok', 'score', 'dur', 'best']) if (x[n] !== undefined) x[n] = +x[n] || 0;
+  for (const q of o.quizzes || []) if (!Array.isArray(q.items)) delete q.items;
+  const c = obj(o.custom) ? o.custom : {}, li = l => Array.isArray(l) ? l.filter(x => obj(x) && x.id && typeof x.id === 'string') : [], tx = (x, ...K) => Object.fromEntries(K.filter(k => x[k] !== undefined).map(k => [k, String(x[k])]));
+  o.custom = { cards: li(c.cards).map(x => ({ x: '', ...tx(x, 'id', 'f', 'b', 'x', 'k', 'name', 'deck', 'catLabel', 'img') })).filter(x => x.f && x.b), decks: li(c.decks).map(x => ({ ...x, n: String(x.n || 'Baralho') })) };
+  limpa(o);
   o.epoch = S.st.epoch || 0; // uma cópia feita antes de "Apagar progresso" também volta
   return o;
 }
