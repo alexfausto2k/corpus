@@ -74,7 +74,7 @@ function catalog(v, M) {
   let pl; const lista = c => M.mods.filter(m => m.cat === c);
   // a região acesa em repouso é a do próximo módulo a ler
   const alvo = () => { const L = lista(sel); return L.find(m => m === segue) || L.find(m => p(m.id) < 90) || L[0]; };
-  const acende = m => pl.mostra(cenaDoIndice(m || alvo()), !calmo.matches);
+  const acende = m => pl.mostra(cenaDoIndice(m || alvo(), mq.matches), !calmo.matches);
   const paint = () => {
     const c = cats.find(x => x.id === sel), nm = sisNome(c.n);
     $('#tl', v).innerHTML = `<h2 class="nomao">${esc(nm)}</h2>${segue ? `<a class="segue" href="#teoria-${segue.id}"><span class="btn p">Continuar</span><span><b>${esc(segue.t)}</b><span class="num">${p(segue.id) ? p(segue.id) + '% lido' : segue.min + ' min'}</span></span></a>` : ''}<div class="mods">${lista(sel).map(m => `<a class="mod" data-m="${m.id}" href="#teoria-${m.id}">${icone(M, m.ic)}<b>${esc(m.t)}</b><span class="num">${est(m)}</span></a>`).join('')}</div>`;
