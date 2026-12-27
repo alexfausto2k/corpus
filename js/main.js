@@ -47,7 +47,7 @@ function semNet() {
 }
 // conta: quem está usando, onde o progresso fica salvo, aparência e as telas menos usadas
 $('#ctaBtn').onclick = e => {
-  const quem = (S.me && (S.me.name || S.me.email)) || S.st.name || 'Estudante', onde = S.mode === 'conta' ? (S.cloud ? 'Progresso salvo na nuvem' : 'Progresso salvo na sua conta') : 'Progresso salvo só neste navegador';
+  const quem = (S.me && (S.me.name || S.me.email)) || S.st.name || 'Estudante', onde = S.semEspaco && S.mode !== 'conta' ? 'Este navegador não está guardando o progresso' : S.mode === 'conta' ? (S.cloud ? 'Progresso salvo na nuvem' : 'Progresso salvo na sua conta') : 'Progresso salvo só neste navegador';
   abrirPop(e.currentTarget, `<div class="pq"><b>${esc(quem)}</b><span>${onde}</span><span id="popO">${semNet()}</span></div>${S.cloud ? (S.uid ? '<div class="row"><button class="btn s" data-c="sync">Sincronizar</button><button class="btn g s" data-c="sair">Sair</button></div>' : '<button class="btn p" data-c="entrar">Entrar com Google</button>') : ''}${off && off.guardado.essencial && off.guardado.falta && !off.guardado.pedido ? `<button class="btn g s" data-c="tudo">Salvar fotos e Atlas (${off.guardado.mb} MB)</button>` : ''}<div id="popT"></div><nav><a href="#biblioteca">Biblioteca</a><a href="#configuracoes">Configurações</a></nav>`, p => {
     seletor(p.querySelector('#popT')); if (S.cloud && !S.uid) preparaLogin();
     const conta = () => p.isConnected ? p.querySelector('#popO').textContent = semNet() : removeEventListener('corpus-offline', conta); addEventListener('corpus-offline', conta);

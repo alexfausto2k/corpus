@@ -32,6 +32,6 @@ export async function signIn() {
   await preparaLogin(); const { auth, A } = await sdk(); const p = new A.GoogleAuthProvider();
   try { await A.signInWithPopup(auth, p); } catch (e) {
     if (/closed-by-user|cancelled/.test(e.code || '')) return; // o estudante fechou a janela
-    if (/popup|not-supported/i.test(e.code || '')) { try { localStorage.setItem('corpus-conta', '1'); } catch { } await A.signInWithRedirect(auth, p); } else throw e; }
+    if (/popup|not-supported/i.test(e.code || '')) { try { localStorage.setItem('corpus-conta', '1'); localStorage.setItem('corpus-juntado', ''); } catch { } await A.signInWithRedirect(auth, p); } else throw e; }
 }
 export async function signOut() { const { auth, A } = await sdk(); await A.signOut(auth); }

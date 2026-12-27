@@ -75,7 +75,7 @@ export const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" ar
 
 // Toast e modal
 let tt;
-export function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
+export function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), ms); }
 export function modal(html, { wide = false, onClose } = {}) {
   const volta = document.activeElement, bg = document.createElement('div'); bg.className = 'modal-bg';
   bg.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;
