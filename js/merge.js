@@ -60,7 +60,7 @@ export function merge(local, remote) {
   out.log = unionBy(A.log, B.log, x => x.t + '|' + x.k + '|' + (x.id || x.name || ''), (x, y) => y.t - x.t).slice(0, 900);
   // tempo de estudo por dispositivo (máximo por dia dentro do mesmo dispositivo) e total somado
   out.daysDev = {};
-  for (const src of [A.daysDev, B.daysDev]) for (const [dev, d] of Object.entries(src)) { const o = out.daysDev[dev] || (out.daysDev[dev] = {}); for (const [k, v] of Object.entries(d)) o[k] = Math.max(o[k] || 0, v); }
+  for (const src of [B.daysDev, A.daysDev]) for (const [dev, d] of Object.entries(src)) { const o = out.daysDev[dev] || (out.daysDev[dev] = {}); for (const [k, v] of Object.entries(d)) o[k] = Math.max(o[k] || 0, v); }
   out.days = sumDays(out.daysDev);
   out.theory = { ...B.theory };
   // o ponto de parada é o mais recente; a porcentagem lida nunca volta atrás por causa de um aparelho atrasado

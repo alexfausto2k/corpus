@@ -16,6 +16,7 @@ def get(k):
     return '!' if MODO['fora'] else DB.get(k)
 def poe(k, v):
     if MODO['fora'] or (MODO['falha'] and k.endswith(MODO['falha'])): return '!'
+    if len(v) > 1048576: return '!'
     DB[k] = v; ESC.append(k)
 def cards(u='u1'):
     import gzip, base64
@@ -57,7 +58,16 @@ with sync_playwright() as p:
     ev(E, "s=>s.resetAll()"); E.wait_for_timeout(2500); sinc(F); ok(ids(F) == [], 'apagar vale para os aparelhos da conta', ids(F))
     # 8. relógio um ano adiantado
     est(E, 'r', 365 * 864 * 10**5); E.wait_for_timeout(2500); sinc(F); est(F, 'r'); F.wait_for_timeout(2500); sinc(E); ok(ev(E, "s=>s.S.st.srs.r.r") == 2, 'relógio adiantado: a resposta nova vale nos dois')
-    # 9. armazenamento cheio
+    # 9. dois aparelhos parados não ficam regravando a conta um por cima do outro
+    for _ in range(3): sinc(E); E.wait_for_timeout(1000); sinc(F); F.wait_for_timeout(1000)
+    ESC.clear()
+    for _ in range(4): sinc(E); E.wait_for_timeout(1000); sinc(F); F.wait_for_timeout(1000)
+    ok(not ESC, 'aparelhos parados não regravam', ESC)
+    # 10. cartões próprios com foto: passam do tamanho de um documento e mesmo assim chegam ao outro aparelho
+    ev(E, "s=>{for(let i=0;i<20;i++)s.S.st.custom.cards.push({id:'u:'+(Date.now()+i).toString(36)+'abcd'+i,f:'f'+i,b:'v',name:'n',k:'n',img:'data:image/jpeg;base64,'+Array.from({length:70000},()=>'ABCDEFGHIJKLMNOPabcdefghijklmnop0123456789'[Math.random()*42|0]).join('')});s.S.st.theory.x={p:50,t:Date.now()};s.save()}"); E.wait_for_timeout(9000); sinc(F)
+    H = "s=>s.S.st.custom.cards.map(c=>c.img.length+c.img.slice(0,5)+c.img.slice(-9)).sort().join()"; ok(ev(E, H) == ev(F, H) and '70023data:' in ev(F, H) and ev(F, "s=>!!s.S.st.theory.x"), 'cartões com foto chegam ao outro aparelho', ev(F, H)[:200])
+    ev(F, "s=>{s.S.st.custom.cards=s.S.st.custom.cards.slice(1);s.save()}"); F.wait_for_timeout(17000); sinc(E); E.wait_for_timeout(3000); vaz = [k for k, v in DB.items() if 'foto-' in k and json.loads(v)['json'] == '']; ok(ev(E, "s=>s.S.st.custom.cards.length") == 19 and len(vaz) == 1, 'foto de cartão excluído sai da conta', (vaz, [ev(g, "s=>[s.S.st.custom.cards.length,s.S.mode,s.S.sync,JSON.stringify(s.S.st.custom.fora)]") for g in (E, F)]))
+    # 11. armazenamento cheio
     G = ap(None); G.evaluate("()=>{const p=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='corpus-v1')throw new DOMException('x','QuotaExceededError');return p.call(this,k,v)}}"); est(G, 'g'); G.wait_for_timeout(1500); ok('não está guardando' in G.inner_text('#toast'), 'navegador cheio é avisado', G.inner_text('#toast'))
     b.close()
 print('com falhas' if ruim else 'tudo certo'); sys.exit(bool(ruim))

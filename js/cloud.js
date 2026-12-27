@@ -16,7 +16,7 @@ async function baixa() {
 // refs com a mesma forma que o banco do Claude usa em store.js: get() → {exists, data()}, set(obj)
 function refsFor(uid) {
   const { db, F } = fb, mk = k => { const r = F.doc(db, 'users', uid, 'estado', k); return { get: async () => { const s = await F.getDoc(r); return { exists: s.exists(), data: () => s.data() }; }, set: o => F.setDoc(r, o) }; };
-  return { estado: mk('estado'), srs: mk('srs'), log: mk('log'), quiz: mk('quiz') };
+  return { estado: mk('estado'), srs: mk('srs'), log: mk('log'), quiz: mk('quiz'), avulso: mk };
 }
 // chama onUser(user|null, refs|null) sempre que o login muda
 export async function watch(onUser) { ouvindo = onUser; }

@@ -41,6 +41,16 @@ const aperta = async t => { if (!window.CompressionStream) return null; const u 
 const solta = z => new Response(new Blob([Uint8Array.from(atob(z), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 // O estado é dividido em três documentos (limite de 256 KiB por documento).
 const parts = (st = S.st) => { const { srs, log, quizzes, ...rest } = st; return { estado: rest, srs: { srs }, log: { log: log.slice(0, 900) }, quiz: { quizzes } }; };
+// cartões próprios com foto: quando "estado" passa do tamanho de um documento, cada foto vai para o seu (foto-<id>, gravado uma vez) e no lugar fica 'nuvem:<id>'
+const FORA = 'nuvem:', naNuvem = new Set(), nomeFoto = id => 'foto-' + id.replace(/[^\w-]/g, '_');
+async function semFotos(st, R) {
+  for (const c of st.custom.cards) if (/^data:/.test(c.img || '') && !naNuvem.has(c.id)) { await R.avulso(nomeFoto(c.id)).set({ json: c.img, updatedAt: Date.now() }); naNuvem.add(c.id); }
+  return JSON.stringify({ ...st, custom: { ...st.custom, cards: st.custom.cards.map(c => /^data:/.test(c.img || '') ? { ...c, img: FORA + c.id } : c) } });
+}
+async function comFotos(st, R) {
+  const L = ((st.custom || {}).cards || []).filter(c => String(c.img || '').startsWith(FORA)), eu = new Map(S.st.custom.cards.map(c => [c.id, c.img]));
+  for (const c of L) { const i = eu.get(c.id); naNuvem.add(c.id); if (i && !i.startsWith(FORA)) { c.img = i; continue; } if ((S.st.custom.fora || {})[c.id] > 0) continue; const d = await withTimeout(R.avulso(nomeFoto(c.id)).get(), 15000); if (!d) throw new Error('sem resposta'); if (cru(d)) c.img = cru(d); }
+}
 let loops = false;
 function startLoops() {
   if (loops) return; loops = true;
@@ -59,7 +69,7 @@ let estreia = false;
 async function connectCloud() {
   if (!cloudOn()) return;
   await watch(async (u, r) => {
-    for (const k in lastSent) { delete lastSent[k]; delete visto[k]; }
+    for (const k in lastSent) { delete lastSent[k]; delete visto[k]; } naNuvem.clear();
     if (!u) { const saiu = S.uid || S.conta; refs = null; S.uid = null; S.me = null; S.mode = 'local'; leu = estreia = false; conta(false); juntado(''); emit(); if (saiu) dispatchEvent(new Event('corpus-sync')); return; }
     const novo = !S.conta, j = juntado(); estreia = j === null ? novo : j !== u.uid; leu = false; iguais = 0; S.uid = u.uid; S.me = { name: u.name, email: u.email }; refs = r; S.mode = 'conta'; conta(true);
     const mudou = await pull(true); startLoops(); if (mudou || novo) dispatchEvent(new Event('corpus-sync'));
@@ -77,7 +87,7 @@ export async function connect() {
     S.db = db;
     if (!S.uid) { emit(); return; }
     const col = db.collection('data/users/' + S.uid);
-    refs = { estado: col.doc('estado'), srs: col.doc('srs'), log: col.doc('log'), quiz: col.doc('quiz') };
+    refs = { estado: col.doc('estado'), srs: col.doc('srs'), log: col.doc('log'), quiz: col.doc('quiz'), avulso: k => col.doc(k) };
     S.mode = 'conta';
     const mudou = await pull(true);
     startLoops(); emit(); return mudou;
@@ -105,6 +115,7 @@ async function puxa(first) {
       if (refs !== R0) return; // saiu ou trocou de conta no meio da leitura
       if (R.estado || R.srs) {
         const remote = { ...R.estado, srs: (R.srs && R.srs.srs) || {}, log: (R.log && R.log.log) || [], quizzes: (R.quiz && R.quiz.quizzes) || [] }, antes = fix(S.st);
+        await comFotos(remote, R0); if (refs !== R0) return;
         if (estreia) antes.epoch = remote.epoch = Math.max(antes.epoch || 0, remote.epoch || 0);
         troca(merge(antes, fix(remote))); mudou = !igual(S.st, antes);
         for (const k in docs) { delete lastSent[k]; delete visto[k]; if (lido[k]) { lastSent[k] = lido[k]; visto[k] = cru(docs[k]); } }
@@ -137,9 +148,10 @@ async function flush() {
       const js = JSON.stringify(P[k]); if (R !== refs) break;
       if (lastSent[k] === js) continue;
       try {
-        const z = js.length > (S.cloud ? 700000 : 180000) ? await aperta(js) : null;
-        await R[k].set(z ? { z, json: '', updatedAt: S.st.updatedAt } : { json: js, updatedAt: S.st.updatedAt });
-        if (R === refs) { lastSent[k] = js; visto[k] = z || js; }
+        const cabe = S.cloud ? 700000 : 180000, tx = k === 'estado' && js.length > cabe ? await semFotos(P[k], R) : js, z = tx.length > cabe ? await aperta(tx) : null;
+        await R[k].set(z ? { z, json: '', updatedAt: S.st.updatedAt } : { json: tx, updatedAt: S.st.updatedAt });
+        if (R === refs) { lastSent[k] = js; visto[k] = z || tx; }
+        if (k === 'estado' && naNuvem.size) { const ha = new Set(S.st.custom.cards.map(c => c.id)); for (const id of [...naNuvem]) if (!ha.has(id)) { await R.avulso(nomeFoto(id)).set({ json: '', updatedAt: Date.now() }); naNuvem.delete(id); } } // cartão excluído: a foto sai da conta
       } catch (e) { erro = e; } // um documento que não entrou não segura os outros
       await respiro();
     }
