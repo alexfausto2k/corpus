@@ -10,6 +10,7 @@ O que muda em relação à fonte:
 - espessura: no Z-Anatomy todo nervo tem 1 mm de diâmetro; aqui ela é de desenho, maior nos troncos, para se ver no celular. Os vasos têm o calibre da fonte, com um mínimo;
 - seios reto e occipital: na fonte estão 45 mm à frente da confluência a que pertencem (o fim do reto e o começo do occipital têm o x e a altura dela); voltam ao lugar;
 - foice do cérebro: a fonte tem 6 mm de espessura; aqui, 2 mm;
+- medula: refeita por anéis medidos na malha da fonte;
 - cauda equina: na fonte há um só fio com ramos; aqui cada raiz faz o seu caminho desde o cone, pelo mesmo trajeto, lado a lado;
 - nervos cranianos: sem o trecho de dentro do tronco encefálico."""
 import sys, os, json, pickle, base64, struct, tempfile, numpy as np, fast_simplification
@@ -17,7 +18,7 @@ from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from giro import empacota, limpa, R
 from atlas_io import load
-BLEND = '/home/claude/fontes/z/Z-Anatomy/Startup.blend'; CACHE = os.path.join(tempfile.gettempdir(), 'znervos.pkl')
+BLEND = '/home/claude/fontes/z/Z-Anatomy/Startup.blend'; CACHE = os.path.join(tempfile.gettempdir(), 'znervos' + '_ossos' * ('--conferir' in sys.argv) + '.pkl')
 ESC, DESL = .96839, np.array([-.62, -13.27, 97.58])
 def certo(V):
     V = V * ESC + DESL; V[:, 0] += np.interp(V[:, 1], [0, 430, 860], [4, 3.9, 0]) * np.clip(V[:, 0] / 20, -1, 1); return V
@@ -27,7 +28,7 @@ def fonte():
     import bpy; from mathutils.geometry import interpolate_bezier
     bpy.ops.wm.open_mainfile(filepath=BLEND, load_ui=False, use_scripts=False); dg = bpy.context.evaluated_depsgraph_get(); Z = {}
     for o in bpy.data.objects:
-        if o.type not in ('MESH', 'CURVE') or not any(c.name.startswith(('1:', '5:', '7:')) for c in o.users_collection): continue
+        if o.type not in ('MESH', 'CURVE') or o.name != 'Medulla-path' and not any(c.name.startswith(('5:', '7:') + (('1:',) if '--conferir' in sys.argv else ())) for c in o.users_collection): continue
         W = np.array(o.matrix_world); app = lambda A: (lambda B: np.c_[B[:, 0], B[:, 2], -B[:, 1]] * 1000)(np.asarray(A, float).reshape(-1, 3) @ W[:3, :3].T + W[:3, 3]); x = {}
         if o.type == 'CURVE':
             x['L'] = []
@@ -127,7 +128,7 @@ VA = [('carotida-interna', 'Artéria carótida interna', f('Internal carotid art
 MALHA = {'Cavernous sinus': 700, 'Basilar venous plexus': 500, 'Falx cerebri': 1500, 'Tentorium cerebelli': 900, 'Anterior communicating artery': 106, 'Spinal ganglion': 21 * 46, 'Ganglia of sympathetic trunk': 700}
 FAIXAS = {'raiz-anterior', 'raiz-posterior', 'ganglio-sensitivo'}
 RECUO = {'Straight sinus': 45, 'Occipital sinus': 45}
-LADO = {'foice-do-cerebro': 90, 'seio-sagital-superior': 90, 'seio-sagital-inferior': 90, 'seio-reto': 90, 'seio-occipital': 150, 'seio-transverso': 180, 'seio-sigmoide': -140, 'medula': 180, 'raiz-posterior': 180, 'ganglio-sensitivo': 180, 'cauda-equina': 180, 'nervo-isquiatico': 180, 'nervo-gluteo-superior': 180, 'nervo-cutaneo-femoral-posterior': 180, 'nervos-piriforme-quadrado': 180, 'nervo-sural': 180, 'tenda-do-cerebelo': 150, 'nervo-tibial': 180}  # de que lado a peça se vê melhor
+LADO = {'nervo-trigemeo': 40, 'foice-do-cerebro': 90, 'seio-sagital-superior': 90, 'seio-sagital-inferior': 90, 'seio-reto': 90, 'seio-occipital': 150, 'seio-transverso': 180, 'seio-sigmoide': -140, 'medula': 180, 'raiz-posterior': 180, 'ganglio-sensitivo': 180, 'cauda-equina': 180, 'nervo-isquiatico': 180, 'nervo-gluteo-superior': 180, 'nervo-cutaneo-femoral-posterior': 180, 'nervos-piriforme-quadrado': 180, 'nervo-sural': 180, 'tenda-do-cerebelo': 150, 'nervo-tibial': 180}  # de que lado a peça se vê melhor
 OSSO = {'costelas': 170, 'cartilagem-costal': 60, 'vertebras-toracicas': 420, 'vertebras-lombares': 480, 'vertebras-cervicais': 420, 'atlas': 420, 'axis': 420, 'sacro': 1100, 'osso-do-quadril': 1100, 'escapula': 700, 'femur': 600, 'umero': 450, 'tibia': 450, 'disco-intervertebral': 70, 'carpo': 60, 'falanges-mao': 44, 'falanges-pe': 40, 'metacarpais': 70, 'metatarsais': 70, 'tarso': 90, 'parietal': 500, 'frontal': 600, 'temporal': 500, 'occipital': 600, 'mandibula': 600, 'maxila': 450, 'esfenoide': 300, 'esterno': 220}  # triângulos por osso no contexto do modelo r
 LIVRE = {'foice-do-cerebro', 'seio-sagital-superior', 'seio-sagital-inferior', 'ventriculos', 'plexo-corioide', 'cerebro', 'cerebelo', 'carotida-interna', 'arteria-vertebral', 'seio-cavernoso', 'arteria-cerebral-media', 'arteria-cerebral-anterior'}  # em h, o que se vê de qualquer lado
 CIRCULO = {'arteria-cerebral-anterior', 'arteria-cerebral-media', 'arteria-cerebral-posterior'}  # até 42 mm do meio do círculo arterial ficam na peça do nome; o resto vai para <chave>-ramos
@@ -140,7 +141,7 @@ class Modelo:
         T = V[F]; N = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); area = float(np.linalg.norm(N, axis=1).sum() / 2); d = N.sum(0)[[0, 2]]; S = V if dono is None else dono; mc = S.mean(0)
         if np.hypot(*d) < area * .25: d = mc[[0, 2]] - [0, s.eixo] if abs(mc[0]) > 12 else np.array([0, 1.])
         y0 = LADO[k] * (-1 if l == 'E' and abs(LADO[k]) < 180 else 1) if k in LADO else float(np.degrees(np.arctan2(*d))); dr = np.array([np.sin(np.radians(y0)), 0, np.cos(np.radians(y0))]); of = np.linalg.norm(S - mc, axis=1); px = S[of <= np.percentile(of, 6)]; pt = px[np.argmax(px @ dr)]
-        s.meta.append(dict(k=k, n=n, g='', l=l, y0=round(y0), pt=[round(float(z), 1) for z in pt], a=max(1, round(area / 100)), cx=[round(float(z)) for z in (*V.min(0), *V.max(0))], **{'o': 0, **({'v': 1} if (s.i == 'r' or k in LIVRE) and not extra.get('f') else {}), **extra})); s.PV.append(V); s.PF.append(F)
+        s.meta.append(dict(k=k, n=n, g='', l=l, y0=round(y0), pt=[round(float(z), 1) for z in pt], a=max(1, round(area / 100)), cx=[round(float(z)) for z in (*V.min(0), *V.max(0))], **{'o': 0, **({'li': 1} if (s.i == 'r' or k in LIVRE) and not extra.get('f') else {}), **extra})); s.PV.append(V); s.PF.append(F)
     def grava(s, O): t = empacota(s.i, s.meta, s.PV, s.PF, O); O[s.i]['fino'] = 1; print(s.i, 'peças', len(s.meta), 'triângulos', sum(map(len, s.PF)), t // 1024, 'KB'); return t
 
 def linhas(x, n):
@@ -200,6 +201,16 @@ def cauda(Z):
         out[l] = junta([tubo(*reduz(p, np.full(len(p), .8), .3), 5) for p in pec])
     return out, fio
 
+def medula(Z):
+    """A medula da fonte é um perfil repetido ao longo de uma curva, que o redutor de malha achata; aqui ela é refeita por anéis medidos nela (centro, largura e profundidade a cada 10 mm)."""
+    W = certo(Z['White matter of spinal cord']['V']); P = linhas(Z['Medulla-path'], '')[0][0]; P = P[np.argsort(-P[:, 1])]; P = P[P[:, 1] >= W[:, 1].min()]; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; g = np.linspace(0, d[-1], int(d[-1] / 10)); C = np.stack([np.interp(g, d, P[:, i]) for i in range(3)], 1); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; V, F, n = [], [], 12; a = np.arange(n) * 2 * np.pi / n
+    for c, t in zip(C, T):
+        q = (W - c); q = q[(np.abs(q @ t) < 6) & (np.linalg.norm(q, axis=1) < 14)]; f = np.cross(t, [1., 0, 0]); f /= np.linalg.norm(f); u = q @ f; lx = np.ptp(q[:, 0]) / 2 if len(q) else .5; lf = np.ptp(u) / 2 if len(q) else .5; m = (u.max() + u.min()) / 2 if len(q) else 0
+        V.append(c * [0, 1, 1] + f * m + np.cos(a)[:, None] * np.array([1., 0, 0]) * max(lx, .4) + np.sin(a)[:, None] * f * max(lf, .4))
+    for i in range(len(C) - 1):
+        for j in range(n): k = (j + 1) % n; F += [[i * n + j, i * n + k, (i + 1) * n + j], [i * n + k, (i + 1) * n + k, (i + 1) * n + j]]
+    m = (len(C) - 1) * n; F += [[0, j + 1, j] for j in range(1, n - 1)] + [[m, m + j, m + j + 1] for j in range(1, n - 1)]; V = np.concatenate(V); print('medula:', len(C), 'anéis, largura', np.ptp(V.reshape(-1, n, 3)[:, :, 0], axis=1)[::8].round(1)); return V, np.array(F)
+
 def contexto(M, m, faces, quais, nomes=None, fundo=lambda p: 1):
     """Peças prontas de outro modelo do giro, reduzidas e juntas por chave e lado."""
     G = {}; tot = 0
@@ -212,7 +223,7 @@ def contexto(M, m, faces, quais, nomes=None, fundo=lambda p: 1):
         M.poe(k, nomes[k] if nomes and k in nomes else p['n'], l, V, F, o=p['o'], **e)
 
 def corpo(Z, O):
-    M = Modelo('r', 90); V, F = menos(certo(Z['White matter of spinal cord']['V']), Z['White matter of spinal cord']['F'], 1500); y = V[F].mean(1)[:, 1]
+    M = Modelo('r', 90); V, F = medula(Z); y = V[F].mean(1)[:, 1]
     for a, b in ((-1e9, 1120), (1120, 1290), (1290, 1e9)): u, i = np.unique(F[(y >= a) & (y < b)], return_inverse=True); M.poe('medula', 'Medula espinal', '', V[u], i.reshape(-1, 3), na=1)
     C, _ = cauda(Z)
     for l, (V, F) in C.items(): M.poe('cauda-equina', 'Cauda equina', l, V, F, na=1)
@@ -239,7 +250,21 @@ def cabeca(Z, O):
     contexto(M, 'n', 20000, lambda p: 'cerebro' if p['k'].startswith(('giro', 'lob')) else None, {'cerebro': 'Cérebro'}, lambda k: k == 'cerebro')
     contexto(M, 'o', 2600, lambda p: p['k'] == 'esfenoide'); M.grava(O)
 
+def conferir():
+    """Distância de cada osso do Z-Anatomy, já no lugar, até o mesmo osso do app (mediana e percentil 95, em mm)."""
+    Z = fonte(); A = {(x['meta']['n'], x['meta'].get('side') or ''): x for x in load('esqueleto').values()}; o = 'First Second Third Fourth Fifth Sixth Seventh Eighth Ninth Tenth Eleventh Twelfth'.split()
+    P = {'Atlas (C1)': 'Atlas (C1)', 'Axis (C2)': 'Áxis (C2)', 'Sacrum': 'Sacro', 'Hip bone': 'Osso do quadril', 'Femur': 'Fêmur', 'Tibia': 'Tíbia', 'Fibula': 'Fíbula', 'Talus': 'Tálus', 'Calcaneus': 'Calcâneo', 'Humerus': 'Úmero', 'Radius': 'Rádio', 'Ulna': 'Ulna', 'Scapula': 'Escápula', 'Clavicle': 'Clavícula', 'Occipital bone': 'Osso occipital', 'Temporal bone': 'Osso temporal', 'Sphenoid bone': 'Osso esfenoide', 'Frontal bone': 'Osso frontal'}
+    for r, n in (('C', range(3, 8)), ('T', range(1, 13)), ('L', range(1, 6))): P.update({f'Vertebra {r}{i}': f'Vértebra {r}{i}' for i in n})
+    P.update({f'{o[i]} rib': f'{i + 1}ª costela' for i in range(12)}); P.update({f'{o[i]} metacarpal bone': f'{i + 1}º metacarpal' for i in range(5)}); P.update({f'{o[i]} metatarsal bone': f'{i + 1}º metatarsal' for i in range(5)}); D = []
+    for z, a in P.items():
+        for s, l in (('', ''), ('.l', 'E'), ('.r', 'D')):
+            if z + s in Z and (a, l) in A:
+                x = A[a, l]; T = x['V'][x['F']]; alvo = np.concatenate([x['V'], T.mean(1), (T[:, 0] + T[:, 1]) / 2, (T[:, 1] + T[:, 2]) / 2, (T[:, 0] + T[:, 2]) / 2]); d = cKDTree(alvo).query(certo(Z[z + s]['V']))[0]; D.append((z + s, np.median(d), np.percentile(d, 95)))
+    for x in sorted(D, key=lambda x: -x[1])[:12]: print('%-28s %.1f  %.1f' % x)
+    print(len(D), 'ossos: mediana das medianas %.2f, pior mediana %.2f, mediana dos p95 %.2f' % (np.median([x[1] for x in D]), max(x[1] for x in D), np.median([x[2] for x in D])))
+
 if __name__ == '__main__':
+    if '--conferir' in sys.argv: conferir(); sys.exit()
     Z = fonte(); fj = f'{R}/data/giro.json'; O = json.load(open(fj))
     for i in sys.argv[1:] or ['r', 'h']: {'r': corpo, 'h': cabeca}[i](Z, O)
     json.dump(O, open(fj, 'w'), ensure_ascii=False, separators=(',', ':'))
