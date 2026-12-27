@@ -258,7 +258,7 @@ export function makeNeuro(ctx, EN) {
   // ---------- desafio dos sulcos ----------
   let chal = null, tmr = null;
   function startChal() {
-    ctx.painel('');
+    ctx.painel(''); st.sel = null; ctx.select(null);
     endChal(true);
     const alvos = shuffle(EN.sulcos.filter(s => s.lado === 'D' && s.face !== 'profundo')).slice(0, 8);
     st.hemi = 'D'; st.sulcos = false; st.rotS = false; st.rotG = false; st.foco = null; st.cor = 'natural'; st.opC = 1; paint(); ctx.applyVis(); visSulcos(); rotulos(); panel();

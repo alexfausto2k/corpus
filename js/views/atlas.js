@@ -70,6 +70,7 @@ export async function render(v, arg) {
   let armado = false; // os botões só valem depois da montagem, que é feita em pedaços
   // painel de ferramentas: um por vez, aberto pela barra de baixo
   const painel = k => {
+    if (/buscar|encefalo|desafio/.test(k) && v.querySelector('.chal .st')) return toast('Saia do desafio para usar esta ferramenta');
     const ab = side.classList.contains('on') && side.dataset.p === k, vai = !!k && !ab, foco = side.contains(document.activeElement), antes = side.dataset.p;
     side.classList.toggle('on', vai); side.dataset.p = k || ''; if (vai) side.lastElementChild.scrollTop = 0; $$('section', side).forEach(x => x.classList.toggle('on', x.dataset.p === k));
     $$('#a3bar button', v).forEach(b => { const o = vai && b.dataset.pn === k; b.classList.toggle('on', o); b.setAttribute('aria-expanded', o); });
@@ -117,16 +118,21 @@ export async function render(v, arg) {
   const captura = () => !!document.getElementById('__cap') || !!ctx?.parado, calmo = matchMedia('(prefers-reduced-motion: reduce)');
   let ctx = null, voo = null, enq = null; const pos0 = { x: 0, y: 0, z: 1 }, alvo = { x: 0, y: 0, z: 1 };
   const aplica = () => { const { w, h } = tam; cam.zoom = pos0.z; if (pos0.x || pos0.y) cam.setViewOffset(w, h, Math.round(pos0.x), Math.round(pos0.y), w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); req(); };
+  // largura do que está à vista, em pontos da tela, no último enquadramento (sem o zoom da área livre)
+  function largura() { const b = visBox(); if (b.isEmpty()) return 0; const e = (voo ? voo.p1.clone().sub(voo.t1) : cam.position.clone().sub(ctr.target)), dr = new THREE.Vector3(e.z, 0, -e.x).normalize(), s = b.getSize(new THREE.Vector3()); return (Math.abs(dr.x) * s.x + Math.abs(dr.z) * s.z) / (2 * e.length() * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) * tam.h; }
   function desloca(ja) {
     const w = host.clientWidth, h = host.clientHeight, fic = fx.classList.contains('on'), pn = side.classList.contains('on'); let x = 0, y = 0, z = 1;
     tam.side = pn ? side.offsetHeight : 0; tam.fx = fic ? fx.offsetHeight : 0; const enc = (neuro && neuro.st.on) || (tronco && tronco.st.on);
-    if (w > 1000) { if (fic) { x = w * .1; if (enq && !enc) z = Math.min(1, Math.max(.35, Math.min(w * .4 - 60, w * .6 - 410) / (w / 2)) / enq.w); } else if (pn && side.dataset.p === 'camadas' && !enc) x = -w * .12; else if (enc) x = -w * (pn && side.dataset.p === 'encefalo' ? .127 : .06); }
+    if (w > 1000) { if (fic && enc) { const e0 = pn && /camadas|encefalo/.test(side.dataset.p) ? 384 : 226, livre = w - 384 - e0; x = tronco && tronco.st.on ? w * .1 : (384 - e0) / 2; const l = largura(); if (l) z = Math.min(1, Math.max(livre - 2 * (pn ? 126 : 156), livre * .5) / l); } // sobra lugar para os nomes dos dois lados
+      else if (fic) { x = w * .1; if (enq) z = Math.min(1, Math.max(.35, Math.min(w * .4 - 60, w * .6 - 410) / (w / 2)) / enq.w); } else if (pn && side.dataset.p === 'camadas' && !enc) x = -w * .12; else if (enc) x = -w * (pn && side.dataset.p === 'encefalo' ? .127 : .06); }
     else if (w >= 760) { const d = (fic ? 320 : 0) - (pn ? 330 : 0); x = d / 2; if (enq && d) z = Math.min(1, (w - (fic ? 320 : 0) - (pn ? 330 : 0)) / w * .94 / enq.w); }
     else {
       const f = !captura() && (pn ? side : fic ? fx : null), c = f ? null : v.querySelector('.chal');
       const a = f ? 72 : c && !captura() ? c.offsetTop + c.offsetHeight : 0, b = f ? h - f.offsetHeight : h;
       if (a || b < h) { y = h / 2 - (a + b) / 2; if (enq) z = Math.min(1, Math.max(.2, (b - a) / h * .94 / enq.h), .96 / enq.w); }
     }
+    // o cartão do desafio fica no alto: a peça desce e encolhe para não ficar atrás dele
+    if (w >= 760 && !captura()) { const c = v.querySelector('.chal:not(#mk)'); if (c) { const a = c.offsetTop + c.offsetHeight + 8; y = -a / 2; if (enq) z = Math.min(z, (h - a) / h * .96 / enq.h); } }
     Object.assign(alvo, { x, y, z }); if (ja === true || !pronto || calmo.matches || captura()) { Object.assign(pos0, alvo); aplica(); } else req();
   }
   let pronto = false;
@@ -176,11 +182,11 @@ export async function render(v, arg) {
     const sobra = new Map(), novos = []; for (const l of labSets[name] || []) (sobra.get(l.t + '|' + (l.cls || '')) || sobra.set(l.t + '|' + (l.cls || ''), []).get(l.t + '|' + (l.cls || ''))).push(l);
     for (const l of items) {
       l.mg = NAMARGEM.has(name); const o = sobra.get(l.t + '|' + (l.cls || ''))?.pop();
-      if (o) { l.el = o.el; l.w = o.w; l.h = o.h; } else { const b = document.createElement('button'); b.className = 'a3lab ' + (l.cls || '') + (l.mg ? ' mg' : ''); b.textContent = l.t; labHost.appendChild(b); l.el = b; novos.push(l); }
+      if (o) { l.el = o.el; l.w = o.w; l.h = o.h; l.wn = o.wn; l.mx = o.mx; } else { const b = document.createElement('button'); b.className = 'a3lab ' + (l.cls || '') + (l.mg ? ' mg' : ''); b.textContent = l.t; labHost.appendChild(b); l.el = b; novos.push(l); }
       l.el.onclick = e => { e.stopPropagation(); l.onClick && l.onClick(); };
     }
     for (const L of sobra.values()) for (const l of L) l.el.remove();
-    for (const l of novos) { l.w = l.el.offsetWidth || l.t.length * 6.5 + 14; l.h = l.el.offsetHeight || 20; }
+    for (const l of novos) { l.w = l.el.offsetWidth || l.t.length * 6.5 + 14; l.h = l.el.offsetHeight || 20; l.wn = l.w; }
     labSets[name] = items; req();
   }
   function placeLabels() {
@@ -215,15 +221,17 @@ export async function render(v, arg) {
     L = L.filter(l => { const ok = !nomes.has(l.t); nomes.add(l.t); if (!ok) l.el.style.display = 'none'; return ok; });
     const mostra = (l, x, y, ax, ay) => { l.el.style.display = ''; l.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; out.push([ax.toFixed(1), ay.toFixed(1), l.px.toFixed(1), l.py.toFixed(1)]); };
     if (!cel) {
-      const pn = side.classList.contains('on') && w > 1000 && /camadas|encefalo/.test(side.dataset.p), e0 = pn ? (side.dataset.p === 'camadas' ? 590 : 384) : w > 1000 ? 226 : 20, d0 = w - (w > 1000 && fx.classList.contains('on') ? 384 : 24);
+      const pn = side.classList.contains('on') && w > 1000 && /camadas|encefalo/.test(side.dataset.p), e0 = pn ? (side.dataset.p === 'camadas' ? 590 : 384) : w > 1000 ? 226 : 20, d0 = w - (w > 1000 && fx.classList.contains('on') ? 400 : 24);
       for (const l of L) if (!l.lado || Math.abs(l.px - cx) > 24) l.lado = l.px < cx ? 'e' : 'd';
       for (const s of ['e', 'd']) {
-        const g = L.filter(l => l.lado === s), sp = 25, ya = 92, yb = h - 100, max = Math.floor((yb - ya) / sp); g.slice(max).forEach(l => l.el.style.display = 'none');
-        const G = g.slice(0, max).sort((a, b) => a.py - b.py); if (!G.length) continue; const mw = Math.max(...G.map(l => l.w));
+        const g = L.filter(l => l.lado === s), ya = 80, yb = h - 88, vao = Math.max(110, Math.floor((s === 'e' ? x0 - 26 - e0 : d0 - x1 - 26) / 10) * 10); let soma = 0;
+        // nome maior que o vão ao lado da peça quebra em linhas, em vez de cobrir o modelo
+        for (const l of g) { const mx = l.wn > vao + (fx.classList.contains('on') ? 0 : 40) && g.length * 25 < (yb - ya) * .8 ? vao : 0; if (mx !== (l.mx || 0)) { l.mx = mx; l.el.style.cssText += mx ? `;white-space:normal;width:max-content;max-width:${mx}px;text-align:${s === 'e' ? 'right' : 'left'}` : ';white-space:;width:;max-width:;text-align:'; l.el.style.display = ''; l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; } }
+        const G = g.filter(l => { soma += l.h + 5; if (soma > yb - ya) l.el.style.display = 'none'; return soma <= yb - ya; }).sort((a, b) => a.py - b.py); if (!G.length) continue; const mw = Math.max(...G.map(l => l.w));
         // nomes que se chocam formam um bloco centrado nos seus pontos
-        const B = []; for (const l of G) { let b = { n: 1, m: l.py, L: [l] }; while (B.length && B.at(-1).m + (B.at(-1).n + b.n) * sp / 2 > b.m) { const a = B.pop(); b = { n: a.n + b.n, m: (a.m * a.n + b.m * b.n) / (a.n + b.n), L: a.L.concat(b.L) }; } B.push(b); }
-        for (const b of B) b.L.forEach((l, i) => l.y = b.m + (i - (b.n - 1) / 2) * sp);
-        let y = -1e9; for (const l of G) { l.y = Math.max(ya, l.y, y + sp); y = l.y; } let lim = yb; for (let i = G.length - 1; i >= 0; i--) { G[i].y = Math.min(G[i].y, lim); lim = G[i].y - sp; }
+        const B = []; for (const l of G) { let b = { n: 1, t: l.h + 5, m: l.py, L: [l] }; while (B.length && B.at(-1).m + (B.at(-1).t + b.t) / 2 > b.m) { const a = B.pop(); b = { n: a.n + b.n, t: a.t + b.t, m: (a.m * a.n + b.m * b.n) / (a.n + b.n), L: a.L.concat(b.L) }; } B.push(b); }
+        for (const b of B) { let y = b.m - b.t / 2; for (const l of b.L) { const p = l.h + 5; l.y = y + p / 2; y += p; } }
+        let y = ya; for (const l of G) { const p = (l.h + 5) / 2; l.y = Math.max(l.y, y + p); y = l.y + p; } let lim = yb; for (let i = G.length - 1; i >= 0; i--) { const p = (G[i].h + 5) / 2; G[i].y = Math.min(G[i].y, lim - p); lim = G[i].y - p; }
         const X = s === 'e' ? Math.max(e0 + mw, Math.min(x0 - 26, w * .5)) : Math.min(d0 - mw, Math.max(x1 + 26, w * .5));
         for (const l of G) mostra(l, s === 'e' ? X - l.w : X, l.y - l.h / 2, s === 'e' ? X + 6 : X - 6, l.y);
       }
@@ -517,7 +525,7 @@ export async function render(v, arg) {
     corte && corte.st.on && corte.update(); req();
   }
   let abriu = 0;
-  function showFx(html) { if (mqC.matches) painel(''); if (!fx.classList.contains('on')) abriu = performance.now(); atl.classList.remove('nofx'); fx.style.display = ''; fx.classList.add('on'); const ro = fx.firstElementChild; ro.innerHTML = html; ro.scrollTop = 0; guarda(); desloca(); return fx; }
+  function showFx(html) { fimMarca(); if (mqC.matches) painel(''); if (!fx.classList.contains('on')) abriu = performance.now(); atl.classList.remove('nofx'); fx.style.display = ''; fx.classList.add('on'); const ro = fx.firstElementChild; ro.innerHTML = html; ro.scrollTop = 0; guarda(); desloca(); return fx; }
   function closeFx() { atl.classList.add('nofx'); fx.style.display = 'none'; fx.classList.remove('on'); desloca(); }
   // fechar a ficha também desfaz o "ao redor translúcido" que a busca liga
   function fechaFicha() { const x = fx.querySelector('[data-x]'); x ? x.click() : closeFx(); }
@@ -634,10 +642,11 @@ export async function render(v, arg) {
     let nome = ''; if (k.startsWith('malha:')) [, k, nome] = k.split(':');
     const g = Object.entries(man.groups).find(([, i]) => i.meshes.some(m => m.k === k)); if (!g) return toast('Estrutura não encontrada no modelo'); if (tronco && tronco.st.on) tronco.sair(); if (neuro && neuro.st.on && !neuro.mostra(k)) neuro.sair();
     const s = g[1].meshes.find(m => m.k === k).s; sysOn[s] = true; paintSys(); await loadGroup(g[0]); if (saiu()) return; region = ''; $('#a3reg', v).value = ''; paintSys(); applyVis();
-    const list = (byKey[k] || []).filter(x => !nome || x.userData.n === nome); iso = null; acSel = null; setAcid(false); if (corte.st.on && !list.some(x => corte.keeps(x.geometry.boundingBox.getCenter(vz).applyMatrix4(x.matrixWorld)))) tiraCorte(); for (const x of list) { hidden.delete(x.uuid); transp.delete(x.uuid); }
+    const list = (byKey[k] || []).filter(x => !nome || x.userData.n === nome); iso = null; acSel = null; setAcid(false); for (const x of list) { hidden.delete(x.uuid); transp.delete(x.uuid); }
     const big = a => a.slice().sort((x, y) => y.geometry.boundingSphere.radius - x.geometry.boundingSphere.radius)[0];
     const b0 = big(list); const right = b0 && b0.userData.side ? list.filter(x => x.userData.side === 'D') : [];
     const m = right.length ? big(right) : b0;
+    if (m && corte.st.on && !corte.keeps(m.geometry.boundingBox.getCenter(vz).applyMatrix4(m.matrixWorld))) tiraCorte();
     if (m) {
       sel = m; selTodo = !nome; selParte = !!nome; const g = new Set((nome ? right.length ? right : list : group(m)).map(x => x.uuid)); ghost.clear();
       // deixa translúcido o que cobre a estrutura, para ela aparecer mesmo se for profunda
@@ -663,7 +672,7 @@ export async function render(v, arg) {
     m.el.querySelector('#cgo').onclick = async () => { const s = m.el.querySelector('#cs .on').dataset.v, r = m.el.querySelector('#cr').value, d = +m.el.querySelector('#cd .on').dataset.v; m.close(); await startChal(s, r, d); };
   };
   async function startChal(s, r, d) {
-    painel(''); soCorpo(); closeFx();
+    painel(''); fimMarca(); soCorpo(); closeFx();
     if (s === 'acid') return startAcidChal(d);
     const sysSet = new Set(s === 'vis' ? ['car', 'res', 'dig', 'uri', 'gen', 'end', 'lin'] : s === 'esq' ? ['esq'] : s === 'mus' ? ['mus'] : ['ner']);
     for (const x of sysSet) { sysOn[x] = true; await loadGroup(SYS[x][2]); } if (saiu()) return;
@@ -836,21 +845,22 @@ export async function render(v, arg) {
     const cobre = x => { livre.set(p.clone().addScaledVector(x, a.r * .6 + 1.5), x); livre.far = 260; return livre.intersectObject(bm, false).length; };
     const v = C.find(x => !cobre(x)) || c0; return [v.x, v.y, v.z]; }
   async function goAcid(id) {
-    if (!LA[id]) return toast('Acidente ósseo não encontrado'); soCorpo(); const a = acPos()[id]; sysOn.esq = true; sysOn.art = true; await loadGroup('esqueleto'); region = ''; $('#a3reg', v).value = ''; paintSys();
+    if (!LA[id]) return toast('Acidente ósseo não encontrado'); if (chal) endChal(true); soCorpo(); const a = acPos()[id]; sysOn.esq = true; sysOn.art = true; await loadGroup('esqueleto'); region = ''; $('#a3reg', v).value = ''; paintSys();
     if (saiu()) return; if (corte.st.on && a && !corte.keeps(vz.set(...a.p))) tiraCorte(); acSel = id; setAcid(true); ghost.clear(); hidden.clear(); transp.clear(); iso = null;
     if (a && byId[a.m]) { const keep = new Set((byKey[byId[a.m].userData.k] || []).filter(x => x.userData.side === byId[a.m].userData.side || !x.userData.side).map(x => x.uuid)); for (const x of meshes) if (!keep.has(x.uuid)) ghost.add(x.uuid); }
     applyVis(); showAcid(id, true);
   }
   // marcação feita pelo estudante (fica no seu progresso; "Exportar" copia para enviar à monitoria)
+  function fimMarca() { marking = null; $$('#mk', v).forEach(x => x.remove()); } // abrir outra coisa desiste da marcação
   function startMark(id) {
-    marking = id; if (!acOsso) setAcid(true); if (mqA.matches) closeFx();
+    marking = id; if (!acOsso) setAcid(true); fimMarca(); marking = id; closeFx();
     host.insertAdjacentHTML('beforeend', `<div class="chal" id="mk"><div class="q"><span>Marcar no modelo</span><b>${esc(LA[id].n)}</b><span class="xs mut">Toque no ponto exato do osso.</span></div><button class="btn s" id="mkx">Cancelar</button></div>`);
-    $('#mkx', v).onclick = () => { marking = null; $('#mk', v)?.remove(); };
+    $('#mkx', v).onclick = () => showAcid(id);
   }
   function markAt(x, y) {
     const m = pickAt(x, y); if (!m || !lastHit) return toast('Toque sobre um osso');
     if (!(m.userData.s === 'esq' || m.userData.s === 'art')) return toast('Toque sobre um osso (os músculos podem ficar translúcidos pelo painel)');
-    const id = marking; marking = null; $('#mk', v)?.remove();
+    const id = marking; fimMarca();
     S.st.acid3d[id] = { m: m.userData.id, p: lastHit.toArray().map(n => Math.round(n * 10) / 10), r: 6, como: 'marcado por você', t: Date.now() };
     save(); buildAcid(); if (acOsso) { contaOsso(); acOsso.ids.add(id); realca(m); } showAcid(id); toast('Marcação salva. Ela aparece só para você; use "Exportar marcações" para enviar.');
   }
@@ -918,7 +928,7 @@ export async function render(v, arg) {
 
   // ---------- cortes e modo neuroanatomia ----------
   ctx = { goKey, saiu, scene, renderer, cam, meshes, byKey, byId, req, hooks, labels, highlight, select, showFx, closeFx, applyVis, paintSys, loadGroup, frame, visBox, sysOn, side, neu, painel, host, v, st, paintRank,
-    veste, setRegion: r => { if (ghost.size) { fechaFicha(); ghost.clear(); } region = r; $('#a3reg', v).value = r; }, setCorte };
+    veste, setRegion: r => { fimMarca(); if (ghost.size) { fechaFicha(); ghost.clear(); } region = r; $('#a3reg', v).value = r; }, setCorte };
   const lblName = m => m.userData.s === 'mus' && mu.m.find(x => x.id === m.userData.k) ? 'M. ' + mu.m.find(x => x.id === m.userData.k).n : m.userData.n.replace(/\s*\([^)]*\)/g, '');
   ctx.onCaps = list => labels('corte', $('#cutLab', v).checked ? list.slice().sort((a, b) => b.area - a.area).slice(0, 45).map(c => ({ p: c.p, t: lblName(c.mesh), cls: 'cut', onCut: true, pri: 1 + Math.min(.9, c.area / 5e4), test: () => c.mesh.visible, onClick: () => select(c.mesh, false) })) : []);
   corte = makeCorte(ctx); ctx.corte = corte;
