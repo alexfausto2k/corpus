@@ -257,7 +257,7 @@ async function reader(v, m, M) {
   // esquema ou tabela larga passando ao lado da peça: ela dá lugar a eles, e enquanto houver algum na tela o toque é deles
   const vigia = (classe, margem, ao) => { const L = new Set(), o = new IntersectionObserver(E => { E.forEach(e => e.isIntersecting ? L.add(e.target) : L.delete(e.target)); $('#lado', v)?.classList.toggle(classe, L.size > 0); ao && ao(L.size > 0); }, { rootMargin: margem }); return o; };
   const olha = [vigia('sai', '-12% 0px -14%', x => { sai = x; para(); }), vigia('cede', '0px')];
-  if (pecas && sr) sr.querySelectorAll('figure.fig:has(.sx:not(.es))').forEach(f => olha.forEach(o => o.observe(f)));
+  if (pecas && sr) new Set([...sr.querySelectorAll('figure.fig .sx:not(.es)')].map(x => x.closest('figure.fig'))).forEach(f => olha.forEach(o => o.observe(f))); // sem :has(), que o iOS 15.0 a 15.3 recusa com erro
   const tabs = $('#s-tabelas', v); if (pecas && tabs) olha.forEach(o => o.observe(tabs));
 
   // ---------- progresso e ponto de parada ----------
