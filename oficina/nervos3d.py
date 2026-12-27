@@ -130,7 +130,7 @@ VA = [('carotida-interna', 'Artéria carótida interna', f('Internal carotid art
 MALHA = {'Cavernous sinus': 700, 'Basilar venous plexus': 500, 'Falx cerebri': 1500, 'Tentorium cerebelli': 900, 'Anterior communicating artery': 106, 'Spinal ganglion': 21 * 46, 'Ganglia of sympathetic trunk': 700}
 FAIXAS = {'raiz-anterior', 'raiz-posterior', 'ganglio-sensitivo'}
 RECUO = {'Straight sinus': 45, 'Occipital sinus': 45}
-LADO = {'nervo-trigemeo': 40, 'foice-do-cerebro': 90, 'seio-sagital-superior': 90, 'seio-sagital-inferior': 90, 'seio-reto': 90, 'seio-occipital': 150, 'seio-transverso': 180, 'seio-sigmoide': -140, 'medula': 180, 'raiz-posterior': 180, 'ganglio-sensitivo': 180, 'cauda-equina': 180, 'nervo-isquiatico': 180, 'nervo-gluteo-superior': 180, 'nervo-cutaneo-femoral-posterior': 180, 'nervos-piriforme-quadrado': 180, 'nervo-sural': 180, 'tenda-do-cerebelo': 150, 'nervo-tibial': 180}  # de que lado a peça se vê melhor
+LADO = {'nervo-trigemeo': 40, 'seio-cavernoso': 40, 'foice-do-cerebro': 90, 'seio-sagital-superior': 90, 'seio-sagital-inferior': 90, 'seio-reto': 90, 'seio-occipital': 150, 'seio-transverso': 180, 'seio-sigmoide': -140, 'medula': 180, 'raiz-posterior': 180, 'ganglio-sensitivo': 180, 'cauda-equina': 180, 'nervo-isquiatico': 180, 'nervo-gluteo-superior': 180, 'nervo-cutaneo-femoral-posterior': 180, 'nervos-piriforme-quadrado': 180, 'nervo-sural': 180, 'tenda-do-cerebelo': 150, 'nervo-tibial': 180}  # de que lado a peça se vê melhor
 OSSO = {'costelas': 170, 'cartilagem-costal': 60, 'vertebras-toracicas': 420, 'vertebras-lombares': 480, 'vertebras-cervicais': 420, 'atlas': 420, 'axis': 420, 'sacro': 1100, 'osso-do-quadril': 1100, 'escapula': 700, 'femur': 600, 'umero': 450, 'tibia': 450, 'disco-intervertebral': 70, 'carpo': 60, 'falanges-mao': 44, 'falanges-pe': 40, 'metacarpais': 70, 'metatarsais': 70, 'tarso': 90, 'parietal': 500, 'frontal': 600, 'temporal': 500, 'occipital': 600, 'mandibula': 600, 'maxila': 450, 'esfenoide': 300, 'esterno': 220}  # triângulos por osso no contexto do modelo r
 LIVRE = {'foice-do-cerebro', 'seio-sagital-superior', 'seio-sagital-inferior', 'ventriculos', 'plexo-corioide', 'cerebro', 'cerebelo', 'carotida-interna', 'arteria-vertebral', 'seio-cavernoso', 'arteria-cerebral-media', 'arteria-cerebral-anterior'}  # em h, o que se vê de qualquer lado
 CIRCULO = {'arteria-cerebral-anterior', 'arteria-cerebral-media', 'arteria-cerebral-posterior'}  # até 42 mm do meio do círculo arterial ficam na peça do nome; o resto vai para <chave>-ramos
@@ -315,7 +315,11 @@ def cabeca(Z, O):
         if m['k'] in BASE: G.setdefault((m['k'], m.get('side') or ''), []).append((x['V'], x['F']))
     for (k, l), L in G.items(): V, F = junta(L); M.poe(k, k[0].upper() + k[1:].replace('encefalo', 'encéfalo'), l, *menos(V, F, {'cerebelo': 4200, 'ponte': 1300, 'mesencefalo': 1700, 'bulbo': 900}[k]))
     contexto(M, 'n', 20000, lambda p: 'cerebro' if p['k'].startswith(('giro', 'lob')) else None, {'cerebro': 'Cérebro'}, lambda k: k == 'cerebro')
-    contexto(M, 'o', 2600, lambda p: p['k'] == 'esfenoide'); M.grava(O)
+    for x in load('esqueleto').values():  # a malha inteira: no modelo o faltam as faces que o crânio esconde, e sozinho o osso apareceria rasgado
+        if x['meta']['k'] == 'esfenoide': M.poe('esfenoide', 'Osso esfenoide', '', *menos(x['V'], x['F'], 2600), o=1, f=1)
+    for m in M.meta:
+        if m['k'] == 'seio-cavernoso': m['pt'] = [round((m['cx'][i] + m['cx'][i + 3]) / 2, 1) for i in range(3)]  # visto de todo lado: o ponto no meio cai sempre sobre a peça
+    M.grava(O)
 
 def conferir():
     """Distância de cada osso do Z-Anatomy, já no lugar, até o mesmo osso do app (mediana e percentil 95, em mm)."""

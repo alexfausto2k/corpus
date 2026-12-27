@@ -155,7 +155,8 @@ async function reader(v, m, M) {
   const url = m.html || m.doc, sr = url ? document.createElement('div').attachShadow({ mode: 'open' }) : null;
   // o palco da peça: ao lado (computador) ou na abertura (celular)
   const pecas = PECAS[m.id], larga = matchMedia('(min-width:1001px)'), cel = matchMedia('(max-width:759px)'); let pl = null, plOnde = null, posta = null, rolando = false, sai = false;
-  const abre = `<header class="abre${m.t.length > 45 ? ' longo' : ''}">${pecas && pecas._ ? '<div class="abre-p" id="ap" data-peca></div>' : ''}<h1>${esc(m.t)}</h1><p class="mut">${esc(m.aula || cat.n)}<span class="num" id="anda"></span></p></header>`, lado = pecas ? '<aside class="faixa" id="lado" data-peca="faixa" aria-label="Peça desta seção"></aside>' : '';
+  // sem 3D e sem imagem desta peça, o módulo abre direto no título
+  const abre = `<header class="abre${m.t.length > 45 ? ' longo' : ''}">${pecas && pecas._ && (pecas._.q || !calmo.matches && giro.capaz()) ? '<div class="abre-p" id="ap" data-peca></div>' : ''}<h1>${esc(m.t)}</h1><p class="mut">${esc(m.aula || cat.n)}<span class="num" id="anda"></span></p></header>`, lado = pecas ? '<aside class="faixa" id="lado" data-peca="faixa" aria-label="Peça desta seção"></aside>' : '';
   const para = () => pl && pl.pausa(rolando || sai && larga.matches); // 'sai' só vale para a peça ao lado do texto
   const armaPeca = () => {
     const onde = larga.matches ? $('#lado', v) : cel.matches ? $('#ap', v) : null; if (plOnde === onde) return;
