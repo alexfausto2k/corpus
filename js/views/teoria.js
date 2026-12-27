@@ -213,7 +213,8 @@ async function reader(v, m, M) {
   const solta = (ate = adiadas.length) => { for (const x of adiadas.splice(0, ate)) x.classList.remove('adia'); };
   // sumário: as seções do próprio resumo e, depois, tabelas, imagens e questões
   const itens = [];
-  if (url) sr.querySelectorAll('section h2').forEach(h => { const c = h.cloneNode(true); c.querySelectorAll('.num').forEach(x => x.remove()); const T = c.textContent.trim(), t = T.split(/:| · /)[0]; h.dataset.t = T; if (t) itens.push([h.closest('section'), t, true]); });
+  if (url) sr.querySelectorAll('section h2').forEach(h => { const c = h.cloneNode(true); c.querySelectorAll('.num').forEach(x => x.remove()); const T = c.textContent.trim(), t = T.split(/:| · /)[0]; h.dataset.t = T; if (t) itens.push([h.closest('section'), t, true, T]); });
+  itens.forEach(x => { if (itens.some(y => y !== x && y[1] === x[1])) x[4] = 1; }); itens.forEach(x => { if (x[4]) x[1] = x[3]; }); // duas seções do mesmo tema (Fígado: …, Fígado: …): o nome inteiro as distingue
   $$('#doc>section', v).forEach(x => { if (x.id !== 's-doc') itens.push([x, x.querySelector('h2').textContent.trim(), false]); });
   const lst = on => itens.map(([, t], i) => `<button data-i="${i}"${i === on ? ' class="on" aria-current="true"' : ''}>${esc(t)}</button>`).join('');
   toc.innerHTML = `<a class="volta" href="#teoria">${ic('arrowl')}Voltar</a><b>${esc(m.t)}</b><button class="cme" hidden>Ir ao começo</button>${lst()}`;
@@ -266,11 +267,13 @@ async function reader(v, m, M) {
     const c = S.st.theory[m.id] || { p: 0 }, s = parada;
     if (c.s === s || (!c.p && s === undefined)) return; const { s: _, ...r } = c; S.st.theory[m.id] = s === undefined ? { ...r, t: Date.now() } : { ...r, s, t: Date.now() }; save();
   };
+  let pAnt = NaN, r0 = 0, c0 = 0; // salto (sumário, tecla End): o que foi pulado não conta como lido; dali em diante conta só o que passar pela tela
   const mede = () => {
     quadro = 0; if (foi || !doc.isConnected) return; const r = doc.getBoundingClientRect(), p = Math.max(0, Math.min(100, Math.round(100 * (innerHeight - r.top) / r.height)));
     const c = S.st.theory[m.id] || { p: 0 };
     if (pronto) parada = scrollY + innerHeight > document.documentElement.scrollHeight - innerHeight * .6 || scrollY < innerHeight * .8 ? undefined : +ponto().toFixed(3);
-    if (pronto && p > c.p + 4) { S.st.theory[m.id] = { ...c, p: p >= 96 ? 100 : p, t: Date.now() }; save(); pintaFim(); }
+    if (!(Math.abs(p - pAnt) <= 12)) { r0 = p; c0 = c.p; } pAnt = p; const q = r0 <= c.p + 12 ? p : c0 + p - r0;
+    if (pronto && q > c.p + 4) { S.st.theory[m.id] = { ...c, p: q >= 96 ? 100 : q, t: Date.now() }; save(); pintaFim(); }
     let on = -1; itens.forEach(([el], i) => { if (el.getBoundingClientRect().top < 160) on = i; }); if (pronto && scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4) on = itens.length - 1;
     if (!cme.hidden && (scrollY < innerHeight || Math.abs(scrollY - de) > innerHeight * 3)) mostraCme(false);
     if (on === atual) return; atual = on; acompanha(); $('#tocfab span', v).textContent = on < 0 ? 'Seções' : itens[on][1];
