@@ -87,4 +87,6 @@ export const tem3d = c => !!c && !!(c.c || c.m || c.o || c.f || c.r);
 export const pecaDaSecao = (mod, titulo) => { const S = PECAS[mod] || {}, k = Object.keys(S).filter(x => x !== '_' && titulo.startsWith(x)).sort((a, b) => b.length - a.length)[0]; return S[k || '_'] || null; };
 // no índice: a abertura do módulo; onde ela é só imagem ou não existe, o órgão do sistema. A imagem do índice é sempre o corpo ou a figura do sistema
 const NOINDICE = { cranio: { ...PECAS.cranio._, q: 'o.cr' }, 'musculos-cabeca': cena('m.cb+pc') };
-export const cenaDoIndice = m => { const a = NOINDICE[m.id] || (PECAS[m.id] || {})._, c = tem3d(a) ? a : { f: m.cat }; return { ...c, q: /^[mo]\./.test(c.q || '') ? c.q : 'f:' + m.cat }; };
+// painel baixo (celular, iPad em pé): o corte vem só com o tórax, senão a cabeça passa por trás da barra de cima
+const T8 = PECAS.seccional._, BAIXO = { seccional: { ...T8, c: [T8.c[0], T8.c[1].filter(k => !/-(orbitas|c6)$/.test(k)), ...T8.c.slice(2)] } };
+export const cenaDoIndice = (m, baixo) => { const a = baixo && BAIXO[m.id] || NOINDICE[m.id] || (PECAS[m.id] || {})._, c = tem3d(a) ? a : { f: m.cat }; return { ...c, q: /^[mo]\./.test(c.q || '') ? c.q : 'f:' + m.cat }; };

@@ -337,7 +337,7 @@
 .res.res figure.fig .sx,.res.res figure.img .ib{background:#f7f3ea;border:0;border-radius:0;padding:14px}
 .res.res .fontes{border-top:1px solid var(--line);font:450 14px/1.55 var(--fu);color:var(--mut);padding:14px 0}.res.res .fontes summary{cursor:pointer;font-weight:600;color:var(--ink)}.res.res .fontes .meta{margin:10px 0 0;font:inherit;max-width:70ch}
 @media (max-width:640px){.res.res table.stack thead{display:none}.res.res table.stack,.res.res table.stack tbody{display:block}.res.res table.stack tr{display:block;padding:14px 0;border-bottom:1px solid var(--line)}.res.res table.stack td{display:flow-root;border:0;padding:3px 0;width:auto}.res.res table.stack td:first-child{font-size:16.5px;padding-bottom:4px}.res.res table.stack td[data-l]{padding-left:7.4em}.res.res table.stack td[data-l]::before{content:attr(data-l);float:left;width:6.9em;margin-left:-7.4em;color:var(--mut);font-weight:450}.res.res table.stack td:empty{display:none}
- .res.res table:not(.stack){font-size:14px}.res.res figure.fig .sx{padding:10px}.res.res figure.fig .sx svg{min-width:760px}}
+ .res.res table:not(.stack){font-size:14px}.res.res figure.fig .sx{padding:10px}.res.res figure.fig .sx svg{min-width:880px}.res.res figure.fig .sx.es svg{min-width:460px}}
 .res .amp{cursor:zoom-in}.res .amp:focus-visible,.res a:focus-visible,.res summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .res.res p,.res.res li,.res.res figcaption{text-wrap:pretty}
 /* no escuro as figuras claras perdem um pouco de brilho, como no resto do app */
@@ -345,6 +345,7 @@
 /* ao lado da peça fixa a coluna é mais estreita: o esquema avança sobre a faixa (a peça sai enquanto ele passa) e mantém a letra legível */
 .res.res figure.fig:has(.sx){width:min(860px,100% + var(--sobra,0px));position:relative;z-index:1}
 @media (min-width:1001px){.res.res figure.fig .sx svg{min-width:0}}
+.res.res figure.fig:has(.sx.es){width:min(560px,100%)}
 /* linha de leitura curta também dentro das caixas */
 .res.res .box:not(:has(table,figure)),.res.res .var{max-width:70ch}
 /* esquema dentro de duas colunas fica pequeno demais: ocupa a largura toda */

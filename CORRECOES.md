@@ -125,3 +125,8 @@ Erros que vinham da fonte (Z-Anatomy), achados comparando cada curva com os osso
 - Cenas: "Aracnoide, pia-máter" (acendia a dura-máter) e "Dermátomos, miótomos" (acendia a medula) ficam sem peça; "Sensibilidade cutânea" do membro inferior acende só nervos com ramo cutâneo; "Nervo obturatório e outros nervos" ganhou o ilioinguinal e o ílio-hipogástrico, que estão no texto.
 - Faltam na fonte, e por isso não aparecem: glúteo inferior, frênico e plexo cervical, raiz medial do mediano, raiz L4 do tronco lombossacral, tronco simpático lombar, artéria espinal posterior, veias cerebrais. A cauda equina é esquemática (uma linha por raiz) e as raízes torácicas saem quase na altura do forame, sem a obliquidade real.
 - Tronco encefálico, "Irrigação e síndromes alternas": acendia o cerebelo → acende as artérias vertebrais, a basilar e os ramos para o tronco e o cerebelo.
+
+## 27/12/2026 · Esquemas da Teoria: lado do paciente e ponto errado
+- Paralisia facial (Músculos da cabeça e do pescoço, figura 4): a legenda dizia "lado direito do paciente", mas a metade colorida está à direita de quem olha um rosto de frente → lado esquerdo do paciente.
+- Onfalocele e gastrosquise (Embriologia do digestório, figura 3): as alças da gastrosquise saíam à esquerda do feto (figura vista de frente), contra o próprio texto, que diz à direita do cordão → desenhadas à direita do feto, com o aviso do lado.
+- Órgãos linfoides (Linfático): as linhas de "Linfonodos axilares" e "Medula óssea" acabavam fora do ponto (a da medula, na axila) → axila e ilíaco.
