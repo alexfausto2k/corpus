@@ -111,3 +111,17 @@ Músculos conferidos quadro a quadro (Quadros 1.2, 2.2, 2.14, 3.2, 4.4 a 4.9, 5.
 - neuro.json · nervo dorsal da escápula: "C5" → C5 e muitas vezes C4 (Quadros 6.4 e 6.8; divergia dos romboides).
 - questions_gu.json · comentários de gu498 e gu548: simpático da bexiga "T10–L2" → T11–L2 (legenda da Figura 3.29: T11–L2 ou L3; o enunciado da própria gu498 diz T11 a L2). Nenhum enunciado, alternativa ou gabarito de prova mudou.
 - Fontes geradoras acompanhadas: `oficina/topografia.py` e `oficina/sistemas_novos.py`; `data/cadaver.json` refeito por `montar.py` (só mudaram os comentários de inervação).
+
+## 26/12/2026 · Conferência anatômica dos modelos 3D novos (nervos, cabeça, pelve feminina, cortes)
+Erros que vinham da fonte (Z-Anatomy), achados comparando cada curva com os ossos e forames do app e com o Moore, e acertados em `oficina/nervos3d.py` (`corrige()`, `cranianos()`, `medula()`). Formato: o que era → o que ficou.
+- Plexo braquial: nervo axilar saindo das divisões anteriores e mediano saindo do fascículo posterior (trocados) → axilar do fascículo posterior, com o radial; mediano do fascículo lateral. Musculocutâneo começava solto no meio do braço, como ramo do mediano → sai do fascículo lateral (o trecho novo corre ao lado do mediano).
+- Plexo lombar: femoral, obturatório e cutâneo femoral lateral nasciam um nível acima (L1 a L3) → L2 a L4 (cutâneo: L2 e L3). A raiz L1 ficou com o ílio-hipogástrico, o ilioinguinal e o genitofemoral.
+- Cone medular: acabava em L2–L3 → L1–L2, como no texto do módulo. As raízes L1 e L2 descem do cone até o seu forame.
+- Nervo pudendo: passava 24 mm para dentro da espinha isquiática → contorna a espinha por trás.
+- Nervo cutâneo femoral posterior: retirada a "raiz posterior", que passava por trás do sacro.
+- Nervo ulnar: 11 mm para dentro do seu sulco → no sulco, atrás do epicôndilo medial. Safeno e fibular superficial: atravessavam a tíbia e a fíbula → por fora do osso.
+- Nervos cranianos: vago emergia acima do glossofaríngeo → IX, X, XI de cima para baixo. Troclear parecia sair pela frente → sai por trás, abaixo do colículo inferior, e contorna o mesencéfalo. O trigêmeo não tocava a ponte → raiz até a face lateral da ponte (trecho reto, esquemático). A peça "nervo olfatório" é o trato → nome "Trato olfatório (NC I)".
+- Círculo arterial: comunicante anterior solta, 10 mm atrás → une as duas cerebrais anteriores. Na cena acendem comunicante anterior, cerebrais anteriores, carótidas internas, comunicantes posteriores e cerebrais posteriores; a cerebral média aparece, mas não acende: não faz parte do círculo.
+- Cenas: "Aracnoide, pia-máter" (acendia a dura-máter) e "Dermátomos, miótomos" (acendia a medula) ficam sem peça; "Sensibilidade cutânea" do membro inferior acende só nervos com ramo cutâneo; "Nervo obturatório e outros nervos" ganhou o ilioinguinal e o ílio-hipogástrico, que estão no texto.
+- Faltam na fonte, e por isso não aparecem: glúteo inferior, frênico e plexo cervical, raiz medial do mediano, raiz L4 do tronco lombossacral, tronco simpático lombar, artéria espinal posterior, veias cerebrais. A cauda equina é esquemática (uma linha por raiz) e as raízes torácicas saem quase na altura do forame, sem a obliquidade real.
+- Tronco encefálico, "Irrigação e síndromes alternas": acendia o cerebelo → acende as artérias vertebrais, a basilar e os ramos para o tronco e o cerebelo.
