@@ -113,7 +113,8 @@ let pulling = null, iguais = 0, leu = false, leuEm = 0, deve = false; // leu: a 
 const cru = s => { const x = s && s.exists && s.data(); return x && (x.z || x.json) || ''; };
 // os itens passam pela mescla como estão: comparar por referência antes de por valor custa bem menos que escrever tudo em texto
 const igual = (a, b) => { if (a === b) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false; const k = Object.keys(a); if (k.length !== Object.keys(b).length) return false; for (const i of k) if (!igual(a[i], b[i])) return false; return true; };
-const pull = first => pulling ||= puxa(first).finally(() => { pulling = null; });
+// quem sai e entra de novo com uma leitura ainda no ar começa outra: a antiga é da sessão anterior e se descarta sozinha
+const pull = first => { if (pulling && pulling.r === refs) return pulling; const p = puxa(first).finally(() => { if (pulling === p) pulling = null; }); p.r = refs; return pulling = p; };
 async function puxa(first) {
   if (!refs) return; const R0 = refs; let mudou = false;
   try {
@@ -127,7 +128,7 @@ async function puxa(first) {
       const lido = {}, R = {};
       for (const k in docs) { const x = docs[k].exists && docs[k].data(), t = x && x.z ? await solta(x.z) : x && x.json || ''; R[k] = t ? JSON.parse(t) : null; if (t) lido[k] = t; await respiro(); }
       if (refs !== R0) return; // saiu ou trocou de conta no meio da leitura
-      if (R.estado || R.srs) {
+      if (R.estado || R.srs || R.log || R.quiz) {
         const remote = { ...R.estado, srs: (R.srs && R.srs.srs) || {}, log: (R.log && R.log.log) || [], quizzes: (R.quiz && R.quiz.quizzes) || [] }, antes = fix(S.st);
         const tem = await comFotos(remote, R0), tinha = ids(); if (refs !== R0) return;
         if (estreia) antes.epoch = remote.epoch = Math.max(antes.epoch || 0, remote.epoch || 0);
@@ -140,7 +141,7 @@ async function puxa(first) {
     if (refs !== R0) return; leu = true; leuEm = Date.now(); estreia = false; if (S.cloud) juntado(S.uid); S.mode = 'conta';
     scheduleSave(first ? 300 : 800);
     S.sync = true;
-  } catch (e) { S.sync = false; if (first) console.warn('Falha ao ler a conta', e); if (!leu && refs) scheduleSave(20000); }
+  } catch (e) { if (refs !== R0) return; S.sync = false; if (first) console.warn('Falha ao ler a conta', e); if (!leu && refs) scheduleSave(20000); }
   emit(); return mudou;
 }
 export const syncNow = () => pull();
@@ -161,9 +162,11 @@ async function flush() {
     // antes de gravar, vê se outro aparelho gravou: se sim (ou se a conta ainda não foi lida), junta primeiro e o envio vem depois da mescla
     let junta = !leu; if (leu && !(document.hidden && S.sync !== false && Date.now() - leuEm < 90000)) { const a = await withTimeout(R.estado.get(), 10000); if (!a) throw new Error('sem resposta'); junta = cru(a) !== (visto.estado || ''); }
     if (junta) { saving = again = false; iguais = 0; await pull(); if (S.sync === false && refs) { deve = true; scheduleSave(20000); } return; }
-    const P = parts();
+    const P = parts(), J = {}; for (const k in P) J[k] = JSON.stringify(P[k]);
+    // os outros aparelhos só percebem novidade pelo "estado": se só os outros documentos mudaram (envio refeito, mescla), ele ganha um carimbo novo
+    if (lastSent.estado === J.estado && Object.keys(P).some(k => lastSent[k] !== J[k])) { P.estado.updatedAt = S.st.updatedAt = Math.max(Date.now(), S.st.updatedAt + 1); J.estado = JSON.stringify(P.estado); sujo = true; }
     for (const k in P) {
-      const js = JSON.stringify(P[k]); if (R !== refs) break;
+      const js = J[k]; if (R !== refs) break;
       if (lastSent[k] === js) continue;
       try {
         const cabe = S.cloud ? 700000 : 180000, tx = k === 'estado' && js.length > cabe ? await semFotos(P[k], R) : js, z = tx.length > cabe ? await aperta(tx) : null;

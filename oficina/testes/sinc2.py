@@ -71,7 +71,9 @@ def c_regras():
 def c_marca():
     # o envio do meio falha e é refeito depois que o outro aparelho já leu "estado": ele precisa perceber
     zera(); A = ap('u1'); C = ap('u1'); MODO['falha'] = '/srs'; ev(A, RESP); esp(A, 4); [sinc(C) for _ in range(4)]; ok(ids(C) == [], 'envio pela metade visto pelo outro'); MODO['falha'] = None; sinc(A); sinc(A); sinc(A); esp(A, 2); ok(cards() == ['z1'], 'envio refeito', cards()); [sinc(C) for _ in range(3)]; ok(ids(C) == ['z1'], 'o outro aparelho recebe o que foi reenviado', ids(C)); fecha(A)
-    est(C, 'c'); esp(C, 4); ok(cards() == ['c', 'z1'], 'e não grava por cima', cards()); fecha(C)
+    est(C, 'c'); esp(C, 4); ok(cards() == ['c', 'z1'], 'e não grava por cima', cards())
+    # só a lista de cartões mudou (o carimbo da conta é mais novo que o do aparelho)
+    A = ap('u1'); esp(A, 2); [sinc(C) for _ in range(4)]; ev(A, "s=>{s.S.st.srs.so={s:'rev',i:1,r:1,last:1,d:1}}"); sinc(A); esp(A, 3); [sinc(C) for _ in range(3)]; ok('so' in cards() and 'so' in ids(C), 'mudança só nos cartões também é percebida pelo outro', (cards(), ids(C))); fecha(A, C)
 
 def c_pendura():
     # Firestore sem rede: a gravação fica esperando para sempre. Os envios seguintes não podem parar com ela
