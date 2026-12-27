@@ -18,6 +18,18 @@ function depois(st, ep) {
   return o;
 }
 
+// respostas desfeitas: {i: cartão, t: hora da resposta, s: como o cartão era antes, k, n, m: o mesmo para o domínio, l: hora no histórico}.
+// Sem isso, a resposta desfeita (mais recente) voltaria da conta ou de outro aparelho que já a tinha recebido
+const DESF = 100;
+function semDesfeitas(st, D) {
+  const S = new Map(), M = new Map(), L = new Set(), o = { ...st, srs: { ...st.srs }, mastery: { ...st.mastery } };
+  for (const d of D) { S.set(d.i + '|' + d.t, d); L.add(d.l + '|' + d.i); if (d.k) M.set(d.k + '|' + d.n, d); }
+  const volta = (tab, i, m, k) => { for (let n = 0, d; n <= D.length && tab[i] && (d = m.get(i + '|' + num(tab[i].last))); n++) if (d[k]) tab[i] = d[k]; else delete tab[i]; };
+  for (const d of D) { volta(o.srs, d.i, S, 's'); if (d.k) volta(o.mastery, d.k, M, 'm'); }
+  o.log = (st.log || []).filter(x => x.k !== 'card' || !L.has(x.t + '|' + x.id));
+  return o;
+}
+
 // tempo de estudo: days = soma dos dispositivos; daysDev[dispositivo][dia] = segundos. 'legacy' guarda o que existia antes da sincronização.
 export function ensureDev(st) {
   if (!st.daysDev) { st.daysDev = { legacy: { ...(st.days || {}) } }; }
@@ -53,8 +65,10 @@ export function merge(local, remote) {
   if (!local) return remote;
   let A = { ...local }, B = { ...remote }; // só as listas e tabelas são refeitas; os itens passam como estão (copiar tudo custa caro com milhares de cartões)
   ensureDev(A); ensureDev(B);
+  let desf = null; if (A.desfeito || B.desfeito) { desf = unionBy(A.desfeito, B.desfeito, x => x.i + '|' + x.t).slice(0, DESF); A = semDesfeitas(A, desf); B = semDesfeitas(B, desf); }
   // "Apagar tudo" cria uma nova época: o que é anterior a ela não volta de outro aparelho; o que foi estudado depois, em qualquer um, fica
   if (num(A.epoch) > num(B.epoch)) B = depois(B, num(A.epoch)); else if (num(B.epoch) > num(A.epoch)) A = depois(A, num(B.epoch));
+  if (desf) { const ep = Math.max(num(A.epoch), num(B.epoch)), v = x => x && num(x.last) > ep ? x : null; if (ep) desf = desf.filter(x => x.t > ep).map(x => ({ ...x, s: v(x.s), m: v(x.m) })); }
   const newest = num(A.updatedAt) >= num(B.updatedAt) ? A : B, other = newest === A ? B : A;
   const out = { ...other, ...newest };
   out.created = Math.min(num(A.created) || Infinity, num(B.created) || Infinity);
@@ -92,6 +106,7 @@ export function merge(local, remote) {
   out.quizzes = unionBy(A.quizzes, B.quizzes, x => x.t + '|' + (x.label || x.tema || ''));
   out.challenges = unionBy(A.challenges, B.challenges, x => x.t + '|' + (x.label || ''));
   out.labRuns = unionBy(A.labRuns, B.labRuns, x => x.t + '|' + (x.label || x.id || ''));
+  if (desf) out.desfeito = desf;
   // marcações do atlas 3D: vale o carimbo mais recente de cada acidente
   for (const k of ['acid3d', 'acidOff', 'acidRev']) {
     out[k] = { ...(B[k] || {}) };
