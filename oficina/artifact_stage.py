@@ -28,7 +28,7 @@ cv['pacotes'] = []
 # pacotes pequenos e por assunto: os renders na ordem das fichas (músculos por região, acidentes, vísceras, SN), reduzidos a 640 px; as fotos à parte
 import io
 from PIL import Image
-NR, NF = 9, 9; onde = {}; J = lambda f: json.load(open(f'{R}/data/{f}')); pcs = J('pecas.json'); ordem = [x[k] for g in pcs.values() for x in g.values() for k in ('img', 'ap') if x.get(k)]
+NR, NF = 9, 8; onde = {}; J = lambda f: json.load(open(f'{R}/data/{f}')); pcs = J('pecas.json'); ordem = [x[k] for g in pcs.values() for x in g.values() for k in ('img', 'ap') if x.get(k)]
 todas = list(dict.fromkeys(ordem + [c[k] for c in cv['cards'] for k in ('img', 'img2') if c.get(k)]))
 def bytes_de(p):
     if '/atlas/' not in p: return open(f'{R}/{p}', 'rb').read()
@@ -59,11 +59,11 @@ json.dump(fg, open(f'{OUT}/data/figuras.json', 'w'), ensure_ascii=False, separat
 # peças 3D do Início: num arquivo só
 vt = {i: {'src': open(f"{R}/{x['src']}").read().strip()} for i, x in json.load(open(f'{R}/atlas/vitrine.json')).items()}; os.makedirs(f'{OUT}/atlas', exist_ok=True)
 json.dump(vt, open(f'{OUT}/atlas/vitrine.json', 'w'), separators=(',', ':')); files.append({'as': 'atlas/vitrine.json', 'path': f'{OUT}/atlas/vitrine.json'})
-# resumos da Teoria: de quatro em quatro (o módulo aponta com pk:)
+# resumos da Teoria: de seis em seis (o módulo aponta com pk:)
 MD = json.load(open(f'{R}/data/modules.json')); T = [f for f in files if f['as'].startswith('data/teoria/')]; files = [f for f in files if f not in T]; vai = {}
-for i in range(0, len(T), 4):
-    n = f'data/teoria/pacote{i // 4}.json'; json.dump({os.path.basename(f['as'])[:-5]: open(f['path'], encoding='utf-8').read() for f in T[i:i + 4]}, open(f'{OUT}/{n}', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': n, 'path': f'{OUT}/{n}'})
-    for f in T[i:i + 4]: vai[f['as']] = f"pk:{n}:{os.path.basename(f['as'])[:-5]}"
+for i in range(0, len(T), 6):
+    n = f'data/teoria/pacote{i // 6}.json'; json.dump({os.path.basename(f['as'])[:-5]: open(f['path'], encoding='utf-8').read() for f in T[i:i + 6]}, open(f'{OUT}/{n}', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': n, 'path': f'{OUT}/{n}'})
+    for f in T[i:i + 6]: vai[f['as']] = f"pk:{n}:{os.path.basename(f['as'])[:-5]}"
 for m in MD['mods']:
     if m.get('doc') in vai: m['doc'] = vai[m['doc']]
 json.dump(MD, open(f'{OUT}/data/modules.json', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': 'data/modules.json', 'path': f'{OUT}/data/modules.json'})
