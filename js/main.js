@@ -42,7 +42,7 @@ function paintNav() {
 function letra() { const b = $('#ctaBtn'), l = (((S.me && (S.me.name || S.me.email)) || S.st.name || '').trim()[0] || 'E').toUpperCase(); if (b.textContent !== l) b.textContent = l; }
 // o que já está salvo para usar sem internet
 function semNet() {
-  const g = off && off.guardado; if (!g || !g.essencial) return off ? 'Salvando para usar sem internet…' : ''; if (g.tudo) return 'Pronto para usar sem internet';
+  const g = off && off.guardado; if (!g || !g.essencial) return off ? 'Salvando para usar sem internet…' : ''; if (g.tudo) return 'Pronto para usar sem internet'; if (g.lotou) return 'Textos e cartões prontos para usar sem internet. Falta espaço para o resto.';
   return g.pedido ? `Salvando fotos e Atlas… faltam ${g.mb} MB` : 'Textos e cartões prontos para usar sem internet';
 }
 // conta: quem está usando, onde o progresso fica salvo, aparência e as telas menos usadas
@@ -176,6 +176,8 @@ gres.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') retur
 $('#busBtn').onclick = abreBusca; $('#busX').onclick = fechaBusca;
 addEventListener('keydown', e => { if (e.key === '/' && bus.hidden && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); abreBusca(); } });
 
+// "Pular para o conteúdo": move o foco sem mexer no endereço (o #view levava ao Início)
+$('.skip').onclick = e => { e.preventDefault(); const x = $('#view'); x.focus(); x.scrollIntoView({ block: 'start' }); };
 $('#aiBtn').onclick = async () => (await import('./ai.js')).toggleAI();
 
 // outro aparelho trouxe progresso novo: atualiza as telas de resumo (nunca no meio de uma sessão de cartões ou de uma prova)

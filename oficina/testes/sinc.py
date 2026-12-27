@@ -1,7 +1,7 @@
 """Dois aparelhos com a mesma conta (login do Google simulado): conflito, rede que cai, conta nova, apagar, excluir. Uso: sinc.py [raiz] [porta]"""
 import subprocess, time, json, sys, os, atexit
 from playwright.sync_api import sync_playwright
-R = sys.argv[1] if len(sys.argv) > 1 else os.path.abspath(os.path.dirname(__file__) + '/../..'); P = sys.argv[2] if len(sys.argv) > 2 else '9404'
+R = sys.argv[1] if len(sys.argv) > 1 else os.path.abspath(os.path.dirname(__file__) + '/../..'); P = sys.argv[2] if len(sys.argv) > 2 else '9445'
 s = subprocess.Popen(['python3', '-m', 'http.server', P], cwd=R, stdout=-3, stderr=-3); atexit.register(s.terminate); time.sleep(1); assert s.poll() is None, 'porta ocupada'
 DB = {}; MODO = {'fora': False, 'lento': False, 'falha': None}; ESC = []
 APP = "export const initializeApp=()=>({})"
