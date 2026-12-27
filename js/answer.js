@@ -100,6 +100,7 @@ function compara(T, A, V) {
   }
   // veia ou nervo no lugar de tronco, trato, seio...; "válvula semilunar" no lugar do osso semilunar
   if (falta.length && T.some(t => VN.has(t) && !A.includes(t))) return 'erro';
+  if (sobra.length && cE(T) && !cE(A)) return 'erro'; // "artéria subclávia direita" não é o subclávio
   if (sobra.some(t => TIPOS.has(t)) && !A.some(a => TIPOS.has(a))) return 'erro';
   // "bulbo" não vale por "forame cego do bulbo", nem "fêmur" por "cabeça do fêmur"
   if (T0.n === 1 && A.n > 1 && !sobra.length && V.nomes.has(chave(T0)) && falta.includes(A.find(w => !GERAL.has(w)))) return 'erro';

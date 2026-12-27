@@ -851,3 +851,5 @@ Artéria hepática comum|figado|erro
 Falange distal do 2º dedo (pé)|falange distal do indicador|erro
 Falange distal do indicador|falange distal do 2º dedo|ok
 Cabeça da ulna|extensor ulnar do carpo|erro
+Subclávio|Artéria subclávia direita|erro
+Testículo|veia testicular direita|erro
