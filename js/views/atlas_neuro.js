@@ -249,6 +249,10 @@ export function makeNeuro(ctx, EN) {
     paint(); applySep(); sulG.visible = false; rotulos(); ctx.setCorte({ on: false });
     ctx.applyVis(); ctx.paintSys(); panel(); ctx.v.classList.remove('neuro'); ctx.frame(ctx.visBox(), new THREE.Vector3(0, 0, 1));
   }
+  // a busca pediu uma estrutura com o encéfalo aberto: liga a camada dela; o que não é deste modo sai dele
+  function mostraK(k) {
+    const L = layerOf[k]; if (!L) return false; st.cam.add(L); st.foco = null; if (st.hemi === 'E') st.hemi = 'ambos'; if (L === 'cortex') st.opC = 1; panel(); return true;
+  }
   function goSulco(id) { if (!SUL[id] && SUL['sulco-' + id]) id = 'sulco-' + id; const go = () => { const s = (SUL[id] || []).find(x => x.lado === 'D') || (SUL[id] || [])[0]; if (!s) return toast('Sulco não encontrado'); st.sulcos = true; st.foco = null; if (s.face === 'medial') corteMedial('D'); ctx.applyVis(); panel(); fichaSulco(id, s.lado); const P = sulPts.find(x => x.s === s).P; const b = new THREE.Box3().setFromPoints(P).expandByScalar(25); const dir = new THREE.Vector3(...s.nrm); if (dir.lengthSq() < .1) dir.set(-1, 0, 0); ctx.frame(b, dir.normalize()); }; return st.on ? go() : entrar().then(() => { if (!ctx.saiu()) go(); }); }
 
   // ---------- desafio dos sulcos ----------
@@ -296,5 +300,5 @@ export function makeNeuro(ctx, EN) {
   }
 
   panel();
-  return { st, parar, entrar, sair, goSulco, corteClassico, nomes: () => Object.values(SUL).map(L => L[0]) };
+  return { st, mostra: mostraK, parar, entrar, sair, goSulco, corteClassico, nomes: () => Object.values(SUL).map(L => L[0]) };
 }

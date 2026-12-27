@@ -480,7 +480,8 @@ export async function render(v, arg) {
 
   // ---------- seleção e ficha ----------
   const AMBAR = new THREE.Color('#f2b04a'), CORALC = new THREE.Color(CORAL);
-  let sel = null, selTodo = false; const ray = new THREE.Raycaster(), pr = new THREE.Vector3(); ray.layers.enable(1); const ptr = new THREE.Vector2();
+  let sel = null, selTodo = false, selParte = false; // selParte: a busca pediu uma parte pelo nome (arco da aorta, cabeça longa...)
+  const ray = new THREE.Raycaster(), pr = new THREE.Vector3(); ray.layers.enable(1); const ptr = new THREE.Vector2();
   let lastHit = null;
   // primeira superfície no caminho do raio: caixas em ordem de distância, e só abre os triângulos das que podem ganhar
   function raio(o, d, lista, corta) {
@@ -521,9 +522,9 @@ export async function render(v, arg) {
   // fechar a ficha também desfaz o "ao redor translúcido" que a busca liga
   function fechaFicha() { const x = fx.querySelector('[data-x]'); x ? x.click() : closeFx(); }
   // ossos e discos em série (vértebras, costelas, falanges...): o toque escolhe um só; a busca pelo conjunto, todos
-  const group = m => (byKey[m.userData.k] || []).filter(x => (x.userData.side === m.userData.side || !m.userData.side) && (x.userData.n === m.userData.n || (m === sel && selTodo) || !/^(esq|art)$/.test(m.userData.s)));
-  function select(m, focus, todo = false) {
-    if (acOsso) setAcid(acOsso.antes); sel = m; selTodo = todo; highlight(); if (!m) return closeFx();
+  const group = m => (byKey[m.userData.k] || []).filter(x => (x.userData.side === m.userData.side || !m.userData.side) && (x.userData.n === m.userData.n || (m === sel && selTodo) || !(m === sel && selParte) && !/^(esq|art)$/.test(m.userData.s)));
+  function select(m, focus, todo = false, parte = false) {
+    if (acOsso) setAcid(acOsso.antes); sel = m; selTodo = todo; selParte = parte; highlight(); if (!m) return closeFx();
     if (ghost.size && ghost.has(m.uuid)) { ghost.clear(); const g = new Set(group(m)); for (const x of meshes) if (!g.has(x)) ghost.add(x.uuid); applyVis(); } // com o resto translúcido, a vez passa para a nova estrutura
     showFx(ficha(m.userData)); fx.querySelector('[data-x]').onclick = () => { ghost.clear(); select(null); applyVis(); }; hooks.fichaWire && hooks.fichaWire(fx, m.userData);
     fx.querySelectorAll('[data-acid]').forEach(b => b.onclick = () => goAcid(b.dataset.acid));
@@ -546,7 +547,7 @@ export async function render(v, arg) {
     const ac = (a, n) => `<button data-a="${a}">${ICO[a]}<span>${n}</span></button>`, fato = (t, x) => x ? `<div><dt>${t}</dt><dd>${esc(x)}</dd></div>` : '';
     const func = M ? M.a : s.fun || (r && r.f) || s.loc || (EN && EN.giros[d.k] || {}).d, nerv = M ? M.nv + (M.rz ? ` (${M.rz})` : '') : s.inv;
     const nAc = sel ? acidentesDe(sel).length : 0;
-    return `<button class="btn g s fx-x" data-x>Fechar</button><div><h2 class="nome">${esc(M ? M.n : (s.n || d.n))}</h2><p class="mut" style="font-size:15px;margin-top:4px">${!M && !selTodo && s.n && s.n !== d.n && /^(esq|art)$/.test(d.s) ? esc(d.n) + '. ' : ''}${esc(SYS[d.s][0])}${side ? ', lado ' + side : ''}</p></div>${func ? `<dl class="fatos">${fato(M ? 'Ação' : s.fun || (r && r.f) ? 'Função' : 'Localização', func)}${M ? fato('Inervação', nerv) : ''}</dl>` : ''}
+    return `<button class="btn g s fx-x" data-x>Fechar</button><div><h2 class="nome">${esc(M ? M.n : (s.n || d.n))}</h2><p class="mut" style="font-size:15px;margin-top:4px">${!M && !selTodo && s.n && s.n !== d.n && (selParte || /^(esq|art)$/.test(d.s)) || M && selParte && M.n !== d.n ? esc(d.n) + '. ' : ''}${esc(SYS[d.s][0])}${side ? ', lado ' + side : ''}</p></div>${func ? `<dl class="fatos">${fato(M ? 'Ação' : s.fun || (r && r.f) ? 'Função' : 'Localização', func)}${M ? fato('Inervação', nerv) : ''}</dl>` : ''}
     <div class="ac">${ac('iso', iso ? 'Ver o resto' : 'Isolar')}${ac('hide', 'Ocultar')}${ac('tr', transp.has((byId[d.id] || {}).uuid) ? 'Opaco' : 'Translúcido')}${ac('focus', 'Aproximar')}${nAc ? `<button data-a="acid" class="lac">${ICO.acid}<span>Acidentes ósseos</span><i class="num">${nAc}</i></button>` : ''}</div>
     <details><summary>Ficha completa</summary><div class="kv">${body}</div><button class="btn g s" data-ai style="margin-top:14px">Explicar com o assistente</button></details>`;
   }
@@ -631,17 +632,17 @@ export async function render(v, arg) {
     if (k === 'tronco') return tronco && tronco.entrar();
     if (k.startsWith('acid:')) return goAcid(k.slice(5));
     let nome = ''; if (k.startsWith('malha:')) [, k, nome] = k.split(':');
-    const g = Object.entries(man.groups).find(([, i]) => i.meshes.some(m => m.k === k)); if (!g) return toast('Estrutura não encontrada no modelo'); if (tronco && tronco.st.on) tronco.sair();
+    const g = Object.entries(man.groups).find(([, i]) => i.meshes.some(m => m.k === k)); if (!g) return toast('Estrutura não encontrada no modelo'); if (tronco && tronco.st.on) tronco.sair(); if (neuro && neuro.st.on && !neuro.mostra(k)) neuro.sair();
     const s = g[1].meshes.find(m => m.k === k).s; sysOn[s] = true; paintSys(); await loadGroup(g[0]); if (saiu()) return; region = ''; $('#a3reg', v).value = ''; paintSys(); applyVis();
-    const list = (byKey[k] || []).filter(x => !nome || x.userData.n === nome); iso = null; acSel = null; setAcid(false); for (const x of list) { hidden.delete(x.uuid); transp.delete(x.uuid); }
+    const list = (byKey[k] || []).filter(x => !nome || x.userData.n === nome); iso = null; acSel = null; setAcid(false); if (corte.st.on && !list.some(x => corte.keeps(x.geometry.boundingBox.getCenter(vz).applyMatrix4(x.matrixWorld)))) tiraCorte(); for (const x of list) { hidden.delete(x.uuid); transp.delete(x.uuid); }
     const big = a => a.slice().sort((x, y) => y.geometry.boundingSphere.radius - x.geometry.boundingSphere.radius)[0];
     const b0 = big(list); const right = b0 && b0.userData.side ? list.filter(x => x.userData.side === 'D') : [];
     const m = right.length ? big(right) : b0;
     if (m) {
-      sel = m; selTodo = !nome; const g = new Set((nome ? right.length ? right : list : group(m)).map(x => x.uuid)); ghost.clear();
+      sel = m; selTodo = !nome; selParte = !!nome; const g = new Set((nome ? right.length ? right : list : group(m)).map(x => x.uuid)); ghost.clear();
       // deixa translúcido o que cobre a estrutura, para ela aparecer mesmo se for profunda
       for (const x of meshes) if (!g.has(x.uuid)) ghost.add(x.uuid);
-      applyVis(); select(m, true, !nome);
+      applyVis(); select(m, true, !nome, !!nome);
     }
   }
 
@@ -835,8 +836,8 @@ export async function render(v, arg) {
     const cobre = x => { livre.set(p.clone().addScaledVector(x, a.r * .6 + 1.5), x); livre.far = 260; return livre.intersectObject(bm, false).length; };
     const v = C.find(x => !cobre(x)) || c0; return [v.x, v.y, v.z]; }
   async function goAcid(id) {
-    soCorpo(); const a = acPos()[id]; sysOn.esq = true; sysOn.art = true; await loadGroup('esqueleto'); region = ''; $('#a3reg', v).value = ''; paintSys();
-    if (saiu()) return; acSel = id; setAcid(true); ghost.clear(); hidden.clear(); transp.clear(); iso = null;
+    if (!LA[id]) return toast('Acidente ósseo não encontrado'); soCorpo(); const a = acPos()[id]; sysOn.esq = true; sysOn.art = true; await loadGroup('esqueleto'); region = ''; $('#a3reg', v).value = ''; paintSys();
+    if (saiu()) return; if (corte.st.on && a && !corte.keeps(vz.set(...a.p))) tiraCorte(); acSel = id; setAcid(true); ghost.clear(); hidden.clear(); transp.clear(); iso = null;
     if (a && byId[a.m]) { const keep = new Set((byKey[byId[a.m].userData.k] || []).filter(x => x.userData.side === byId[a.m].userData.side || !x.userData.side).map(x => x.uuid)); for (const x of meshes) if (!keep.has(x.uuid)) ghost.add(x.uuid); }
     applyVis(); showAcid(id, true);
   }
@@ -916,7 +917,7 @@ export async function render(v, arg) {
   }
 
   // ---------- cortes e modo neuroanatomia ----------
-  ctx = { saiu, scene, renderer, cam, meshes, byKey, byId, req, hooks, labels, highlight, select, showFx, closeFx, applyVis, paintSys, loadGroup, frame, visBox, sysOn, side, neu, painel, host, v, st, paintRank,
+  ctx = { goKey, saiu, scene, renderer, cam, meshes, byKey, byId, req, hooks, labels, highlight, select, showFx, closeFx, applyVis, paintSys, loadGroup, frame, visBox, sysOn, side, neu, painel, host, v, st, paintRank,
     veste, setRegion: r => { if (ghost.size) { fechaFicha(); ghost.clear(); } region = r; $('#a3reg', v).value = r; }, setCorte };
   const lblName = m => m.userData.s === 'mus' && mu.m.find(x => x.id === m.userData.k) ? 'M. ' + mu.m.find(x => x.id === m.userData.k).n : m.userData.n.replace(/\s*\([^)]*\)/g, '');
   ctx.onCaps = list => labels('corte', $('#cutLab', v).checked ? list.slice().sort((a, b) => b.area - a.area).slice(0, 45).map(c => ({ p: c.p, t: lblName(c.mesh), cls: 'cut', onCut: true, pri: 1 + Math.min(.9, c.area / 5e4), test: () => c.mesh.visible, onClick: () => select(c.mesh, false) })) : []);
@@ -931,6 +932,7 @@ export async function render(v, arg) {
     if (ax) { const [a, b] = axisRange(ax); const r = $('#cutPos', v); r.min = Math.floor(Math.min(a, corte.st.pos) - 1); r.max = Math.ceil(Math.max(b, corte.st.pos) + 1); r.value = corte.st.pos; }
     if (o.on && look) lookCut();
   }
+  const tiraCorte = () => { if (neuro) neuro.st.corte = null; setCorte({ on: false }); }; // a busca não pode levar a uma peça que o corte escondeu
   // olha a face cortada de frente (no corte horizontal visto de cima, a frente do corpo fica para cima na tela)
   function lookCut() { const d = corte.faceDir(); if (Math.abs(d.y) > .9) d.z = d.y > 0 ? -.001 : .001; const cb = new THREE.Box3(); for (const c of corte.capG.children) { c.geometry.computeBoundingBox(); cb.union(c.geometry.boundingBox); } frame(cb.isEmpty() ? visBox() : cb.expandByScalar(10), d.normalize()); }
   $('#cutAx', v).onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const ax = b.dataset.v; if (neuro) neuro.st.corte = null; if (!ax) return setCorte({ on: false }); const [a, c] = axisRange(ax); setCorte({ on: true, eixo: ax, pos: (a + c) / 2, manter: -1 }, true); };
