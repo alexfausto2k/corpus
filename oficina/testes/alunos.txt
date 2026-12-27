@@ -1,0 +1,582 @@
+Bexiga|bexiga urinaria|ok
+Músculo constritor inferior da faringe|constritor inferior|quase
+Músculo constritor inferior da faringe|constritor inferior da faringe|ok
+Músculo constritor inferior da faringe|constrictor inferior da faringe|ok
+10ª costela|decima costela|ok
+10ª costela|costela 10|ok
+10ª costela|10 costela|ok
+10ª costela|costela X|ok
+10ª costela|11 costela|erro
+10ª costela|costela|quase
+Omo-hióideo|omohioideo|ok
+Omo-hióideo|omo hioideo|ok
+Omo-hióideo|omohioide|ok
+Omo-hióideo|musculo omo-hioideo|ok
+Glúteo máximo|gluteo maximo|ok
+Glúteo máximo|gluteo maior|ok
+Glúteo máximo|gluteo medio|erro
+Glúteo mínimo|gluteo menor|ok
+Glúteo máximo|gluteo mínimo|erro
+Seio da aorta|seio aortico|ok
+Seio da aorta|seio de valsalva|ok
+Uretra esponjosa|uretra peniana|ok
+Uretra esponjosa|uretra membranosa|erro
+Semitendíneo|semitendinoso|ok
+Semitendíneo|semimembranoso|erro
+Semimembranáceo|semimembranoso|ok
+Semimembranáceo|semitendinoso|erro
+Semilunar|lunato|ok
+Semilunar|osso semilunar|ok
+Semilunar|valvula semilunar|erro
+Hamato|hamulo do hamato|erro
+Hamato|unciforme|ok
+Capitato|capitato|ok
+Capitato|grande osso|ok
+Trapezoide|trapezio|erro
+Grácil|gracil|ok
+Grácil|graçil|ok
+Risório|risorio|ok
+Atlas (C1)|vertebra c1|ok
+Vértebra T1|t1|ok
+Vértebra T1|c7|erro
+Vértebra T1|primeira vertebra toracica|ok
+Vértebra L2|segunda lombar|ok
+Vértebra L2|2 vertebra lombar|ok
+Escama do temporal|parte escamosa do temporal|ok
+Escama do temporal|escama do osso temporal|ok
+Escama do temporal|parte petrosa do temporal|erro
+Crista etmoidal (crista galli)|crista galli|ok
+Crista etmoidal (crista galli)|crista gali|ok
+Recesso faríngeo|fossa de rosenmuller|ok
+Recesso faríngeo|recesso faringeo|ok
+Ligamento inguinal|ligamento de poupart|ok
+Ligamento inguinal|lig inguinal|ok
+Prega vestibular|falsa corda vocal|ok
+Prega vocal|corda vocal|ok
+Prega vocal|corda vocal verdadeira|ok
+Prega vestibular|prega vocal|erro
+Artéria vesical superior|a. vesical sup|ok
+Artéria vesical superior|arteria vesical|quase
+Tronco celíaco|tronco celiaco|ok
+Tronco celíaco|arteria celiaca|ok
+Tronco celíaco|celiaco|ok|quase
+Processo estiloide|estiloide|ok|quase
+Processo estiloide|apofise estiloide|ok
+Processo mastoide|mastoide|ok|quase
+Processo mastoide|mastóide|ok|quase
+Veias pulmonares|veia pulmonar|ok
+Veias pulmonares|arteria pulmonar|erro
+Artéria pulmonar esquerda|a. pulmonar esq|ok
+Artéria pulmonar esquerda|arteria pulmonar|quase
+Artéria pulmonar esquerda|arteria pulmonar direita|erro
+Artéria pulmonar esquerda|veia pulmonar esquerda|erro
+Trabéculas cárneas|trabecula carnea|ok
+Trabéculas cárneas|trabeculas carneas|ok
+Prócero|procero|ok
+Escavação retouterina|fundo de saco de douglas|ok
+Escavação retouterina|fundo de saco de Douglas (retouterino)|ok
+Escavação retouterina|saco de douglas|ok
+Escavação retouterina|escavacao vesicouterina|erro
+Escavação retouterina|recesso retouterino|ok
+Escavação retouterina|bolsa retouterina|ok
+Dente do áxis|processo odontoide|ok
+Dente do áxis|dente do axis|ok
+Dente do áxis|axis|erro|quase
+Quadrado do lombo|quadrado lombar|ok
+Quadrado do lombo|quadrado femoral|erro
+Quadríceps femoral|quadriceps|ok|quase
+Reto femoral|reto da coxa|ok
+Adutor longo|adutor longo da coxa|ok|quase
+Artéria tarsal lateral|a tarsal lateral|ok
+Processo caudado|processo caudado|ok
+Falange distal do dedo mínimo|falange distal do quinto dedo|ok
+Falange distal do dedo mínimo|falange distal do 5o dedo|ok
+Falange distal do dedo mínimo|falange distal 5 dedo|ok
+Falange proximal do 2º dedo (pé)|falange proximal do segundo dedo|ok
+Falange proximal do 2º dedo (pé)|falange proximal do indicador|erro|quase|ok
+Falange distal do hálux (pé)|falange distal do 1 dedo|ok
+Falange proximal do polegar|falange proximal do primeiro dedo|ok
+Canal pilórico|canal do piloro|ok
+Antro pilórico|antro do piloro|ok
+Antro pilórico|antro|quase
+Antro pilórico|canal pilorico|erro
+Fundo gástrico|fundo do estomago|ok
+Corpo gástrico|corpo do estomago|ok
+Pregas gástricas|rugas gastricas|ok
+Pregas gástricas|rugas|erro|quase
+Incisura cárdica|incisura cardica|ok
+Incisura cárdica|incisura cardiaca|erro|quase|ok
+Óstio cárdico|cardia|ok
+Globo pálido|globo palido|ok
+Corpo geniculado lateral|geniculado lateral|ok|quase
+Corpo geniculado lateral|corpo geniculado medial|erro
+Plexo corioide do ventrículo lateral|plexo coroide do ventriculo lateral|ok
+Plexo corioide do ventrículo lateral|plexo coroide|quase
+Processo condilar|condilo da mandibula|ok|quase|erro
+Processo condilar|processo coronoide|erro
+Pisiforme|psiforme|ok
+Artéria cólica direita|a. colica direita|ok
+Artéria cólica direita|a. colica media|erro
+Artéria cólica direita|arteria colica esquerda|erro
+Artéria mesentérica inferior|ami|ok
+Artéria mesentérica inferior|ams|erro
+Artéria mesentérica superior|mesenterica superior|ok|quase
+Ducto deferente|canal deferente|ok
+Ducto deferente|vaso deferente|ok
+Corpo cavernoso|corpo esponjoso|erro
+Válvula semilunar direita (valva pulmonar)|valvula semilunar direita|ok
+Válvula semilunar direita (valva pulmonar)|valva semilunar direita|ok
+Artéria pancreaticoduodenal inferior anterior|arteria pancreatico-duodenal inferior anterior|ok
+Artéria pancreaticoduodenal inferior anterior|arteria pancreatico duodenal inferior anterior|ok
+Artéria pancreaticoduodenal inferior anterior|arteria pancreaticoduodenal superior anterior|erro
+Glândula submandibular|submandibular|ok|quase
+Glândula submandibular|glandula submaxilar|ok
+Glândula parótida|parotida|ok
+Artéria braquial profunda|arteria profunda do braco|ok
+Artéria femoral profunda|arteria profunda da coxa|ok
+Artéria femoral profunda|arteria femoral|quase|erro
+Artéria femoral|arteria femoral superficial|ok|quase
+Tubérculo intercondilar medial|espinha tibial medial|ok
+Tubérculo intercondilar medial|tuberculo intercondilar lateral|erro
+Crista intertrocantérica|linha intertrocanterica|erro
+Linha intertrocantérica|crista intertrocanterica|erro
+Forame isquiático maior|incisura isquiatica maior|erro
+Incisura isquiática maior|chanfradura isquiatica maior|ok
+Incisura isquiática menor|incisura isquiatica maior|erro
+Tuberosidade isquiática|tuber isquiatico|ok
+Túber isquiático|tuberosidade isquiatica|ok
+Túber isquiático|tuberosidade do isquio|ok
+Túber isquiático|espinha isquiatica|erro
+Espinha ilíaca anterossuperior (EIAS)|eias|ok
+Espinha ilíaca anterossuperior|EIAS|ok
+Espinha ilíaca anterossuperior|espinha iliaca antero-superior|ok
+Espinha ilíaca anterossuperior|espinha iliaca antero superior|ok
+Espinha ilíaca anterossuperior|espinha iliaca anterosuperior|ok
+Espinha ilíaca anterossuperior|espinha iliaca anteroinferior|erro
+Espinha ilíaca anterossuperior|espinha iliaca antero inferior|erro
+Espinha ilíaca anterossuperior|EIAI|erro
+Espinha ilíaca posterossuperior|espinha iliaca anterossuperior|erro
+Espinha ilíaca posterossuperior|espinha iliaca postero-superior|ok
+Forame zigomaticofacial|forame zigomatico facial|ok
+Artéria circunflexa femoral medial|circunflexa medial da coxa|ok|quase
+Artéria circunflexa femoral medial|arteria circunflexa medial do femur|ok
+Artéria circunflexa femoral medial|arteria circunflexa femoral lateral|erro
+Artéria circunflexa anterior do úmero|arteria circunflexa umeral anterior|ok
+Artéria circunflexa anterior do úmero|circunflexa posterior do umero|erro
+Veia intermédia do cotovelo|veia mediana cubital|ok
+Veia intermédia do cotovelo|veia cubital mediana|ok
+Veia intermédia do cotovelo|veia mediana do cotovelo|ok
+Veia renal direita|veia renal|quase
+Veia renal direita|veia renal esquerda|erro
+Veia ázigo|azigos|ok
+Veia ázigo|veia hemiazigo|erro
+Veia ázigo|azigo|ok|quase
+Artéria coronária direita|coronaria direita|ok
+Artéria coronária direita|ACD|ok
+Artéria coronária direita|CD|ok
+Artéria coronária esquerda|coronaria direita|erro
+Ramo marginal direito|marginal direita|ok|quase
+Ramo marginal direito|arteria marginal direita|ok
+Forame interventricular|forame de monro|ok
+Forame interventricular|septo interventricular|erro
+Aqueduto do mesencéfalo|aqueduto cerebral|ok
+Aqueduto do mesencéfalo|aqueduto de sylvius|ok
+Tronco do corpo caloso|corpo do corpo caloso|ok
+Tronco do corpo caloso|esplenio do corpo caloso|erro
+Tronco do corpo caloso|corpo caloso|quase
+Esplênio do corpo caloso|joelho do corpo caloso|erro
+Fascículo cuneiforme|cuneiforme|ok|quase|erro
+Fascículo cuneiforme|fasciculo gracil|erro
+Pedúnculo cerebelar inferior|pedunculo cerebelar superior|erro
+Colículo inferior|coliculo superior|erro
+Colículo inferior|tuberculo quadrigemeo inferior|ok|erro
+Artéria cerebral média|acm|ok
+Artéria cerebral média|arteria silviana|ok
+Artéria cerebral anterior|arteria cerebral media|erro
+Artéria comunicante posterior|comunicante anterior|erro
+Pelve renal|bacinete|ok
+Pelve renal|pelve do rim|ok
+Pelve renal|pelvis renal|ok
+Seio renal|pelve renal|erro
+Pirâmide renal|piramide de malpighi|ok|erro
+Coluna renal|coluna de bertin|ok
+Glomérulo|glomerulo|ok
+Trígono vesical|trigono da bexiga|ok
+Trígono da bexiga|trigono vesical|ok
+Glande do pênis|glande|quase|ok
+Escroto|saco escrotal|ok
+Epidídimo|epididimo|ok
+Testículo|testiculo|ok
+Testículo|testiculos|ok
+Colo do útero|cervix|ok
+Colo do útero|colo uterino|ok
+Colo do útero|cervice|ok
+Colo do útero|cervix uterina|ok
+Colo do fêmur|colo femoral|ok
+Cabeça do fêmur|cabeça femoral|ok
+Cabeça do fêmur|cabeça do umero|erro
+Cabeça do rádio|cabeça radial|ok
+Cabeça da fíbula|cabeça do peronio|ok
+Tuba uterina|trompa uterina|ok
+Tuba auditiva|trompa de eustaquio|ok
+Tuba auditiva|tuba de eustaquio|ok
+Óstio faríngeo da tuba auditiva|ostio da tuba auditiva|quase|ok
+Tórus tubário|torus tubario|ok
+Tórus tubário|toro tubario|ok
+Papila maior do duodeno|papila duodenal maior|ok
+Papila maior do duodeno|papila de vater|ok
+Papila maior do duodeno|ampola de vater|ok|quase|erro
+Papila maior do duodeno|papila menor do duodeno|erro
+Ducto colédoco|coledoco|ok|quase
+Ducto cístico|canal cistico|ok
+Ducto pancreático|ducto de wirsung|ok
+Ducto pancreático principal|ducto de wirsung|ok|quase
+Ducto hepático comum|canal hepatico comum|ok
+Vesícula biliar|vesicula|quase
+Flexura direita do colo (hepática)|angulo hepatico do colon|ok
+Flexura direita do colo (hepática)|flexura hepatica|ok
+Flexura direita do colo (hepática)|flexura esplenica|erro
+Flexura direita do colo (hepática)|flexura hepatica do colon|ok
+Flexura direita do colo (hepática)|flexura colica direita|ok
+Colo sigmoide|colon sigmoide|ok
+Colo sigmoide|sigmoide|ok|quase
+Colo sigmoide|cólon sigmóideo|ok
+Colo transverso|colon transverso|ok
+Colo ascendente|colon descendente|erro
+Haustros|haustracoes|ok
+Haustros do colo|haustras|ok|quase
+Tênia do colo|tenias|ok|quase
+Apêndice vermiforme|apendice cecal|ok
+Apêndice vermiforme|apendice|quase|ok
+Apêndice omental (epiploico)|apendice epiploico|ok
+Omento maior|grande omento|ok
+Omento maior|epiplon maior|ok
+Omento menor|pequeno omento|ok
+Omento menor|omento maior|erro
+Mesentério|mesenterio|ok
+Baço|baco|ok
+Fígado|figado|ok
+Lobo direito do fígado|lobo hepatico direito|ok
+Lobo direito do fígado|lobo direito|quase|ok
+Lobo caudado|lobo quadrado|erro
+Valva atrioventricular esquerda (mitral)|mitral|ok
+Valva atrioventricular esquerda (mitral)|valva mitral|ok
+Valva atrioventricular esquerda (mitral)|bicuspide|ok
+Valva atrioventricular esquerda (mitral)|valvula mitral|ok
+Valva atrioventricular esquerda (mitral)|tricuspide|erro
+Valva atrioventricular direita (tricúspide)|tricuspide|ok
+Valva da aorta|valva aortica|ok
+Valva da aorta|valvula aortica|ok
+Valva do tronco pulmonar|valva pulmonar|ok
+Aurícula direita|auriculeta direita|ok
+Aurícula direita|apendice atrial direito|ok
+Aurícula direita|orelha direita|erro|quase|ok
+Aurícula direita|atrio direito|erro
+Veia cava superior|cava superior|ok|quase
+Arco da aorta|arco aortico|ok
+Arco da aorta|croça da aorta|ok
+Arco da aorta|cajado aortico|ok
+Aorta ascendente|parte ascendente da aorta|ok
+Aorta descendente|aorta ascendente|erro
+Tronco braquiocefálico|arteria inominada|ok
+Tronco braquiocefálico|arteria braquiocefalica|ok
+Tronco braquiocefálico|veia braquiocefalica|erro
+Veia braquiocefálica direita|tronco braquiocefalico|erro
+Tronco pulmonar|arteria pulmonar|erro|quase|ok
+Sulco coronário|sulco atrioventricular|ok
+Septo interatrial|septo interventricular|erro
+Nervo frênico|frenico|ok|quase
+Nervo sural|n. sural|ok
+Nervo isquiático|ciatico|ok
+Nervo isquiático|nervo ciático|ok
+Nervo fibular comum|nervo peroneal comum|ok
+Nervo fibular comum|nervo fibular profundo|erro
+Nervo laríngeo recorrente|nervo recorrente laringeo|ok
+Nervo laríngeo recorrente|nervo laringeo inferior|ok|quase|erro
+Nervo musculocutâneo|musculo cutaneo|ok|erro
+Nervo musculocutâneo|nervo musculo cutaneo|ok
+Nervo mediano|mediano|ok|quase
+Nervo ulnar|cubital|quase|ok
+Nervo ulnar|nervo cubital|ok
+Nervo cutâneo lateral do antebraço|cutaneo antebraquial lateral|ok|quase|erro
+Nervo cutâneo femoral lateral|nervo cutaneo lateral da coxa|ok
+Nervo trigêmeo (V)|trigemeo|ok
+Nervo trigêmeo (V)|quinto par|ok
+Nervo trigêmeo (V)|nc v|ok
+Nervo trigêmeo (V)|V par craniano|ok
+Nervo trigêmeo (V)|nervo craniano V|ok
+Nervo facial (VII)|vii par|ok
+Nervo facial (VII)|setimo par craniano|ok
+Nervo facial (VII)|sexto par craniano|erro
+Nervo abducente (VI)|abducens|ok
+Nervo abducente (VI)|motor ocular externo|ok|erro
+Nervo oculomotor (III)|motor ocular comum|ok|erro
+Nervo oculomotor (III)|oculo motor|ok
+Nervo vestibulococlear (VIII)|auditivo|ok|erro
+Nervo vestibulococlear (VIII)|vestibulo coclear|ok
+Nervo troclear (IV)|patetico|ok
+Quiasma óptico|quiasma otico|ok
+Nervo óptico (II)|nervo otico|ok
+Trato óptico|nervo optico|erro
+Bulbo olfatório|bulbo olfativo|ok
+Hipófise|glandula pituitaria|ok
+Hipófise|pituitaria|ok
+Glândula pineal|epifise|ok|erro
+Glândula pineal|corpo pineal|ok
+Hipocampo|hipocampo|ok
+Corpo amigdaloide|amigdala|ok
+Tonsila do cerebelo|amigdala cerebelar|ok
+Tonsila do cerebelo|tonsila cerebelar|ok
+Tonsila palatina|amigdala|ok|quase
+Vérmis|vermis cerebelar|ok|quase
+Bulbo (medula oblonga)|bulbo|ok
+Bulbo (medula oblonga)|bulbo raquidiano|ok
+Medula espinal|medula espinhal|ok
+Medula espinal|bulbo|erro
+Cone medular|cone medular|ok
+Cauda equina|cauda eqüina|ok
+Dura-máter|dura mater|ok
+Dura-máter|duramater|ok
+Aracnoide-máter|aracnoide|ok|quase
+Pia-máter|pia mater|ok
+Foice do cérebro|foice cerebral|ok
+Tentório do cerebelo|tenda do cerebelo|ok
+Seio sagital superior|seio longitudinal superior|ok
+Seio sagital superior|seio sagital inferior|erro
+Confluência dos seios|torcula de herofilo|ok|erro
+Sulco calcarino|fissura calcarina|ok
+Fossa rombóide|fossa romboide|ok
+Polígono de Willis|circulo arterial do cerebro|ok|erro
+Círculo arterial do cérebro|poligono de willis|ok
+Substância negra|substancia nigra|ok
+Núcleo caudado|caudado|quase|ok
+Núcleo lentiforme|nucleo lenticular|ok
+Fórnice|fornix|ok
+Fórnice|trigono|erro
+Ínsula|lobo da insula|ok
+Septo pelúcido|septo pelucido|ok
+Patela|rotula|ok
+Fíbula|peroneo|ok|erro
+Fíbula|perônio|ok
+Escápula|omoplata|ok
+Clavícula|clavicula|ok
+Úmero|humero|ok
+Rádio|osso radio|ok
+Osso do quadril|osso iliaco|ok
+Osso do quadril|osso coxal|ok
+Osso do quadril|coxal|ok
+Osso do quadril|iliaco|ok|erro
+Ílio|ilíaco|erro|quase|ok
+Ílio|ilium|ok
+Púbis|pube|ok
+Calcâneo|calcaneo|ok
+Calcâneo|calcanhar|erro|quase|ok
+Tálus|talo|ok
+Tálus|astragalo|ok
+Navicular|escafoide|erro|ok
+Cuneiforme medial|primeiro cuneiforme|ok|erro
+Cuneiforme intermédio|cuneiforme medio|ok
+Hioide|osso hioide|ok
+Hioide|hioides|ok
+Vômer|vomer|ok
+Zigomático|osso malar|ok
+Osso zigomático|malar|ok
+Maxila|maxilar superior|ok|erro
+Mandíbula|maxilar inferior|ok|erro
+Osso esfenoide|esfenoide|ok
+Osso temporal|temporal|ok|quase
+Osso temporal|musculo temporal|erro
+Sela turca|sela turcica|ok
+Sela turca|sela túrcica|ok
+Fossa hipofisial|sela turca|ok|erro
+Fossa hipofisial|fossa hipofisaria|ok
+Forame magno|foramen magno|ok
+Forame magno|forame occipital magno|ok|quase
+Forame estilomastóideo|forame estilo-mastoideo|ok
+Forame oval|forame redondo|erro
+Forame espinhoso|forame oval|erro
+Meato acústico interno|conduto auditivo interno|ok
+Meato acústico interno|meato acustico externo|erro
+Bigorna|bigorna|ok
+Janela oval|janela do vestibulo|ok
+Janela da cóclea|janela redonda|ok
+Membrana timpânica|timpano|ok
+Cóclea|caracol|ok|erro
+Orelha externa|ouvido externo|ok
+Pavilhão auricular|orelha|quase|ok|erro
+Esternocleidomastóideo|esternocleidomastoideu|ok
+Esternocleidomastóideo|esterno cleido mastoideo|ok
+Esternocleidomastóideo|externocleidomastoideo|ok
+Bíceps braquial|biceps|quase
+Bíceps braquial|bicipite braquial|ok
+Bíceps femoral|biceps braquial|erro
+Tríceps braquial|triceps|quase
+Tríceps sural|triceps sural|ok
+Gastrocnêmio|gastrocnemio|ok
+Gastrocnêmio|gemeos|ok
+Gastrocnêmio, cabeça medial|gastrocnemio medial|ok
+Gastrocnêmio, cabeça medial|gemeo medial|ok
+Gastrocnêmio, cabeça medial|gastrocnemio|quase
+Gastrocnêmio, cabeça medial|gastrocnemio lateral|erro
+Sóleo|soleo|ok
+Sóleo|solear|ok
+Vasto intermédio|vasto intermediario|ok
+Vasto intermédio|vasto medial|erro
+Vasto lateral|vasto externo|ok
+Vasto medial|vasto interno|ok
+Extensor longo do hálux|extensor longo do dedao|ok
+Extensor longo do hálux|extensor longo do 1 dedo|ok
+Extensor longo do hálux|extensor longo dos dedos|erro
+Flexor superficial dos dedos|flexor superficial|quase
+Flexor superficial dos dedos|flexor comum superficial dos dedos|quase|ok
+Flexor superficial dos dedos|flexor digital superficial|ok
+Flexor profundo dos dedos|flexor superficial dos dedos|erro
+Extensor dos dedos|extensor comum dos dedos|ok
+Extensor radial longo do carpo|extensor longo radial do carpo|ok
+Extensor radial longo do carpo|extensor radial curto do carpo|erro
+Abdutor do polegar|adutor do polegar|erro
+Adutor do polegar|abdutor curto do polegar|erro
+Redondo maior|teres maior|ok
+Redondo menor|teres menor|ok
+Serrátil anterior|serratil anterior|ok
+Serrátil anterior|serrátio anterior|ok
+Serrátil anterior|serratil maior|ok|erro
+Romboide maior|romboide menor|erro
+Latíssimo do dorso|latissimo|quase|ok
+Oblíquo externo do abdome|obliquo externo|ok|quase
+Oblíquo externo do abdome|obliquo maior do abdome|ok|erro
+Oblíquo externo do abdome|obliquo interno|erro
+Transverso do abdome|transverso abdominal|ok
+Reto do abdome|reto abdominal|ok
+Eretor da espinha|paravertebrais|erro|ok
+Longuíssimo do tórax|longissimo do torax|ok
+Longuíssimo do tórax|longuissimo toracico|ok
+Iliocostal do lombo|iliocostal lombar|ok
+Iliopsoas|ileopsoas|ok
+Ilíaco|iliaco|ok
+Psoas maior|grande psoas|ok
+Tensor da fáscia lata|tensor da fascia lata|ok
+Pectíneo|pectineo|ok
+Masseter|masseter|ok
+Masseter|maseter|ok
+Orbicular da boca|orbicular dos labios|ok
+Orbicular do olho|orbicular dos olhos|ok
+Zigomático maior|grande zigomatico|ok
+Levantador do ânus|elevador do anus|ok
+Levantador do véu palatino|elevador do veu palatino|ok
+Diafragma|diafragma|ok
+Traqueia|traqueia|ok
+Brônquio principal direito|bronquio principal|quase
+Brônquio principal direito|bronquio fonte direito|ok
+Brônquio principal direito|bronquio direito|quase|ok
+Carina da traqueia|carina|ok|quase
+Cartilagem cricoide|cricoide|ok|quase
+Cartilagem cricoide|cartilagem cricoidea|ok
+Cartilagem tireoide|glandula tireoide|erro
+Glândula tireoide|cartilagem tireoide|erro
+Glândula tireoide|tireoide|ok|quase
+Epiglote|epiglote|ok
+Concha nasal inferior|corneto inferior|ok
+Concha nasal inferior|concha inferior|ok|quase
+Concha nasal inferior|concha nasal media|erro
+Palato mole|veu palatino|ok
+Palato duro|palato mole|erro
+Hilo do pulmão|hilo pulmonar|ok
+Fissura oblíqua|fissura horizontal|erro
+Fissura oblíqua|cisura obliqua|ok
+Fissura horizontal|cissura horizontal|ok
+Lobo superior|lobo inferior|erro
+Lobo superior|lobo superior do pulmao direito|quase|ok
+Língula|lingua|erro
+Língua|lingula|erro
+Ligamento da patela|tendao patelar|ok
+Ligamento da patela|ligamento patelar|ok
+Menisco medial|menisco lateral|erro
+Tendão do calcâneo|tendao de aquiles|ok
+Tendão do calcâneo|tendao calcaneo|ok
+Maléolo lateral|maleolo medial|erro
+Maléolo lateral|maleolo externo|ok|quase
+Artéria tibial anterior|a. tibial ant.|ok
+Artéria dorsal do pé|arteria pediosa|ok
+Artéria dorsal do pé|pediosa|ok
+Veia safena magna|safena magna|ok|quase
+Veia safena magna|grande safena|ok|quase
+Veia safena parva|safena magna|erro
+Veia safena parva|pequena safena|ok|quase
+Artéria subclávia|subclavia|ok|quase
+Artéria subclávia|subclavea|ok|quase
+Veia jugular interna|jugular interna|ok
+Veia jugular interna|jugular externa|erro
+Artéria torácica interna|mamaria interna|ok
+Artéria gastro-omental direita|arteria gastroepiploica direita|ok
+Artéria gastromental direita|arteria gastroepiploica direita|ok
+Artéria gástrica esquerda|arteria coronaria estomaquica|ok|erro
+Artéria gástrica esquerda|arteria gastrica direita|erro
+Artéria esplênica|arteria lienal|ok
+Veia esplênica|veia lienal|ok
+Veia porta|veia porta do figado|ok
+Veia porta|veia porta hepatica|ok
+Veia porta do fígado|veia porta|ok|quase
+Artéria hepática própria|arteria hepatica comum|erro
+Artéria gonadal direita|arteria testicular direita|ok|quase
+Artéria axilar|artéria braquial|erro
+Glândula suprarrenal|adrenal|ok
+Glândula suprarrenal|supra-renal|ok
+Glândula suprarrenal|glandula supra renal|ok
+Processo xifoide|apendice xifoide|ok
+Processo xifoide|xifoide|ok|quase
+Ângulo do esterno|angulo de louis|ok
+Ângulo do esterno|angulo esternal|ok
+Processo espinhoso|processo transverso|erro
+Forame vertebral|forame intervertebral|erro
+Forame intervertebral|forame vertebral|erro
+Sacro|osso sacro|ok
+Cóccix|coccix|ok
+Cóccix|coccyx|ok
+Cóccix|cocix|ok
+Acrômio|acromio|ok
+Processo coracoide|coracoide|ok|quase
+Cavidade glenoidal|fossa glenoide|ok|erro
+Cavidade glenoidal|cavidade glenoide|ok
+Olécrano|olecrano|ok
+Sulco intertubercular|goteira bicipital|ok|erro
+Sulco intertubercular|sulco bicipital|ok
+Capítulo do úmero|capitulo|ok|quase
+Capítulo do úmero|condilo do umero|erro|quase|ok
+Acetábulo|acetabulo|ok
+Forame obturado|forame obturador|ok
+Sínfise púbica|sinfise pubiana|ok
+Trocanter maior|grande trocanter|ok
+Trocanter menor|pequeno trocanter|ok
+Linha áspera|linha aspera|ok
+Tuberosidade da tíbia|tuberosidade anterior da tibia|ok|quase
+Tuberosidade da tíbia|tuberosidade tibial|ok
+Tubérculo de Gerdy (tubérculo do trato iliotibial)|tuberculo de gerdy|ok
+Tubérculo de Gerdy (tubérculo do trato iliotibial)|gerdy|ok|quase
+Forame cego (do bulbo)|bulbo|erro
+Forame cego (do bulbo)|medula oblonga|erro
+Forame cego (do crânio)|cranio|erro|quase
+Forame cego (do bulbo)|forame cego|ok
+Nervo dorsal do pênis (ou do clitóris)|clitoris|erro|quase
+Nervo dorsal do pênis (ou do clitóris)|penis|erro|quase
+Nervo dorsal do pênis (ou do clitóris)|nervo dorsal do clitoris|ok
+Nervo dorsal do pênis (ou do clitóris)|nervo dorsal do penis|ok
+Ligamento umbilical medial (artéria umbilical obliterada)|ligamento umbilical medial|ok
+Ligamento umbilical medial (artéria umbilical obliterada)|arteria umbilical|quase|erro
+Ligamento umbilical medial (artéria umbilical obliterada)|ligamento umbilical mediano|erro
+Septo nasal (vômer)|vomer|ok
+Tríade portal (porta do fígado)|triade portal|ok
+Feixe femoral: nervo, artéria e veia|feixe femoral|ok|quase
+Primeira costela|1a costela|ok
+1º ramo perfurante|primeira perfurante|ok|quase
+Metatarsal I|primeiro metatarso|ok
+Metatarsal I|1 metatarsiano|ok
+Metacarpal V|quinto metacarpo|ok
+Metacarpal V|5 metacarpiano|ok
+Artéria subescapular|arteria supraescapular|erro
+Válvula semilunar direita (valva pulmonar)|valva pulmonar|erro
+Cabeça do fêmur|femur|erro
+Fêmur|cabeça do femur|erro|quase
+Hálux|1 dedo|ok
+Falange distal do polegar|falange distal do primeiro dedo|ok
+Extensor longo do polegar|extensor longo do halux|erro
