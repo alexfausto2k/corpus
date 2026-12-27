@@ -357,7 +357,7 @@ function stations(v, items, secs, title, g) {
     inp.oninput = () => { const t = !!inp.value.trim(); bt.textContent = t ? 'Responder' : 'Pular'; bt.classList.toggle('p', t); };
     inp.onkeydown = e => { if (e.key === 'Enter' && !inp.value.trim()) e.preventDefault(); }; // Enter vazio não pula a estação sem querer
     go = () => { go = () => { }; const val = inp.value.trim(), { ok, nota: obs } = avalia(val, p.m[i].n); res.push({ p, i, val, ok, nota: obs }); log('lab', { name: p.m[i].n, ok, ans: val, peca: p.id, title }); master(norm(p.m[i].n), ok, { name: p.m[i].n, sys: p.sys, reg: 'gu', src: 'lab' }); k++; left = secs; guarda(); show(); };
-    $('.ansf', v).onsubmit = e => { e.preventDefault(); go(); };
+    const t0 = performance.now(); $('.ansf', v).onsubmit = e => { e.preventDefault(); if (inp.value.trim() || performance.now() - t0 > 450) go(); }; // o segundo toque de um toque duplo em Responder não pula a estação seguinte
     $('#quit', v).onclick = () => {
       const f = items.length - res.length, m = jan = modal(`<h2>Encerrar?</h2><p class="mut">${f === 1 ? 'Falta 1 estação' : `Faltam ${f} estações`}.${salva ? ' Se preferir, saia e continue depois de onde parou.' : ''}</p><div class="row">${salva ? '<button class="btn g" id="sai">Continuar depois</button>' : ''}<span class="sp"></span><button class="btn" data-close>Voltar</button><button class="btn p" id="ok">Encerrar</button></div>`, { onClose: () => { if (jan === m) jan = null; } });
       m.el.querySelector('#ok').onclick = () => { m.close(); finish(); }; const s = m.el.querySelector('#sai'); if (s) s.onclick = () => { location.hash = 'laboratorio'; };
