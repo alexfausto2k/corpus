@@ -93,7 +93,13 @@ const regiao = p => p.r || 'env ' + p.rn; // as peças enviadas não têm regiã
 const fotos = n => `${n} ${n === 1 ? 'foto' : 'fotos'}`;
 // a foto inteira, com as legendas escritas nela cobertas pelas mesmas tarjas do visualizador
 const medida = (p, r) => { const [w, h] = MESA.wh[p.id] || [4, 5]; return r ? [w * r[2], h * r[3]] : [w, h]; };
-const foto = (p, cedo, r) => { const [w, h] = medida(p, r); return `<span class="ft" style="aspect-ratio:${w}/${h}"><span${r ? ` style="width:${1e4 / r[2]}%;height:${1e4 / r[3]}%;left:${-100 * r[0] / r[2]}%;top:${-100 * r[1] / r[3]}%"` : ''}><img ${cedo ? '' : 'loading="lazy"'} decoding="async" src="${esc(p.img)}" alt="">${p.m.map(m => m.box ? `<i style="left:${m.box[0]}%;top:${m.box[1]}%;width:${m.box[2]}%;height:${m.box[3]}%"></i>` : '').join('')}</span></span>`; };
+const foto = (p, cedo, r) => { const [w, h] = medida(p, r); return `<span class="ft" style="aspect-ratio:${w}/${h}"><span${r ? ` style="width:${1e4 / r[2]}%;height:${1e4 / r[3]}%;left:${-100 * r[0] / r[2]}%;top:${-100 * r[1] / r[3]}%"` : ''}><img decoding="async" ${cedo ? 'src' : 'data-src'}="${esc(p.img)}" alt="">${p.m.map(m => m.box ? `<i style="left:${m.box[0]}%;top:${m.box[1]}%;width:${m.box[2]}%;height:${m.box[3]}%"></i>` : '').join('')}</span></span>`; };
+// cada foto só baixa quando chega perto da tela (o "lazy" do navegador pedia as 50 fotos, 5 MB, logo na abertura); nas prateleiras, também conforme correm para o lado
+let olhos = []; const larga = () => { olhos.forEach(o => o.disconnect()); olhos = []; };
+function carrega(el) {
+  larga(); const poe = im => { if (im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; } }, olha = (L, op, f) => { const o = new IntersectionObserver(E => E.forEach(e => { if (e.isIntersecting) { o.unobserve(e.target); f(e.target); } }), op); olhos.push(o); L.forEach(x => o.observe(x)); };
+  olha($$('.fil', el), { rootMargin: '700px 0px' }, f => { const I = $$('img[data-src]', f); f.matches('.corre') ? olha(I, { root: f, rootMargin: '0px 320px' }, poe) : I.forEach(poe); });
+}
 // fileiras de peças pousadas na mesma linha, com tamanhos diferentes: a área de cada foto segue o ritmo, a largura segue a proporção dela
 const RITMO = [1.5, .8, 1.15, .9, .85, 1.35, .95, 1.2, .8, 1.45, 1, .9], cabem = () => innerWidth < 700 ? 2 : innerWidth < 1200 ? 3 : 5;
 const item = (x, cedo, st) => `<a class="pm" href="${x.href}" style="${st}">${foto(x.p, cedo, x.rec)}<b>${esc(x.n)}</b>${x.s ? `<span>${esc(x.s)}</span>` : ''}</a>`;
@@ -117,7 +123,7 @@ function vida(v, paint) {
   const k = location.hash, y = LISTA.y[k]; LISTA.de = k; paint(); if (y) requestAnimationFrame(() => requestAnimationFrame(() => scrollTo(0, y)));
   const sai = e => { if (e.target.closest('.pm')) LISTA.y[k] = scrollY; }; v.addEventListener('click', sai);
   let c = cabem(); const gira = () => { if (cabem() !== c) { c = cabem(); paint(); } }; addEventListener('resize', gira);
-  return () => { removeEventListener('resize', gira); if (!location.hash.startsWith('#laboratorio')) LISTA.y = {}; };
+  return () => { removeEventListener('resize', gira); larga(); if (!location.hash.startsWith('#laboratorio')) LISTA.y = {}; };
 }
 function library(v, all, D = decks()) {
   const wrong = reviewList(all).length, fl = FOTOS.map(id => D.find(d => d.id === id)).filter(Boolean), h = hojeEm(fl), SI = [...new Set(all.map(p => p.sys))].sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b));
@@ -131,7 +137,7 @@ function library(v, all, D = decks()) {
   <details class="notas-f"><summary>Fontes das fotos</summary><p>${esc(LAB.fonte)} Peças enviadas pela monitoria aparecem aqui junto com as originais.</p></details>`;
   ligaContinua(v);
   // sem busca, uma foto por assunto, separadas por sistema; com busca, as fotos que têm a estrutura
-  const paint = () => {
+  const paint = () => { pinta(); carrega(v); }, pinta = () => {
     const q = N(LISTA.fq).trim(), fs = LISTA.fs, pal = q.split(/\s+/);
     ordem = all.filter(p => { if (fs && p.sys !== fs) return false; if (!q) return true; const t = N(p.t + ' ' + p.rn), T = [t, ...p.m.map(m => N(m.n))]; return T.some(x => pal.every(w => x.includes(w))); });
     const g = {}; for (const p of ordem) (g[regiao(p)] ||= []).push(p); const E = Object.values(g), el = $('#lg', v);
@@ -149,7 +155,7 @@ const ORD = ['cardiovascular', 'respiratorio', 'nervoso', 'esqueletico', 'digest
 // todas as fotos de um assunto
 function assunto(v, ps) {
   v.innerHTML = `<a class="volta" href="#laboratorio">Peças</a><h1 class="nome">${esc(ps[0].rn)}</h1><p class="mut">${fotos(ps.length)}</p><div class="mesa as" id="lg"></div>`; ordem = null;
-  return vida(v, () => { $('#lg', v).innerHTML = mesa(ps.map(p => umaPeca(p)), { cedo: 4 }); });
+  return vida(v, () => { $('#lg', v).innerHTML = mesa(ps.map(p => umaPeca(p)), { cedo: 4 }); carrega(v); });
 }
 
 // ---------- palco com zoom e arraste ----------

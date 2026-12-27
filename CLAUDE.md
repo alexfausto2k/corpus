@@ -51,6 +51,7 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
 
 ## Como o app se comporta (rodada de 25/12/2026)
 - Testes sem navegador: `node oficina/testes/repeticao.mjs` e `respostas.mjs` (repetição espaçada e correção de resposta digitada).
+- `js/answer.js`: `FRASES` (nomes tradicionais e epônimos → termo do gabarito), `ADJ` ("cabeça femoral" = "cabeça do fêmur"), `VARIAS` (o que depende do gabarito). Resposta de aluno recusada ou aceita errado: acrescente a linha em `oficina/testes/alunos.txt` e rode `respostas.mjs`. `sinonimos()` impede dois nomes da mesma estrutura como alternativas.
 - O dia de estudo vira às 4 h; use `isDue(s, now)` de `js/srs.js` para saber se um cartão venceu.
 - `js/andamento.js`: prova em andamento guardada no aparelho; rotas `#simulados-agora` e `#laboratorio-agora`.
 - `js/offline.js`: a versão nova só entra em momento seguro; toda tela com algo em andamento precisa pôr `sess` ou `quiz` no body.
