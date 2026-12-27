@@ -277,13 +277,17 @@ export function sessao(cards, op) {
     espia: () => atual && proximo(false), pula: anda, // imagem que não abriu: fica para depois, sem nota
     nota(g) {
       const c = atual, s0 = S.st.srs[c.id], m0 = S.st.mastery[c.k]; hist.push({ c, g, s: s0 && { ...s0 }, m: m0 && { ...m0 }, fila, volta, vistos: [...vistos] });
-      const s = answer(c, g); if (s.s === 'learn') volta = [...volta, { c, d: s.d }]; anda();
+      const s = answer(c, g), h = hist[hist.length - 1]; h.t = s.last; h.n = c.k ? S.st.mastery[c.k].last : 0; h.l = S.st.log[0].t; if (s.s === 'learn') volta = [...volta, { c, d: s.d }]; anda();
     },
     desfaz() {
       const h = hist.pop(); if (!h) return false; const { c } = h;
-      if (h.s) S.st.srs[c.id] = h.s; else delete S.st.srs[c.id];
-      if (c.k) { if (h.m) S.st.mastery[c.k] = h.m; else delete S.st.mastery[c.k]; }
-      const i = S.st.log.findIndex(x => x.k === 'card' && x.id === c.id); if (i >= 0) S.st.log.splice(i, 1);
+      // só desfaz a própria resposta: se outro aparelho respondeu o cartão depois, a dele fica
+      const a = S.st.srs[c.id], b = c.k && S.st.mastery[c.k];
+      if (a && a.last === h.t) { if (h.s) S.st.srs[c.id] = h.s; else delete S.st.srs[c.id]; }
+      if (b && b.last === h.n) { if (h.m) S.st.mastery[c.k] = h.m; else delete S.st.mastery[c.k]; }
+      const i = S.st.log.findIndex(x => x.k === 'card' && x.id === c.id && x.t === h.l); if (i >= 0) S.st.log.splice(i, 1);
+      // a conta e os outros aparelhos podem já ter a resposta: fica anotado que foi desfeita (js/merge.js)
+      S.st.desfeito = [{ i: c.id, t: h.t, s: h.s || null, k: c.k || '', n: h.n, m: h.m || null, l: h.l }, ...(S.st.desfeito || [])].slice(0, 100);
       save(); ({ fila, volta, vistos } = h); atual = c; return true;
     }
   };

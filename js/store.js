@@ -16,24 +16,27 @@ const blank = () => ({
 export const S = { st: blank(), cloud: false, db: null, user: null, uid: null, mode: 'local', canEdit: false, listeners: new Set(), dirty: false, me: null };
 
 const DEV = (() => { try { let d = localStorage.getItem('corpus-dev'); if (!d) { d = uid(); localStorage.setItem('corpus-dev', d); } return d; } catch { return 'dev'; } })();
-function readLocal() { let t = null; try { t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch { if (t) try { localStorage.setItem(KEY + '-ilegivel', t); } catch { } return null; } } // o que não se lê fica guardado à parte, não é apagado
+function readLocal() { let t = null; try { t = localStorage.getItem(KEY); const o = t ? JSON.parse(t) : null; return o && typeof o === 'object' ? o : null; } catch { if (t) try { localStorage.setItem(KEY + '-ilegivel', t); } catch { } return null; } } // o que não se lê fica guardado à parte, não é apagado
 // gravar tudo a cada resposta pesa quando há milhares de cartões: junta as gravações e escreve quando a tela está livre; ao sair ou esconder o app, escreve na hora
 let gravaT = 0, sujo = false; // sujo: só o relógio de estudo andou; espera a próxima gravação
 // um só caractere fora do Latin-1 (uma seta, um travessão) dobra o tamanho do texto inteiro na memória e no disco: esses vão como \\uXXXX, que o JSON.parse lê igual
 const leve = t => t.replace(/[^\x00-\xff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 const texto = o => '{' + Object.keys(o).filter(k => o[k] !== undefined).map(k => JSON.stringify(k) + ':' + leve(JSON.stringify(o[k]))).join(',') + '}';
-export function salvaJa(txt) { if (!gravaT && !sujo) return; clearTimeout(gravaT); gravaT = 0; sujo = false; try { localStorage.setItem(KEY, typeof txt === 'string' ? leve(txt) : texto(S.st)); S.semEspaco = false; } catch (e) { sujo = true; if (!S.semEspaco) { S.semEspaco = true; console.warn('Progresso não coube neste navegador', e); if (S.mode !== 'conta') setTimeout(() => toast(`Este navegador não está guardando o progresso. ${S.cloud ? 'Entre com o Google ou salve' : 'Salve'} uma cópia em Configurações.`, 9000), 0); } } }
+// outra aba gravou e esta não viu (o navegador congela abas em segundo plano): junta o que está no disco antes de escrever por cima
+const REV = 'corpus-rev', leRev = () => { try { return localStorage.getItem(REV); } catch { return null; } }; let rev = leRev();
+function juntaDisco() { rev = leRev(); const l = readLocal(); if (!l) return false; const antes = fix(S.st); troca(merge(antes, fix(l))); if (igual(S.st, antes)) return false; setTimeout(() => dispatchEvent(new Event('corpus-sync')), 0); return true; }
+export function salvaJa() { if (!gravaT && !sujo) return; clearTimeout(gravaT); gravaT = 0; sujo = false; if (leRev() !== rev) juntaDisco(); try { localStorage.setItem(KEY, texto(S.st)); localStorage.setItem(REV, rev = uid()); S.semEspaco = false; } catch (e) { sujo = true; if (!S.semEspaco) { S.semEspaco = true; console.warn('Progresso não coube neste navegador', e); if (S.mode !== 'conta') setTimeout(() => toast(`Este navegador não está guardando o progresso. ${S.cloud ? 'Entre com o Google ou salve' : 'Salve'} uma cópia em Configurações.`, 9000), 0); } } }
 function writeLocal(ja) { if (!gravaT) gravaT = setTimeout(() => (window.requestIdleCallback || (f => f()))(() => salvaJa(), { timeout: 600 }), 250); if (ja) salvaJa(); }
 addEventListener('pagehide', () => salvaJa());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { salvaJa(); if (saveT) { clearTimeout(saveT); flush(); } } });
-function fix(st) { const b = blank(); for (const k in b) if (st[k] === undefined) st[k] = b[k]; for (const k in b.settings) if (st.settings[k] === undefined) st.settings[k] = b.settings[k]; for (const k in b.goals) if (st.goals[k] === undefined) st.goals[k] = b.goals[k]; return st; }
+function fix(st) { const b = blank(); for (const k in b) if (st[k] === undefined || st[k] === null && b[k]) st[k] = b[k]; for (const k of ['cards', 'decks']) if (!Array.isArray(st.custom[k])) st.custom[k] = []; for (const k in b.settings) if (st.settings[k] === undefined) st.settings[k] = b.settings[k]; for (const k in b.goals) if (st.goals[k] === undefined) st.goals[k] = b.goals[k]; return st; }
 
 // cartões e baralhos próprios que já existiam: o que sumir da lista até o próximo save() foi excluído pelo estudante e fica anotado, para não voltar de outro aparelho
 let proprios = [], setAnt = null; const setJ = () => JSON.stringify([S.st.settings, S.st.name]), ids = () => [...S.st.custom.cards, ...S.st.custom.decks].map(x => x.id);
 const troca = st => { S.st = fix(st); setAnt = setJ(); proprios = ids(); };
 export function initLocal() { S.cloud = cloudOn(); const l = readLocal(); troca(l || S.st); }
 // outra aba do mesmo navegador salvou: junta aqui, para uma não desfazer a outra
-addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { troca(merge(fix(S.st), fix(JSON.parse(e.newValue)))); dispatchEvent(new Event('corpus-sync')); } catch { } });
+addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { rev = leRev(); const l = readLocal(); if (!l) return; troca(merge(fix(S.st), fix(l))); if (!igual(S.st, fix(l))) sujo = true; dispatchEvent(new Event('corpus-sync')); } catch { } }); // o que só esta aba tem vai para o disco ao esconder ou fechar
 export function mergeIn(remote) { const f = S.st.custom.fora; fix(remote); if (f) for (const x of [...remote.custom.cards, ...remote.custom.decks]) if (f[x.id] > 0) f[x.id] = -Math.max(Date.now(), f[x.id] + 1); troca(merge(fix(S.st), remote)); S.st.updatedAt = Date.now(); writeLocal(true); scheduleSave(300); emit(); }
 export function resetAll() { const { theme, cor } = S.st.settings; const b = blank(); Object.assign(b.settings, { theme, cor }); b.name = S.st.name; b.epoch = Math.max(Date.now(), (S.st.epoch || 0) + 1); b.updatedAt = Date.now(); b.settingsAt = S.st.settingsAt; troca(b); writeLocal(true); scheduleSave(300); emit(); }
 
@@ -45,14 +48,22 @@ const solta = z => new Response(new Blob([Uint8Array.from(atob(z), c => c.charCo
 // O estado é dividido em três documentos (limite de 256 KiB por documento).
 const parts = (st = S.st) => { const { srs, log, quizzes, ...rest } = st; return { estado: rest, srs: { srs }, log: { log: log.slice(0, 900) }, quiz: { quizzes } }; };
 // cartões próprios com foto: quando "estado" passa do tamanho de um documento, cada foto vai para o seu (foto-<id>, gravado uma vez) e no lugar fica 'nuvem:<id>'
-const FORA = 'nuvem:', naNuvem = new Set(), nomeFoto = id => 'foto-' + id.replace(/[^\w-]/g, '_');
+// foto que a conta não aceitou (regras do Firebase, tamanho): fica 'nuvem:!<id>', o resto do progresso segue e ela é tentada de novo
+const FORA = 'nuvem:', naNuvem = new Set(), negada = new Map(), nomeFoto = id => 'foto-' + id.replace(/[^\w-]/g, '_');
 async function semFotos(st, R) {
-  for (const c of st.custom.cards) if (/^data:/.test(c.img || '') && !naNuvem.has(c.id)) { await R.avulso(nomeFoto(c.id)).set({ json: c.img, updatedAt: Date.now() }); naNuvem.add(c.id); }
-  return JSON.stringify({ ...st, custom: { ...st.custom, cards: st.custom.cards.map(c => /^data:/.test(c.img || '') ? { ...c, img: FORA + c.id } : c) } });
+  for (const c of st.custom.cards) if (/^data:/.test(c.img || '') && !naNuvem.has(c.id) && (negada.get(c.id) || 0) < 3) try { await poe(R.avulso(nomeFoto(c.id)), { json: c.img, updatedAt: Date.now() }); naNuvem.add(c.id); negada.delete(c.id); } catch (e) { negada.set(c.id, (negada.get(c.id) || 0) + 1); console.warn('Foto de cartão não entrou na conta', e); }
+  return JSON.stringify({ ...st, custom: { ...st.custom, cards: st.custom.cards.map(c => /^data:/.test(c.img || '') ? { ...c, img: FORA + (naNuvem.has(c.id) ? '' : '!') + c.id } : c) } });
 }
 async function comFotos(st, R) {
   const L = ((st.custom || {}).cards || []).filter(c => String(c.img || '').startsWith(FORA)), eu = new Map(S.st.custom.cards.map(c => [c.id, c.img]));
-  for (const c of L) { const i = eu.get(c.id); naNuvem.add(c.id); if (i && !i.startsWith(FORA)) { c.img = i; continue; } if ((S.st.custom.fora || {})[c.id] > 0) continue; const d = await withTimeout(R.avulso(nomeFoto(c.id)).get(), 15000); if (!d) throw new Error('sem resposta'); if (cru(d)) c.img = cru(d); }
+  const tem = []; // só entram em naNuvem depois da mescla: foto lida de cartão que ainda não está aqui não é foto de cartão excluído
+  for (const c of L) {
+    const i = eu.get(c.id), falta = c.img.startsWith(FORA + '!'); if (!falta) tem.push(c.id);
+    if (i && !i.startsWith(FORA)) { c.img = i; continue; } if (falta || (S.st.custom.fora || {})[c.id] > 0) continue;
+    let d; try { d = await withTimeout(R.avulso(nomeFoto(c.id)).get(), 15000); } catch (e) { if (e && e.code === 'permission-denied') continue; throw e; }
+    if (!d) throw new Error('sem resposta'); if (cru(d)) c.img = cru(d);
+  }
+  return tem;
 }
 let loops = false;
 function startLoops() {
@@ -72,7 +83,7 @@ let estreia = false;
 async function connectCloud() {
   if (!cloudOn()) return;
   await watch(async (u, r) => {
-    for (const k in lastSent) { delete lastSent[k]; delete visto[k]; } naNuvem.clear();
+    for (const k in lastSent) { delete lastSent[k]; delete visto[k]; } naNuvem.clear(); negada.clear();
     if (!u) { const saiu = S.uid || S.conta; refs = null; S.uid = null; S.me = null; S.mode = 'local'; leu = estreia = false; conta(false); juntado(''); emit(); if (saiu) dispatchEvent(new Event('corpus-sync')); return; }
     const novo = !S.conta, j = juntado(); estreia = j === null ? novo : j !== u.uid; leu = false; iguais = 0; S.uid = u.uid; S.me = { name: u.name, email: u.email }; refs = r; S.mode = 'conta'; conta(true);
     const mudou = await pull(true); startLoops(); if (mudou || novo) dispatchEvent(new Event('corpus-sync'));
@@ -102,7 +113,8 @@ let pulling = null, iguais = 0, leu = false, leuEm = 0, deve = false; // leu: a 
 const cru = s => { const x = s && s.exists && s.data(); return x && (x.z || x.json) || ''; };
 // os itens passam pela mescla como estão: comparar por referência antes de por valor custa bem menos que escrever tudo em texto
 const igual = (a, b) => { if (a === b) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false; const k = Object.keys(a); if (k.length !== Object.keys(b).length) return false; for (const i of k) if (!igual(a[i], b[i])) return false; return true; };
-const pull = first => pulling ||= puxa(first).finally(() => { pulling = null; });
+// quem sai e entra de novo com uma leitura ainda no ar começa outra: a antiga é da sessão anterior e se descarta sozinha
+const pull = first => { if (pulling && pulling.r === refs) return pulling; const p = puxa(first).finally(() => { if (pulling === p) pulling = null; }); p.r = refs; return pulling = p; };
 async function puxa(first) {
   if (!refs) return; const R0 = refs; let mudou = false;
   try {
@@ -116,11 +128,12 @@ async function puxa(first) {
       const lido = {}, R = {};
       for (const k in docs) { const x = docs[k].exists && docs[k].data(), t = x && x.z ? await solta(x.z) : x && x.json || ''; R[k] = t ? JSON.parse(t) : null; if (t) lido[k] = t; await respiro(); }
       if (refs !== R0) return; // saiu ou trocou de conta no meio da leitura
-      if (R.estado || R.srs) {
+      if (R.estado || R.srs || R.log || R.quiz) {
         const remote = { ...R.estado, srs: (R.srs && R.srs.srs) || {}, log: (R.log && R.log.log) || [], quizzes: (R.quiz && R.quiz.quizzes) || [] }, antes = fix(S.st);
-        await comFotos(remote, R0); if (refs !== R0) return;
+        const tem = await comFotos(remote, R0), tinha = ids(); if (refs !== R0) return;
         if (estreia) antes.epoch = remote.epoch = Math.max(antes.epoch || 0, remote.epoch || 0);
         troca(merge(antes, fix(remote))); mudou = !igual(S.st, antes);
+        { const ha = new Set(ids()); tem.forEach(i => ha.has(i) && naNuvem.add(i)); tinha.forEach(i => ha.has(i) || naNuvem.delete(i)); } // excluído em outro aparelho: é ele quem tira a foto da conta
         for (const k in docs) { delete lastSent[k]; delete visto[k]; if (lido[k]) { lastSent[k] = lido[k]; visto[k] = cru(docs[k]); } }
       } else for (const k in docs) { delete lastSent[k]; delete visto[k]; } // a conta foi esvaziada: sem isto a leitura e o envio esperavam um pelo outro para sempre
       if (mudou) { await respiro(); sujo = true; salvaJa(); if (!first) dispatchEvent(new Event('corpus-sync')); }
@@ -128,10 +141,12 @@ async function puxa(first) {
     if (refs !== R0) return; leu = true; leuEm = Date.now(); estreia = false; if (S.cloud) juntado(S.uid); S.mode = 'conta';
     scheduleSave(first ? 300 : 800);
     S.sync = true;
-  } catch (e) { S.sync = false; if (first) console.warn('Falha ao ler a conta', e); if (!leu && refs) scheduleSave(20000); }
+  } catch (e) { if (refs !== R0) return; S.sync = false; if (first) console.warn('Falha ao ler a conta', e); if (!leu && refs) scheduleSave(20000); }
   emit(); return mudou;
 }
 export const syncNow = () => pull();
+// sem rede, o Firestore deixa a gravação esperando sem responder: depois de um minuto vale como falha, para não travar os próximos envios
+const poe = (d, o) => withTimeout(Promise.resolve(d.set(o)).then(() => true), 60000).then(ok => { if (!ok) throw new Error('sem resposta'); });
 function withTimeout(p, ms) { return Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]); }
 
 // vale o prazo mais curto pedido; progresso grande é enviado em intervalos maiores (cada envio são centenas de KB)
@@ -141,20 +156,24 @@ async function flush() {
   saveT = 0;
   if (!refs) return;
   if (saving) { again = true; return; }
-  saving = true; const R = refs; let erro = null;
+  saving = true; let R = refs, erro = null;
   try {
+    if (pulling) { await pulling; R = refs; if (!R) { saving = false; return; } } // leitura em andamento: o que ela trouxer entra antes
     // antes de gravar, vê se outro aparelho gravou: se sim (ou se a conta ainda não foi lida), junta primeiro e o envio vem depois da mescla
-    let junta = !leu; if (leu && !(document.hidden && Date.now() - leuEm < 90000)) { const a = await withTimeout(R.estado.get(), 10000); if (!a) throw new Error('sem resposta'); junta = cru(a) !== (visto.estado || ''); }
+    let junta = !leu; if (leu && !(document.hidden && S.sync !== false && Date.now() - leuEm < 90000)) { const a = await withTimeout(R.estado.get(), 10000); if (!a) throw new Error('sem resposta'); junta = cru(a) !== (visto.estado || ''); }
     if (junta) { saving = again = false; iguais = 0; await pull(); if (S.sync === false && refs) { deve = true; scheduleSave(20000); } return; }
-    const P = parts();
+    const P = parts(), J = {}; for (const k in P) J[k] = JSON.stringify(P[k]);
+    // os outros aparelhos só percebem novidade pelo "estado": se só os outros documentos mudaram (envio refeito, mescla), ele ganha um carimbo novo
+    if (lastSent.estado === J.estado && Object.keys(P).some(k => lastSent[k] !== J[k])) { P.estado.updatedAt = S.st.updatedAt = Math.max(Date.now(), S.st.updatedAt + 1); J.estado = JSON.stringify(P.estado); sujo = true; }
     for (const k in P) {
-      const js = JSON.stringify(P[k]); if (R !== refs) break;
+      const js = J[k]; if (R !== refs) break;
       if (lastSent[k] === js) continue;
       try {
         const cabe = S.cloud ? 700000 : 180000, tx = k === 'estado' && js.length > cabe ? await semFotos(P[k], R) : js, z = tx.length > cabe ? await aperta(tx) : null;
-        await R[k].set(z ? { z, json: '', updatedAt: S.st.updatedAt } : { json: tx, updatedAt: S.st.updatedAt });
+        if (R !== refs) break; if ((z || tx) !== visto[k]) await poe(R[k], z ? { z, json: '', updatedAt: S.st.updatedAt } : { json: tx, updatedAt: S.st.updatedAt });
         if (R === refs) { lastSent[k] = js; visto[k] = z || tx; }
-        if (k === 'estado' && naNuvem.size) { const ha = new Set(S.st.custom.cards.map(c => c.id)); for (const id of [...naNuvem]) if (!ha.has(id)) { await R.avulso(nomeFoto(id)).set({ json: '', updatedAt: Date.now() }); naNuvem.delete(id); } } // cartão excluído: a foto sai da conta
+        if (tx !== js && [...negada.values()].some(n => n < 3)) { delete lastSent[k]; scheduleSave(60000); }
+        if (k === 'estado' && naNuvem.size) { const ha = new Set(S.st.custom.cards.map(c => c.id)); for (const id of [...naNuvem]) if (!ha.has(id)) { await poe(R.avulso(nomeFoto(id)), { json: '', updatedAt: Date.now() }); naNuvem.delete(id); } } // cartão excluído: a foto sai da conta
       } catch (e) { erro = e; } // um documento que não entrou não segura os outros
       await respiro();
     }

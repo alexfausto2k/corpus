@@ -26,7 +26,7 @@ function leCopia(txt) {
   const c = obj(o.custom) ? o.custom : {}, li = l => Array.isArray(l) ? l.filter(x => obj(x) && x.id && typeof x.id === 'string') : [], tx = (x, ...K) => Object.fromEntries(K.filter(k => x[k] !== undefined).map(k => [k, String(x[k])]));
   o.custom = { cards: li(c.cards).map(x => ({ x: '', ...tx(x, 'id', 'f', 'b', 'x', 'k', 'name', 'deck', 'catLabel', 'img') })).filter(x => x.f && x.b), decks: li(c.decks).map(x => ({ ...x, n: String(x.n || 'Baralho') })) };
   limpa(o);
-  o.epoch = S.st.epoch || 0; // uma cópia feita antes de "Apagar progresso" também volta
+  delete o.desfeito; o.epoch = S.st.epoch || 0; // uma cópia feita antes de "Apagar progresso" também volta
   return o;
 }
 const vistos = () => Object.keys(S.st.srs).length;

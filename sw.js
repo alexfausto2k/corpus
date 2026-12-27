@@ -29,12 +29,12 @@ const F = {
 "atlas/vitrine/osso-do-quadril.txt":["272dc2a371",1,413],
 "atlas/vitrine/rim.txt":["9d1cae5106",1,128],
 "atlas/vitrine/traqueia.txt":["86840a78bd",1,197],
-"css/app.css":["a68d50961c",0,102],
+"css/app.css":["7893b075ee",0,103],
 "css/gu_base.css":["bfec610765",0,1],
 "data/acidentes3d.json":["30b7449f66",0,33],
 "data/cadaver.json":["7fc96e64a5",0,350],
 "data/cadaver_bl.json":["122771b7af",0,271],
-"data/contagem.json":["cb8e33e0ae",0,2],
+"data/contagem.json":["70546077e9",0,2],
 "data/corpo.json":["820959d2f1",0,4],
 "data/cortes.json":["5b3bd3753f",0,306],
 "data/encefalo.json":["75de989073",0,69],
@@ -47,11 +47,11 @@ const F = {
 "data/lab_tronco.json":["bfbd803afa",0,8],
 "data/landmarks.json":["9742955cb1",0,65],
 "data/mesa.json":["ec0b966d07",0,10],
-"data/modules.json":["9c672e18a1",0,208],
+"data/modules.json":["d4fb2c9a9b",0,218],
 "data/muscles.json":["ab58e755d7",0,79],
 "data/neuro.json":["053de50c1c",0,32],
 "data/pecas.json":["bcf953ed2e",0,51],
-"data/pratica.json":["b04d8e5ce5",0,52],
+"data/pratica.json":["9124c4035d",0,52],
 "data/questions.json":["b8effb1bfb",0,61],
 "data/questions_gu.json":["ec702d01f1",0,153],
 "data/regioes.json":["b39b59f35c",0,18],
@@ -59,43 +59,43 @@ const F = {
 "data/tronco.json":["8c43dee9be",0,74],
 "data/visceras.json":["e899e34b5b",0,55],
 "data/gu/fem.html":["8b62e34678",1,59],
-"data/gu/gu.css":["28b6f12fa0",0,20],
-"data/gu/masc.html":["47b07ee41a",1,77],
-"data/gu/uri.html":["203e1bd87d",1,78],
+"data/gu/gu.css":["bf5cc4da3c",0,20],
+"data/gu/masc.html":["5323acf892",1,77],
+"data/gu/uri.html":["4564dab4b4",1,78],
 "data/teoria/articulacoes.html":["d7e661ed5a",1,38],
-"data/teoria/cardio-coracao.html":["b438b44ba9",1,82],
-"data/teoria/cardio-vasos.html":["7a5fc7e22f",1,76],
-"data/teoria/coluna-torax.html":["eb2b083e89",1,55],
-"data/teoria/cranio.html":["79764a32a8",1,60],
-"data/teoria/dg-boca.html":["bfe3f73f15",1,56],
-"data/teoria/dg-embrio.html":["d6c65353ed",1,53],
-"data/teoria/dg-parede.html":["1842fb7ee8",1,61],
-"data/teoria/diencefalo-telencefalo.html":["a6cdc705d2",1,75],
-"data/teoria/digestorio-anexos.html":["932f1de78d",1,57],
+"data/teoria/cardio-coracao.html":["580afa6e31",1,83],
+"data/teoria/cardio-vasos.html":["aa445436c2",1,76],
+"data/teoria/coluna-torax.html":["81566bcaa1",1,55],
+"data/teoria/cranio.html":["5c366c2a62",1,61],
+"data/teoria/dg-boca.html":["724dbb837c",1,57],
+"data/teoria/dg-embrio.html":["6b080fa46e",1,53],
+"data/teoria/dg-parede.html":["3a1fd731bd",1,61],
+"data/teoria/diencefalo-telencefalo.html":["746e795ef9",1,75],
+"data/teoria/digestorio-anexos.html":["7d68a51410",1,58],
 "data/teoria/digestorio-tubo.html":["6add513cca",1,74],
-"data/teoria/endocrino.html":["5b1b835daf",1,58],
-"data/teoria/esqueleto-geral.html":["24eee5625b",1,29],
-"data/teoria/linfatico.html":["09ac71e69e",1,51],
-"data/teoria/medula.html":["77e264c87b",1,87],
-"data/teoria/meninges-vasc.html":["f483b8e605",1,81],
-"data/teoria/musculos-cabeca.html":["2485872aa1",1,56],
-"data/teoria/musculos-mi.html":["3737bd8949",1,71],
+"data/teoria/endocrino.html":["7649f1c882",1,59],
+"data/teoria/esqueleto-geral.html":["8027b42fae",1,29],
+"data/teoria/linfatico.html":["a36fb3dbfd",1,51],
+"data/teoria/medula.html":["402b4664f5",1,88],
+"data/teoria/meninges-vasc.html":["9c68771164",1,81],
+"data/teoria/musculos-cabeca.html":["34e23c3592",1,57],
+"data/teoria/musculos-mi.html":["83cd63d420",1,71],
 "data/teoria/musculos-ms.html":["c3ccdde407",1,84],
-"data/teoria/musculos-tronco.html":["22866c3688",1,62],
-"data/teoria/nervos-mi.html":["bdfbbae89f",1,63],
-"data/teoria/ossos-mi.html":["51c35c8e11",1,69],
-"data/teoria/ossos-ms.html":["0fb38f19cd",1,70],
-"data/teoria/respiratorio.html":["ac32bcf144",1,85],
+"data/teoria/musculos-tronco.html":["f57c596ec6",1,62],
+"data/teoria/nervos-mi.html":["a4d95b7ede",1,63],
+"data/teoria/ossos-mi.html":["5d9ec1cdf4",1,69],
+"data/teoria/ossos-ms.html":["cb12de503c",1,71],
+"data/teoria/respiratorio.html":["993c3306bb",1,85],
 "data/teoria/seccional.html":["12f5bdb4e4",1,53],
-"data/teoria/sentidos-olho.html":["6d59196daa",1,79],
-"data/teoria/sentidos-orelha.html":["1ace232353",1,62],
-"data/teoria/sn-organizacao.html":["eca66702e2",1,51],
-"data/teoria/snp.html":["1fe69483b2",1,82],
+"data/teoria/sentidos-olho.html":["335802cbef",1,80],
+"data/teoria/sentidos-orelha.html":["2cab4f4852",1,62],
+"data/teoria/sn-organizacao.html":["7d3e71af5c",1,52],
+"data/teoria/snp.html":["abc3f4b485",1,83],
 "data/teoria/teoria.css":["cec16a6012",0,2],
-"data/teoria/topo-cabeca-pescoco.html":["9df3b6143b",1,64],
-"data/teoria/topo-membros.html":["de710905cd",1,83],
-"data/teoria/topo-tronco.html":["cca35f8ecb",1,68],
-"data/teoria/tronco-cerebelo.html":["8a7aa93b35",1,79],
+"data/teoria/topo-cabeca-pescoco.html":["7c8d269329",1,64],
+"data/teoria/topo-membros.html":["18b083b2f3",1,83],
+"data/teoria/topo-tronco.html":["9685dda05b",1,69],
+"data/teoria/tronco-cerebelo.html":["250a2c9a88",1,79],
 "docs/Resumo_Sistema_Genital_Feminino.pdf":["068bd107da",2,1768],
 "docs/Resumo_Sistema_Genital_Masculino.pdf":["52b7533aba",2,1403],
 "docs/Resumo_Sistema_Urinario.pdf":["7daf39e240",2,1307],
@@ -392,8 +392,8 @@ const F = {
 "img/lab2/pratica_13.webp":["68cff81207",2,80],
 "img/lab2/pratica_14.webp":["bf2f645f7a",2,216],
 "img/lab2/pratica_15.webp":["6d66823099",2,43],
-"img/lab2/prc_02_1.webp":["7320311257",2,75],
-"img/lab2/prc_02_2.webp":["a3f6c3aa54",2,70],
+"img/lab2/prc_02_1.webp":["de24b3d7b8",2,76],
+"img/lab2/prc_02_2.webp":["93092df517",2,69],
 "img/lab2/prc_02_3.webp":["70597d8c0f",2,84],
 "img/lab2/prc_02_4.webp":["21c5714efd",2,74],
 "img/lab2/prc_03_1.webp":["66aa8f8377",2,126],
@@ -728,42 +728,42 @@ const F = {
 "img/tronco/post.webp":["248dfd3e21",1,27],
 "js/ai.js":["22f9af1efe",0,8],
 "js/andamento.js":["1f21847097",0,1],
-"js/answer.js":["ffe42047c2",0,11],
-"js/busca.js":["585572c5a2",0,12],
-"js/cloud.js":["049bbc0084",0,3],
-"js/core.js":["a6f21417e6",0,21],
+"js/answer.js":["48a4314896",0,25],
+"js/busca.js":["35040cf64b",0,13],
+"js/cloud.js":["1717a2d4e3",0,3],
+"js/core.js":["8b02cf81c1",0,22],
 "js/corpo.js":["c6c0bc70f9",0,6],
 "js/firebase-config.js":["3a05c6f678",0,1],
 "js/frase.js":["5eedce771e",0,2],
-"js/giro.js":["e03c85195f",0,39],
-"js/main.js":["6a2ec15187",0,19],
-"js/merge.js":["93483701b7",0,5],
-"js/offline.js":["22b7f4bab8",0,4],
+"js/giro.js":["1ae803b9c2",0,40],
+"js/main.js":["37c2900dbf",0,20],
+"js/merge.js":["b7a271877c",0,9],
+"js/offline.js":["add2f04b19",0,4],
 "js/palco.js":["4ff5f4aad4",0,6],
 "js/pins.js":["94a3ee7ade",0,5],
-"js/quizgen.js":["85bd8c9c4e",0,38],
-"js/qview.js":["924bf56af2",0,7],
-"js/srs.js":["fc885d852f",0,29],
-"js/store.js":["f383936abc",0,13],
+"js/quizgen.js":["2f10dba242",0,38],
+"js/qview.js":["f9241d9dba",0,7],
+"js/srs.js":["bf9184f29d",0,30],
+"js/store.js":["80c68d4bce",0,21],
 "js/tema.js":["53cf6d27f0",0,7],
-"js/vitrine.js":["75f8609461",0,23],
-"js/zoom.js":["2c52dfb196",0,8],
-"js/views/atlas.js":["d055512726",0,122],
+"js/vitrine.js":["58c409493b",0,24],
+"js/zoom.js":["cf5c5d2f7e",0,8],
+"js/views/atlas.js":["fcf578f9c8",0,131],
 "js/views/atlas_corte.js":["85d776e63d",0,11],
-"js/views/atlas_neuro.js":["3be1a2256d",0,25],
+"js/views/atlas_neuro.js":["b6f3f737ce",0,25],
 "js/views/atlas_tronco.js":["0f929d5b7e",0,14],
 "js/views/biblioteca.js":["1f864838b7",0,9],
 "js/views/cadaver.js":["d756ad677a",0,6],
-"js/views/config.js":["5fc6ae173e",0,9],
+"js/views/config.js":["6b2c83d004",0,11],
 "js/views/cortes.js":["115bc4eb94",0,8],
 "js/views/dashboard.js":["cfa205799d",0,6],
-"js/views/flashcards.js":["6a7bd6bd26",0,40],
+"js/views/flashcards.js":["e2d40e462a",0,41],
 "js/views/insights.js":["ba8f5843fd",0,9],
-"js/views/lab.js":["08fba084e6",0,51],
+"js/views/lab.js":["b283225527",0,52],
 "js/views/progresso.js":["aabd275e97",0,13],
-"js/views/simulados.js":["c0ba3d2b16",0,28],
-"js/views/teoria.js":["905f25df26",0,40],
-"js/views/teoria_pecas.js":["57a1a06267",0,25],
+"js/views/simulados.js":["353261e977",0,28],
+"js/views/teoria.js":["f80be154cd",0,43],
+"js/views/teoria_pecas.js":["432bdd6c70",0,25],
 "vendor/three/three.module.min.js":["2992ecd75d",0,655],
 "vendor/three/controls/OrbitControls.js":["7909173281",0,29]
 }; // caminho: [hash, n (0 essencial, 1 leitura, 2 pesado), KB]
@@ -782,6 +782,7 @@ async function doNavegador(u) {
   } catch { return null; }
 }
 const baixa = async (c, u, op) => { const r = await doNavegador(u) || await fetch(chave(u), op); if (r.status === 200) await c.put(chave(u), r); return r.status; };
+const cheio = e => !!e && e.name === 'QuotaExceededError';
 // sai da fila em grupos de n
 const aosPoucos = async (l, n, f) => { l = [...l]; await Promise.all(Array.from({ length: n }, async () => { while (l.length) await f(l.shift()); })); };
 
@@ -796,7 +797,14 @@ self.addEventListener('install', e => e.waitUntil((async () => {
     falta = falta.filter(u => !tem.has(abs(chave(u))));
   }
   // essencial: se a rede cair no meio, a instalação falha e, na próxima vez, continua de onde parou
-  await aosPoucos(falta.filter(u => F[u][1] === 0), 6, async u => { const s = await baixa(c, u, { cache: 'no-cache' }); if (s >= 500) throw new Error(u + ' ' + s); });
+  const essencial = async u => { const s = await baixa(c, u, { cache: 'no-cache' }); if (s >= 500) throw new Error(u + ' ' + s); };
+  const base = falta.filter(u => F[u][1] === 0);
+  // aparelho sem espaço: solta as fotos do Cadáver e o que é pesado (voltam a ser baixados ao abrir), em vez de prender o estudante na versão antiga
+  try { await aosPoucos(base, 6, essencial); } catch (e) {
+    if (!cheio(e)) throw e; await caches.delete(CAD); const leve = new Set(Object.keys(F).filter(u => F[u][1] === 0).map(u => abs(u)));
+    for (const r of await c.keys()) if (!leve.has(r.url.split('?')[0])) await c.delete(r);
+    const tem2 = new Set((await c.keys()).map(r => r.url)); await aosPoucos(base.filter(u => !tem2.has(abs(chave(u)))), 3, essencial); return;
+  }
   // quem já tinha guardado um arquivo que mudou continua com ele sem internet
   if (!poupa()) await aosPoucos(falta.filter(u => F[u][1] && antigas.has(abs(u))), 3, u => baixa(c, u, { priority: 'low' }).catch(() => { }));
   // não assume sozinho: quem estuda na versão anterior termina antes (js/offline.js avisa a hora)
@@ -819,9 +827,9 @@ self.addEventListener('message', e => {
     const c = await abre(ARQ); if (!faltam) { const tem = new Set((await c.keys()).map(r => r.url)); faltam = new Set(Object.keys(F).filter(u => !tem.has(fim(u)))); }
     const falta = [...faltam], fila = falta.filter(u => F[u][1] < 2 || m.tudo).sort((a, b) => F[a][1] - F[b][1]);
     const vez = []; let kb = 0; for (const u of fila) { if (vez.length >= m.n || (vez.length && kb + F[u][2] > 3000)) break; vez.push(u); kb += F[u][2]; }
-    const foi = new Set(); await Promise.all(vez.map(u => baixa(c, u, { priority: 'low' }).then(s => { if (s === 200) foi.add(u); }).catch(() => { })));
+    let lotou = false; const foi = new Set(); await Promise.all(vez.map(u => baixa(c, u, { priority: 'low' }).then(s => { if (s === 200) foi.add(u); }).catch(e => { if (cheio(e)) lotou = true; })));
     foi.forEach(u => faltam.delete(u)); const resta = [...faltam];
-    porta.postMessage({ fez: foi.size, falta: resta.length, mb: Math.max(1, Math.round(resta.reduce((a, u) => a + F[u][2], 0) / 1024)), resta: fila.length - foi.size });
+    porta.postMessage({ lotou, fez: foi.size, falta: resta.length, mb: Math.max(1, Math.round(resta.reduce((a, u) => a + F[u][2], 0) / 1024)), resta: fila.length - foi.size });
   }));
 });
 // pedido de um trecho (leitor de PDF, vídeo): recorta do arquivo guardado
