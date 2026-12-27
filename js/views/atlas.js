@@ -263,14 +263,58 @@ export async function render(v, arg) {
   const solta = function () { this.array = null; }; // as normais só servem à placa de vídeo: saem da memória depois de enviadas
   // ---------- lotes ----------
   // As peças continuam sendo malhas separadas (toque, corte, caixa, cor), mas ficam num grupo que não é desenhado. Quem desenha
-  // são os lotes: dezenas de peças num só par de buffers, em que cada trecho seguido com o mesmo material é uma chamada.
-  // Os materiais são os mesmos, então a imagem não muda; o corpo inteiro cai de 943 chamadas para cerca de 180 (116 são do encéfalo).
-  const LOTE = 33000, lotes = [], pecas = new THREE.Group(); pecas.visible = false; pecas.matrixWorldAutoUpdate = false; scene.add(pecas);
-  function novoLote(tv, ti) { return { tv, v: 0, i: 0, pos: new Float32Array(tv * 3), nor: new Int16Array(tv * 4), idx: new Uint16Array(ti), pecas: [], livres: [], mats: [] }; }
-  function fechaLote(L) {
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(L.pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(L.nor, 4, true).onUpload(solta)); geo.setIndex(new THREE.BufferAttribute(L.idx, 1).onUpload(solta));
-    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 860, 90), 1000); L.malha = new THREE.Mesh(geo, L.mats); L.malha.userData.lote = true; L.malha.frustumCulled = false; L.malha.matrixAutoUpdate = false; L.malha.raycast = () => { }; L.pos = L.nor = L.idx = null; lotes.push(L); scene.add(L.malha);
+  // é o corpo: todas as peças num só par de buffers na placa (`B`), em que cada trecho seguido com o mesmo material é uma chamada.
+  // Os materiais são os mesmos, então a imagem não muda. Os buffers crescem a cada grupo baixado; as peças sobem em remessas.
+  let nPid = 0; const LOTE = 33000, gl = renderer.getContext(), B = { v: 0, i: 0, p: null, n: null, x: null }, doCorpo = [], pecas = new THREE.Group(); pecas.visible = false; pecas.matrixWorldAutoUpdate = false; scene.add(pecas);
+  const poeB = (b, o, a) => { gl.bindBuffer(gl.COPY_WRITE_BUFFER, b); gl.bufferSubData(gl.COPY_WRITE_BUFFER, o, a); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null); }; // COPY_WRITE: não mexe no que o three deixou ligado
+  const malhaB = (m, sem) => { m.userData.lote = true; m.frustumCulled = false; m.matrixAutoUpdate = false; m.raycast = sem; scene.add(m); return m; }, nada = () => { };
+  const corpo = malhaB(new THREE.Mesh(new THREE.BufferGeometry(), []), nada), corpoM = corpo.material, livres = []; corpo.visible = false;
+  // reserva lugar para mais nv vértices e ni índices e devolve onde eles começam
+  function cresce(nv, ni) {
+    const v0 = B.v, i0 = B.i; B.v += nv; B.i += ni;
+    for (const [k, ant, tot] of [['p', v0 * 12, B.v * 12], ['n', v0 * 8, B.v * 8], ['x', i0 * 4, B.i * 4]]) {
+      const b = gl.createBuffer(); if (k === 'x') { const va = gl.getParameter(gl.VERTEX_ARRAY_BINDING); gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bindVertexArray(va); } // o primeiro uso decide o tipo: índice nasce como índice
+      gl.bindBuffer(gl.COPY_WRITE_BUFFER, b); gl.bufferData(gl.COPY_WRITE_BUFFER, tot, gl.STATIC_DRAW);
+      if (B[k]) { gl.bindBuffer(gl.COPY_READ_BUFFER, B[k]); gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, 0, ant); gl.bindBuffer(gl.COPY_READ_BUFFER, null); }
+      gl.bindBuffer(gl.COPY_WRITE_BUFFER, null); B[k] = b;
+    }
+    const at = (b, t, n, by, c) => new THREE.GLBufferAttribute(b, t, n, by, c), nor = at(B.n, gl.SHORT, 4, 2, B.v); nor.normalized = true;
+    for (const [m, nome] of [[corpo, 'normal'], [veus[0], 'nv']]) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', at(B.p, gl.FLOAT, 3, 4, B.v)); g.setAttribute(nome, nor); g.setIndex(at(B.x, gl.UNSIGNED_INT, 1, 4, B.i));
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 860, 90), 1000); const v = m.geometry; if (m === corpo) m.geometry = g; else { g.setDrawRange(0, 0); for (const x of veus) x.geometry = g; } v.dispose(); // o descarte apaga também os buffers antigos
+    }
+    return { v0, i0 };
   }
+  const novoLote = (R, tv, ti) => ({ R, tv, v: 0, i: 0, v0: R.v0 + R.v, i0: R.i0 + R.i, pos: new Float32Array(tv * 3), nor: new Int16Array(tv * 4), idx: new Uint32Array(ti), pecas: [] });
+  function fechaLote(L) { poeB(B.p, L.v0 * 12, L.pos); poeB(B.n, L.v0 * 8, L.nor); poeB(B.x, L.i0 * 4, L.idx); doCorpo.push(...L.pecas); L.R.v += L.v; L.R.i += L.i; L.pos = L.nor = L.idx = null; }
+  // ---------- véu: as peças translúcidas (ao redor da escolhida, opacidade) ----------
+  // Precisam sair uma a uma de trás para a frente, e eram ~900 chamadas. Aqui saem em ordem numa chamada só (multi_draw):
+  // cor, brilho, opacidade e acabamento de cada peça vêm de uma textura, e o número da peça vai na 4ª casa da normal.
+  // As que pedem costas e frente (opacidade média) vão em chamadas diretas. Peça solta (encéfalo) no meio da ordem divide o véu.
+  const multi = gl.getExtension('WEBGL_multi_draw'), LP = 1024, est = new Float32Array(LP * 8), estM = [], estT = new THREE.DataTexture(est, 2, LP, THREE.RGBAFormat, THREE.FloatType); estT.needsUpdate = true;
+  const veuM = new THREE.MeshStandardMaterial({ metalness: 0, side: THREE.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true });
+  const troca = (t, a, b) => { if (!t.includes(a)) console.warn('atlas: véu', a); return t.replaceAll(a, b); }, CH = THREE.ShaderChunk;
+  veuM.onBeforeCompile = sh => {
+    sh.uniforms.estT = { value: estT };
+    sh.vertexShader = 'attribute vec4 nv;\nuniform highp sampler2D estT;\nflat varying vec4 vA, vB;\n' + troca(troca(sh.vertexShader, '#include <beginnormal_vertex>', troca(CH.beginnormal_vertex, 'vec3( normal )', 'nv.xyz')), '#include <begin_vertex>', '#include <begin_vertex>\nint pid = int( nv.w * 32767.0 + 0.5 ); vA = texelFetch( estT, ivec2( 0, pid ), 0 ); vB = texelFetch( estT, ivec2( 1, pid ), 0 );');
+    let f = 'flat varying vec4 vA, vB;\n' + sh.fragmentShader; // vB.a: 0/1 = acabamento (0 osso, 1 mole), +2 = costas e frente
+    f = troca(f, 'vec4( diffuse, opacity )', 'vA'); f = troca(f, 'totalEmissiveRadiance = emissive', 'totalEmissiveRadiance = vB.rgb');
+    f = troca(f, '#include <roughnessmap_fragment>', troca(CH.roughnessmap_fragment, 'roughnessFactor = roughness', 'roughnessFactor = mod( vB.a, 2.0 ) > 0.5 ? 0.5 : 0.72'));
+    f = troca(f, '#include <envmap_physical_pars_fragment>', troca(CH.envmap_physical_pars_fragment, 'envMapIntensity', '( mod( vB.a, 2.0 ) > 0.5 ? 0.85 : 0.55 )'));
+    f = troca(f, '#include <normal_fragment_begin>', troca(CH.normal_fragment_begin, 'gl_FrontFacing ? 1.0 : - 1.0', '( vB.a > 1.5 ? dot( vNormal, cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ) >= 0.0 : gl_FrontFacing ) ? 1.0 : - 1.0'));
+    sh.fragmentShader = f;
+  };
+  // o three prepara programa, buffers e luzes com uma chamada vazia; as peças do trecho são desenhadas logo depois, com tudo ainda ligado
+  const fila = [], cont = new Int32Array(LP), desl = new Int32Array(LP);
+  function desenhaVeu() {
+    let n = 0; const T = gl.TRIANGLES, U = gl.UNSIGNED_INT, solta1 = () => { if (!n) return; if (multi) multi.multiDrawElementsWEBGL(T, cont, 0, U, desl, 0, n); else for (let k = 0; k < n; k++) gl.drawElements(T, cont[k], U, desl[k]); n = 0; };
+    let cull = false; for (let k = this.de; k < this.ate; k++) {
+      const m = fila[k][1], { i0, ni } = m.lote; if (!m.material.userData.duas) { if (cull) { gl.disable(gl.CULL_FACE); cull = false; } cont[n] = ni; desl[n++] = i0 * 4; continue; }
+      solta1(); if (!cull) { gl.enable(gl.CULL_FACE); cull = true; } gl.cullFace(gl.FRONT); gl.drawElements(T, ni, U, i0 * 4); gl.cullFace(gl.BACK); gl.drawElements(T, ni, U, i0 * 4);
+    }
+    if (cull) gl.disable(gl.CULL_FACE); solta1();
+  }
+  const novoVeu = () => { const m = malhaB(new THREE.Mesh(veus.length ? veus[0].geometry : new THREE.BufferGeometry(), veuM), nada); m.onAfterRender = desenhaVeu; m.visible = false; veus.push(m); return m; }, veus = []; novoVeu();
   // posições, normais (média pela área, como computeVertexNormals), caixa e esfera de uma peça, direto nos arrays
   let nTmp = new Float32Array(30000);
   function decodifica(q, I, mn, ex, pos, n16) {
@@ -288,26 +332,30 @@ export async function render(v, arg) {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(I, 1));
     geo.boundingBox = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), Math.sqrt(r)); return geo;
   }
-  // peça translúcida (fantasma, opacidade): a ordem de trás para a frente aparece na imagem, então é desenhada sozinha, com os buffers do lote
-  function solo(m) {
-    if (m.solo) return m.solo; const { L, i0, ni } = m.lote, G = L.malha.geometry, g = new THREE.BufferGeometry(); g.setAttribute('position', G.attributes.position); g.setAttribute('normal', G.attributes.normal); g.setIndex(G.index); g.setDrawRange(i0, ni); g.boundingSphere = m.geometry.boundingSphere;
-    const s = m.solo = new THREE.Mesh(g, m.material); s.matrixAutoUpdate = false; s.renderOrder = 2; s.userData.lote = true; s.raycast = () => { }; scene.add(s); return s;
-  }
-  const visao = new THREE.Frustum(), mvp = new THREE.Matrix4(), ordem = new Map(), FURO = 9000;
-  // antes de cada desenho: lê visibilidade e material das peças e refaz os trechos de cada lote
+  const visao = new THREE.Frustum(), mvp = new THREE.Matrix4(), ordem = new Map(), FURO = 9000, zv = new THREE.Vector3();
+  // antes de cada desenho: lê visibilidade e material das peças e refaz os trechos do corpo e a fila do véu
   function monta(c) {
-    c.updateWorldMatrix(true, false); visao.setFromProjectionMatrix(mvp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
-    for (const L of lotes) {
-      const G = L.malha.geometry.groups, M = L.malha.material = L.mats; let n = 0, u = null, um = null; M.length = 0; ordem.clear();
-      for (const m of L.pecas) {
-        const mt = m.material, so = m.visible && mt.transparent; if (so || m.solo) { const s = solo(m); s.visible = so; s.material = mt; }
-        if (!m.visible || so) { u = null; continue; } if (!visao.intersectsSphere(m.geometry.boundingSphere)) continue; // fora da tela não corta o trecho
-        const { i0, ni } = m.lote; if (u && um === mt && i0 - u.start - u.count <= FURO) { u.count = i0 + ni - u.start; continue; }
-        let k = ordem.get(mt); if (k === undefined) { k = M.length; M.push(mt); ordem.set(mt, k); }
-        u = G[n] = L.livres[n] ||= { start: 0, count: 0, materialIndex: 0 }; n++; um = mt; u.start = i0; u.count = ni; u.materialIndex = k;
-      }
-      G.length = n; L.malha.visible = n > 0;
+    c.updateWorldMatrix(true, false); visao.setFromProjectionMatrix(mvp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); fila.length = 0;
+    const G = corpo.geometry.groups, M = corpoM; let n = 0, u = null, um = null; M.length = 0; ordem.clear();
+    for (const m of doCorpo) {
+      const mt = m.material; if (!m.visible) { u = null; continue; } if (!visao.intersectsSphere(m.geometry.boundingSphere)) { if (mt.transparent) u = null; continue; } // fora da tela não corta o trecho
+      if (mt.transparent) { u = null; fila.push([zv.copy(m.geometry.boundingSphere.center).applyMatrix4(mvp).z, m]); continue; }
+      const { i0, ni } = m.lote; if (u && um === mt && i0 - u.start - u.count <= FURO) { u.count = i0 + ni - u.start; continue; }
+      let k = ordem.get(mt); if (k === undefined) { k = M.length; M.push(mt); ordem.set(mt, k); }
+      u = G[n] = livres[n] ||= { start: 0, count: 0, materialIndex: 0 }; n++; um = mt; u.start = i0; u.count = ni; u.materialIndex = k;
     }
+    G.length = n; corpo.visible = n > 0; let q = 0;
+    if (fila.length) {
+      for (const m of meshes) if (!m.lote && m.visible && m.material.transparent) fila.push([zv.copy(m.geometry.boundingSphere.center).applyMatrix4(m.matrixWorld).applyMatrix4(mvp).z, m]);
+      fila.sort((a, b) => b[0] - a[0]); let w = null, muda = false;
+      for (let k = 0; k < fila.length; k++) {
+        const m = fila[k][1]; if (!m.lote) { m.renderOrder = 2 + k * 1e-5; w = null; continue; }
+        if (!w) { w = veus[q] || novoVeu(); q++; w.de = k; w.renderOrder = 2 + k * 1e-5; w.visible = true; } w.ate = k + 1;
+        const mt = m.material; if (estM[m.pid] !== mt) { estM[m.pid] = mt; muda = true; const o = m.pid * 8; mt.color.toArray(est, o); est[o + 3] = mt.opacity; mt.emissive.toArray(est, o + 4); est[o + 7] = (m.userData.s === 'esq' ? 0 : 1) + (mt.userData.duas ? 2 : 0); }
+      }
+      if (muda) estT.needsUpdate = true;
+    }
+    for (; q < veus.length; q++) veus[q].visible = false;
     montaAcid(c);
   }
   { const cru = renderer.render; renderer.render = (s, c) => { if (s === scene) monta(c); cru.call(renderer, s, c); }; }
@@ -326,23 +374,23 @@ export async function render(v, arg) {
       const ex = [dv.getFloat32(p, true), dv.getFloat32(p + 4, true), dv.getFloat32(p + 8, true)]; p += 12;
       // tamanho de cada peça, para já saber quais cabem no mesmo lote (o encéfalo fica solto: os hemisférios se afastam)
       const H = []; for (let i = 0, k = p; i < n; i++) { const nv = dv.getUint32(k, true), ni = dv.getUint32(k + 4, true), i32 = dv.getUint8(k + 8), v0 = k + 12, i0 = (v0 + nv * 6 + 3) & ~3; k = (i0 + ni * (i32 ? 4 : 2) + 3) & ~3; H.push({ nv, ni, i32, v0, i0 }); }
-      let L = null;
+      let L = null, R = null; if (g !== 'neuro') { let tv = 0, ti = 0; for (const h of H) { tv += h.nv; ti += h.ni; } R = { ...cresce(tv, ti), v: 0, i: 0 }; }
       for (let i = 0; i < n; i++) {
         await pausa(); if (saiu()) return; // uma fatia por vez: a tela continua respondendo
         const { nv, ni, i32, v0, i0 } = H[i], q = new Uint16Array(ab0, v0, nv * 3), I = new (i32 ? Uint32Array : Uint16Array)(ab0, i0, ni);
-        if (g !== 'neuro' && !L) { let tv = 0, ti = 0; for (let k = i; k < n && (k === i || tv + H[k].nv <= LOTE); k++) { tv += H[k].nv; ti += H[k].ni; } L = novoLote(tv, ti); }
+        if (R && !L) { let tv = 0, ti = 0; for (let k = i; k < n && (k === i || tv + H[k].nv <= LOTE); k++) { tv += H[k].nv; ti += H[k].ni; } L = novoLote(R, tv, ti); }
         const base = L ? L.v : 0, pos = L ? L.pos.subarray(base * 3, (base + nv) * 3) : new Float32Array(nv * 3), n16 = L ? L.nor.subarray(base * 4, (base + nv) * 4) : new Int16Array(nv * 4), geo = decodifica(q, I, mn, ex, pos, n16);
         const meta = info.meshes[i], cor = new THREE.Color(baseColor(meta));
         const mesh = new THREE.Mesh(geo, undefined); mesh.material.dispose(); mesh.matrixAutoUpdate = false; mesh.raycast = semNormal; mesh.userData = { ...meta, base: cor, base0: cor.clone() };
         if (meta.s === 'mus' && S.st.settings.gesso) mesh.userData.base = new THREE.Color(GESSO); veste(mesh);
         mesh.visible = !!sysOn[meta.s] && !region && !iso && !chal && !ghost.size && !(neuro && neuro.st.on) && !(tronco && tronco.st.on);
         if (L) {
-          for (let j = 0; j < ni; j++) L.idx[L.i + j] = I[j] + base; mesh.lote = { L, i0: L.i, ni }; L.pecas.push(mesh); L.v += nv; L.i += ni; pecas.add(mesh);
+          const vb = L.v0 + base, idx = L.idx, li = L.i, pid = mesh.pid = nPid++; for (let j = 0; j < ni; j++) idx[li + j] = I[j] + vb; for (let j = 3; j < nv * 4; j += 4) n16[j] = pid; mesh.lote = { i0: L.i0 + li, ni }; L.pecas.push(mesh); L.v += nv; L.i += ni; pecas.add(mesh);
           if (L.v === L.tv) { fechaLote(L); L = null; req(); } // o corpo vai aparecendo enquanto monta
         } else { geo.setAttribute('normal', new THREE.BufferAttribute(n16, 4, true).onUpload(solta)); scene.add(mesh); }
         meshes.push(mesh); (byKey[meta.k] ||= []).push(mesh); byId[meta.id] = mesh; if (i % 12 === 0) { c.p = .8 + .2 * i / n; pintaCarga(); }
       }
-      cargas.delete(g); pintaCarga(); applyVis(); paintSys(); req();
+      cargas.delete(g); pintaCarga(); if (g === 'neuro') prepara(.1); applyVis(); paintSys(); req();
     })();
     return loaded[g];
   }
@@ -1010,7 +1058,7 @@ export async function render(v, arg) {
   };
 
   // ---------- fim da tela ----------
-  function fim() { if (acabou) return; acabou = true; morto = true; clearTimeout(espera); chal = null; neuro && neuro.parar(); mqA.removeEventListener('change', lugar); cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', voltou); labHost.remove(); clearInterval(ctimer); ro.disconnect(); rf.disconnect(); ab.abort(); removeEventListener('popstate', aoVoltar); document.removeEventListener('keydown', aoTeclar); removeEventListener('pointerup', solto); removeEventListener('pointercancel', solto); ctr.dispose(); occRT.dispose(); scene.environment?.dispose(); renderer.dispose(); for (const m of [...meshes, ...provas, ...lotes.map(L => L.malha)]) m.geometry.dispose(); for (const m of provas) m.material.dispose(); for (const m of cacheMat.values()) m.dispose(); perdeu = true; renderer.forceContextLoss(); }
+  function fim() { if (acabou) return; acabou = true; morto = true; clearTimeout(espera); chal = null; neuro && neuro.parar(); mqA.removeEventListener('change', lugar); cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', voltou); labHost.remove(); clearInterval(ctimer); ro.disconnect(); rf.disconnect(); ab.abort(); removeEventListener('popstate', aoVoltar); document.removeEventListener('keydown', aoTeclar); removeEventListener('pointerup', solto); removeEventListener('pointercancel', solto); ctr.dispose(); occRT.dispose(); scene.environment?.dispose(); renderer.dispose(); for (const m of [...meshes, ...provas, corpo, veus[0]]) m.geometry.dispose(); for (const m of provas) m.material.dispose(); for (const m of cacheMat.values()) m.dispose(); veuM.dispose(); estT.dispose(); perdeu = true; renderer.forceContextLoss(); }
   // ---------- início ----------
   // abre perto, do crânio às coxas, de três quartos; o corpo inteiro está em Vistas
   const entrada = () => frame(new THREE.Box3(new THREE.Vector3(-190, 890, 20), new THREE.Vector3(190, 1735, 120)), new THREE.Vector3(-.34, .03, 1).normalize(), .97);
@@ -1019,7 +1067,7 @@ export async function render(v, arg) {
   armado = true; loop(); if (await vez()) return; prepara(1); await loadGroup('esqueleto'); if (saiu()) { fim(); return; }
   if (!sysOn.esq) { sysOn.esq = sysOn.art = true; applyVis(); }
   const b = visBox(); center.copy(b.getCenter(new THREE.Vector3())); entrada(); pronto = true;
-  setTimeout(() => { if (!saiu() && !perdeu) prepara(.1); }, 1200); setTimeout(() => { if (!saiu()) indice(); }, 2200);
+  setTimeout(() => { if (!saiu() && !perdeu) renderer.compile(veus[0], cam, scene); }, 1200); setTimeout(() => { if (!saiu()) indice(); }, 2200);
   if (arg && arg.startsWith('tronco') && tronco) await tronco.entrar(arg.split(':')[1]); else if (arg === 'encefalo' && neuro) await neuro.entrar(); else if (arg && arg.startsWith('corte:') && neuro) { await neuro.entrar(); neuro.corteClassico(arg.slice(6)); } else if (arg && arg.startsWith('acid:')) await goAcid(arg.slice(5)); else if (arg) await goKey(arg);
   if (saiu()) fim(); return fim;
 }
