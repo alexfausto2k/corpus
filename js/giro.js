@@ -2,11 +2,13 @@
 // Usa o mesmo canvas da vitrine (um só contexto WebGL). Modelos em data/giro.json + atlas/giro (oficina/giro.py): cada peça tem identidade própria,
 // e uma textura de estado (1 pixel por peça) diz o que está aceso ou escondido, sem trocar geometria.
 //   const g = giro(host, { ao: grupo => … });  await g.mostra(cena) → false se não houver 3D (fica a imagem)
-//   cena: { m: 'ms' | ['ms','tr'] | [] } · { o: 'cr' } · { f: 'cardiovascular' } · { r: 'm:deltoide' } · { c: [modelo, visíveis|null, acesas, enquadramento, ângulo?] }
+//   cena: { m: 'ms' | ['ms','tr'] | [] } · { o: 'cr' } · { f: 'cardiovascular' } · { r: 'm:deltoide' } · { c: [modelo, visíveis|null, acesas, enquadramento, ângulo?, translúcidas?] }
 //     enquadramento: null, região de CORPO, 'eu' (a própria peça), [y0, y1], [y0, y1, meia largura] ou [y0, y1, meia largura, centro z, centro x]; ângulo: 0 = frente, 180 = costas
+//     translúcidas: peças de contexto que deixam ver o que está por dentro; as marcadas com f: 1 em data/giro.json (esqueleto de r, cérebro de h) já são assim quando não estão acesas
 //   opções: ao, botao, aoCair · topo, fundo (px livres em cima e embaixo) · nomes · fixo (um nome só) · ritmo (graus/s) · proximos (modelos a adiantar)
 //   pausa(bool) para o desenho sem mexer na preferência; herdeiro() diz, na hora, se a próxima cena continua a pose da tela que saiu
-// Movimento: os quatro modelos estão nas mesmas coordenadas do corpo, então a câmera voa de qualquer cena a qualquer outra (mola, que aceita desvio no meio do caminho);
+// Além dos quatro (m o v n), há modelos que só a Teoria pede (r = nervos do corpo, h = cabeça: vasos, dura-máter e nervos cranianos; e outros em data/giro.json). Peça com na: 1 não existe no Atlas: o nome sai sem link.
+// Movimento: os modelos estão nas mesmas coordenadas do corpo, então a câmera voa de qualquer cena a qualquer outra (mola, que aceita desvio no meio do caminho);
 // quando muda o modelo ou o que está visível, a cena antiga se dissolve na nova, no mesmo canvas e com a mesma câmera.
 import { esc, ic, load, baixaB64, fatias } from './core.js';
 import { S, save } from './store.js';
@@ -42,16 +44,17 @@ function resolve(s, D) {
   }
   let F = s.c || (s.f ? ORG[s.f] : FICHA[s.r]); if (typeof F === 'string') F = ORG[F];
   if (!F && s.r) { const k = s.r.slice(2), i = ['m', 'o'].find(i => i === s.r[0] && D[i].p.some(x => x.k === k)) || (D.o.p.some(x => x.k === k) ? 'o' : ''); F = i && [i, null, k, 'eu']; }
-  if (!F) return null; const [id, ve, k, alt, ang] = F, K = [k].flat(), P = D[id].p, luz = P.map(x => K.includes(x.k)); if (!luz.includes(true)) return null;
-  const some = P.map(x => ve ? !ve.includes(x.k) : !!x.oc && !K.includes(x.k)); let q;
+  if (!F) return null; const [id, ve, k, alt, ang, tr] = F, K = [k].flat(), P = D[id].p, luz = P.map(x => K.includes(x.k)); if (!luz.includes(true)) return null;
+  const some = P.map(x => ve ? !ve.includes(x.k) : !!x.oc && !K.includes(x.k)), veu = P.some((x, i) => !some[i] && (x.f && !luz[i] || tr && tr.includes(x.k))) ? P.map((x, i) => !!(x.f && !luz[i] || tr && tr.includes(x.k))) : null; let q; const corpo = id === 'm' || id === 'o';
   const caixa = f => { const C = P.filter(f).map(x => x.cx); return [0, 1, 2, 3, 4, 5].map(i => (i < 3 ? Math.min : Math.max)(...C.map(c => c[i]))); };
   if (typeof alt === 'string' && CORPO[alt]) q = eixoDe(CORPO[alt], P, luz);
   else { const c = caixa(alt === 'eu' ? x => K.includes(x.k) && x.l !== 'E' : (x, i) => !some[i]), B = alt === 'eu' ? null : Array.isArray(alt) ? alt : [c[1], c[4]], cx = (c[0] + c[3]) / 2, cz = (c[2] + c[5]) / 2;
-    if (B) q = [B[0], B[1], (B[2] || Math.max(c[3] - c[0], c[5] - c[2], id === 'v' ? Math.hypot(c[3] - c[0], c[5] - c[2]) * .92 : 0) / 2), ...(B.length > 3 ? B.slice(3) : id === 'n' || id === 'v' ? [cz, cx] : [90, 0])]; else { const h = Math.max(260, (c[4] - c[1]) * 1.9), y = (c[1] + c[4]) / 2; q = [Math.max(-5, y - h / 2), Math.min(1645, y + h / 2), Math.min(330, Math.max(170, Math.hypot(cx, cz - 90) + 60)), 90]; } }
-  return { id, luz, some, q, ang, frente: !!s.c && (id === 'm' || id === 'o') && K.length > 3, chave: s.c ? 'c' + JSON.stringify(F) : id + K + (s.f || s.r) };
+    if (B) q = [B[0], B[1], (B[2] || Math.max(c[3] - c[0], c[5] - c[2], id === 'v' ? Math.hypot(c[3] - c[0], c[5] - c[2]) * .92 : 0) / 2), ...(B.length > 3 ? B.slice(3) : corpo ? [90, 0] : [cz, cx])]; else { const h = Math.max(260, (c[4] - c[1]) * 1.9), y = (c[1] + c[4]) / 2; q = [Math.max(-5, y - h / 2), Math.min(1645, y + h / 2), Math.min(330, Math.max(170, Math.hypot(cx, cz - 90) + 60)), 90]; } }
+  return { id, luz, some, veu, ordem: D[id].fino && K, q, ang, frente: !!s.c && (corpo || id === 'r') && K.length > 3, chave: s.c ? 'c' + JSON.stringify(F) : id + K + (s.f || s.r) };
 }
 
 // modelos prontos: em Praticar cabem os quatro (uns 10 MB no total, contando a placa de vídeo); um minuto depois de sair fica só o último
+const VEU = .3; // quanto pesa o contexto translúcido
 const MOD = new Map(); let telas = 0, tSai = 0; const DEPOIS = { m: 'o', o: 'n', n: 'v', v: 'm' };
 const solta1 = p => p.then(x => { joga(x.g); x.est.dispose(); }, () => { }), limpa = () => { MOD.forEach(solta1); MOD.clear(); };
 function modelo(id) {
@@ -84,11 +87,11 @@ async function abre(id) {
 }
 // um material só para todos os modelos: trocar de modelo muda a textura de estado, não o programa de desenho
 function tinta(M) {
-  if (M.tinta) return M.tinta; const cor = c => ({ value: new T.Color(c) }), u = { est: { value: null }, qt: { value: 1 }, op: { value: 1 }, cO: cor('#ecdcc4'), cG: cor('#e2cabf'), cC: cor('#dc6a45') }, mat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .55, metalness: 0, envMapIntensity: .8, side: T.DoubleSide, blending: T.NoBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor }); // a mistura só liga na dissolução; não muda o programa de desenho
+  if (M.tinta) return M.tinta; const cor = c => ({ value: new T.Color(c) }), u = { est: { value: null }, qt: { value: 1 }, op: { value: 1 }, cO: cor('#ecdcc4'), cG: cor('#e2cabf'), cC: cor('#dc6a45'), fase: { value: 0 } }, mat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .55, metalness: 0, envMapIntensity: .8, side: T.DoubleSide, blending: T.NoBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor }); // a mistura só liga na dissolução; não muda o programa de desenho
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = 'attribute vec4 dados; uniform sampler2D est; uniform float qt; varying vec4 vE;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vE = texture2D(est, vec2((dados.w + .5) / qt, .5)); if (vE.g > .5) gl_Position = vec4(2., 2., 2., 1.);');
-    s.fragmentShader = 'uniform float op; uniform vec3 cO, cG, cC; varying vec4 vE;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(mix(cG, cO, vE.b), cC, vE.r);').replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor *= op;');
+    s.vertexShader = 'attribute vec4 dados; uniform sampler2D est; uniform float qt, fase; varying vec4 vE;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vE = texture2D(est, vec2((dados.w + .5) / qt, .5)); if (vE.g > .5 || fase > .5 && (fase < 1.5) == (vE.a < .5)) gl_Position = vec4(2., 2., 2., 1.);');
+    s.fragmentShader = 'uniform float op, fase; uniform vec3 cO, cG, cC; varying vec4 vE;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(mix(cG, cO, vE.b), cC, vE.r);').replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor *= op * (1. + vE.r * step(1.5, fase));');
   };
   M.aoLiberar = () => { limpa(); mat.dispose(); }; return M.tinta = { mat, u };
 }
@@ -122,26 +125,32 @@ export function giro(host, { ao = null, botao = true, aoCair = null, topo: tp = 
   const poe = (mo = MO()) => { const { eixo } = M; if (eixo.children[0] !== mo.g) { eixo.clear(); eixo.add(mo.g); } mo.g.position.set(-Q[4], -(Q[0] + Q[1]) / 2, -Q[3]); eixo.rotation.y = -giroA * Math.PI / 180; };
   const dono = () => M && !M.morto && M.cv.parentNode === cvs;
   const desenha = () => { if (!W || !H || !dono() || !mo) return null; const { rd, cena: ce, cam } = M; tamanho(rd, W, H, Math.min(devicePixelRatio || 1, M.nitidez)); const f = camera(), { mat, u } = M.tinta;
-    if (!sai) { poe(); rd.render(ce, cam); return f; }
+    if (!sai && !cena.veu) { poe(); rd.render(ce, cam); return f; }
+    // contexto translúcido: primeiro o que é cheio, depois só a frente do contexto, por cima, com peso VEU
+    const veu = p => { u.fase.value = 2; mat.colorWrite = false; rd.render(ce, cam); mat.colorWrite = true; mat.blending = T.CustomBlending; mat.blendDst = T.OneMinusSrcAlphaFactor; u.op.value = VEU * p; rd.render(ce, cam); mat.blending = T.NoBlending; mat.blendDst = T.OneFactor; u.op.value = 1; u.fase.value = 0; };
+    if (!sai) { poe(); rd.autoClear = false; rd.clear(); u.fase.value = 1; rd.render(ce, cam); veu(1); rd.autoClear = true; return f; }
     // dissolução exata: cada modelo só com a frente dele (profundidade antes), pesos que somam 1
     const w = Math.min(1, sai.u), k = w * w * (3 - 2 * w); rd.autoClear = false; rd.clear();
-    for (const [m, ce1, est, p] of [[sai.mo, sai.cena, sai.copia || sai.mo.est, 1 - k], [mo, cena, mo.est, k]]) { poe(m); recorta(m, ce1); u.est.value = est; u.qt.value = m.P.length; u.op.value = p; rd.clearDepth(); mat.colorWrite = false; rd.render(ce, cam); mat.colorWrite = true; mat.blending = T.CustomBlending; rd.render(ce, cam); mat.blending = T.NoBlending; }
-    u.op.value = 1; rd.autoClear = true; return f; };
+    const L = [[sai.mo, sai.cena, sai.copia || sai.mo.est, 1 - k], [mo, cena, mo.est, k]]; if (cena.veu && !sai.cena.veu) L.reverse(); /* a cena com véu vai primeiro, para ele não cobrir a outra */
+    for (const [m, ce1, est, p] of L) { poe(m); recorta(m, ce1); u.est.value = est; u.qt.value = m.P.length; u.op.value = p; u.fase.value = ce1.veu ? 1 : 0; rd.clearDepth(); mat.colorWrite = false; rd.render(ce, cam); mat.colorWrite = true; mat.blending = T.CustomBlending; rd.render(ce, cam); mat.blending = T.NoBlending; if (ce1.veu) veu(p); }
+    if (cena.veu && !sai.cena.veu) recorta(); u.op.value = 1; rd.autoClear = true; return f; };
   // envia uma malha à placa com um triângulo invisível; o quadro de verdade vem logo depois, no mesmo passo
   const envia = (m, p) => { const { rd, cena: ce, cam } = M, { mat, u } = M.tinta; camera(); poe(m); for (const x of m.partes) x.me.visible = x === p; p.me.geometry.setDrawRange(0, 3); u.est.value = m.est; u.qt.value = m.P.length; mat.colorWrite = false; rd.render(ce, cam); mat.colorWrite = true; u.est.value = mo.est; u.qt.value = mo.P.length; p.la = true; };
+  const lado = n => n.v ? 0 : dif(giroA, n.y0); // v: 1 = peça que se vê de qualquer lado, por entre o contexto translúcido
   const dif = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
   const rotulo = f => {
     if (!nome || !f) { el.classList.add('semnome'); return; } const { e, Dm } = f, a = -giroA * Math.PI / 180, dx = nome.pt[0] - Q[4], dy = nome.pt[1] - (Q[0] + Q[1]) / 2, dz = nome.pt[2] - Q[3], X = dx * Math.cos(a) + dz * Math.sin(a), Z = -dx * Math.sin(a) + dz * Math.cos(a), s = Math.sin(.07), c = Math.cos(.07), p = e * Dm / (Dm - (dy * s + Z * c)), x = f.x + X * p, y = f.y - (dy * c - Z * s) * p;
-    const peq = innerWidth < 760, pad = W < 560 ? 20 : 40, yb = H - (peq ? 36 : 74), sob = x < pad + larg + 8; el.classList.toggle('semnome', !!voo && !voo.p || dif(giroA, nome.y0) > SOME || y > yb - (sob ? peq ? 36 : 46 : 4) || y < 6 || x < 4 || x > W - 4);
+    const peq = innerWidth < 760, pad = W < 560 ? 20 : 40, yb = H - (peq ? 36 : 74), sob = x < pad + larg + 8; el.classList.toggle('semnome', !!voo && !voo.p || lado(nome) > SOME || y > yb - (sob ? peq ? 36 : 46 : 4) || y < 6 || x < 4 || x > W - 4);
     poeT(ln, `translate(${pad}px,${yb}px) scaleX(${Math.max(sob ? larg : 0, x - pad)})`); poeT(lv, `translate(${x}px,${y}px)`); poeH(lv, Math.max(0, Math.ceil((sob ? yb - (peq ? 34 : 42) : yb) - y))); poeT(pt, `translate(${x}px,${y}px)`); poeT(nm, `translate(${pad}px,${yb - (peq ? 29 : 37)}px)`);
   };
   // próximo nome: entre as peças acesas viradas para quem olha, uma que ainda não apareceu; sem nada aceso, a própria peça nomeada acende
   const meio = () => !nomes || new Set(mo.P.filter((x, i) => cena.luz[i]).map(x => x.k)).size === 1 ? 1 : GRUPO; // sem nome a destacar, tudo o que está aceso fica em coral cheio
   const proximo = () => {
-    if (!nomes || !cena || desvio || sai || voo && !voo.p || fixo && nome && dif(giroA, nome.y0) < SOME) return; const y = (Q[0] + Q[1]) / 2, m = (Q[1] - Q[0]) / 2, L = mo.P.map((x, i) => ({ x, i })).filter(({ x, i }) => (cena.so ? !x.o === (mo.id === 'm') : cena.luz[i]) && !cena.some[i] && Math.abs(x.pt[1] - y) < m * .96 && x.a > (cena.so ? 60 : 8) && (!fixo || !nome || x.k === nome.k)); if (!L.length) return;
+    if (!nomes || !cena || desvio || sai || voo && !voo.p || fixo && nome && lado(nome) < SOME) return; const y = (Q[0] + Q[1]) / 2, m = (Q[1] - Q[0]) / 2, L = mo.P.map((x, i) => ({ x, i })).filter(({ x, i }) => (cena.so ? !x.o === (mo.id === 'm') : cena.luz[i]) && !cena.some[i] && Math.abs(x.pt[1] - y) < m * .96 && x.a > (cena.so ? 60 : D[mo.id].fino ? 0 : 8) && (!fixo || !nome || x.k === nome.k)); if (!L.length) return;
     const adiante = giroA + (parado ? 0 : ritmo * NOME / 2000), perto = L.filter(({ x }) => dif(adiante, x.y0) < 46), B = perto.length ? perto : L, livres = B.filter(({ x }) => !vistos.includes(x.k)), C = perto.length && livres.length ? livres : B; C.sort((a, b) => perto.length ? b.x.a - a.x.a : dif(giroA, a.x.y0) - dif(giroA, b.x.y0)); // nada de frente: a mais próxima, sempre a mesma (sortear aqui trocava de nome sem parar com o giro em pausa)
+    if (fixo && cena.ordem) { const o = x => cena.ordem.indexOf(x.k); C.splice(0, C.length, ...L.sort((a, b) => o(a.x) - o(b.x) || dif(giroA, a.x.y0) - dif(giroA, b.x.y0) || Math.abs(a.x.pt[1] - y) - Math.abs(b.x.pt[1] - y))); } // nos modelos r e h o nome é o da primeira peça acesa da cena, a que dá o título
     const esc1 = C[fixo || !perto.length ? 0 : Math.floor(Math.random() * Math.min(C.length, 5))]; vistos.push(esc1.x.k); if (vistos.length > Math.min(14, new Set(L.map(l => l.x.k)).size - 1)) vistos.shift(); tNome = performance.now(); if (nome === esc1.x) return;
-    const daqui = cena, titulo = esc1.x.n.replace(W < 560 ? / \(.*\)$/ : / \(visão geral\)$/, ''), poeNome = () => { if (!vivo || cena !== daqui || desvio) return; /* a cena mudou enquanto o nome antigo saía */ nome = esc1.x; mo.P.forEach((p, i) => mo.alvo[i] = p.k === nome.k && (cena.so ? !cena.some[i] : cena.luz[i]) ? 1 : cena.luz[i] ? meio() : 0); mudou = true; nm.href = '#atlas-' + nome.k; nm.innerHTML = `<b>${esc(titulo)}</b><span>Ver no Atlas</span>`; const r = document.createRange(); r.selectNodeContents(nm.firstChild); larg = r.getBoundingClientRect().width; const cabe = W - (W < 560 ? 36 : 80), b = nm.firstChild; if (larg > cabe && cabe > 0) { b.style.fontSize = parseFloat(getComputedStyle(b).fontSize) * cabe / larg + 'px'; larg = cabe; } /* painel estreito: o nome encolhe, não corta */ anda(); };
+    const daqui = cena, titulo = esc1.x.n.replace(W < 560 ? / \(.*\)$/ : / \(visão geral\)$/, ''), poeNome = () => { if (!vivo || cena !== daqui || desvio) return; /* a cena mudou enquanto o nome antigo saía */ nome = esc1.x; mo.P.forEach((p, i) => mo.alvo[i] = p.k === nome.k && (cena.so ? !cena.some[i] : cena.luz[i]) ? 1 : cena.luz[i] ? meio() : 0); mudou = true; nome.na ? nm.removeAttribute('href') : nm.href = '#atlas-' + nome.k; nm.innerHTML = `<b>${esc(titulo)}</b>${nome.na ? '' : '<span>Ver no Atlas</span>'}`; const r = document.createRange(); r.selectNodeContents(nm.firstChild); larg = r.getBoundingClientRect().width; const cabe = W - (W < 560 ? 36 : 80), b = nm.firstChild; if (larg > cabe && cabe > 0) { b.style.fontSize = parseFloat(getComputedStyle(b).fontSize) * cabe / larg + 'px'; larg = cabe; } /* painel estreito: o nome encolhe, não corta */ anda(); };
     if (nome) { nome = null; el.classList.add('semnome'); setTimeout(poeNome, 260); } else poeNome();
   };
   const visivel = () => vivo && usado && !detido && !document.hidden && !fora && !tampa && dono();
@@ -156,14 +165,14 @@ export function giro(host, { ao = null, botao = true, aoCair = null, topo: tp = 
     if ((!voo || voo.livre || t < voo.de) && !dedo) { vel += ((parado ? 0 : ritmo) - vel) * Math.min(1, dt / 420); giroA += vel * dt / 1000; }
     if (sobe) { const x = sobe; sobe = null; envia(x.m, x.p); x.ok(); }
     rotulo(desenha());
-    if (!voo && !dedo && t - solta > 900 && (t - tNome > NOME && !parado || nome && dif(giroA, nome.y0) > LARGO)) proximo();
+    if (!voo && !dedo && t - solta > 900 && (t - tNome > NOME && !parado || nome && lado(nome) > LARGO)) proximo();
     if (voo || sai || mudou || !dedo && (!parado || Math.abs(vel) > .05) || sobe) anda(); // com o dedo parado na peça, quem pede quadro é o movimento
   };
   function anda() { if (!raf && visivel()) raf = requestAnimationFrame(passo); }
   // foto do que está na tela, que some enquanto o modelo novo chega
   const foto = (ms = 160) => { const f = retira(M.cv); cvs.append(f); const a = f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.4,.14,.3,1)', fill: 'forwards' }); a.onfinish = a.oncancel = f.some; setTimeout(f.some, 1400); };
   // o próximo modelo provável fica pronto enquanto nada acontece
-  const adianta = () => { clearTimeout(tAd); tAd = setTimeout(async () => { if (!mo || !visivel() || dedo || voo) return; let id = DEPOIS[mo.id]; if (proximos) id = proximos.find(i => !MOD.has(i)); else if (MOD.size < 4) while (MOD.has(id)) id = DEPOIS[id]; if (!id || MOD.has(id)) return; if ((farta() || await guardado(D[id].src)) && visivel()) modelo(id).then(() => proximos && adianta(), () => { }); }, 2500); };
+  const adianta = () => { clearTimeout(tAd); tAd = setTimeout(async () => { if (!mo || !visivel() || dedo || voo) return; if (telas === 1 && !sai) for (const k of [...MOD.keys()]) { if (MOD.size <= 4) break; const p = MOD.get(k); if (k !== mo.id && p.ok) { MOD.delete(k); solta1(p); } } /* na Teoria são mais de quatro modelos: saem os mais antigos */ let id = DEPOIS[mo.id]; if (proximos) id = MOD.size < 4 ? proximos.find(i => !MOD.has(i)) : ''; else if (MOD.size < 4) while (MOD.has(id)) id = DEPOIS[id]; if (!id || MOD.has(id)) return; if ((farta() || await guardado(D[id].src)) && visivel()) modelo(id).then(() => proximos && adianta(), () => { }); }, 2500); };
   // o sistema tomou o contexto WebGL: ficam as imagens, e o 3D recomeça com a tela visível
   const some = () => { vez++; acaba(); acorda(); voo = null; rumo = ''; desvio = false; nome = null; usado = false; cena = null; el.classList.remove('on'); host.classList.remove('com3d'); };
   const caiu = () => { if (!vivo) return; some(); mo = null; M = null; dedo = null; quedas++; const de = () => { if (document.hidden) return document.addEventListener('visibilitychange', de, { once: true }); setTimeout(() => vivo && aoCair && aoCair(), 400); }; de(); };
@@ -180,7 +189,7 @@ export function giro(host, { ao = null, botao = true, aoCair = null, topo: tp = 
       const [m1, novo] = await Promise.all([monta(), modelo(c.id)]); if (my !== vez || !vivo) return true; if (M !== m1) { M = m1; M.quedas.add(caiu); } const { mat, u } = tinta(m1); for (const p of novo.partes) p.me.material = mat; if (!u.est.value) { u.est.value = novo.est; u.qt.value = novo.P.length; }
       await compila(m1, novo.g, 'g'); if (my !== vez || !vivo) return true; if (m1.morto) throw new Error('saiu'); const segue = () => my === vez && vivo;
       // espera a dissolução em curso e manda o modelo novo à placa, uma malha por quadro
-      const muda = () => mo && cena && (novo !== mo || c.some.some((x, i) => x !== cena.some[i])); while (sai && muda()) { if (detido) await new Promise(ok => espera.push(ok)); else if (!visivel()) acaba(); else await new Promise(ok => requestAnimationFrame(ok)); if (!segue()) return true; }
+      const muda = () => mo && cena && (novo !== mo || c.some.some((x, i) => x !== cena.some[i] || !x && !!c.veu?.[i] !== !!cena.veu?.[i])); while (sai && muda()) { if (detido) await new Promise(ok => espera.push(ok)); else if (!visivel()) acaba(); else await new Promise(ok => requestAnimationFrame(ok)); if (!segue()) return true; }
       if (mo && novo !== mo && !calmo.matches) for (const p of novo.partes) if (!p.la && visivel()) { await new Promise(ok => { acorda(); sobe = { m: novo, p, ok }; anda(); }); if (!segue()) return true; }
       while (detido) { await new Promise(ok => espera.push(ok)); if (!segue()) return true; }
       if (cena && c.chave === cena.chave && usado && !desvio) return true;
@@ -188,7 +197,7 @@ export function giro(host, { ao = null, botao = true, aoCair = null, topo: tp = 
       if (tira) { desenha(); foto(seco ? 160 : 240); } else if (outra) { let copia = null; if (!troca) { copia = new T.DataTexture(mo.dados.slice(), mo.P.length, 1); copia.minFilter = copia.magFilter = T.NearestFilter; copia.needsUpdate = true; } sai = { mo, cena, copia, u: 0 }; }
       if (!dono()) { cvs.prepend(M.cv); M.cv.setAttribute('aria-hidden', 'true'); }
       const b = [...c.q]; while (b.length < 5) b.push(0); u.est.value = novo.est; u.qt.value = novo.P.length; cam0 = null; mede(); tAc = performance.now(); desvio = false; mudou = true; mo = novo; cena = c; nome = null; vistos = []; usado = true; el.classList.add('on', 'viva'); host.classList.add('com3d'); el.classList.add('semnome');
-      const cheio = meio(); mo.P.forEach((x, i) => { mo.alvo[i] = c.luz[i] ? cheio : 0; mo.dados[i * 4 + 1] = c.some[i] ? 255 : 0; if (troca || !estava) mo.cur[i] = 0, mo.dados[i * 4] = 0; }); mo.est.needsUpdate = true; for (const p of mo.partes) p.la = true;
+      const cheio = meio(); mo.P.forEach((x, i) => { mo.alvo[i] = c.luz[i] ? cheio : 0; mo.dados[i * 4 + 1] = c.some[i] ? 255 : 0; mo.dados[i * 4 + 3] = c.veu?.[i] ? 0 : 255; if (troca || !estava) mo.cur[i] = 0, mo.dados[i * 4] = 0; }); mo.est.needsUpdate = true; for (const p of mo.partes) p.la = true;
       if (!estava || seco) { Q = b; giroA = alvoDe(c); vel = parado ? 0 : ritmo; voo = null; if (calmo.matches) mo.cur.set(mo.alvo), mo.alvo.forEach((a, i) => mo.dados[i * 4] = a * 255); }
       if (!estava) ant = 0; forca.zera(performance.now()); const f = desenha(); if (!estava || tira) M.cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: seco ? 160 : tira ? 240 : 460, easing: 'cubic-bezier(0,0,.3,1)' }); if (!voo) proximo(); rotulo(f); anda(); adianta(); return true;
     } catch (e) { if (!vivo) return true; if (e.message !== 'saiu') console.warn('Peça sem 3D:', e.message); if (my === vez) { acaba(); usado = false; el.classList.remove('on'); host.classList.remove('com3d'); } return false; }
