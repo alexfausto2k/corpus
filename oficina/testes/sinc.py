@@ -50,7 +50,7 @@ with sync_playwright() as p:
     est = lambda g, i, dt=0: ev(g, "s=>{s.S.st.srs['%s']={s:'rev',st:2,i:3,e:2.5,r:(s.S.st.srs['%s']||{r:0}).r+1,l:0,d:Date.now(),last:Date.now()+%d};s.save()}" % (i, i, dt))
     ids = lambda g: ev(g, "s=>Object.keys(s.S.st.srs).sort()"); sinc = lambda g: (ev(g, "s=>s.syncNow()"), g.wait_for_timeout(1500))
     entra = lambda g, u='u1': (g.evaluate("async u=>{window.__quem=u;const m=await import('/js/cloud.js');await m.signIn()}", u), g.wait_for_timeout(2500))
-    def zera(): DB.clear(); MODO.update(fora=False, lento=False, **{k: None for k in ('falha', 'nega', 'negaL', 'falhaL', 'pendura')}); ESC.clear()
+    def zera(): [x.close() for x in list(b.contexts)]; DB.clear(); MODO.update(fora=False, lento=False, **{k: None for k in ('falha', 'nega', 'negaL', 'falhaL', 'pendura')}); ESC.clear()
     B0 = lambda **k: {'v': 1, 'updatedAt': 1, 'srs': {}, 'log': [], **k}
     if SO in ('', '1'):
         # 1. os dois respondem ao mesmo tempo

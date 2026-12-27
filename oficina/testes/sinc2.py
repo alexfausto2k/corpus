@@ -19,6 +19,12 @@ def c_versoes():
         ok(ev(V, "s=>s.S.st.log.length") == ev(W, "s=>s.S.st.log.length") == 4, f'versões juntas ({ordem}): histórico inteiro')
         atualiza(V); ok(ids(V) == T, f'({ordem}) a antiga se atualiza e continua inteira', ids(V)); fecha(V, W)
 
+def c_versoes_apagar():
+    zera(); V = ap('u1', velho=True); W = ap('u1'); est(V, 'a'); esp(V, 4); sinc(W); ev(W, "s=>s.resetAll()"); esp(W, 3); sinc(V); est(V, 'b'); esp(V, 4); sinc(W); ok(ids(V) == ids(W) == ['b'] == cards(), 'apagar no novo vale na versão antiga', (ids(V), ids(W), cards()))
+    ev(V, "s=>s.resetAll()"); est(W, 'c'); esp(W, 5); sinc(V); sinc(W); sinc(V); ok(ids(W) == ['c'] and 'b' not in cards(), 'apagar na versão antiga vale no novo, sem levar o que ele estudou depois', (ids(V), ids(W), cards()))
+    ev(W, RESP); esp(W, 4); sinc(V); ok('z1' in ids(V), 'a antiga recebeu a resposta'); W.evaluate("()=>window.__q.desfaz()"); esp(W, 4); est(V, 'd'); esp(V, 4); sinc(V); sinc(W); esp(W, 3); ok(ids(W) == ['c', 'd'], 'desfeita no novo não volta pela versão antiga', ids(W))
+    atualiza(V); sinc(V); sinc(W); sinc(V); ok(ids(V) == ids(W) == cards() == ['c', 'd'], 'e some da antiga quando ela se atualiza', (ids(V), ids(W), cards())); fecha(V, W)
+
 def c_versoes_fotos():
     zera(); V = ap('u1', velho=True); W = ap('u1'); ev(W, FOTOS); esp(W, 7); sinc(V); est(V, 'v1'); esp(V, 4); sinc(V); sinc(W); est(W, 'w1'); esp(W, 17); sinc(W); sinc(V); sinc(W)
     ok(ev(W, BOAS) == 14, 'fotos: a versão antiga não estraga as do aparelho que as criou', ev(W, BOAS)); ok(set(ids(W)) == {'v1', 'w1'}, 'fotos e cartões nas duas versões', ids(W))
