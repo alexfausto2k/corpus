@@ -74,7 +74,7 @@ function catalog(v, M) {
   let pl; const lista = c => M.mods.filter(m => m.cat === c);
   // a região acesa em repouso é a do próximo módulo a ler
   const alvo = () => { const L = lista(sel); return L.find(m => m === segue) || L.find(m => p(m.id) < 90) || L[0]; };
-  const acende = m => pl.mostra(cenaDoIndice(m || alvo()), !calmo.matches);
+  const acende = m => pl.mostra(cenaDoIndice(m || alvo(), mq.matches), !calmo.matches);
   const paint = () => {
     const c = cats.find(x => x.id === sel), nm = sisNome(c.n);
     $('#tl', v).innerHTML = `<h2 class="nomao">${esc(nm)}</h2>${segue ? `<a class="segue" href="#teoria-${segue.id}"><span class="btn p">Continuar</span><span><b>${esc(segue.t)}</b><span class="num">${p(segue.id) ? p(segue.id) + '% lido' : segue.min + ' min'}</span></span></a>` : ''}<div class="mods">${lista(sel).map(m => `<a class="mod" data-m="${m.id}" href="#teoria-${m.id}">${icone(M, m.ic)}<b>${esc(m.t)}</b><span class="num">${est(m)}</span></a>`).join('')}</div>`;
@@ -170,6 +170,7 @@ async function reader(v, m, M) {
     if (pl && pl.quente(pecas._)) { posta = { c: pecas._, tres: true }; plOnde.dataset.vivo = ''; pl.mostra(pecas._); }
   }
   let corpo = ''; if (url) try { [corpo] = await Promise.all([loadText(url), vestir(sr)]); } catch (e) { pl && pl.solta(); throw e; }
+  if (!v.isConnected) { pl && pl.solta(); return null; } // a pessoa saiu antes de o texto chegar: nada aqui pode mexer na tela nova
   // o texto aparece na hora; tabelas, fotos e questões entram depois, abaixo dele
   const partes = [], questoes = '<div class="fixq" id="fixq"><div class="mut sm">Carregando questões…</div></div>';
   if (m.html) partes.push(['imagens', 'Fotos das peças', async () => { const lab = await load('data/lab.json'); return `<div class="gallery">${lab.pecas.filter(p => (m.lab || []).includes(p.r)).map(p => `<a href="#laboratorio-${p.id}" title="${esc(p.t)}"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.t)}"></a>`).join('')}</div>`; }], ['fix', 'Questões de prova']);
@@ -192,7 +193,7 @@ async function reader(v, m, M) {
     res.querySelectorAll('section').forEach(x => { const h = x.querySelector('h2'); if (h && /^sum[áa]rio$/i.test(h.textContent.trim())) x.remove(); });
     if (fo) { const d = document.createElement('details'); d.className = 'fontes'; d.innerHTML = '<summary>Fontes deste resumo</summary>'; d.append(fo); res.append(d); }
     res.querySelectorAll('table').forEach(t => { if (!t.querySelector('[rowspan],[colspan]') && empilha(t, 2)) t.classList.add('stack'); if (t.parentElement.classList.contains('tblwrap')) return; const w = document.createElement('div'); w.className = 'tblwrap'; t.before(w); w.append(t); });
-    res.querySelectorAll('figure.fig > svg').forEach(g => { const w = document.createElement('div'); w.className = 'sx'; g.before(w); w.append(g); });
+    res.querySelectorAll('figure.fig > svg').forEach(g => { const w = document.createElement('div'); w.className = g.viewBox.baseVal.width < 500 ? 'sx es' : 'sx'; g.before(w); w.append(g); }); // es: esquema em pé, desenhado para meia coluna
     // tocar na figura abre em tela cheia
     res.querySelectorAll('figure img,figure .sx').forEach(x => { x.classList.add('amp'); x.tabIndex = 0; x.setAttribute('role', 'button'); x.setAttribute('aria-label', 'Ampliar figura: ' + (x.alt || x.firstElementChild?.getAttribute('aria-label') || '').slice(0, 160)); });
     // a figura já ocupa o lugar dela antes de carregar, e nenhuma passa de 620 px de altura
@@ -213,7 +214,8 @@ async function reader(v, m, M) {
   const solta = (ate = adiadas.length) => { for (const x of adiadas.splice(0, ate)) x.classList.remove('adia'); };
   // sumário: as seções do próprio resumo e, depois, tabelas, imagens e questões
   const itens = [];
-  if (url) sr.querySelectorAll('section h2').forEach(h => { const c = h.cloneNode(true); c.querySelectorAll('.num').forEach(x => x.remove()); const T = c.textContent.trim(), t = T.split(/:| · /)[0]; h.dataset.t = T; if (t) itens.push([h.closest('section'), t, true]); });
+  if (url) sr.querySelectorAll('section h2').forEach(h => { const c = h.cloneNode(true); c.querySelectorAll('.num').forEach(x => x.remove()); const T = c.textContent.trim(), t = T.split(/:| · /)[0]; h.dataset.t = T; if (t) itens.push([h.closest('section'), t, true, T]); });
+  itens.forEach(x => { if (itens.some(y => y !== x && y[1] === x[1])) x[4] = 1; }); itens.forEach(x => { if (x[4]) x[1] = x[3]; }); // duas seções do mesmo tema (Fígado: …, Fígado: …): o nome inteiro as distingue
   $$('#doc>section', v).forEach(x => { if (x.id !== 's-doc') itens.push([x, x.querySelector('h2').textContent.trim(), false]); });
   const lst = on => itens.map(([, t], i) => `<button data-i="${i}"${i === on ? ' class="on" aria-current="true"' : ''}>${esc(t)}</button>`).join('');
   toc.innerHTML = `<a class="volta" href="#teoria">${ic('arrowl')}Voltar</a><b>${esc(m.t)}</b><button class="cme" hidden>Ir ao começo</button>${lst()}`;
@@ -247,12 +249,15 @@ async function reader(v, m, M) {
     const c = larga.matches ? pecaDe(atual) : pecas._ || null, tres = !calmo.matches && (montado || !!c && pl.quente(c)); if (posta && posta.c === c && (posta.tres || !tres)) return; posta = { c, tres }; pl.mostra(c, tres);
   };
   const acompanha = () => { if (rolando) return; clearTimeout(tPeca); tPeca = setTimeout(poePeca, 60); };
-  const rolou = () => { if (!rolando) { rolando = true; clearTimeout(tPeca); para(); } clearTimeout(tRola); tRola = setTimeout(() => { rolando = false; para(); poePeca(); }, 180); };
+  const rolou = () => { if (!rolando) { rolando = true; clearTimeout(tPeca); para(); } clearTimeout(tRola); tRola = setTimeout(() => { rolando = false; para(); poePeca(); marca(); }, 180); };
+  // girar o aparelho ou mudar a janela de largura refaz as linhas: o trecho que estava no alto da tela continua lá
+  let ancora = null, largura = innerWidth; const marca = () => { if (foi || !doc.isConnected || scrollY < 40) { ancora = null; return; } const r = doc.getBoundingClientRect(), x = r.left + r.width / 3, y = folga() + 10; let e = document.elementFromPoint(x, y); if (e?.shadowRoot) e = e.shadowRoot.elementFromPoint(x, y); e = e?.closest('p,li,tr,h2,h3,h4,figure,.box'); if (!e) { ancora = null; return; } const b = e.getBoundingClientRect(); ancora = { e, f: (y - b.top) / b.height }; };
+  const vira = () => { if (innerWidth === largura) return; largura = innerWidth; const a = ancora; if (!a || foi) return; requestAnimationFrame(() => { if (foi || !a.e.isConnected) return; const b = a.e.getBoundingClientRect(); scrollTo({ top: scrollY + b.top + a.f * b.height - folga() - 10, behavior: 'auto' }); ancora = a; }); };
   larga.addEventListener('change', acompanha); cel.addEventListener('change', acompanha);
   // esquema ou tabela larga passando ao lado da peça: ela dá lugar a eles, e enquanto houver algum na tela o toque é deles
   const vigia = (classe, margem, ao) => { const L = new Set(), o = new IntersectionObserver(E => { E.forEach(e => e.isIntersecting ? L.add(e.target) : L.delete(e.target)); $('#lado', v)?.classList.toggle(classe, L.size > 0); ao && ao(L.size > 0); }, { rootMargin: margem }); return o; };
   const olha = [vigia('sai', '-12% 0px -14%', x => { sai = x; para(); }), vigia('cede', '0px')];
-  if (pecas && sr) sr.querySelectorAll('figure.fig:has(.sx)').forEach(f => olha.forEach(o => o.observe(f)));
+  if (pecas && sr) sr.querySelectorAll('figure.fig:has(.sx:not(.es))').forEach(f => olha.forEach(o => o.observe(f)));
   const tabs = $('#s-tabelas', v); if (pecas && tabs) olha.forEach(o => o.observe(tabs));
 
   // ---------- progresso e ponto de parada ----------
@@ -266,11 +271,13 @@ async function reader(v, m, M) {
     const c = S.st.theory[m.id] || { p: 0 }, s = parada;
     if (c.s === s || (!c.p && s === undefined)) return; const { s: _, ...r } = c; S.st.theory[m.id] = s === undefined ? { ...r, t: Date.now() } : { ...r, s, t: Date.now() }; save();
   };
+  let pAnt = NaN, r0 = 0, c0 = 0; // salto (sumário, tecla End): o que foi pulado não conta como lido; dali em diante conta só o que passar pela tela
   const mede = () => {
     quadro = 0; if (foi || !doc.isConnected) return; const r = doc.getBoundingClientRect(), p = Math.max(0, Math.min(100, Math.round(100 * (innerHeight - r.top) / r.height)));
     const c = S.st.theory[m.id] || { p: 0 };
     if (pronto) parada = scrollY + innerHeight > document.documentElement.scrollHeight - innerHeight * .6 || scrollY < innerHeight * .8 ? undefined : +ponto().toFixed(3);
-    if (pronto && p > c.p + 4) { S.st.theory[m.id] = { ...c, p: p >= 96 ? 100 : p, t: Date.now() }; save(); pintaFim(); }
+    if (!(Math.abs(p - pAnt) <= 12)) { r0 = p; c0 = c.p; } pAnt = p; const q = r0 <= c.p + 12 ? p : c0 + p - r0;
+    if (pronto && q > c.p + 4) { S.st.theory[m.id] = { ...c, p: q >= 96 ? 100 : q, t: Date.now() }; save(); pintaFim(); }
     let on = -1; itens.forEach(([el], i) => { if (el.getBoundingClientRect().top < 160) on = i; }); if (pronto && scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4) on = itens.length - 1;
     if (!cme.hidden && (scrollY < innerHeight || Math.abs(scrollY - de) > innerHeight * 3)) mostraCme(false);
     if (on === atual) return; atual = on; acompanha(); $('#tocfab span', v).textContent = on < 0 ? 'Seções' : itens[on][1];
@@ -302,7 +309,11 @@ async function reader(v, m, M) {
   // impressão: tudo medido e todas as figuras carregadas
   const imprime = () => { solta(); [...$$('img', v), ...(sr ? sr.querySelectorAll('img') : [])].forEach(i => i.loading = 'eager'); };
   addEventListener('scroll', rola, { passive: true }); addEventListener('beforeprint', imprime); document.addEventListener('visibilitychange', escondeu); addEventListener('popstate', saindo); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, toque, { passive: true });
+<<<<<<< HEAD
   addEventListener('scroll', rolou, { passive: true }); vaiAoTermo() || volta(); requestAnimationFrame(() => setTimeout(() => { mede(); acompanha(); }));
+=======
+  addEventListener('scroll', rolou, { passive: true }); addEventListener('resize', vira); volta(); requestAnimationFrame(() => setTimeout(() => { mede(); acompanha(); }));
+>>>>>>> ag/teoria
   (async () => { await new Promise(ok => setTimeout(ok, 450)); const vez = fatias(8); while (adiadas.length && doc.isConnected) { const x = adiadas[0]; solta(1); x.getBoundingClientRect(); await vez(); } montado = true; acompanha(); await cheio; pronto = true; rola(); await document.fonts?.ready; if (doc.isConnected && secs.length && !adiadas.length) { const A = alturas(), h = secs.map(x => +x.getBoundingClientRect().height.toFixed(1)); A[m.id] = { k: chaveAlt(), h }; try { localStorage.setItem(ALT, JSON.stringify(A)); } catch { } } })();
 
   // ---------- questões ----------
@@ -315,5 +326,5 @@ async function reader(v, m, M) {
     };
     paint();
   })().catch(e => { console.warn(e); const b = $('#fixq', v); if (b) b.innerHTML = '<p class="mut">As questões não carregaram. Abra o módulo de novo com internet.</p>'; });
-  return () => { if (!foi) guarda(); foi = true; removeEventListener('popstate', saindo); clearTimeout(tGuarda); cancelAnimationFrame(quadro); clearTimeout(tPeca); clearTimeout(tRola); olha.forEach(o => o.disconnect()); larga.removeEventListener('change', acompanha); cel.removeEventListener('change', acompanha); removeEventListener('scroll', rolou); pl && pl.solta(); removeEventListener('scroll', rola); removeEventListener('beforeprint', imprime); document.removeEventListener('visibilitychange', escondeu); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) removeEventListener(t, toque); };
+  return () => { if (!foi) guarda(); foi = true; removeEventListener('popstate', saindo); clearTimeout(tGuarda); cancelAnimationFrame(quadro); clearTimeout(tPeca); clearTimeout(tRola); olha.forEach(o => o.disconnect()); larga.removeEventListener('change', acompanha); cel.removeEventListener('change', acompanha); removeEventListener('scroll', rolou); removeEventListener('resize', vira); pl && pl.solta(); removeEventListener('scroll', rola); removeEventListener('beforeprint', imprime); document.removeEventListener('visibilitychange', escondeu); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) removeEventListener(t, toque); };
 }

@@ -5,7 +5,9 @@ import { ic } from './core.js';
 // Sem aproximação, um dedo continua rolando a página (a menos que `livre` seja falso).
 export function pinca(caixa, alvo, { max = 6, livre = true, toque, arrasta, muda } = {}) {
   const P = new Map(); let G = null, quadro = 0, fimG = 0, s = 1, x = 0, y = 0, ini = null, andou = false, t0 = 0, ult = 0, espera = 0;
-  alvo.style.transformOrigin = '0 0'; caixa.style.touchAction = livre ? 'pan-y' : 'none';
+  alvo.style.transformOrigin = '0 0';
+  // na foto também: sem isto o Chrome cancela o arraste começado em cima de uma <img>
+  let ta = ''; const toca = v => { if (v === ta) return; ta = v; for (const e of [caixa, alvo, ...alvo.querySelectorAll('img')]) e.style.touchAction = v; }; toca(livre ? 'pan-y' : 'none');
   // geometria do alvo sem o transform
   // (medida uma vez por gesto: ler a cada movimento do dedo refazia o layout)
   const base = () => { if (G) return G; pinta(); const a = alvo.getBoundingClientRect(), b = caixa.getBoundingClientRect(); return { l: a.left - x - b.left, t: a.top - y - b.top, w: a.width / s, h: a.height / s, W: b.width, H: b.height, bl: b.left, bt: b.top }; };
@@ -15,7 +17,7 @@ export function pinca(caixa, alvo, { max = 6, livre = true, toque, arrasta, muda
   const poe = (b = base()) => {
     const eixo = (p, o, tam, cx) => tam * s <= cx ? (cx - tam * s) / 2 - o : Math.min(-o, Math.max(cx - tam * s - o, p));
     if (s <= 1.001) { s = 1; x = y = 0; } else { x = eixo(x, b.l, b.w, b.W); y = eixo(y, b.t, b.h, b.H); }
-    quadro ||= requestAnimationFrame(pinta); if (P.size) gesto(); else pinta(); caixa.style.touchAction = livre && s === 1 ? 'pan-y' : 'none'; caixa.classList.toggle('perto', s > 1); muda && muda(s);
+    quadro ||= requestAnimationFrame(pinta); if (P.size) gesto(); else pinta(); toca(livre && s === 1 ? 'pan-y' : 'none'); caixa.classList.toggle('perto', s > 1); muda && muda(s);
   };
   const para = (n, cx, cy) => { const b = base(), k = Math.min(max, Math.max(1, n)) / s; cx -= b.bl + b.l; cy -= b.bt + b.t; x = cx - (cx - x) * k; y = cy - (cy - y) * k; s *= k; poe(b); };
   const meio = () => { const [a, b] = [...P.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
