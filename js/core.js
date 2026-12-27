@@ -1,6 +1,7 @@
 // Utilitários de interface, ícones, dados e normalização de respostas.
 // navegador que bloqueia o armazenamento: o recado entre telas fica só na memória (sem isto Teoria e Flashcards não abriam)
 try { sessionStorage.length; } catch { const m = new Map(); try { Object.defineProperty(window, 'sessionStorage', { configurable: true, value: { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => void m.set(k, String(v)), removeItem: k => void m.delete(k) } }); } catch { } }
+if (![].at) Object.defineProperty(Array.prototype, 'at', { configurable: true, writable: true, value(i) { return this[i < 0 ? this.length + i : i]; } }); // iPhone com iOS 15.0 a 15.3
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

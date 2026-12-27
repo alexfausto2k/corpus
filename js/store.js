@@ -122,7 +122,7 @@ async function puxa(first) {
         if (estreia) antes.epoch = remote.epoch = Math.max(antes.epoch || 0, remote.epoch || 0);
         troca(merge(antes, fix(remote))); mudou = !igual(S.st, antes);
         for (const k in docs) { delete lastSent[k]; delete visto[k]; if (lido[k]) { lastSent[k] = lido[k]; visto[k] = cru(docs[k]); } }
-      }
+      } else for (const k in docs) { delete lastSent[k]; delete visto[k]; } // a conta foi esvaziada: sem isto a leitura e o envio esperavam um pelo outro para sempre
       if (mudou) { await respiro(); sujo = true; salvaJa(); if (!first) dispatchEvent(new Event('corpus-sync')); }
     }
     if (refs !== R0) return; leu = true; leuEm = Date.now(); estreia = false; if (S.cloud) juntado(S.uid); S.mode = 'conta';
