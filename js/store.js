@@ -19,7 +19,10 @@ const DEV = (() => { try { let d = localStorage.getItem('corpus-dev'); if (!d) {
 function readLocal() { try { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch { return null; } }
 // gravar tudo a cada resposta pesa quando há milhares de cartões: junta as gravações e escreve quando a tela está livre; ao sair ou esconder o app, escreve na hora
 let gravaT = 0, sujo = false; // sujo: só o relógio de estudo andou; espera a próxima gravação
-export function salvaJa(txt) { if (!gravaT && !sujo) return; clearTimeout(gravaT); gravaT = 0; sujo = false; try { localStorage.setItem(KEY, typeof txt === 'string' ? txt : JSON.stringify(S.st)); } catch (e) { console.warn('Progresso não coube neste navegador', e); } }
+// um só caractere fora do Latin-1 (uma seta, um travessão) dobra o tamanho do texto inteiro na memória e no disco: esses vão como \\uXXXX, que o JSON.parse lê igual
+const leve = t => t.replace(/[^\x00-\xff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+const texto = o => '{' + Object.keys(o).filter(k => o[k] !== undefined).map(k => JSON.stringify(k) + ':' + leve(JSON.stringify(o[k]))).join(',') + '}';
+export function salvaJa(txt) { if (!gravaT && !sujo) return; clearTimeout(gravaT); gravaT = 0; sujo = false; try { localStorage.setItem(KEY, typeof txt === 'string' ? leve(txt) : texto(S.st)); } catch (e) { console.warn('Progresso não coube neste navegador', e); } }
 function writeLocal(ja) { if (!gravaT) gravaT = setTimeout(() => (window.requestIdleCallback || (f => f()))(() => salvaJa(), { timeout: 600 }), 250); if (ja) salvaJa(); }
 addEventListener('pagehide', () => salvaJa());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { salvaJa(); if (saveT) { clearTimeout(saveT); flush(); } } });
