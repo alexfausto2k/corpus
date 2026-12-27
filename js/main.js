@@ -42,12 +42,12 @@ function paintNav() {
 function letra() { const b = $('#ctaBtn'), l = (((S.me && (S.me.name || S.me.email)) || S.st.name || '').trim()[0] || 'E').toUpperCase(); if (b.textContent !== l) b.textContent = l; }
 // o que já está salvo para usar sem internet
 function semNet() {
-  const g = off && off.guardado; if (!g || !g.essencial) return off ? 'Salvando para usar sem internet…' : ''; if (g.tudo) return 'Pronto para usar sem internet';
+  const g = off && off.guardado; if (!g || !g.essencial) return off ? 'Salvando para usar sem internet…' : ''; if (g.tudo) return 'Pronto para usar sem internet'; if (g.lotou) return 'Textos e cartões prontos para usar sem internet. Falta espaço para o resto.';
   return g.pedido ? `Salvando fotos e Atlas… faltam ${g.mb} MB` : 'Textos e cartões prontos para usar sem internet';
 }
 // conta: quem está usando, onde o progresso fica salvo, aparência e as telas menos usadas
 $('#ctaBtn').onclick = e => {
-  const quem = (S.me && (S.me.name || S.me.email)) || S.st.name || 'Estudante', onde = S.mode === 'conta' ? (S.cloud ? 'Progresso salvo na nuvem' : 'Progresso salvo na sua conta') : 'Progresso salvo só neste navegador';
+  const quem = (S.me && (S.me.name || S.me.email)) || S.st.name || 'Estudante', onde = S.semEspaco && S.mode !== 'conta' ? 'Este navegador não está guardando o progresso' : S.mode === 'conta' ? (S.cloud ? 'Progresso salvo na nuvem' : 'Progresso salvo na sua conta') : 'Progresso salvo só neste navegador';
   abrirPop(e.currentTarget, `<div class="pq"><b>${esc(quem)}</b><span>${onde}</span><span id="popO">${semNet()}</span></div>${S.cloud ? (S.uid ? '<div class="row"><button class="btn s" data-c="sync">Sincronizar</button><button class="btn g s" data-c="sair">Sair</button></div>' : '<button class="btn p" data-c="entrar">Entrar com Google</button>') : ''}${off && off.guardado.essencial && off.guardado.falta && !off.guardado.pedido ? `<button class="btn g s" data-c="tudo">Salvar fotos e Atlas (${off.guardado.mb} MB)</button>` : ''}<div id="popT"></div><nav><a href="#biblioteca">Biblioteca</a><a href="#configuracoes">Configurações</a></nav>`, p => {
     seletor(p.querySelector('#popT')); if (S.cloud && !S.uid) preparaLogin();
     const conta = () => p.isConnected ? p.querySelector('#popO').textContent = semNet() : removeEventListener('corpus-offline', conta); addEventListener('corpus-offline', conta);
@@ -163,7 +163,7 @@ async function doSearch() {
   gq.setAttribute('aria-expanded', !!hits.length); hits.length ? gq.setAttribute('aria-activedescendant', 'r0') : gq.removeAttribute('aria-activedescendant');
   gres.innerHTML = hits.length ? `${q ? '' : '<h2 id="rct">Vistas há pouco</h2>'}<div role="listbox" aria-label="${q ? 'Resultados' : 'Vistas há pouco'}">${hits.map((h, i) => `<button data-i="${i}" id="r${i}" role="option" aria-selected="${i === 0}" class="lin ${i === 0 ? 'hl' : ''}"><b>${esc(h.n)}</b><span>${esc(h.t)}</span></button>`).join('')}</div>` : q ? '<p class="mut">Nada encontrado. Tente só uma parte do nome.</p>' : '';
 }
-function goHit(h) { if (!h) return; lembra(h); fechaBusca(); if (h.go === '#flashcards') sessionStorage.setItem('corpus-focus', JSON.stringify({ kind: h.kind, key: h.key })); if (location.hash === h.go) render({}); else location.hash = h.go; }
+function goHit(h) { if (!h) return; lembra(h); fechaBusca(); if (h.go === '#flashcards') sessionStorage.setItem('corpus-focus', JSON.stringify({ kind: h.kind, key: h.key })); if (h.ach) sessionStorage.setItem('corpus-achar', h.ach); if (location.hash === h.go) render({}); else location.hash = h.go; }
 gq.addEventListener('input', doSearch);
 bus.addEventListener('keydown', e => {
   if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && hits.length) { e.preventDefault(); marca((hl + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length, true); }
@@ -176,6 +176,8 @@ gres.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') retur
 $('#busBtn').onclick = abreBusca; $('#busX').onclick = fechaBusca;
 addEventListener('keydown', e => { if (e.key === '/' && bus.hidden && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); abreBusca(); } });
 
+// "Pular para o conteúdo": move o foco sem mexer no endereço (o #view levava ao Início)
+$('.skip').onclick = e => { e.preventDefault(); const x = $('#view'); x.focus(); x.scrollIntoView({ block: 'start' }); };
 $('#aiBtn').onclick = async () => (await import('./ai.js')).toggleAI();
 
 // outro aparelho trouxe progresso novo: atualiza as telas de resumo (nunca no meio de uma sessão de cartões ou de uma prova)

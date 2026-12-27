@@ -147,7 +147,15 @@
 ],
 "fix": "acidentes-ms",
 "doc": "data/teoria/ossos-ms.html",
-"ic": "bone-long"
+"ic": "bone-long",
+"bx": [
+"Artéria circunflexa posterior do úmero",
+"Nervo supraescapular",
+"Ligamento coracoacromial",
+"Ligamento coracoclavicular",
+"Membrana interóssea",
+"Articulação do cotovelo"
+]
 },
 {
 "id": "ossos-mi",
@@ -174,7 +182,21 @@
 ],
 "fix": "acidentes-mi",
 "doc": "data/teoria/ossos-mi.html",
-"ic": "bone"
+"ic": "bone",
+"bx": [
+"Ligamentos cruzados=cruzado anterior posterior LCA LCP",
+"Ligamento colateral fibular=LCL",
+"Ligamento da patela",
+"Ligamento da cabeça do fêmur",
+"Ligamento iliofemoral",
+"Ligamento sacrotuberal",
+"Ligamento sacroespinal",
+"Ligamento talofibular anterior",
+"Ligamento calcaneonavicular plantar=mola",
+"Sínfise púbica",
+"Articulação do quadril",
+"Aponeurose plantar=fáscia plantar"
+]
 },
 {
 "id": "coluna-torax",
@@ -204,7 +226,17 @@
 ],
 "fix": "acidentes-tronco",
 "doc": "data/teoria/coluna-torax.html",
-"ic": "spine"
+"ic": "spine",
+"bx": [
+"Artéria carótida comum",
+"Ligamento longitudinal anterior",
+"Ligamento longitudinal posterior",
+"Ligamento amarelo",
+"Ligamento nucal",
+"Ligamento transverso do atlas",
+"Ligamentos alares",
+"Núcleo pulposo"
+]
 },
 {
 "id": "cranio",
@@ -230,7 +262,17 @@
 ],
 "fix": "acidentes-cabeca",
 "doc": "data/teoria/cranio.html",
-"ic": "skull"
+"ic": "skull",
+"bx": [
+"Seio sigmoide",
+"Seio petroso inferior",
+"Nervo mandibular",
+"Articulação temporomandibular=ATM",
+"Meato nasal médio",
+"Seio maxilar",
+"Seio frontal",
+"Ossículos da audição=ossículos martelo bigorna estribo"
+]
 },
 {
 "id": "articulacoes",
@@ -258,7 +300,17 @@
 ],
 "fix": "articular",
 "doc": "data/teoria/articulacoes.html",
-"ic": "joints"
+"ic": "joints",
+"bx": [
+"Menisco medial",
+"Lábio do acetábulo",
+"Lábio glenoidal",
+"Disco intervertebral",
+"Articulação do joelho",
+"Bolsa subacromial",
+"Membrana sinovial",
+"Líquido sinovial"
+]
 },
 {
 "id": "musculos-ms",
@@ -288,7 +340,18 @@
 ],
 "fix": "musculos-ms",
 "doc": "data/teoria/musculos-ms.html",
-"ic": "biceps-flexed"
+"ic": "biceps-flexed",
+"bx": [
+"Artéria braquial profunda",
+"Arco palmar superficial",
+"Arco palmar profundo",
+"Artéria circunflexa",
+"Nervo interósseo posterior",
+"Nervo toracodorsal",
+"Nervo torácico longo",
+"Nervo dorsal da escápula",
+"Articulação do ombro"
+]
 },
 {
 "id": "musculos-mi",
@@ -318,7 +381,14 @@
 ],
 "fix": "musculos-mi",
 "doc": "data/teoria/musculos-mi.html",
-"ic": "leg"
+"ic": "leg",
+"bx": [
+"Artéria ilíaca externa",
+"Nervo glúteo superior",
+"Nervo glúteo inferior",
+"Pata de ganso",
+"Fáscia lata"
+]
 },
 {
 "id": "musculos-tronco",
@@ -346,7 +416,14 @@
 ],
 "fix": "musculos-tronco",
 "doc": "data/teoria/musculos-tronco.html",
-"ic": "abdome"
+"ic": "abdome",
+"bx": [
+"Artéria vertebral",
+"Linha alba",
+"Diafragma da pelve",
+"Fáscia toracolombar",
+"Fundo gástrico"
+]
 },
 {
 "id": "musculos-cabeca",
@@ -374,7 +451,16 @@
 ],
 "fix": "musculos-cabeca",
 "doc": "data/teoria/musculos-cabeca.html",
-"ic": "head"
+"ic": "head",
+"bx": [
+"Artéria carótida externa",
+"Artéria subclávia",
+"Veia subclávia",
+"Veia facial",
+"Alça cervical",
+"Ducto parotídeo=Stensen",
+"Glândula parótida"
+]
 },
 {
 "id": "sn-organizacao",
@@ -400,7 +486,10 @@
 ],
 "fix": "neuro-embriologia",
 "doc": "data/teoria/sn-organizacao.html",
-"ic": "nerve"
+"ic": "nerve",
+"bx": [
+"Medula da suprarrenal"
+]
 },
 {
 "id": "medula",
@@ -429,7 +518,22 @@
 ],
 "fix": "neuro-medula",
 "doc": "data/teoria/medula.html",
-"ic": "medula"
+"ic": "medula",
+"bx": [
+"Espaço epidural",
+"Artéria espinal anterior",
+"Gânglio sensitivo",
+"Cauda equina",
+"Cone medular",
+"Filamento terminal",
+"Ligamento denticulado",
+"Intumescência cervical",
+"Intumescência lombossacral",
+"Dermátomos",
+"Fascículo grácil",
+"Fascículo cuneiforme",
+"Mamilo"
+]
 },
 {
 "id": "snp",
@@ -457,7 +561,16 @@
 ],
 "fix": "neuro-snp",
 "doc": "data/teoria/snp.html",
-"ic": "plexo"
+"ic": "plexo",
+"bx": [
+"Nervos intercostais",
+"Nervo pudendo",
+"Tronco simpático",
+"Plexo braquial",
+"Plexo cervical",
+"Plexo lombar",
+"Plexo sacral"
+]
 },
 {
 "id": "nervos-mi",
@@ -484,7 +597,19 @@
 ],
 "fix": "neuro-snp",
 "doc": "data/teoria/nervos-mi.html",
-"ic": "foot"
+"ic": "foot",
+"bx": [
+"Artéria femoral",
+"Artéria tibial anterior",
+"Artéria tibial posterior",
+"Artéria glútea superior",
+"Artéria glútea inferior",
+"Veia safena magna",
+"Veia safena parva",
+"Nervo sural",
+"Reflexo patelar",
+"Retináculo dos flexores"
+]
 },
 {
 "id": "meninges-vasc",
@@ -513,7 +638,33 @@
 ],
 "fix": "neuro-meninges",
 "doc": "data/teoria/meninges-vasc.html",
-"ic": "meninge"
+"ic": "meninge",
+"bx": [
+"Seio sagital superior",
+"Seio sagital inferior",
+"Seio reto",
+"Seio transverso",
+"Confluência dos seios",
+"Seio petroso superior",
+"Seio occipital",
+"Foice do cérebro",
+"Tenda do cerebelo",
+"Granulações aracnóideas",
+"Cisterna magna",
+"Cisterna lombar",
+"Espaço subaracnóideo",
+"Barreira hematoencefálica",
+"Polígono de Willis=círculo arterial do cérebro",
+"Artéria carótida interna",
+"Artéria basilar",
+"Artéria cerebral anterior=ACA",
+"Artéria cerebral média=ACM",
+"Artéria cerebral posterior=ACP",
+"Veia cerebral magna=Galeno",
+"Gânglio trigeminal",
+"Corioide",
+"Haste hipofisária=infundíbulo"
+]
 },
 {
 "id": "tronco-cerebelo",
@@ -539,7 +690,28 @@
 ],
 "fix": "neuro-tronco",
 "doc": "data/teoria/tronco-cerebelo.html",
-"ic": "tronco"
+"ic": "tronco",
+"bx": [
+"Artéria comunicante posterior",
+"Artéria cerebelar superior",
+"Artéria cerebelar inferior posterior=PICA",
+"Trato corticoespinal=via piramidal",
+"Lemnisco medial",
+"Lemnisco lateral",
+"Formação reticular",
+"Substância negra",
+"Núcleo rubro",
+"Decussação das pirâmides",
+"Área postrema",
+"Colículo superior",
+"Colículo inferior",
+"Pedúnculo cerebral",
+"Pedúnculo cerebelar médio",
+"Pedúnculo cerebelar inferior",
+"Núcleo denteado",
+"Células de Purkinje",
+"Úvula"
+]
 },
 {
 "id": "diencefalo-telencefalo",
@@ -568,7 +740,15 @@
 ],
 "fix": "neuro-cortex",
 "doc": "data/teoria/diencefalo-telencefalo.html",
-"ic": "neurology"
+"ic": "neurology",
+"bx": [
+"Núcleo subtalâmico",
+"Núcleos da base=gânglios da base",
+"Fórnice",
+"Comissura anterior",
+"Ínsula",
+"Fascículo arqueado"
+]
 },
 {
 "id": "gu-urinario",
@@ -588,7 +768,23 @@
 "vasos",
 "art"
 ],
-"ic": "kidneys"
+"ic": "kidneys",
+"bx": [
+"Artéria ilíaca interna",
+"Artéria renal",
+"Artéria umbilical",
+"Veia renal esquerda",
+"Nervo subcostal",
+"Nervos esplâncnicos pélvicos",
+"Trígono da bexiga",
+"Glomérulo",
+"Pelve renal",
+"Cálices",
+"Córtex renal",
+"Cápsula fibrosa",
+"Fáscia renal=Gerota",
+"Glândula bulbouretral=Cowper"
+]
 },
 {
 "id": "gu-masc",
@@ -605,7 +801,31 @@
 "masc",
 "escroto"
 ],
-"ic": "testicles"
+"ic": "testicles",
+"bx": [
+"Artéria testicular",
+"Veia testicular",
+"Plexo pampiniforme",
+"Verme",
+"Funículo espermático",
+"Músculo cremaster",
+"Túnica dartos",
+"Túnica vaginal",
+"Uretra",
+"Uretra prostática",
+"Colículo seminal",
+"Epidídimo",
+"Ducto deferente",
+"Ducto ejaculatório",
+"Vesícula seminal=glândula seminal",
+"Corpo cavernoso",
+"Corpo esponjoso",
+"Glande",
+"Prepúcio",
+"Escroto",
+"Túbulos seminíferos",
+"Rede do testículo"
+]
 },
 {
 "id": "gu-fem",
@@ -624,7 +844,32 @@
 "perit",
 "vulva"
 ],
-"ic": "female-reproductive-system"
+"ic": "female-reproductive-system",
+"bx": [
+"Artéria ovárica",
+"Artéria uterina",
+"Corpo do períneo",
+"Escavação retouterina=fundo de saco de Douglas",
+"Mama",
+"Aréola",
+"Endométrio",
+"Miométrio",
+"Perimétrio",
+"Fímbrias",
+"Ligamento largo",
+"Ligamentos cardinais",
+"Ligamento próprio do ovário",
+"Ligamento suspensor do ovário",
+"Mesovário",
+"Mesossalpinge",
+"Hímen",
+"Glândula vestibular maior=Bartholin",
+"Bulbo do vestíbulo",
+"Clitóris",
+"Monte do púbis",
+"Lábios maiores",
+"Lábios menores"
+]
 },
 {
 "id": "cardio-coracao",
@@ -660,7 +905,27 @@
 ],
 "fix": "cardio",
 "doc": "data/teoria/cardio-coracao.html",
-"ic": "heart-organ"
+"ic": "heart-organ",
+"bx": [
+"Coronária direita",
+"Coronária esquerda",
+"Seio coronário",
+"Fossa oval",
+"Valva tricúspide",
+"Valva da aorta",
+"Valva do tronco pulmonar",
+"Nó sinoatrial",
+"Nó atrioventricular",
+"Fascículo atrioventricular=feixe de His",
+"Músculos papilares",
+"Cordas tendíneas",
+"Trabécula septomarginal=banda moderadora",
+"Pericárdio",
+"Seio oblíquo",
+"Septo interventricular",
+"Aurícula",
+"Plexo cardíaco"
+]
 },
 {
 "id": "cardio-vasos",
@@ -696,7 +961,19 @@
 ],
 "fix": "cardio",
 "doc": "data/teoria/cardio-vasos.html",
-"ic": "blood-vessel"
+"ic": "blood-vessel",
+"bx": [
+"Artéria radicular magna=Adamkiewicz",
+"Tronco braquiocefálico",
+"Tronco celíaco",
+"Artéria marginal do colo=Drummond",
+"Veia ázigo",
+"Veia hemiázigo",
+"Ducto arterial=canal arterial",
+"Ligamento arterial",
+"Ducto venoso",
+"Ligamento redondo do fígado"
+]
 },
 {
 "id": "respiratorio",
@@ -731,7 +1008,34 @@
 ],
 "fix": "respiratorio",
 "doc": "data/teoria/respiratorio.html",
-"ic": "lungs"
+"ic": "lungs",
+"bx": [
+"Artéria pulmonar",
+"Artérias brônquicas",
+"Artéria tireóidea ima",
+"Nervo laríngeo superior",
+"Prega vocal",
+"Prega vestibular",
+"Ventrículo da laringe",
+"Membrana tíreo-hióidea",
+"Glote",
+"Concha nasal inferior",
+"Septo nasal",
+"Seio esfenoidal",
+"Células etmoidais",
+"Óstio faríngeo da tuba auditiva",
+"Recesso piriforme",
+"Nasofaringe=rinofaringe",
+"Orofaringe",
+"Laringofaringe",
+"Brônquio principal direito",
+"Hilo do pulmão",
+"Língula",
+"Segmentos broncopulmonares",
+"Recesso costodiafragmático",
+"Ligamento pulmonar",
+"Ducto lacrimonasal"
+]
 },
 {
 "id": "digestorio-tubo",
@@ -766,7 +1070,36 @@
 ],
 "fix": "digestorio",
 "doc": "data/teoria/digestorio-tubo.html",
-"ic": "stomach"
+"ic": "stomach",
+"bx": [
+"Artéria esplênica",
+"Artéria gastroduodenal",
+"Artéria apendicular",
+"Artéria retal superior",
+"Veia mesentérica inferior",
+"Plexo celíaco",
+"Plexo mioentérico=Auerbach",
+"Plexo submucoso=Meissner",
+"Articulação sacroilíaca",
+"Mesentério",
+"Mesoapêndice",
+"Ligamento de Treitz=músculo suspensor do duodeno",
+"Papila maior do duodeno",
+"Divertículo de Meckel",
+"Apêndice vermiforme",
+"Ponto de McBurney",
+"Tênias do colo",
+"Haustros",
+"Óstio ileal",
+"Papila ileal",
+"Linha pectinada",
+"Hemorroidas",
+"Colo sigmoide",
+"Piloro",
+"Cárdia",
+"Curvatura menor",
+"Linfonodos inguinais superficiais"
+]
 },
 {
 "id": "digestorio-anexos",
@@ -802,7 +1135,20 @@
 ],
 "fix": "digestorio",
 "doc": "data/teoria/digestorio-anexos.html",
-"ic": "liver"
+"ic": "liver",
+"bx": [
+"Artéria hepática própria",
+"Artéria cística",
+"Veias hepáticas",
+"Veia esplênica",
+"Ligamento coronário",
+"Ampola hepatopancreática=Vater",
+"Ducto colédoco",
+"Ducto cístico",
+"Ducto hepático comum",
+"Ducto pancreático principal=Wirsung",
+"Ducto pancreático acessório=Santorini"
+]
 },
 {
 "id": "dg-parede",
@@ -838,7 +1184,17 @@
 ],
 "fix": "digestorio",
 "doc": "data/teoria/dg-parede.html",
-"ic": "parede"
+"ic": "parede",
+"bx": [
+"Veia femoral",
+"Ligamento inguinal",
+"Bainha do reto",
+"Bainha do músculo reto do abdome",
+"Linha arqueada",
+"Bolsa omental",
+"Forame omental=Winslow",
+"Mesocolo transverso"
+]
 },
 {
 "id": "dg-boca",
@@ -873,7 +1229,18 @@
 ],
 "fix": "digestorio",
 "doc": "data/teoria/dg-boca.html",
-"ic": "tooth"
+"ic": "tooth",
+"bx": [
+"Artéria lingual",
+"Artéria facial",
+"Nervo lingual",
+"Nervo alveolar inferior",
+"Gânglio submandibular",
+"Epiglote",
+"Glândula sublingual",
+"Papilas circunvaladas",
+"Palato mole"
+]
 },
 {
 "id": "dg-embrio",
@@ -908,7 +1275,13 @@
 ],
 "fix": "digestorio",
 "doc": "data/teoria/dg-embrio.html",
-"ic": "fetus"
+"ic": "fetus",
+"bx": [
+"Omento maior",
+"Omento menor",
+"Ligamento falciforme",
+"Curvatura maior"
+]
 },
 {
 "id": "endocrino",
@@ -940,7 +1313,21 @@
 ],
 "fix": "endocrino",
 "doc": "data/teoria/endocrino.html",
-"ic": "thyroid"
+"ic": "thyroid",
+"bx": [
+"Tronco tireocervical",
+"Artéria suprarrenal média",
+"Artéria tireóidea superior",
+"Artéria tireóidea inferior",
+"Nervo laríngeo recorrente",
+"Gânglio cervical superior",
+"Fáscia cervical",
+"Neuro-hipófise",
+"Adeno-hipófise",
+"Córtex da suprarrenal",
+"Ilhotas pancreáticas=Langerhans",
+"Paratireoides"
+]
 },
 {
 "id": "linfatico",
@@ -970,7 +1357,15 @@
 ],
 "fix": "linfatico",
 "doc": "data/teoria/linfatico.html",
-"ic": "lymph-nodes"
+"ic": "lymph-nodes",
+"bx": [
+"Tonsila palatina",
+"Cisterna do quilo",
+"Linfonodo de Virchow",
+"Linfonodo sentinela",
+"Polpa branca",
+"Polpa vermelha"
+]
 },
 {
 "id": "sentidos-olho",
@@ -1003,7 +1398,29 @@
 ],
 "fix": "sentidos",
 "doc": "data/teoria/sentidos-olho.html",
-"ic": "eyes"
+"ic": "eyes",
+"bx": [
+"Artéria oftálmica",
+"Artéria central da retina",
+"Plexo pterigóideo",
+"Nervo petroso maior",
+"Gânglio ciliar",
+"Corpo geniculado lateral",
+"Radiação óptica",
+"Meato nasal inferior",
+"Córnea",
+"Íris",
+"Pupila",
+"Lente=cristalino",
+"Corpo ciliar",
+"Humor aquoso",
+"Corpo vítreo",
+"Esclera",
+"Mácula lútea",
+"Glândula lacrimal",
+"Conjuntiva",
+"Seio venoso da esclera=canal de Schlemm"
+]
 },
 {
 "id": "sentidos-orelha",
@@ -1035,7 +1452,30 @@
 ],
 "fix": "sentidos",
 "doc": "data/teoria/sentidos-orelha.html",
-"ic": "ear"
+"ic": "ear",
+"bx": [
+"Artéria do labirinto",
+"Nervo olfatório",
+"Corda do tímpano",
+"Gânglio geniculado",
+"Corpo geniculado medial",
+"Martelo",
+"Bigorna",
+"Estribo",
+"Ossículos",
+"Membrana timpânica",
+"Tuba auditiva=trompa de Eustáquio",
+"Cóclea",
+"Ductos semicirculares",
+"Utrículo",
+"Sáculo",
+"Janela do vestíbulo=janela oval",
+"Janela da cóclea=janela redonda",
+"Órgão espiral=Corti",
+"Endolinfa",
+"Perilinfa",
+"Meato acústico externo"
+]
 },
 {
 "id": "topo-cabeca-pescoco",
@@ -1064,7 +1504,20 @@
 ],
 "fix": "topo",
 "doc": "data/teoria/topo-cabeca-pescoco.html",
-"ic": "ear-nose-throat"
+"ic": "ear-nose-throat",
+"bx": [
+"Artéria meníngea média",
+"Artéria maxilar",
+"Artéria esfenopalatina",
+"Veia jugular externa",
+"Nervo auriculotemporal",
+"Nervo maxilar",
+"Gânglio ótico",
+"Gânglio pterigopalatino",
+"Bainha carótica",
+"Membrana cricotireóidea",
+"Glândula submandibular"
+]
 },
 {
 "id": "topo-membros",
@@ -1093,7 +1546,28 @@
 ],
 "fix": "topo",
 "doc": "data/teoria/topo-membros.html",
-"ic": "arm"
+"ic": "arm",
+"bx": [
+"Artéria axilar",
+"Artéria braquial",
+"Artéria radial",
+"Artéria ulnar",
+"Artéria subescapular",
+"Artéria femoral profunda",
+"Artéria poplítea",
+"Veia cefálica",
+"Veia basílica",
+"Veia intermédia do cotovelo",
+"Veia poplítea",
+"Nervo safeno",
+"Trígono femoral=triângulo de Scarpa",
+"Canal dos adutores=canal de Hunter",
+"Canal femoral",
+"Fossa poplítea",
+"Canal de Guyon",
+"Tabaqueira anatômica",
+"Linfonodos axilares"
+]
 },
 {
 "id": "topo-tronco",
@@ -1121,7 +1595,15 @@
 ],
 "fix": "topo",
 "doc": "data/teoria/topo-tronco.html",
-"ic": "xray"
+"ic": "xray",
+"bx": [
+"Artéria torácica interna",
+"Hérnia inguinal",
+"Fossa isquioanal",
+"Recesso hepatorrenal=Morison",
+"Mediastino",
+"Ligamento redondo do útero"
+]
 },
 {
 "id": "seccional",
@@ -1145,7 +1627,32 @@
 "L4: bifurcação da aorta e cristas ilíacas."
 ],
 "doc": "data/teoria/seccional.html",
-"ic": "corte"
+"ic": "corte",
+"bx": [
+"Artéria ilíaca comum",
+"Artéria hepática comum",
+"Artéria mesentérica superior",
+"Artéria mesentérica inferior",
+"Veia braquiocefálica",
+"Veia mesentérica superior",
+"Nervo fibular profundo",
+"Cartilagem cricóidea",
+"Corte: cabeça, nível das órbitas#orbitas",
+"Corte: pescoço, nível de C6#c6",
+"Corte: tórax/abdome, nível de T4#t4",
+"Corte: tórax/abdome, nível de T6#t6",
+"Corte: tórax/abdome, nível de T8#t8",
+"Corte: tórax/abdome, nível de T10#t10",
+"Corte: tórax/abdome, nível de T12#t12",
+"Corte: abdome, nível de L1#l1",
+"Corte: abdome, nível de L3#l3",
+"Corte: abdome, nível de L5#l5",
+"Corte: pelve, nível das cabeças dos fêmures#pelve",
+"Corte: braço direito, terço médio#braco",
+"Corte: antebraço direito, terço proximal#antebraco",
+"Corte: coxa direita, terço médio#coxa",
+"Corte: perna direita, terço proximal#perna"
+]
 }
 ],
 "icones": {

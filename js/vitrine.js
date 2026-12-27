@@ -73,6 +73,8 @@ export async function normais(P, idx, pausa) {
 }
 // prepara o programa de desenho sem travar a tela, uma vez por tipo de material
 export async function compila(M, g, k = 'v') { const F = M.feitos ||= new Set(); if (F.has(k)) return; F.add(k); await Promise.race([M.rd.compileAsync(g, M.cam, M.cena).catch(() => { }), new Promise(ok => setTimeout(ok, 1500))]); }
+// espera a placa de vídeo terminar o que recebeu, sem segurar a tela: a próxima chamada que precisa de resposta dela (mudar o tamanho do canvas, o primeiro desenho) não fica presa
+export async function escoa(M) { const g = M.rd.getContext(), f = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!f) return; g.flush(); for (let i = 0; i < 80 && !g.isContextLost(); i++) { await new Promise(ok => setTimeout(ok, 16)); const x = g.clientWaitSync(f, 0, 0); if (x !== g.TIMEOUT_EXPIRED) break; } g.deleteSync(f); }
 // põe o estilo só quando muda
 export const poeT = (e, v) => { if (e._t !== v) e.style.transform = e._t = v; };
 export const poeH = (e, v) => { if (e._h !== v) e.style.height = (e._h = v) + 'px'; };
@@ -177,7 +179,7 @@ export async function vitrine(host, ordem, info, antes) {
   const comeca = async () => {
     if (comecou) return; comecou = true;
     try {
-      const M = await monta(), g = await geometria(ids[0], (await load('atlas/vitrine.json'))[ids[0]].src); if (vivo) await compila(M, g); if (!vivo) return; if (M.morto) return caiu(); geo = g; M.quedas.add(caiu);
+      const M = await monta(), g = await geometria(ids[0], (await load('atlas/vitrine.json'))[ids[0]].src); if (vivo && !M.morto) { await escoa(M); if (vivo && !M.morto && W && H) tamanho(M.rd, W, H, Math.min(devicePixelRatio || 1, M.nitidez)); } if (vivo) await compila(M, g); if (vivo && !M.morto) await escoa(M); if (!vivo) return; if (M.morto) return caiu(); geo = g; M.quedas.add(caiu);
       cvs.append(motor.cv); motor.cv.setAttribute('aria-hidden', 'true'); pronto = true; const da = guardada; if (!da && !parado) giro = q.y0 - ALCANCE * .45; else if (!da) giro = q.y0;
       desenha(); rotulo(); if (!da) motor.cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calmo.matches ? 160 : 420 }); esp.classList.add('some'); t0 = performance.now(); forca.zera(t0); if (parado) vel = 0; host.classList.add('viva'); anda(); adianta();
     } catch (e) { if (e.message === 'saiu') return vivo && caiu(); console.warn('Vitrine sem 3D:', e.message); host.classList.add('so-img'); } // sem WebGL fica a imagem

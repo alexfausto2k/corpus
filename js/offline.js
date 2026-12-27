@@ -27,7 +27,7 @@ export async function enche(pedido) {
     for (; ;) {
       const poupa = rede.saveData || /2g|3g/.test(rede.effectiveType || ''), tudo = guardado.pedido || (!poupa && farta());
       const r = await pede({ t: 'guarda', n: poupa && !guardado.pedido || document.hidden || !navigator.onLine || document.body.matches('.quiz') ? 0 : 4, tudo }); if (!r) break;
-      Object.assign(guardado, { falta: r.falta, mb: r.mb, tudo: r.falta === 0, essencial: true }); avisa();
+      Object.assign(guardado, { falta: r.falta, mb: r.mb, tudo: r.falta === 0, essencial: true, lotou: !!r.lotou }); if (r.lotou) guardado.pedido = false; avisa(); if (r.lotou) break;
       if (!r.resta || (poupa && !guardado.pedido) || reg.waiting) break; if (!r.fez && ++vazio > 20) break; if (r.fez) vazio = 0; else await new Promise(ok => setTimeout(ok, 15000));
       await livre();
     }

@@ -1,4 +1,6 @@
 // Utilitários de interface, ícones, dados e normalização de respostas.
+// navegador que bloqueia o armazenamento: o recado entre telas fica só na memória (sem isto Teoria e Flashcards não abriam)
+try { sessionStorage.length; } catch { const m = new Map(); try { Object.defineProperty(window, 'sessionStorage', { configurable: true, value: { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => void m.set(k, String(v)), removeItem: k => void m.delete(k) } }); } catch { } }
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -75,7 +77,7 @@ export const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" ar
 
 // Toast e modal
 let tt;
-export function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
+export function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), ms); }
 export function modal(html, { wide = false, onClose } = {}) {
   const volta = document.activeElement, bg = document.createElement('div'); bg.className = 'modal-bg';
   bg.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;

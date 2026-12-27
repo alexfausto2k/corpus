@@ -31,7 +31,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 #view,#view:focus,#view:focus-visible{outline:0}
 ::selection{background:var(--dot);color:#211c17}
 [hidden]{display:none!important}
-.skip{position:absolute;left:12px;top:-60px;z-index:200;background:var(--fill);color:var(--on);padding:10px 14px;border-radius:var(--r);font-weight:600}.skip:focus{top:12px}
+.skip{position:absolute;left:12px;top:0;transform:translateY(-110%);z-index:200;background:var(--fill);color:var(--on);padding:10px 14px;border-radius:var(--r);font-weight:600}.skip:focus{top:12px;transform:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .mut{color:var(--mut)}.sm{font-size:.875rem}.xs{font-size:.8125rem}.num{font-variant-numeric:tabular-nums}.nowrap{white-space:nowrap}
@@ -58,6 +58,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stro
 .noai .ai-b,.noai [data-ai]{display:none!important}
 .view{padding:calc(var(--top) + 48px) var(--lado) 88px;max-width:1440px;margin:0 auto;min-height:100dvh}
 .mnav{display:none}
+@media (pointer:coarse){.rb,.nav a{position:relative}.rb::after,.nav a::after{content:'';position:absolute;inset:-3px -2px}.pg-t button{min-width:44px}}
 @media (min-width:760px) and (max-width:1000px){:root{--lado:40px}.top{gap:36px}.nav{gap:0}.nav a{padding:9px 12px}}
 @media (max-width:759px){
  :root{--lado:20px;--top:72px}

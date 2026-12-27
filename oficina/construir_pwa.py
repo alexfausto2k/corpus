@@ -54,6 +54,7 @@ async function doNavegador(u) {
   } catch { return null; }
 }
 const baixa = async (c, u, op) => { const r = await doNavegador(u) || await fetch(chave(u), op); if (r.status === 200) await c.put(chave(u), r); return r.status; };
+const cheio = e => !!e && e.name === 'QuotaExceededError';
 // sai da fila em grupos de n
 const aosPoucos = async (l, n, f) => { l = [...l]; await Promise.all(Array.from({ length: n }, async () => { while (l.length) await f(l.shift()); })); };
 
@@ -68,7 +69,14 @@ self.addEventListener('install', e => e.waitUntil((async () => {
     falta = falta.filter(u => !tem.has(abs(chave(u))));
   }
   // essencial: se a rede cair no meio, a instalação falha e, na próxima vez, continua de onde parou
-  await aosPoucos(falta.filter(u => F[u][1] === 0), 6, async u => { const s = await baixa(c, u, { cache: 'no-cache' }); if (s >= 500) throw new Error(u + ' ' + s); });
+  const essencial = async u => { const s = await baixa(c, u, { cache: 'no-cache' }); if (s >= 500) throw new Error(u + ' ' + s); };
+  const base = falta.filter(u => F[u][1] === 0);
+  // aparelho sem espaço: solta as fotos do Cadáver e o que é pesado (voltam a ser baixados ao abrir), em vez de prender o estudante na versão antiga
+  try { await aosPoucos(base, 6, essencial); } catch (e) {
+    if (!cheio(e)) throw e; await caches.delete(CAD); const leve = new Set(Object.keys(F).filter(u => F[u][1] === 0).map(u => abs(u)));
+    for (const r of await c.keys()) if (!leve.has(r.url.split('?')[0])) await c.delete(r);
+    const tem2 = new Set((await c.keys()).map(r => r.url)); await aosPoucos(base.filter(u => !tem2.has(abs(chave(u)))), 3, essencial); return;
+  }
   // quem já tinha guardado um arquivo que mudou continua com ele sem internet
   if (!poupa()) await aosPoucos(falta.filter(u => F[u][1] && antigas.has(abs(u))), 3, u => baixa(c, u, { priority: 'low' }).catch(() => { }));
   // não assume sozinho: quem estuda na versão anterior termina antes (js/offline.js avisa a hora)
@@ -91,9 +99,9 @@ self.addEventListener('message', e => {
     const c = await abre(ARQ); if (!faltam) { const tem = new Set((await c.keys()).map(r => r.url)); faltam = new Set(Object.keys(F).filter(u => !tem.has(fim(u)))); }
     const falta = [...faltam], fila = falta.filter(u => F[u][1] < 2 || m.tudo).sort((a, b) => F[a][1] - F[b][1]);
     const vez = []; let kb = 0; for (const u of fila) { if (vez.length >= m.n || (vez.length && kb + F[u][2] > 3000)) break; vez.push(u); kb += F[u][2]; }
-    const foi = new Set(); await Promise.all(vez.map(u => baixa(c, u, { priority: 'low' }).then(s => { if (s === 200) foi.add(u); }).catch(() => { })));
+    let lotou = false; const foi = new Set(); await Promise.all(vez.map(u => baixa(c, u, { priority: 'low' }).then(s => { if (s === 200) foi.add(u); }).catch(e => { if (cheio(e)) lotou = true; })));
     foi.forEach(u => faltam.delete(u)); const resta = [...faltam];
-    porta.postMessage({ fez: foi.size, falta: resta.length, mb: Math.max(1, Math.round(resta.reduce((a, u) => a + F[u][2], 0) / 1024)), resta: fila.length - foi.size });
+    porta.postMessage({ lotou, fez: foi.size, falta: resta.length, mb: Math.max(1, Math.round(resta.reduce((a, u) => a + F[u][2], 0) / 1024)), resta: fila.length - foi.size });
   }));
 });
 // pedido de um trecho (leitor de PDF, vídeo): recorta do arquivo guardado
