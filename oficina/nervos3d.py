@@ -10,10 +10,12 @@ O que muda em relação à fonte:
 - espessura: no Z-Anatomy todo nervo tem 1 mm de diâmetro; aqui ela é de desenho, maior nos troncos, para se ver no celular. Os vasos têm o calibre da fonte, com um mínimo;
 - seios reto e occipital: na fonte estão 45 mm à frente da confluência a que pertencem (o fim do reto e o começo do occipital têm o x e a altura dela); voltam ao lugar;
 - foice do cérebro: a fonte tem 6 mm de espessura; aqui, 2 mm;
-- medula: refeita por anéis medidos na malha da fonte;
+- medula: refeita por anéis medidos na malha da fonte; o cone, que na fonte acaba em L2-L3, termina em L1-L2;
+- trajetos errados na fonte, acertados em corrige() e cranianos(): origem do axilar, do mediano e do musculocutâneo no plexo braquial; femoral, obturatório e cutâneo femoral lateral um nível acima; pudendo longe da espinha isquiática; vago acima do glossofaríngeo; comunicante anterior solta; ulnar fora do sulco; safeno e fibular superficial dentro do osso; troclear e raiz do trigêmeo dentro do tronco;
+- fora: raiz posterior do cutâneo femoral posterior, que na fonte passa por trás do sacro;
 - cauda equina: na fonte há um só fio com ramos; aqui cada raiz faz o seu caminho desde o cone, pelo mesmo trajeto, lado a lado;
 - nervos cranianos: sem o trecho de dentro do tronco encefálico."""
-import sys, os, json, pickle, base64, struct, tempfile, numpy as np, fast_simplification
+import sys, os, json, pickle, base64, struct, tempfile, numpy as np, trimesh, fast_simplification
 from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from giro import empacota, limpa, R
@@ -104,7 +106,7 @@ MI = [
  ('nervo-cutaneo-femoral-lateral', 'Nervo cutâneo femoral lateral', ramos(1.3, 'Lateral femoral cutaneous nerve')), ('nervo-femoral', 'Nervo femoral', ramos(2.4, 'Femoral nerve') + ramos(1.3, 'Anterior cutaneous branches of femoral nerve')), ('nervo-safeno', 'Nervo safeno', ramos(1.5, 'Saphenous nerve') + ramos(1.1, 'Infrapatellar branch of saphenous nerve', 'Medial crural cutaneous branches of saphenous nerve')),
  ('nervo-obturatorio', 'Nervo obturatório', ramos(2, 'Obturator nerve') + ramos(1.5, 'Anterior branch of obturator nerve', 'Posterior branch of obturator nerve')),
  ('nervo-gluteo-superior', 'Nervo glúteo superior', ramos(1.6, 'Superior gluteal nerve')), ('nervos-piriforme-quadrado', 'Nervos do piriforme e do quadrado femoral', ramos(1.1, 'Nerve to quadratus femoris muscle', 'Nerve to piriformis muscle')),
- ('nervo-isquiatico', 'Nervo isquiático', ramos(3.4, 'Sciatic nerve')), ('nervo-cutaneo-femoral-posterior', 'Nervo cutâneo femoral posterior', ramos(1.4, 'Posterior femoral cutaneous nerve') + ramos(1.2, 'Anterior root of posterior femoral cutaneous nerve', 'Posterior root of posterior femoral cutaneous nerve')), ('nervo-pudendo', 'Nervo pudendo', ramos(1.6, 'Pudendal nerve')),
+ ('nervo-isquiatico', 'Nervo isquiático', ramos(3.4, 'Sciatic nerve')), ('nervo-cutaneo-femoral-posterior', 'Nervo cutâneo femoral posterior', ramos(1.4, 'Posterior femoral cutaneous nerve') + ramos(1.2, 'Anterior root of posterior femoral cutaneous nerve')), ('nervo-pudendo', 'Nervo pudendo', ramos(1.6, 'Pudendal nerve')),
  ('nervo-tibial', 'Nervo tibial', ramos(2.6, 'Tibial nerve') + ramos(1.5, 'Medial plantar nerve', 'Lateral plantar nerve') + ramos(1, 'Common plantar digital branches of medial plantar nerve', 'Common plantar digital branches of lateral plantar nerve', 'Proper plantar digital branches of medial plantar nerve', 'Proper plantar digital branches of lateral plantar nerve')),
  ('nervo-fibular-comum', 'Nervo fibular comum', ramos(2.3, 'Common fibular nerve')), ('nervo-fibular-superficial', 'Nervo fibular superficial', ramos(1.6, 'Superficial fibular nerve') + ramos(1, 'Medial dorsal cutaneous nerve of foot', 'Intermediate dorsal cutaneous nerve of foot', 'Dorsal digital branches of superficial fibular nerve')),
  ('nervo-fibular-profundo', 'Nervo fibular profundo', ramos(1.6, 'Deep fibular nerve') + ramos(1, 'Muscular branches of deep fibular nerve', 'Dorsal digital branches of deep fibular nerve')), ('nervo-sural', 'Nervo sural', ramos(1.3, 'Sural nerve', 'Medial sural cutaneous nerve', 'Sural communicating branch of common fibular nerve')),
@@ -144,7 +146,70 @@ class Modelo:
         s.meta.append(dict(k=k, n=n, g='', l=l, y0=round(y0), pt=[round(float(z), 1) for z in pt], a=max(1, round(area / 100)), cx=[round(float(z)) for z in (*V.min(0), *V.max(0))], **{'o': 0, **({'li': 1} if (s.i == 'r' or k in LIVRE) and not extra.get('f') else {}), **extra})); s.PV.append(V); s.PF.append(F)
     def grava(s, O): t = empacota(s.i, s.meta, s.PV, s.PF, O); O[s.i]['fino'] = 1; print(s.i, 'peças', len(s.meta), 'triângulos', sum(map(len, s.PF)), t // 1024, 'KB'); return t
 
+def corrige(Z):
+    """Erros de topologia da fonte, acertados nas próprias curvas, já no lugar do app (x['A'], que linhas() devolve). Conferido com o Moore (caps. 3 a 9)."""
+    seg = lambda P: np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    perto = lambda P, q: int(np.linalg.norm(P - q, axis=1).argmin())
+    def puxa(P, i, alvo, mm): d = np.abs(seg(P) - seg(P)[i]); return P + np.clip(1 - d / mm, 0, 1)[:, None] ** 2 * (3 - 2 * np.clip(1 - d / mm, 0, 1)[:, None]) * (alvo - P[i])  # leva o ponto i ao alvo e solta aos poucos
+    for l, sx in (('.l', 1), ('.r', -1)):
+        A = lambda n: Z[n + l].setdefault('A', linhas(Z[n + l], n)); troca = lambda n, i, P: A(n).__setitem__(i, (P, np.full(len(P), A(n)[i][1][0])))
+        # 1. plexo braquial: na fonte o axilar sai das divisões anteriores e o mediano do fascículo posterior (trocados). O musculocutâneo começa solto no braço: ganha o trecho que falta, ao lado do mediano, desde o fascículo lateral
+        FP, me, ax, mc = A('Posterior cord of brachial plexus')[0][0], A('Median nerve')[0][0], A('Axillary nerve')[0][0], A('Musculocutaneous nerve')[0][0]; lateral = ax[0].copy()
+        troca('Median nerve', 0, puxa(me, 0, lateral, 45)); me = A('Median nerve')[0][0]; i = perto(ax, FP[-1]); troca('Axillary nerve', 0, puxa(ax[i:], 0, FP[-1], 30))
+        j = perto(me, mc[0]); t = np.linspace(0, 1, j + 1)[:, None]; troca('Musculocutaneous nerve', 0, np.concatenate([me[:j + 1] + t * (mc[0] - me[j]) + np.sin(t * np.pi) * [sx * 2.5, 0, 1.5], mc[1:]]))
+        # 2. plexo lombar: na fonte o femoral, o obturatório e o cutâneo femoral lateral nascem de L1 a L3. Descem um nível (L2 a L4; o cutâneo, L2 e L3); o começo da raiz L1 fica com o ílio-hipogástrico
+        F1 = max(A('Femoral nerve'), key=lambda x: x[0][0][1])[0]; i = perto(F1, A('Iliohypogastric nerve')[1][0][0] if A('Iliohypogastric nerve')[1][0][0][1] < 1060 else A('Iliohypogastric nerve')[0][0][0]); A('Iliohypogastric nerve').append((F1[:i + 1].copy(), np.ones(i + 1)))
+        for n in ('Femoral nerve', 'Obturator nerve', 'Lateral femoral cutaneous nerve'):
+            for i, (P, r) in enumerate(A(n)): y = P[:, 1]; k = [900, 989, 1021, 1052]; troca(n, i, np.c_[P[:, 0] + sx * np.interp(y, k, [0, 0, 3, 2]), np.where(y > 900, np.interp(y, k, [900, 958, 989, 1021]), y), P[:, 2] + np.interp(y, k, [0, -2, 6, 4])])
+        # 3. pudendo: passa atrás da espinha isquiática, no ligamento sacroespinal; na fonte fica 24 mm para dentro dela
+        E = np.array([sx * 38.5, 838, 42.5]); i, P = min(((i, P) for i, (P, _) in enumerate(A('Pudendal nerve'))), key=lambda q: np.linalg.norm(q[1] - E, axis=1).min()); fica = A('Pudendal nerve'); j = perto(P, E)
+        for i, (P, r) in enumerate(fica):
+            if np.linalg.norm(P - np.array([sx * 25, 838, 32]), axis=1).min() < 3: troca('Pudendal nerve', i, puxa(P, perto(P, [sx * 25, 838, 32]), E, 34))
+        # 4. raízes lombares L1 e L2 (anterior e posterior): saem do cone, que termina em L1-L2, e descem até o forame
+        for n, dz in (('Anterior root of spinal nerve', 1), ('Posterior root of spinal nerve', -1)):
+            for i, (P, r) in enumerate(A(n)):
+                if P[0][1] < 1075: y = 1086 if P[0][1] > 1050 else 1078; c = eixo_medula(Z, y); troca(n, i, np.concatenate([[[sx * 4, y, c[2] + dz * 2.5], [sx * 5.5, (y + P[0][1]) / 2, eixo_medula(Z, (y + P[0][1]) / 2)[2] + dz * 2.5]], P[1:] if len(P) > 2 else P]))
+        # 5. glossofaríngeo e vago: na fonte o vago emerge acima do glossofaríngeo. Trocam o trecho do bulbo até a parte lateral do forame jugular
+        g, v = max(range(len(A('Glossopharyngeal nerve (IX)'))), key=lambda i: len(A('Glossopharyngeal nerve (IX)')[i][0])), max(range(len(A('Vagus nerve (X)'))), key=lambda i: len(A('Vagus nerve (X)')[i][0])); G, V = A('Glossopharyngeal nerve (IX)'), A('Vagus nerve (X)')
+        a, b = G[g][0], V[v][0]; ia = int(np.argmax(np.abs(a[:, 0]) > 21)); fg = [x for i, x in enumerate(G) if i != g and x[0][:, 1].min() > 1500]; fv = [x for i, x in enumerate(V) if i != v and x[0][:, 1].min() > 1500]
+        k1, k2 = int(np.argmax(np.abs(b[:, 0]) > 24.5)), int(np.argmax(np.abs(a[:, 0]) > 29)); k3 = int(np.argmax((np.abs(b[:, 0]) > 22) & (b[:, 1] < 1501))); na, nb = np.concatenate([b[:k1], a[k2:]]), np.concatenate([a[:ia], b[k3:]]); G2 = [(na, np.ones(len(na)))] + [x for i, x in enumerate(G) if i != g and x[0][:, 1].min() <= 1500] + fv; V2 = [(nb, np.ones(len(nb)))] + [x for i, x in enumerate(V) if i != v and x[0][:, 1].min() <= 1500] + fg; Z['Glossopharyngeal nerve (IX)' + l]['A'], Z['Vagus nerve (X)' + l]['A'] = G2, V2
+    # 7. nervos que, no esqueleto do app, passariam por dentro do osso ou longe do seu sulco: safeno (vai para a face medial), fibular superficial (para a lateral) e ulnar (sulco atrás do epicôndilo medial)
+    E = {}
+    for x in load('esqueleto').values(): E.setdefault((x['meta']['k'], x['meta'].get('side') or ''), (x['V'], x['F']))
+    for l, sx, D in (('.l', 1, 'E'), ('.r', -1, 'D')):
+        AN, DE = np.zeros((0, 3)), np.zeros(0)  # pontos já tratados e quanto andaram, para os ramos continuarem presos ao tronco
+        for n, ossos, dr, folga in (('Saphenous nerve', ('femur', 'tibia'), -sx, 2.5), ('Infrapatellar branch of saphenous nerve', ('tibia',), -sx, 2), ('Superficial fibular nerve', ('fibula',), sx, 2)):
+            for i, (P, r) in sorted(enumerate(linhas(Z[n + l], n)), key=lambda x: -x[1][0][:, 1].max()):
+                P, d = P.copy(), np.zeros(len(P))
+                for o in ossos:
+                    V, F = E[o, D]; T = trimesh.Trimesh(V, F, process=False).triangles
+                    for j in np.flatnonzero((P[:, 1] > V[:, 1].min()) & (P[:, 1] < V[:, 1].max())):  # quanto falta para sair do osso, para o lado dr, na mesma altura e profundidade
+                        w = T[(np.abs(T.mean(1)[:, 1] - P[j, 1]) < 9) & (np.abs(T.mean(1)[:, 2] - P[j, 2]) < 9)].reshape(-1, 3); 
+                        if len(w) and dentro(P[j:j + 1] - [dr * folga, 0, 0], V, F)[0]: q = w[(np.abs(w[:, 1] - P[j, 1]) < 8) & (np.abs(w[:, 2] - P[j, 2]) < 5)]; d[j] = max(d[j], ((q[:, 0] - P[j, 0]) * dr).max() + folga) if len(q) else d[j]
+                k = seg(P)
+                if d.any(): d = np.array([(d * np.clip(1 - np.abs(k - t) / 30, 0, 1)).max() for t in k]); d = np.convolve(np.pad(d, 3, 'edge'), np.ones(7) / 7, 'valid')
+                if len(AN): e = np.linalg.norm(AN - P[0], axis=1); q = int(e.argmin()); d += np.clip(1 - k / 40, 0, 1) * (DE[q] - d[0]) * (e[q] < 1.5)
+                AN, DE = np.concatenate([AN, P]), np.concatenate([DE, d]); P[:, 0] += dr * d; Z[n + l].setdefault('A', linhas(Z[n + l], n))[i] = (P, r)
+        U = linhas(Z['Ulnar nerve' + l], ''); g = np.array(json.load(open(f'{R}/data/acidentes3d.json'))['a']['sulco-nervo-ulnar']['p']) * [-sx * 1. if sx > 0 else 1, 1, 1] + [0, 0, -3]; i = min(range(len(U)), key=lambda i: np.linalg.norm(U[i][0] - g, axis=1).min()); P = U[i][0]; U[i] = (puxa(P, perto(P, g), g, 75), U[i][1]); Z['Ulnar nerve' + l]['A'] = U
+    # 6. artéria comunicante anterior: na fonte está solta, 10 mm atrás das cerebrais anteriores que ela une
+    a, b = (min((p for p in linhas(Z['Anterior cerebral artery' + l], '')[0][0] if p[2] > 129), key=lambda p: abs(p[1] - 1545)) for l in ('.l', '.r')); x = Z['Anterior communicating artery']; V = certo(x['V']); m = (V.min(0) + V.max(0)) / 2; x['A'] = (V - m) * [np.ptp([a[0], b[0]]) / np.ptp(V[:, 0]), 1, 1] + (a + b) / 2
+    return Z
+def cranianos(Z, base):
+    """O tronco encefálico do app é mais largo que o da fonte: o que lá corre por fora, aqui ficaria dentro. Precisa de base = (V, F) do tronco."""
+    T = base[0][base[1]]; T = np.concatenate([base[0], T.mean(1), (T[:, 0] + T[:, 1]) / 2, (T[:, 1] + T[:, 2]) / 2, (T[:, 0] + T[:, 2]) / 2])
+    for l, sx in (('.l', 1), ('.r', -1)):
+        # troclear: sai por trás, abaixo do colículo inferior, e contorna o mesencéfalo (o mesmo trajeto, levado até a superfície)
+        P, r = linhas(Z['Trochlear nerve (IV)' + l], '')[0]; P = P.copy(); d = np.flatnonzero(dentro(P, *base)); c = np.array([-.6, 0, 92.])
+        for i in range(d.max() + 1):
+            q = T[np.abs(T[:, 1] - P[i, 1]) < 1.6] - c; u = (P[i] - c) * [1, 0, 1]; u /= np.linalg.norm(u); k = (q * [1, 0, 1]) @ u; P[i] = c + u * (k[np.abs(q @ [u[2], 0, -u[0]]) < 1.6].max() + .9) + [0, P[i, 1], 0]
+        for _ in range(3): P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4
+        i = int(np.argmax(P[:, 0] * sx > 2)); Z['Trochlear nerve (IV)' + l]['A'] = [(P[i:], r[i:])]  # sem o cruzamento, que é dentro do véu medular superior
+        # trigêmeo: a peça da fonte é o gânglio; a raiz vai em linha reta dele à face lateral da ponte, na altura em que a fonte a põe (y 1526)
+        G = max((P for P, _ in linhas(Z['Trigeminal nerve (V)' + l], '')), key=lambda P: P[:, 2].max()); g = G[int(np.abs(G[:, 1] - 1527).argmin())]; q = T[(np.abs(T[:, 1] - 1526) < 1.6) & (np.abs(T[:, 2] - 91) < 2)]; e = np.array([sx * np.abs(q[:, 0]).max(), 1526, 91.]); R1 = e + np.linspace(0, 1, 9)[:, None] * (g - e); Z['Trigeminal nerve (V)' + l]['A'] = [(G, np.ones(len(G))), (R1, np.ones(9))]
+def eixo_medula(Z, y): P = linhas(Z['Medulla-path'], '')[0][0]; P = P[np.argsort(P[:, 1])]; return np.array([0, y, np.interp(y, P[:, 1], P[:, 2])])
+
 def linhas(x, n):
+    if 'A' in x: return list(x['A'])
     L = []
     for P, r in x['L']:
         P = P.copy(); P[:, 2] -= RECUO.get(n, 0); L.append((certo(P), r * ESC))
@@ -177,7 +242,7 @@ def conjunto(M, Z, lista, tol, fora=None, minimo=.5, corta=None):
                 else:
                     V = x['V'].copy(); 
                     if n == 'Falx cerebri': V[:, 0] *= .33
-                    V, F = menos(certo(V), x['F'], MALHA[n]); pec.append((V, F)); dono = V if dono is None else dono
+                    V, F = menos(x.get('A', certo(V)), x['F'], MALHA[n]); pec.append((V, F)); dono = V if dono is None else dono
             if not pec: continue
             V, F = junta(pec)
             if k in FAIXAS:  # várias alturas com o mesmo nome: a tela nomeia a que está no quadro
@@ -203,13 +268,14 @@ def cauda(Z):
 
 def medula(Z):
     """A medula da fonte é um perfil repetido ao longo de uma curva, que o redutor de malha achata; aqui ela é refeita por anéis medidos nela (centro, largura e profundidade a cada 10 mm)."""
+    # o cone da fonte acaba em L2-L3; aqui, em L1-L2, como no adulto (Moore, cap. 4): o trecho abaixo de T12 é encurtado
     W = certo(Z['White matter of spinal cord']['V']); P = linhas(Z['Medulla-path'], '')[0][0]; P = P[np.argsort(-P[:, 1])]; P = P[P[:, 1] >= W[:, 1].min()]; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; g = np.linspace(0, d[-1], int(d[-1] / 10)); C = np.stack([np.interp(g, d, P[:, i]) for i in range(3)], 1); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; V, F, n = [], [], 12; a = np.arange(n) * 2 * np.pi / n
     for c, t in zip(C, T):
         q = (W - c); q = q[(np.abs(q @ t) < 6) & (np.linalg.norm(q, axis=1) < 14)]; f = np.cross(t, [1., 0, 0]); f /= np.linalg.norm(f); u = q @ f; lx = np.ptp(q[:, 0]) / 2 if len(q) else .5; lf = np.ptp(u) / 2 if len(q) else .5; m = (u.max() + u.min()) / 2 if len(q) else 0
         V.append(c * [0, 1, 1] + f * m + np.cos(a)[:, None] * np.array([1., 0, 0]) * max(lx, .4) + np.sin(a)[:, None] * f * max(lf, .4))
     for i in range(len(C) - 1):
         for j in range(n): k = (j + 1) % n; F += [[i * n + j, i * n + k, (i + 1) * n + j], [i * n + k, (i + 1) * n + k, (i + 1) * n + j]]
-    m = (len(C) - 1) * n; F += [[0, j + 1, j] for j in range(1, n - 1)] + [[m, m + j, m + j + 1] for j in range(1, n - 1)]; V = np.concatenate(V); print('medula:', len(C), 'anéis, largura', np.ptp(V.reshape(-1, n, 3)[:, :, 0], axis=1)[::8].round(1)); return V, np.array(F)
+    m = (len(C) - 1) * n; F += [[0, j + 1, j] for j in range(1, n - 1)] + [[m, m + j, m + j + 1] for j in range(1, n - 1)]; V = np.concatenate(V); q = V[:, 1] < 1096; y = 1096 - (1096 - V[q, 1]) * (1096 - 1051) / (1096 - V[:, 1].min()); V[q, 2] += np.interp(y, P[::-1, 1], P[::-1, 2]) - np.interp(V[q, 1], P[::-1, 1], P[::-1, 2]); V[q, 1] = y; print('medula:', len(C), 'anéis, largura', np.ptp(V.reshape(-1, n, 3)[:, :, 0], axis=1)[::8].round(1)); return V, np.array(F)
 
 def contexto(M, m, faces, quais, nomes=None, fundo=lambda p: 1):
     """Peças prontas de outro modelo do giro, reduzidas e juntas por chave e lado."""
@@ -238,7 +304,8 @@ def corpo(Z, O):
     M.grava(O)
 def cabeca(Z, O):
     M = Modelo('h', 75); N = load('neuro'); base = junta([(x['V'], x['F']) for x in N.values() if x['meta']['k'] in ('bulbo', 'ponte', 'mesencefalo')])
-    base = menos(*base, 6000); conjunto(M, Z, VA, .15); conjunto(M, Z, NC, .2, fora=base, corta=1415)
+    base = menos(*base, 6000); cranianos(Z, base); conjunto(M, Z, VA, .15); conjunto(M, Z, NC, .2, fora=base, corta=1415)
+    for m in M.meta: m['n'] = {'nervo-olfatorio': 'Trato olfatório (NC I)', 'nervo-olfatorio-ramos': 'Bulbo e filetes olfatórios (NC I)'}.get(m['k'], m['n'])  # a peça da fonte junta trato, bulbo e filetes
     for x in list(N.values()) + list(load('visceras').values()):
         k = x['meta']['k']
         if k in ('ventriculos', 'plexo-corioide', 'hipofise', 'nervo-optico', 'quiasma-optico', 'trato-optico'): V, F = menos(x['V'], x['F'], {'ventriculos': 1500, 'plexo-corioide': 900, 'hipofise': 500, 'nervo-optico': 500}.get(k, 250)); n = x['meta']['n']; M.poe(k, n if k != 'nervo-optico' else 'Nervo óptico (NC II)', x['meta'].get('side') or '', V, F)
@@ -269,6 +336,6 @@ def conferir():
 
 if __name__ == '__main__':
     if '--conferir' in sys.argv: conferir(); sys.exit()
-    Z = fonte(); fj = f'{R}/data/giro.json'; O = json.load(open(fj))
+    Z = corrige(fonte()); fj = f'{R}/data/giro.json'; O = json.load(open(fj))
     for i in sys.argv[1:] or ['r', 'h']: {'r': corpo, 'h': cabeca}[i](Z, O)
     json.dump(O, open(fj, 'w'), ensure_ascii=False, separators=(',', ':'))
