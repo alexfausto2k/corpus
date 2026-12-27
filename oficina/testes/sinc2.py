@@ -40,7 +40,7 @@ def c_antigo_local():
 def c_abas():
     # a gravação de uma aba cruza com a da outra
     zera(); g = ap(None); h = g.context.new_page(); h.goto(f'http://localhost:{P}/index.html#configuracoes'); esp(h, 2.5); est(g, 'a'); est(h, 'b'); esp(g, 1.5); ok(ids(g) == ids(h) == ['a', 'b'], 'duas abas: as duas veem tudo', (ids(g), ids(h))); g.close(); h.close()
-    g = ap(None, antes="if(sessionStorage.surda)addEventListener('storage',e=>e.stopImmediatePropagation(),true)"); c = g.context; h = c.new_page(); h.goto(f'http://localhost:{P}/manifest.json'); h.evaluate("()=>{sessionStorage.surda=1}"); h.goto(f'http://localhost:{P}/index.html#configuracoes'); esp(h, 2.5)
+    g = ap(None, antes="try{if(sessionStorage.surda)addEventListener('storage',e=>e.stopImmediatePropagation(),true)}catch{}"); c = g.context; h = c.new_page(); h.goto(f'http://localhost:{P}/manifest.json'); h.evaluate("()=>{sessionStorage.surda=1}"); h.goto(f'http://localhost:{P}/index.html#configuracoes'); esp(h, 2.5)
     est(g, 'a'); esp(g, 1.5); est(h, 'b'); esp(h, 1.5); g.goto('about:blank'); g.close(); h.reload(); esp(h, 2.5); ok(ids(h) == ['a', 'b'], 'aba congelada que volta não grava por cima da outra', ids(h)); fecha(h)
     g = ap(None); h = g.context.new_page(); h.goto(f'http://localhost:{P}/index.html#configuracoes'); esp(h, 2.5)
     ev(g, "s=>{s.S.st.srs.a={s:'rev',i:1,r:1,last:Date.now(),d:1};s.save();s.salvaJa()}"); ev(h, "s=>{s.S.st.srs.b={s:'rev',i:1,r:1,last:Date.now(),d:1};s.save();s.salvaJa()}"); h.close(run_before_unload=False); g.goto('about:blank'); g.goto(f'http://localhost:{P}/index.html#configuracoes'); esp(g, 2.5); ok(ids(g) == ['a', 'b'], 'duas abas gravam juntas e fecham', ids(g)); fecha(g)

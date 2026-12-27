@@ -16,7 +16,7 @@ const blank = () => ({
 export const S = { st: blank(), cloud: false, db: null, user: null, uid: null, mode: 'local', canEdit: false, listeners: new Set(), dirty: false, me: null };
 
 const DEV = (() => { try { let d = localStorage.getItem('corpus-dev'); if (!d) { d = uid(); localStorage.setItem('corpus-dev', d); } return d; } catch { return 'dev'; } })();
-function readLocal() { let t = null; try { t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch { if (t) try { localStorage.setItem(KEY + '-ilegivel', t); } catch { } return null; } } // o que não se lê fica guardado à parte, não é apagado
+function readLocal() { let t = null; try { t = localStorage.getItem(KEY); const o = t ? JSON.parse(t) : null; return o && typeof o === 'object' ? o : null; } catch { if (t) try { localStorage.setItem(KEY + '-ilegivel', t); } catch { } return null; } } // o que não se lê fica guardado à parte, não é apagado
 // gravar tudo a cada resposta pesa quando há milhares de cartões: junta as gravações e escreve quando a tela está livre; ao sair ou esconder o app, escreve na hora
 let gravaT = 0, sujo = false; // sujo: só o relógio de estudo andou; espera a próxima gravação
 // um só caractere fora do Latin-1 (uma seta, um travessão) dobra o tamanho do texto inteiro na memória e no disco: esses vão como \\uXXXX, que o JSON.parse lê igual
@@ -26,7 +26,7 @@ export function salvaJa(txt) { if (!gravaT && !sujo) return; clearTimeout(gravaT
 function writeLocal(ja) { if (!gravaT) gravaT = setTimeout(() => (window.requestIdleCallback || (f => f()))(() => salvaJa(), { timeout: 600 }), 250); if (ja) salvaJa(); }
 addEventListener('pagehide', () => salvaJa());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { salvaJa(); if (saveT) { clearTimeout(saveT); flush(); } } });
-function fix(st) { const b = blank(); for (const k in b) if (st[k] === undefined) st[k] = b[k]; for (const k in b.settings) if (st.settings[k] === undefined) st.settings[k] = b.settings[k]; for (const k in b.goals) if (st.goals[k] === undefined) st.goals[k] = b.goals[k]; return st; }
+function fix(st) { const b = blank(); for (const k in b) if (st[k] === undefined || st[k] === null && b[k]) st[k] = b[k]; for (const k of ['cards', 'decks']) if (!Array.isArray(st.custom[k])) st.custom[k] = []; for (const k in b.settings) if (st.settings[k] === undefined) st.settings[k] = b.settings[k]; for (const k in b.goals) if (st.goals[k] === undefined) st.goals[k] = b.goals[k]; return st; }
 
 // cartões e baralhos próprios que já existiam: o que sumir da lista até o próximo save() foi excluído pelo estudante e fica anotado, para não voltar de outro aparelho
 let proprios = [], setAnt = null; const setJ = () => JSON.stringify([S.st.settings, S.st.name]), ids = () => [...S.st.custom.cards, ...S.st.custom.decks].map(x => x.id);
