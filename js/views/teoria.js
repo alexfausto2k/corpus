@@ -286,6 +286,15 @@ async function reader(v, m, M) {
     else if (c.p > 8 && c.p < 90) { solta(); scrollTo(0, doc.getBoundingClientRect().top + scrollY + c.p / 100 * dH() - alt); } // progresso antigo: só a porcentagem
     if (scrollY < alt * .5) return; de = scrollY; mostraCme(true); const y = scrollY; document.fonts?.ready.then(() => { if (doc.isConnected && !tocou && c.s !== undefined && Math.abs(scrollY - y) < 3) { irAo(c.s); de = scrollY; } });
   };
+  // veio da busca global atrás de um nome (ou '#corte'): abre onde ele aparece, primeiro em título, depois em negrito, depois no texto
+  const vaiAoTermo = () => {
+    const x = sessionStorage.getItem('corpus-achar'); sessionStorage.removeItem('corpus-achar'); if (!x) return false;
+    const leva = e => { const f = () => { const b = e.getBoundingClientRect(); scrollTo({ top: Math.max(0, b.top + scrollY - Math.max(folga() + 12, innerHeight * .28)), behavior: 'auto' }); }; f(); document.fonts?.ready.then(() => { if (doc.isConnected && !tocou) f(); }); };
+    if (x[0] === '#') { cheio.then(() => { const b = doc.isConnected && !tocou && $(`[data-c="${x.slice(1)}"]`, doc); if (b) { solta(); b.click(); leva(b.closest('.cortes')); } }); return true; }
+    const li = t => ' ' + t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ', n = li(x).trim(), re = new RegExp(` ${n.replace(/^\w+/, '$&s?')}s? `);
+    const raiz = sr || doc, e = ['h2,h3,h4', 'b,strong,th', 'td,p,li,figcaption'].map(s => [...raiz.querySelectorAll(s)].find(y => re.test(li(y.textContent)))).find(Boolean); if (!e) return false;
+    solta(); leva(e); e.animate?.([{ background: 'color-mix(in srgb,var(--dot) 34%,transparent)' }, { background: 'transparent' }], { duration: 2600, easing: 'ease-out' }); return true;
+  };
   // ao sair, guarda antes que o navegador mude a rolagem (fechar uma figura ampliada não conta como sair)
   const saindo = () => { if (decodeURIComponent(location.hash) !== '#teoria-' + m.id) { guarda(); foi = true; } };
   let tocou = false; const toque = () => { tocou = true; };
@@ -293,7 +302,7 @@ async function reader(v, m, M) {
   // impressão: tudo medido e todas as figuras carregadas
   const imprime = () => { solta(); [...$$('img', v), ...(sr ? sr.querySelectorAll('img') : [])].forEach(i => i.loading = 'eager'); };
   addEventListener('scroll', rola, { passive: true }); addEventListener('beforeprint', imprime); document.addEventListener('visibilitychange', escondeu); addEventListener('popstate', saindo); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, toque, { passive: true });
-  addEventListener('scroll', rolou, { passive: true }); volta(); requestAnimationFrame(() => setTimeout(() => { mede(); acompanha(); }));
+  addEventListener('scroll', rolou, { passive: true }); vaiAoTermo() || volta(); requestAnimationFrame(() => setTimeout(() => { mede(); acompanha(); }));
   (async () => { await new Promise(ok => setTimeout(ok, 450)); const vez = fatias(8); while (adiadas.length && doc.isConnected) { const x = adiadas[0]; solta(1); x.getBoundingClientRect(); await vez(); } montado = true; acompanha(); await cheio; pronto = true; rola(); await document.fonts?.ready; if (doc.isConnected && secs.length && !adiadas.length) { const A = alturas(), h = secs.map(x => +x.getBoundingClientRect().height.toFixed(1)); A[m.id] = { k: chaveAlt(), h }; try { localStorage.setItem(ALT, JSON.stringify(A)); } catch { } } })();
 
   // ---------- questões ----------

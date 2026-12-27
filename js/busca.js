@@ -7,7 +7,7 @@ const GENERO = new Set(['musculo', 'nervo', 'arteria', 'veia', 'ligamento', 'oss
 const VAZIAS = new Set(['de', 'da', 'do', 'das', 'dos', 'o', 'e', 'em', 'com', 'the', 'of']);
 const ROM = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii'];
 // nomes antigos ou populares → termo do Corpus
-const SIN = { omoplata: 'escapula', peronio: 'fibula', perone: 'fibula', peroneiro: 'fibular', rotula: 'patela', cubito: 'ulna', cubital: 'ulnar', trompa: 'tuba uterina', amigdala: 'tonsila', faringea: 'faringe', gemeo: 'gastrocnemio', gemeos: 'gastrocnemio', panturrilha: 'gastrocnemio soleo', tornozelo: 'talus', costureiro: 'sartorio', supraespinhoso: 'supraespinal', supraespinhal: 'supraespinal', infraespinhoso: 'infraespinal', infraespinhal: 'infraespinal', supinator: 'supinador', aquiles: 'calcaneo', pomo: 'laringea', bacia: 'quadril pelve', ciatico: 'isquiatico', cerebro: 'telencefalo', barriga: 'abdome', renal: 'rim', cardiaco: 'coracao', hepatico: 'figado' };
+const SIN = { omoplata: 'escapula', peronio: 'fibula', perone: 'fibula', peroneiro: 'fibular', rotula: 'patela', cubito: 'ulna', cubital: 'ulnar', trompa: 'tuba uterina', amigdala: 'tonsila', faringea: 'faringe', gemeo: 'gastrocnemio', gemeos: 'gastrocnemio', panturrilha: 'gastrocnemio soleo', tornozelo: 'talus', costureiro: 'sartorio', supraespinhoso: 'supraespinal', supraespinhal: 'supraespinal', infraespinhoso: 'infraespinal', infraespinhal: 'infraespinal', supinator: 'supinador', aquiles: 'calcaneo', pomo: 'laringea', bacia: 'quadril pelve', ciatico: 'isquiatico', cerebro: 'telencefalo', barriga: 'abdome', renal: 'rim', cardiaco: 'coracao', hepatico: 'figado', triangulo: 'trigono', ecm: 'esternocleidomastoideo', willis: 'circulo arterial willis', lcr: 'liquor', timpano: 'timpanica' };
 // conjuntos que se procuram pelo nome do grupo
 const GRUPO = { 'quadriceps femoral': ['reto-femoral', 'vasto-lateral', 'vasto-medial', 'vasto-intermedio'], 'manguito rotador': ['supraespinal', 'infraespinal', 'redondo-menor', 'subescapular'], 'isquiotibiais jarrete': ['biceps-femoral', 'semitendineo', 'semimembranaceo'], 'pata de ganso': ['sartorio', 'gracil', 'semitendineo'] };
 const limpa = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -34,7 +34,7 @@ function custo(q, w) {
   const c = comum(s, w.s); return c >= 4 && c >= n * .62 ? 3.6 : 9;
 }
 const SIS = { mus: 'muscular', esq: 'esqueletico', ner: 'nervoso', car: 'cardiovascular', dig: 'digestorio', art: 'articular', gen: 'genital-masc', res: 'respiratorio', uri: 'urinario', end: 'endocrino', lin: 'linfatico', sen: 'sentidos' };
-const PESO = { mod: 0, g: .3, f: .45, m: .1, nc: .1, s: .2, v: .3, a: .5, l: .6, n: .4 };
+const PESO = { mod: 0, g: .3, f: .45, m: .1, nc: .1, s: .2, v: .3, a: .5, l: .6, n: .4, b: .35 };
 
 // memória do custo de cada palavra digitada contra cada palavra do índice: as mesmas se repetem centenas de vezes
 const memo = new Map(); function preco(q, w) { let M = memo.get(q); if (!M) { if (memo.size > 60) memo.clear(); memo.set(q, M = new Map()); } let x = M.get(w.t); if (x === undefined) M.set(w.t, x = custo(q, w)); return x; }
@@ -61,6 +61,8 @@ async function monta() {
   for (const s of en.sulcos || []) { await pausa(); add({ t: 'Sulco do cérebro', n: s.n, go: '#atlas-sulco:' + s.id, kind: 'a', fg: 'nervoso' }); }
   for (const m of malhas) if (m.n) { await pausa(); add({ t: 'Atlas', n: m.n.replace(/ \((direit|esquerd)[oa]\)$/, ''), go: '#atlas-' + m.k, kind: 's', key: m.k, fg: SIS[m.s] }); }
   for (const p of lab.pecas) for (const x of p.m) { await pausa(); add({ t: 'Foto de peça', n: x.n, go: '#laboratorio-' + p.id, kind: 'f' }); }
+  // o que só existe no texto dos resumos (bx, de oficina/busca_termos.py): abre o módulo no lugar onde o nome aparece
+  for (const m of mods.mods) for (const x of m.bx || []) { const [r, corte] = x.split('#'), [n, al] = r.split('='); await pausa(); add({ t: 'Teoria, ' + m.t.charAt(0).toLowerCase() + m.t.slice(1), n, al, gen: partes(n)[0], go: '#teoria-' + m.id, kind: 'b', fg: m.cat, ach: corte ? '#' + corte : n }); }
   return IX;
 }
 

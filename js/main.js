@@ -163,7 +163,7 @@ async function doSearch() {
   gq.setAttribute('aria-expanded', !!hits.length); hits.length ? gq.setAttribute('aria-activedescendant', 'r0') : gq.removeAttribute('aria-activedescendant');
   gres.innerHTML = hits.length ? `${q ? '' : '<h2 id="rct">Vistas há pouco</h2>'}<div role="listbox" aria-label="${q ? 'Resultados' : 'Vistas há pouco'}">${hits.map((h, i) => `<button data-i="${i}" id="r${i}" role="option" aria-selected="${i === 0}" class="lin ${i === 0 ? 'hl' : ''}"><b>${esc(h.n)}</b><span>${esc(h.t)}</span></button>`).join('')}</div>` : q ? '<p class="mut">Nada encontrado. Tente só uma parte do nome.</p>' : '';
 }
-function goHit(h) { if (!h) return; lembra(h); fechaBusca(); if (h.go === '#flashcards') sessionStorage.setItem('corpus-focus', JSON.stringify({ kind: h.kind, key: h.key })); if (location.hash === h.go) render({}); else location.hash = h.go; }
+function goHit(h) { if (!h) return; lembra(h); fechaBusca(); if (h.go === '#flashcards') sessionStorage.setItem('corpus-focus', JSON.stringify({ kind: h.kind, key: h.key })); if (h.ach) sessionStorage.setItem('corpus-achar', h.ach); if (location.hash === h.go) render({}); else location.hash = h.go; }
 gq.addEventListener('input', doSearch);
 bus.addEventListener('keydown', e => {
   if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && hits.length) { e.preventDefault(); marca((hl + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length, true); }
