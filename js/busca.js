@@ -7,7 +7,9 @@ const GENERO = new Set(['musculo', 'nervo', 'arteria', 'veia', 'ligamento', 'oss
 const VAZIAS = new Set(['de', 'da', 'do', 'das', 'dos', 'o', 'e', 'em', 'com', 'the', 'of']);
 const ROM = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii'];
 // nomes antigos ou populares → termo do Corpus
-const SIN = { omoplata: 'escapula', peronio: 'fibula', perone: 'fibula', peroneiro: 'fibular', rotula: 'patela', cubito: 'ulna', cubital: 'ulnar', trompa: 'tuba uterina', amigdala: 'tonsila', faringea: 'faringe', gemeo: 'gastrocnemio', gemeos: 'gastrocnemio', panturrilha: 'gastrocnemio soleo', tornozelo: 'talus', costureiro: 'sartorio', supraespinhoso: 'supraespinal', supraespinhal: 'supraespinal', infraespinhoso: 'infraespinal', infraespinhal: 'infraespinal', supinator: 'supinador', aquiles: 'calcaneo', pomo: 'laringea', bacia: 'quadril pelve', ciatico: 'isquiatico', cerebro: 'telencefalo', barriga: 'abdome', renal: 'rim', cardiaco: 'coracao', hepatico: 'figado', triangulo: 'trigono', ecm: 'esternocleidomastoideo', willis: 'circulo arterial willis', lcr: 'liquor', timpano: 'timpanica' };
+const SIN = { omoplata: 'escapula', peronio: 'fibula', perone: 'fibula', peroneiro: 'fibular', rotula: 'patela', cubito: 'ulna', cubital: 'ulnar', trompa: 'tuba uterina', amigdala: 'tonsila', faringea: 'faringe', gemeo: 'gastrocnemio', gemeos: 'gastrocnemio', panturrilha: 'gastrocnemio soleo', tornozelo: 'talus', costureiro: 'sartorio', supraespinhoso: 'supraespinal', supraespinhal: 'supraespinal', infraespinhoso: 'infraespinal', infraespinhal: 'infraespinal', supinator: 'supinador', aquiles: 'calcaneo', pomo: 'laringea', bacia: 'quadril pelve', ciatico: 'isquiatico', cerebro: 'telencefalo', barriga: 'abdome', renal: 'rim', cardiaco: 'coracao', hepatico: 'figado', triangulo: 'trigono', ecm: 'esternocleidomastoideo', willis: 'circulo arterial willis', lcr: 'liquor', timpano: 'timpanica', corda: 'prega', cordas: 'prega', ouvido: 'orelha', punho: 'carpo', ilio: 'quadril' };
+// expressões inteiras → como aparecem no Corpus
+const FRASE = { 'intestino delgado': 'jejuno ileo', 'sistema nervoso autonomo': 'sna' };
 // conjuntos que se procuram pelo nome do grupo
 const GRUPO = { 'quadriceps femoral': ['reto-femoral', 'vasto-lateral', 'vasto-medial', 'vasto-intermedio'], 'manguito rotador': ['supraespinal', 'infraespinal', 'redondo-menor', 'subescapular'], 'isquiotibiais jarrete': ['biceps-femoral', 'semitendineo', 'semimembranaceo'], 'pata de ganso': ['sartorio', 'gracil', 'semitendineo'] };
 const limpa = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -47,7 +49,7 @@ async function monta() {
   const txt = mods.mods.map(m => [m, JSON.stringify(m)]), modOf = tag => (txt.find(x => x[1].includes(tag)) || [{}])[0];
   const malhas = Object.values(man.groups).flatMap(g => g.meshes), sis = Object.fromEntries(malhas.map(m => [m.k, SIS[m.s]])), k3 = new Set(malhas.map(m => m.k)), IX = [], ja = new Map(), pausa = fatias(8); // uns 2 mil nomes, em fatias curtas
   // o mesmo nome com o mesmo destino entra uma vez só
-  const add = x => { const k = limpa(x.n.replace(/^(M|N|A|V)\. |^Osso /, '')) + (x.kind === 'mod' ? '|mod' : x.kind === 'a' || x.kind === 'l' ? '|' + x.t : ''); if (ja.has(k)) return; ja.set(k, 1); const f = s => [...new Set(partes(s))].map(t => ({ t, s: som(t) })); IX.push({ ...x, c: limpa(x.n), w: f(x.n), w2: f(`${x.al || ''} ${x.gen || ''}`) }); };
+  const add = x => { if (x.kind === 'v' && x.go.startsWith('#teoria-')) x.ach = '=' + x.n.replace(/\s*\([^)]*\)/g, ''); const k = limpa(x.n.replace(/^(M|N|A|V)\. |^Osso /, '')) + (x.kind === 'mod' ? '|mod' : x.kind === 'a' || x.kind === 'l' ? '|' + x.t : ''); if (ja.has(k)) return; ja.set(k, 1); const f = s => [...new Set(partes(s))].map(t => ({ t, s: som(t) })); IX.push({ ...x, c: limpa(x.n), w: f(x.n), w2: f(`${x.al || ''} ${x.gen || ''}`) }); };
   for (const m of mods.mods) { await pausa(); add({ fg: m.cat, t: 'Teoria', n: m.t, go: '#teoria-' + m.id, kind: 'mod' }); }
   for (const [g, n] of Object.entries(mu.grupos)) { await pausa(); const c = n.split(' · ').pop(); add({ fg: 'muscular', t: 'Teoria', n: 'Músculos: ' + c.charAt(0).toLowerCase() + c.slice(1), go: '#teoria-musculos-' + ({ ms: 'ms', mi: 'mi', tr: 'tronco' }[g.split('-')[0]] || 'cabeca'), kind: 'g' }); }
   for (const m of mu.m) { await pausa(); add({ t: 'Músculo ' + { ms: 'do membro superior', mi: 'do membro inferior', tr: 'do tronco', pc: 'do pescoço', cb: 'da cabeça' }[m.g.split('-')[0]], n: 'M. ' + m.n, al: (m.lat || '').replace(/^\S+\s/, '') + ' ' + Object.keys(GRUPO).filter(g => GRUPO[g].includes(m.id)).join(' '), gen: 'musculo', go: k3.has(m.id) ? '#atlas-' + m.id : '#flashcards', key: m.id, kind: 'm', fg: 'muscular', pc: 'm:' + m.id }); }
@@ -67,7 +69,7 @@ async function monta() {
 }
 
 export function procura(IX, texto, max = 12) {
-  const c = limpa(texto); if (!c) return [];
+  let c = limpa(texto); if (!c) return []; if (FRASE[c]) c = texto = FRASE[c];
   let q = partes(texto, true); if (!q.length) q = [c]; const alt = q.flatMap(w => SIN[w] ? SIN[w].split(' ') : [w]), R = [];
   for (const x of IX) {
     let melhor = 1e9;
@@ -79,7 +81,7 @@ export function procura(IX, texto, max = 12) {
         if (m >= 9) { if (GENERO.has(w) && Q.length > 1) m = 3; else { falhou = 1; break; } } // "nervo x" ainda acha "x" de outro tipo, mais embaixo
         if (i0 >= 0) usadas.add(i0); sc += m;
       }
-      if (falhou) continue; const sobra = x.w.filter((y, i) => !usadas.has(i) && !GENERO.has(y.t)).length;
+      if (falhou) continue; const sobra = x.w.filter((y, i) => !usadas.has(i) && !GENERO.has(y.t) && !(x.kind === 'nc' && /^(nc|[ivx]+)$/.test(y.t))).length;
       sc = sc / Q.length + sobra * .22 + (Q === q ? 0 : .3); melhor = Math.min(melhor, sc);
     }
     if (melhor > 1e8) continue; if (x.c === c) melhor -= 1; else if (x.c.startsWith(c)) melhor -= .25; R.push([melhor + PESO[x.kind], x]);

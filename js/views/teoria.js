@@ -257,7 +257,7 @@ async function reader(v, m, M) {
   // esquema ou tabela larga passando ao lado da peça: ela dá lugar a eles, e enquanto houver algum na tela o toque é deles
   const vigia = (classe, margem, ao) => { const L = new Set(), o = new IntersectionObserver(E => { E.forEach(e => e.isIntersecting ? L.add(e.target) : L.delete(e.target)); $('#lado', v)?.classList.toggle(classe, L.size > 0); ao && ao(L.size > 0); }, { rootMargin: margem }); return o; };
   const olha = [vigia('sai', '-12% 0px -14%', x => { sai = x; para(); }), vigia('cede', '0px')];
-  if (pecas && sr) sr.querySelectorAll('figure.fig:has(.sx:not(.es))').forEach(f => olha.forEach(o => o.observe(f)));
+  if (pecas && sr) new Set([...sr.querySelectorAll('figure.fig .sx:not(.es)')].map(x => x.closest('figure.fig'))).forEach(f => olha.forEach(o => o.observe(f))); // sem :has(), que o iOS 15.0 a 15.3 recusa com erro
   const tabs = $('#s-tabelas', v); if (pecas && tabs) olha.forEach(o => o.observe(tabs));
 
   // ---------- progresso e ponto de parada ----------
@@ -298,8 +298,9 @@ async function reader(v, m, M) {
     const x = sessionStorage.getItem('corpus-achar'); sessionStorage.removeItem('corpus-achar'); if (!x) return false;
     const leva = e => { const f = () => { const b = e.getBoundingClientRect(); scrollTo({ top: Math.max(0, b.top + scrollY - Math.max(folga() + 12, innerHeight * .28)), behavior: 'auto' }); }; f(); document.fonts?.ready.then(() => { if (doc.isConnected && !tocou) f(); }); };
     if (x[0] === '#') { cheio.then(() => { const b = doc.isConnected && !tocou && $(`[data-c="${x.slice(1)}"]`, doc); if (b) { solta(); b.click(); leva(b.closest('.cortes')); } }); return true; }
-    const li = t => ' ' + t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ', n = li(x).trim(), re = new RegExp(` ${n.replace(/^\w+/, '$&s?')}s? `);
-    const raiz = sr || doc, e = ['h2,h3,h4', 'b,strong,th', 'td,p,li,figcaption'].map(s => [...raiz.querySelectorAll(s)].find(y => re.test(li(y.textContent)))).find(Boolean); if (!e) return false;
+    const li = t => ' ' + t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ', so = x[0] === '=', n = li(x).trim(), re = new RegExp(` ${n.replace(/^\w+/, '$&s?')}s? `);
+    const raiz = sr || doc, fim = y => /^\s*\d*\s*(quest|gabarito|refer)/i.test(y.closest('section')?.querySelector('h2')?.textContent || ''), S = ['h2,h3,h4', 'b,strong,th', 'td,p,li,figcaption'], acha = ok => S.map(s => [...raiz.querySelectorAll(s)].find(y => re.test(li(y.textContent)) && ok(y))).find(Boolean), igual = [...raiz.querySelectorAll('h2,h3,h4,b,strong')].find(y => li(y.textContent).trim() === n && !fim(y)), e = igual || acha(y => !fim(y)) || (!so && acha(() => true)); // a explicação antes das questões do fim; com '=', sem explicação abre do começo
+    if (!e) return false;
     solta(); leva(e); e.animate?.([{ background: 'color-mix(in srgb,var(--dot) 34%,transparent)' }, { background: 'transparent' }], { duration: 2600, easing: 'ease-out' }); return true;
   };
   // ao sair, guarda antes que o navegador mude a rolagem (fechar uma figura ampliada não conta como sair)
@@ -309,11 +310,7 @@ async function reader(v, m, M) {
   // impressão: tudo medido e todas as figuras carregadas
   const imprime = () => { solta(); [...$$('img', v), ...(sr ? sr.querySelectorAll('img') : [])].forEach(i => i.loading = 'eager'); };
   addEventListener('scroll', rola, { passive: true }); addEventListener('beforeprint', imprime); document.addEventListener('visibilitychange', escondeu); addEventListener('popstate', saindo); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, toque, { passive: true });
-<<<<<<< HEAD
-  addEventListener('scroll', rolou, { passive: true }); vaiAoTermo() || volta(); requestAnimationFrame(() => setTimeout(() => { mede(); acompanha(); }));
-=======
-  addEventListener('scroll', rolou, { passive: true }); addEventListener('resize', vira); volta(); requestAnimationFrame(() => setTimeout(() => { mede(); acompanha(); }));
->>>>>>> ag/teoria
+  addEventListener('scroll', rolou, { passive: true }); addEventListener('resize', vira); vaiAoTermo() || volta(); requestAnimationFrame(() => setTimeout(() => { mede(); acompanha(); }));
   (async () => { await new Promise(ok => setTimeout(ok, 450)); const vez = fatias(8); while (adiadas.length && doc.isConnected) { const x = adiadas[0]; solta(1); x.getBoundingClientRect(); await vez(); } montado = true; acompanha(); await cheio; pronto = true; rola(); await document.fonts?.ready; if (doc.isConnected && secs.length && !adiadas.length) { const A = alturas(), h = secs.map(x => +x.getBoundingClientRect().height.toFixed(1)); A[m.id] = { k: chaveAlt(), h }; try { localStorage.setItem(ALT, JSON.stringify(A)); } catch { } } })();
 
   // ---------- questões ----------
