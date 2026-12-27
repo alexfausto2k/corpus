@@ -35,11 +35,11 @@ export function palco(host, { ao = null, passa = null, base = null, ...motor } =
     async mostra(s, tres = true) {
       if (!vivo) return; const my = ++vez, tem = host.classList.contains('com3d'); clearTimeout(tL); ult = s;
       if (!s) { G.some(); if (base) base.limpa(); else for (const [, x] of C) x.e.classList.remove('on'); return; }
-      let ok = false; const quente = tres && G.quente(s), abre = () => G.mostra(s).then(x => { if (x && my === vez) { ok = true; limpa(); } return x; }), vai = tres ? abre() : Promise.resolve(false), vale = () => my === vez && vivo && !ok; if (!tres && !tem) G.some();
+      let ok = false; const quente = tres && G.quente(s), abre = () => G.mostra(s).then(x => { if (x && my === vez) { ok = true; host.classList.remove('vazia'); limpa(); } return x; }), vai = tres ? abre() : Promise.resolve(false), vale = () => my === vez && vivo && !ok; if (!tres && !tem) G.some();
       // modelo demorado: a imagem da cena nova entra no lugar do 3D da anterior, e o 3D volta quando chegar
       let demora = false; const espera = r => setTimeout(() => { if (detido && tem && vale()) return espera(r); demora = !ok; r(false); }, 1500); // em pausa (página rolando) o 3D não anda: não é demora
       if (tem || quente) { if (await Promise.race([vai, new Promise(espera)])) return; if (!vale()) return; }
-      const deu = await imagem(s, vale).catch(() => false); if (!vale() || !tem) return;
+      const deu = await imagem(s, vale).catch(() => false); if (!vale()) return; if (deu) host.classList.remove('vazia'); else if (tres) vai.then(x => { if (!x && my === vez && vivo && host.getBoundingClientRect().bottom > 0) host.classList.add('vazia'); }); /* nem 3D nem imagem: a abertura do celular se recolhe */ if (!tem) return;
       if (deu || !demora) { G.some(); if (demora) abre(); } else if (!await vai && vale()) G.some(); // sem imagem: espera o 3D; se ele também falhar, a peça de outra cena não fica
     },
     quente: s => G.quente(s), pausa(b) { detido = !!b; G.pausa(b); },

@@ -182,6 +182,7 @@ def main():
         if pl.any(): pt = T[pl][np.argmax(ar[pl])].mean(0)  # no meio do maior triângulo da face do corte: nunca na borda nem na luz
         S = T.reshape(-1, 3); x = dict(k=k, n=N[k][0] or NA[k], g='', l=l, o=int(k in OSSOS), t=len(Ff), v=len(Vv), y0=round(y0), pt=[round(float(z), 1) for z in pt], a=max(9, round(area / 100)), cx=[round(float(z)) for z in (*S.min(0), *S.max(0))], oc=1)
         if k not in NOATLAS: x['na'] = 1
+        if k == 'ovario': x.update(li=1, pt=[(x['cx'][i] + x['cx'][i + 3]) / 2 for i in range(3)])  # vê-se de qualquer lado: o nome vale também na vista de trás
         meta.append(x); PV.append(Vv); PF.append(Ff)
     tam = empacota('g', meta, PV, PF, J); print('g', 'peças', len(meta), 'triângulos', sum(x['t'] for x in meta), tam // 1024, 'KB')
     json.dump(J, open(fj, 'w'), ensure_ascii=False, separators=(',', ':'))
