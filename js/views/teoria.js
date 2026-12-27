@@ -160,7 +160,7 @@ async function reader(v, m, M) {
   const armaPeca = () => {
     const onde = larga.matches ? $('#lado', v) : cel.matches ? $('#ap', v) : null; if (plOnde === onde) return;
     pl && pl.solta(); if (plOnde) { plOnde.innerHTML = ''; plOnde.classList.remove('com3d'); } plOnde = onde; pl = posta = null; if (!onde) return;
-    const modelos = [...new Set(Object.values(pecas).map(c => c.c ? c.c[0] : c.m ? 'm' : c.o ? 'o' : '').filter(Boolean))]; // os que este módulo ainda vai usar
+    const modelos = [...new Set(Object.values(pecas).filter(Boolean).map(c => c.c ? c.c[0] : c.m ? 'm' : c.o ? 'o' : '').filter(Boolean))]; // os que este módulo ainda vai usar
     pl = palco(onde, { base: imagens(onde, larga.matches ? {} : { nomes: false, perto: true }), proximos: modelos, ritmo: 4, fixo: true, ...(larga.matches ? {} : { nomes: false, topo: 14, fundo: 14 }) }); para();
   };
   // vindo do índice com a peça girando, ela continua aqui sem esperar o texto

@@ -3,7 +3,7 @@
 // e uma textura de estado (1 pixel por peça) diz o que está aceso ou escondido, sem trocar geometria.
 //   const g = giro(host, { ao: grupo => … });  await g.mostra(cena) → false se não houver 3D (fica a imagem)
 //   cena: { m: 'ms' | ['ms','tr'] | [] } · { o: 'cr' } · { f: 'cardiovascular' } · { r: 'm:deltoide' } · { c: [modelo, visíveis|null, acesas, enquadramento, ângulo?] }
-//     enquadramento: null, região de CORPO, 'eu' (a própria peça), [y0, y1] ou [y0, y1, meia largura]; ângulo: 0 = frente, 180 = costas
+//     enquadramento: null, região de CORPO, 'eu' (a própria peça), [y0, y1], [y0, y1, meia largura] ou [y0, y1, meia largura, centro z, centro x]; ângulo: 0 = frente, 180 = costas
 //   opções: ao, botao, aoCair · topo, fundo (px livres em cima e embaixo) · nomes · fixo (um nome só) · ritmo (graus/s) · proximos (modelos a adiantar)
 //   pausa(bool) para o desenho sem mexer na preferência; herdeiro() diz, na hora, se a próxima cena continua a pose da tela que saiu
 // Movimento: os quatro modelos estão nas mesmas coordenadas do corpo, então a câmera voa de qualquer cena a qualquer outra (mola, que aceita desvio no meio do caminho);
@@ -12,7 +12,7 @@ import { esc, ic, load, baixaB64, fatias } from './core.js';
 import { S, save } from './store.js';
 import { monta, deTexto, obra, folego, coberta, aoCobrir, malha, normais, compila, joga, poeT, poeH, tamanho, retira } from './vitrine.js';
 
-const GIRO = 7, NOME = 5600, LARGO = 74, QUADRO = 1000 / 30; // graus por segundo, ms por nome, até quantos graus de lado o nome vale, intervalo do giro lento
+const GIRO = 7, NOME = 5600, LARGO = 74, SOME = 100, QUADRO = 1000 / 30; // graus por segundo, ms por nome, até quantos graus de lado o nome vale e em quantos ele se apaga, intervalo do giro lento
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 let T = null, D = null; const suave = t => t < .5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2;
 
@@ -25,7 +25,7 @@ const ORG = {
   'genital-masc': ['v', ['prostata', 'bexiga', 'glandula-seminal', 'ducto-deferente', 'testiculo', 'epididimo', 'penis', 'uretra'], 'prostata'], nervoso: ['n', TRONCO, 'cerebelo'], neuroanatomia: ['n', null, 'giro-pre-central'], sentidos: ['o', null, 'bulbo-do-olho', 'cr'], 'genital-fem': ['o', null, 'osso-do-quadril', [700, 1130]], topografica: ['m', null, 'esternocleidomastoideo', 'pc'], geral: ['o', null, 'esterno', 'tr'], articular: ['o', null, 'patela', [250, 650]], seccional: ['o', null, 'disco-intervertebral', 'tr']
 };
 const FICHA = { 'vi:coronaria-direita': 'cardiovascular', 'vi:aorta-ascendente-arco': ['v', CORACAO, 'aorta', [1130, 1330]], 'vi:figado': ['v', VENTRE, 'figado', [945, 1290]], 'vi:pulmao-direito': ['v', AR, 'pulmao'], 'vi:estomago': 'digestorio', 'vi:traqueia': ['v', ['traqueia', 'bronquios'], 'traqueia'], 'n:cerebelo': 'nervoso', 'n:ponte': ['n', TRONCO.slice(0, 3), 'ponte'], 'n:bulbo': ['n', TRONCO.slice(0, 3), 'bulbo'] };
-const mola = (x, v, b, w, dt) => { const d = x - b, j = (v + w * d) * dt, e = Math.exp(-w * dt); return [b + (d + j) * e, (v - w * j) * e]; }, WC = 9, WA = 6, DISS = 480, PUXA = 100, FOLGA = 50, HERDA = 2500; // mola crítica; força da câmera e do giro (1/s), ms da dissolução, ms da partida macia, graus em que o ângulo ainda serve, ms em que a pose vale para a próxima tela
+const mola = (x, v, b, w, dt) => { const d = x - b, j = (v + w * d) * dt, e = Math.exp(-w * dt); return [b + (d + j) * e, (v - w * j) * e]; }, WC = 9, WA = 6, DISS = 480, PUXA = 100, FOLGA = 50, HERDA = 2500; // mola crítica; força da câmera e do giro (1/s), ms da dissolução, ms da partida macia, graus em que o ângulo ainda serve (menos, se a cena pede um lado), ms em que a pose vale para a próxima tela
 const comeca = (g, L) => L.some(q => g === q || g.startsWith(q + '-'));
 
 // o giro é em torno do meio da região (a cabeça fica à frente do eixo do corpo)
@@ -47,7 +47,7 @@ function resolve(s, D) {
   const caixa = f => { const C = P.filter(f).map(x => x.cx); return [0, 1, 2, 3, 4, 5].map(i => (i < 3 ? Math.min : Math.max)(...C.map(c => c[i]))); };
   if (typeof alt === 'string' && CORPO[alt]) q = eixoDe(CORPO[alt], P, luz);
   else { const c = caixa(alt === 'eu' ? x => K.includes(x.k) && x.l !== 'E' : (x, i) => !some[i]), B = alt === 'eu' ? null : Array.isArray(alt) ? alt : [c[1], c[4]], cx = (c[0] + c[3]) / 2, cz = (c[2] + c[5]) / 2;
-    if (B) q = [B[0], B[1], (B[2] || Math.max(c[3] - c[0], c[5] - c[2], id === 'v' ? Math.hypot(c[3] - c[0], c[5] - c[2]) * .92 : 0) / 2), ...(id === 'n' || id === 'v' ? [cz, cx] : [90, 0])]; else { const h = Math.max(260, (c[4] - c[1]) * 1.9), y = (c[1] + c[4]) / 2; q = [Math.max(-5, y - h / 2), Math.min(1645, y + h / 2), Math.min(330, Math.max(170, Math.hypot(cx, cz - 90) + 60)), 90]; } }
+    if (B) q = [B[0], B[1], (B[2] || Math.max(c[3] - c[0], c[5] - c[2], id === 'v' ? Math.hypot(c[3] - c[0], c[5] - c[2]) * .92 : 0) / 2), ...(B.length > 3 ? B.slice(3) : id === 'n' || id === 'v' ? [cz, cx] : [90, 0])]; else { const h = Math.max(260, (c[4] - c[1]) * 1.9), y = (c[1] + c[4]) / 2; q = [Math.max(-5, y - h / 2), Math.min(1645, y + h / 2), Math.min(330, Math.max(170, Math.hypot(cx, cz - 90) + 60)), 90]; } }
   return { id, luz, some, q, ang, frente: !!s.c && (id === 'm' || id === 'o') && K.length > 3, chave: s.c ? 'c' + JSON.stringify(F) : id + K + (s.f || s.r) };
 }
 
@@ -132,17 +132,16 @@ export function giro(host, { ao = null, botao = true, aoCair = null, topo: tp = 
   const dif = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
   const rotulo = f => {
     if (!nome || !f) { el.classList.add('semnome'); return; } const { e, Dm } = f, a = -giroA * Math.PI / 180, dx = nome.pt[0] - Q[4], dy = nome.pt[1] - (Q[0] + Q[1]) / 2, dz = nome.pt[2] - Q[3], X = dx * Math.cos(a) + dz * Math.sin(a), Z = -dx * Math.sin(a) + dz * Math.cos(a), s = Math.sin(.07), c = Math.cos(.07), p = e * Dm / (Dm - (dy * s + Z * c)), x = f.x + X * p, y = f.y - (dy * c - Z * s) * p;
-    const peq = W < 560, pad = peq ? 20 : 40, yb = H - (peq ? 36 : 58), sob = x < pad + larg + 8; el.classList.toggle('semnome', !!voo && !voo.p || dif(giroA, nome.y0) > LARGO + 12 || y > yb - 4 || y < 6 || x < 4 || x > W - 4);
+    const peq = innerWidth < 760, pad = W < 560 ? 20 : 40, yb = H - (peq ? 36 : 74), sob = x < pad + larg + 8; el.classList.toggle('semnome', !!voo && !voo.p || dif(giroA, nome.y0) > SOME || y > yb - (sob ? peq ? 36 : 46 : 4) || y < 6 || x < 4 || x > W - 4);
     poeT(ln, `translate(${pad}px,${yb}px) scaleX(${Math.max(sob ? larg : 0, x - pad)})`); poeT(lv, `translate(${x}px,${y}px)`); poeH(lv, Math.max(0, Math.ceil((sob ? yb - (peq ? 34 : 42) : yb) - y))); poeT(pt, `translate(${x}px,${y}px)`); poeT(nm, `translate(${pad}px,${yb - (peq ? 29 : 37)}px)`);
   };
   // próximo nome: entre as peças acesas viradas para quem olha, uma que ainda não apareceu; sem nada aceso, a própria peça nomeada acende
   const meio = () => !nomes || new Set(mo.P.filter((x, i) => cena.luz[i]).map(x => x.k)).size === 1 ? 1 : GRUPO; // sem nome a destacar, tudo o que está aceso fica em coral cheio
   const proximo = () => {
-    if (!nomes || !cena || desvio || sai || voo && !voo.p || fixo && nome) return; const y = (Q[0] + Q[1]) / 2, m = (Q[1] - Q[0]) / 2, L = mo.P.map((x, i) => ({ x, i })).filter(({ x, i }) => (cena.so ? !x.o === (mo.id === 'm') : cena.luz[i]) && !cena.some[i] && Math.abs(x.pt[1] - y) < m * .96 && x.a > (cena.so ? 60 : 8)); if (!L.length) return;
-    const adiante = giroA + (parado ? 0 : ritmo * NOME / 2000), perto = L.filter(({ x }) => dif(adiante, x.y0) < 46), B = perto.length ? perto : L.filter(({ x }) => dif(giroA, x.y0) < LARGO && dif(giroA + (parado ? 0 : ritmo * 1.5), x.y0) < LARGO); if (!B.length) { nome = null; tNome = performance.now() - NOME + 1200; return; } // nenhuma de frente: fica sem nome, em vez de trocar sem parar
-    const livres = B.filter(({ x }) => !vistos.includes(x.k)), C = livres.length ? livres : B; C.sort((a, b) => b.x.a - a.x.a);
-    const esc1 = C[fixo ? 0 : Math.floor(Math.random() * Math.min(C.length, 5))]; vistos.push(esc1.x.k); if (vistos.length > Math.min(14, new Set(L.map(l => l.x.k)).size - 1)) vistos.shift(); tNome = performance.now(); if (nome === esc1.x) return;
-    const daqui = cena, poeNome = () => { if (!vivo || cena !== daqui || desvio) return; /* a cena mudou enquanto o nome antigo saía */ nome = esc1.x; mo.P.forEach((p, i) => mo.alvo[i] = p.k === nome.k && (cena.so ? !cena.some[i] : cena.luz[i]) ? 1 : cena.luz[i] ? meio() : 0); mudou = true; nm.href = '#atlas-' + nome.k; nm.innerHTML = `<b>${esc(nome.n)}</b><span>Ver no Atlas</span>`; const r = document.createRange(); r.selectNodeContents(nm.firstChild); larg = r.getBoundingClientRect().width; anda(); };
+    if (!nomes || !cena || desvio || sai || voo && !voo.p || fixo && nome && dif(giroA, nome.y0) < SOME) return; const y = (Q[0] + Q[1]) / 2, m = (Q[1] - Q[0]) / 2, L = mo.P.map((x, i) => ({ x, i })).filter(({ x, i }) => (cena.so ? !x.o === (mo.id === 'm') : cena.luz[i]) && !cena.some[i] && Math.abs(x.pt[1] - y) < m * .96 && x.a > (cena.so ? 60 : 8) && (!fixo || !nome || x.k === nome.k)); if (!L.length) return;
+    const adiante = giroA + (parado ? 0 : ritmo * NOME / 2000), perto = L.filter(({ x }) => dif(adiante, x.y0) < 46), B = perto.length ? perto : L, livres = B.filter(({ x }) => !vistos.includes(x.k)), C = perto.length && livres.length ? livres : B; C.sort((a, b) => perto.length ? b.x.a - a.x.a : dif(giroA, a.x.y0) - dif(giroA, b.x.y0)); // nada de frente: a mais próxima, sempre a mesma (sortear aqui trocava de nome sem parar com o giro em pausa)
+    const esc1 = C[fixo || !perto.length ? 0 : Math.floor(Math.random() * Math.min(C.length, 5))]; vistos.push(esc1.x.k); if (vistos.length > Math.min(14, new Set(L.map(l => l.x.k)).size - 1)) vistos.shift(); tNome = performance.now(); if (nome === esc1.x) return;
+    const daqui = cena, titulo = esc1.x.n.replace(W < 560 ? / \(.*\)$/ : / \(visão geral\)$/, ''), poeNome = () => { if (!vivo || cena !== daqui || desvio) return; /* a cena mudou enquanto o nome antigo saía */ nome = esc1.x; mo.P.forEach((p, i) => mo.alvo[i] = p.k === nome.k && (cena.so ? !cena.some[i] : cena.luz[i]) ? 1 : cena.luz[i] ? meio() : 0); mudou = true; nm.href = '#atlas-' + nome.k; nm.innerHTML = `<b>${esc(titulo)}</b><span>Ver no Atlas</span>`; const r = document.createRange(); r.selectNodeContents(nm.firstChild); larg = r.getBoundingClientRect().width; const cabe = W - (W < 560 ? 36 : 80), b = nm.firstChild; if (larg > cabe && cabe > 0) { b.style.fontSize = parseFloat(getComputedStyle(b).fontSize) * cabe / larg + 'px'; larg = cabe; } /* painel estreito: o nome encolhe, não corta */ anda(); };
     if (nome) { nome = null; el.classList.add('semnome'); setTimeout(poeNome, 260); } else poeNome();
   };
   const visivel = () => vivo && usado && !detido && !document.hidden && !fora && !tampa && dono();
@@ -171,9 +170,9 @@ export function giro(host, { ao = null, botao = true, aoCair = null, topo: tp = 
   // de que lado a cena aparece melhor: o ângulo pedido, a frente nas regiões do corpo ou a direção média das peças acesas; metade do que o giro ainda vai andar fica para trás
   const alvoDe = c => { const atras = parado ? 0 : ritmo * 16 / GIRO; if (Number.isFinite(c.ang)) return c.ang - atras; if (c.frente) return -20 - atras; let sx = 0, sz = 0; D[c.id].p.forEach((x, i) => { if (c.luz[i] && x.l !== 'E') { sx += Math.sin(x.y0 * Math.PI / 180) * x.a; sz += Math.cos(x.y0 * Math.PI / 180) * x.a; } }); const melhor = Math.hypot(sx, sz) > 1 ? Math.atan2(sx, sz) * 180 / Math.PI : 0; return Math.max(-150, Math.min(150, melhor)) - atras; };
   // assume o canvas, a cena, a câmera e a velocidade da tela que saiu, já desenhados no lugar novo
-  const herda = () => { const u = ULT; ULT = null; ({ M, mo, cena, Q, giroA, vel, voo, sai } = u); M.quedas.add(caiu); mede(); cam0 = null; usado = desvio = true; cvs.prepend(M.cv); M.cv.setAttribute('aria-hidden', 'true'); el.style.transition = 'none'; el.classList.add('on', 'viva'); host.classList.add('com3d'); desenha(); el.offsetWidth; el.style.transition = ''; if (parado) vel = 0; return !voo && document.documentElement.dataset.vai !== undefined ? 160 : 0; };
+  const herda = () => { const u = ULT; ULT = null; ({ M, mo, cena, Q, giroA, vel, voo, sai } = u); M.quedas.add(caiu); const antes = M.cq?.e; mede(); cam0 = null; usado = desvio = true; cvs.prepend(M.cv); M.cv.setAttribute('aria-hidden', 'true'); el.style.transition = 'none'; el.classList.add('on', 'viva'); host.classList.add('com3d'); desenha(); document.documentElement.style.setProperty('--pesc', antes && cam0 ? Math.max(.6, Math.min(1.7, antes / cam0.e)).toFixed(3) : 1); /* painel de outra largura: o CSS leva a peça do tamanho que ela tinha ao novo */ el.offsetWidth; el.style.transition = ''; if (parado) vel = 0; return !voo && document.documentElement.dataset.vai !== undefined ? 160 : 0; };
   // a câmera sai já para a cena nova, mesmo que o modelo dela ainda esteja chegando; se já ia a outro lugar, desvia com a velocidade que tinha
-  const parte = (c, em = 0) => { const b = [...c.q]; while (b.length < 5) b.push(0); const d = ((alvoDe(c) - giroA) % 360 + 540) % 360 - 180, h = giroA + (Math.abs(d) <= FOLGA ? 0 : d - Math.sign(d) * FOLGA); voo = { b, h, de: performance.now() + em, v: voo ? voo.v : [0, 0, 0, 0, 0], f: voo ? voo.f : Q, i: voo ? voo.i : giroA }; nome = null; el.classList.add('semnome'); ant ||= performance.now(); anda(); };
+  const parte = (c, em = 0) => { const b = [...c.q], folga = Number.isFinite(c.ang) ? 20 : FOLGA; while (b.length < 5) b.push(0); const d = ((alvoDe(c) - giroA) % 360 + 540) % 360 - 180, h = giroA + (Math.abs(d) <= folga ? 0 : d - Math.sign(d) * folga); voo = { b, h, de: performance.now() + em, v: voo ? voo.v : [0, 0, 0, 0, 0], f: voo ? voo.f : Q, i: voo ? voo.i : giroA }; nome = null; el.classList.add('semnome'); ant ||= performance.now(); anda(); };
   async function mostra(s) {
     const my = ++vez; if (poupa || quedas > 3) return false;
     try {
