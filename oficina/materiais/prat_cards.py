@@ -48,7 +48,8 @@ for pg in TR:
         # rótulos que aparecem no recorte (deste grupo ou vizinhos) ficam cobertos
         vis = [i for i, b in enumerate(boxes) if b[0] < bx[2] and b[0] + b[2] > bx[0] and b[1] < bx[3] and b[1] + b[3] > bx[1]]
         rel = lambda b: [round(100 * (b[0] - bx[0]) / cw, 2), round(100 * (b[1] - bx[1]) / ch, 2), round(100 * b[2] / cw, 2), round(100 * b[3] / ch, 2)]
-        masks = [rel(boxes[i]) for i in vis]
+        cabe = lambda r: (lambda x0, y0, x1, y1: [round(x0, 2), round(y0, 2), round(x1 - x0, 2), round(y1 - y0, 2)])(max(0, r[0]), max(0, r[1]), min(100, r[0] + r[2]), min(100, r[1] + r[3]))  # tarja não passa da borda do recorte
+        masks = [cabe(rel(boxes[i])) for i in vis]
         R2 = L2['regioes'][pc['r']]
         for k in ks:
             q = pg['pins'][k]
