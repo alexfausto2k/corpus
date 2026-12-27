@@ -170,6 +170,7 @@ async function reader(v, m, M) {
     if (pl && pl.quente(pecas._)) { posta = { c: pecas._, tres: true }; plOnde.dataset.vivo = ''; pl.mostra(pecas._); }
   }
   let corpo = ''; if (url) try { [corpo] = await Promise.all([loadText(url), vestir(sr)]); } catch (e) { pl && pl.solta(); throw e; }
+  if (!v.isConnected) { pl && pl.solta(); return null; } // a pessoa saiu antes de o texto chegar: nada aqui pode mexer na tela nova
   // o texto aparece na hora; tabelas, fotos e questões entram depois, abaixo dele
   const partes = [], questoes = '<div class="fixq" id="fixq"><div class="mut sm">Carregando questões…</div></div>';
   if (m.html) partes.push(['imagens', 'Fotos das peças', async () => { const lab = await load('data/lab.json'); return `<div class="gallery">${lab.pecas.filter(p => (m.lab || []).includes(p.r)).map(p => `<a href="#laboratorio-${p.id}" title="${esc(p.t)}"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.t)}"></a>`).join('')}</div>`; }], ['fix', 'Questões de prova']);
