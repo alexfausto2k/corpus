@@ -59,10 +59,10 @@ Artéria vesical superior|a. vesical sup|ok
 Artéria vesical superior|arteria vesical|quase
 Tronco celíaco|tronco celiaco|ok
 Tronco celíaco|arteria celiaca|ok
-Tronco celíaco|celiaco|ok|quase
-Processo estiloide|estiloide|ok|quase
+Tronco celíaco|celiaco|ok
+Processo estiloide|estiloide|ok
 Processo estiloide|apofise estiloide|ok
-Processo mastoide|mastoide|ok|quase
+Processo mastoide|mastoide|ok
 Processo mastoide|mastóide|ok|quase
 Veias pulmonares|veia pulmonar|ok
 Veias pulmonares|arteria pulmonar|erro
@@ -84,7 +84,7 @@ Dente do áxis|dente do axis|ok
 Dente do áxis|axis|erro|quase
 Quadrado do lombo|quadrado lombar|ok
 Quadrado do lombo|quadrado femoral|erro
-Quadríceps femoral|quadriceps|ok|quase
+Quadríceps femoral|quadriceps|ok
 Reto femoral|reto da coxa|ok
 Adutor longo|adutor longo da coxa|ok|quase
 Artéria tarsal lateral|a tarsal lateral|ok
@@ -108,7 +108,7 @@ Incisura cárdica|incisura cardica|ok
 Incisura cárdica|incisura cardiaca|erro|quase|ok
 Óstio cárdico|cardia|ok
 Globo pálido|globo palido|ok
-Corpo geniculado lateral|geniculado lateral|ok|quase
+Corpo geniculado lateral|geniculado lateral|ok
 Corpo geniculado lateral|corpo geniculado medial|erro
 Plexo corioide do ventrículo lateral|plexo coroide do ventriculo lateral|ok
 Plexo corioide do ventrículo lateral|plexo coroide|quase
@@ -203,7 +203,7 @@ Coluna renal|coluna de bertin|ok
 Glomérulo|glomerulo|ok
 Trígono vesical|trigono da bexiga|ok
 Trígono da bexiga|trigono vesical|ok
-Glande do pênis|glande|quase|ok
+Glande do pênis|glande|ok
 Escroto|saco escrotal|ok
 Epidídimo|epididimo|ok
 Testículo|testiculo|ok
@@ -227,7 +227,7 @@ Papila maior do duodeno|papila duodenal maior|ok
 Papila maior do duodeno|papila de vater|ok
 Papila maior do duodeno|ampola de vater|ok|quase|erro
 Papila maior do duodeno|papila menor do duodeno|erro
-Ducto colédoco|coledoco|ok|quase
+Ducto colédoco|coledoco|ok
 Ducto cístico|canal cistico|ok
 Ducto pancreático|ducto de wirsung|ok
 Ducto pancreático principal|ducto de wirsung|ok|quase
@@ -239,7 +239,7 @@ Flexura direita do colo (hepática)|flexura esplenica|erro
 Flexura direita do colo (hepática)|flexura hepatica do colon|ok
 Flexura direita do colo (hepática)|flexura colica direita|ok
 Colo sigmoide|colon sigmoide|ok
-Colo sigmoide|sigmoide|ok|quase
+Colo sigmoide|sigmoide|ok
 Colo sigmoide|cólon sigmóideo|ok
 Colo transverso|colon transverso|ok
 Colo ascendente|colon descendente|erro
@@ -247,7 +247,7 @@ Haustros|haustracoes|ok
 Haustros do colo|haustras|ok|quase
 Tênia do colo|tenias|ok|quase
 Apêndice vermiforme|apendice cecal|ok
-Apêndice vermiforme|apendice|quase|ok
+Apêndice vermiforme|apendice|ok
 Apêndice omental (epiploico)|apendice epiploico|ok
 Omento maior|grande omento|ok
 Omento maior|epiplon maior|ok
@@ -442,8 +442,8 @@ Serrátil anterior|serratil anterior|ok
 Serrátil anterior|serrátio anterior|ok
 Serrátil anterior|serratil maior|ok|erro
 Romboide maior|romboide menor|erro
-Latíssimo do dorso|latissimo|quase|ok
-Oblíquo externo do abdome|obliquo externo|ok|quase
+Latíssimo do dorso|latissimo|ok
+Oblíquo externo do abdome|obliquo externo|ok
 Oblíquo externo do abdome|obliquo maior do abdome|ok|erro
 Oblíquo externo do abdome|obliquo interno|erro
 Transverso do abdome|transverso abdominal|ok
@@ -468,16 +468,16 @@ Diafragma|diafragma|ok
 Traqueia|traqueia|ok
 Brônquio principal direito|bronquio principal|quase
 Brônquio principal direito|bronquio fonte direito|ok
-Brônquio principal direito|bronquio direito|quase|ok
-Carina da traqueia|carina|ok|quase
-Cartilagem cricoide|cricoide|ok|quase
+Brônquio principal direito|bronquio direito|ok
+Carina da traqueia|carina|ok
+Cartilagem cricoide|cricoide|ok
 Cartilagem cricoide|cartilagem cricoidea|ok
 Cartilagem tireoide|glandula tireoide|erro
 Glândula tireoide|cartilagem tireoide|erro
 Glândula tireoide|tireoide|ok|quase
 Epiglote|epiglote|ok
 Concha nasal inferior|corneto inferior|ok
-Concha nasal inferior|concha inferior|ok|quase
+Concha nasal inferior|concha inferior|ok
 Concha nasal inferior|concha nasal media|erro
 Palato mole|veu palatino|ok
 Palato duro|palato mole|erro
@@ -524,7 +524,7 @@ Glândula suprarrenal|adrenal|ok
 Glândula suprarrenal|supra-renal|ok
 Glândula suprarrenal|glandula supra renal|ok
 Processo xifoide|apendice xifoide|ok
-Processo xifoide|xifoide|ok|quase
+Processo xifoide|xifoide|ok
 Ângulo do esterno|angulo de louis|ok
 Ângulo do esterno|angulo esternal|ok
 Processo espinhoso|processo transverso|erro
@@ -535,7 +535,7 @@ Cóccix|coccix|ok
 Cóccix|coccyx|ok
 Cóccix|cocix|ok
 Acrômio|acromio|ok
-Processo coracoide|coracoide|ok|quase
+Processo coracoide|coracoide|ok
 Cavidade glenoidal|fossa glenoide|ok|erro
 Cavidade glenoidal|cavidade glenoide|ok
 Olécrano|olecrano|ok
