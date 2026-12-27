@@ -192,7 +192,7 @@ async function reader(v, m, M) {
     res.querySelectorAll('section').forEach(x => { const h = x.querySelector('h2'); if (h && /^sum[áa]rio$/i.test(h.textContent.trim())) x.remove(); });
     if (fo) { const d = document.createElement('details'); d.className = 'fontes'; d.innerHTML = '<summary>Fontes deste resumo</summary>'; d.append(fo); res.append(d); }
     res.querySelectorAll('table').forEach(t => { if (!t.querySelector('[rowspan],[colspan]') && empilha(t, 2)) t.classList.add('stack'); if (t.parentElement.classList.contains('tblwrap')) return; const w = document.createElement('div'); w.className = 'tblwrap'; t.before(w); w.append(t); });
-    res.querySelectorAll('figure.fig > svg').forEach(g => { const w = document.createElement('div'); w.className = 'sx'; g.before(w); w.append(g); });
+    res.querySelectorAll('figure.fig > svg').forEach(g => { const w = document.createElement('div'); w.className = g.viewBox.baseVal.width < 500 ? 'sx es' : 'sx'; g.before(w); w.append(g); }); // es: esquema em pé, desenhado para meia coluna
     // tocar na figura abre em tela cheia
     res.querySelectorAll('figure img,figure .sx').forEach(x => { x.classList.add('amp'); x.tabIndex = 0; x.setAttribute('role', 'button'); x.setAttribute('aria-label', 'Ampliar figura: ' + (x.alt || x.firstElementChild?.getAttribute('aria-label') || '').slice(0, 160)); });
     // a figura já ocupa o lugar dela antes de carregar, e nenhuma passa de 620 px de altura
@@ -252,7 +252,7 @@ async function reader(v, m, M) {
   // esquema ou tabela larga passando ao lado da peça: ela dá lugar a eles, e enquanto houver algum na tela o toque é deles
   const vigia = (classe, margem, ao) => { const L = new Set(), o = new IntersectionObserver(E => { E.forEach(e => e.isIntersecting ? L.add(e.target) : L.delete(e.target)); $('#lado', v)?.classList.toggle(classe, L.size > 0); ao && ao(L.size > 0); }, { rootMargin: margem }); return o; };
   const olha = [vigia('sai', '-12% 0px -14%', x => { sai = x; para(); }), vigia('cede', '0px')];
-  if (pecas && sr) sr.querySelectorAll('figure.fig:has(.sx)').forEach(f => olha.forEach(o => o.observe(f)));
+  if (pecas && sr) sr.querySelectorAll('figure.fig:has(.sx:not(.es))').forEach(f => olha.forEach(o => o.observe(f)));
   const tabs = $('#s-tabelas', v); if (pecas && tabs) olha.forEach(o => o.observe(tabs));
 
   // ---------- progresso e ponto de parada ----------
