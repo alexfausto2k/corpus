@@ -72,7 +72,8 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
   - `decks()` devolve listas compartilhadas: não ordene nem altere `d.cards` no lugar. `pull()` só mescla documento que mudou (`visto`). O relógio de estudo grava no disco 1 vez por minuto, respostas na hora de sempre.
   - Trabalho longo vai em `fatias()`/`respiro()` (`core.js`). Filtro de luz nas figuras: `var(--luzf)`, que é `none` no claro.
 - Troca de telas: `moldura()` em `main.js` leva o painel que recorta a figura, nunca a figura solta; só funde as duas se estiverem na mesma altura (`data-par`). Para conferir quadro a quadro, pause `document.getAnimations()` e mude `currentTime`.
-- Peça que acompanha a leitura: mapa em `js/views/teoria_pecas.js` (chave = começo do título da seção); título mudou, confira a chave.
+- Teoria em 3D (26/12/2026): índice e leitor usam `js/palco.js` com `base` (camada de imagem de `teoria.js`, para quando não há 3D). Cenas em `js/views/teoria_pecas.js`: chave = começo do título da seção (título mudou, confira a chave); `null` = sem peça; só entra peça que é a do título. Os modelos `m` e `n` são casca: estruturas profundas ficam na imagem.
+- Movimento do 3D (`js/giro.js`): câmera em mola, um pedido no meio do caminho só muda o alvo; entre modelos, dissolução de 480 ms no mesmo canvas (os quatro usam as mesmas coordenadas); `solta()` guarda a pose por 2,5 s e a tela seguinte continua dela (`giro.herdeiro()`, `data-par="vivo"`); `pausa()` ao rolar: nenhum quadro 3D durante a rolagem do leitor.
 - Progresso no corpo: critério em `dominio()` (`insights.js`): cartão fixado = intervalo de 6 dias ou mais; estrutura dominada = mais da metade dos cartões fixados. Rota `#flashcards-g-<grupo>` treina um grupo de músculos.
 - Troca de telas: a figura marcada com `data-peca` (ou a figura da tela) viaja para a tela nova; toques seguidos cortam a animação.
 - Letra em rem: depois de mexer em tamanho no `app.css`, rode `python3 oficina/ux/rem.py`.
