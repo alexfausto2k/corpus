@@ -7,7 +7,7 @@ import { corpo } from './corpo.js';
 import { giro } from './giro.js';
 
 export function palco(host, { ao = null, passa = null, base = null, ...motor } = {}) {
-  const C = new Map(); let vez = 0, vivo = true, ult = null, tL = 0; const G = giro(host, { ...motor, ao, aoCair: () => ult && P.mostra(ult) });
+  const C = new Map(); let vez = 0, vivo = true, ult = null, tL = 0, detido = false; const G = giro(host, { ...motor, ao, aoCair: () => ult && P.mostra(ult) });
   // com o 3D no lugar, as imagens que ficaram por baixo saem da memória
   const solta1 = c => { c.fora = true; c.c && c.c.solta(); c.e._ro && c.e._ro.disconnect(); c.e.remove(); }, limpa = () => { clearTimeout(tL); tL = setTimeout(() => { if (vivo && host.classList.contains('com3d')) { C.forEach(solta1); C.clear(); base && base.limpa(); } }, 1200); };
   const camada = k => { const e = document.createElement('div'); e.className = 'plc'; e.dataset.k = k; host.append(e); return e; };
@@ -37,11 +37,12 @@ export function palco(host, { ao = null, passa = null, base = null, ...motor } =
       if (!s) { G.some(); if (base) base.limpa(); else for (const [, x] of C) x.e.classList.remove('on'); return; }
       let ok = false; const quente = tres && G.quente(s), abre = () => G.mostra(s).then(x => { if (x && my === vez) { ok = true; limpa(); } return x; }), vai = tres ? abre() : Promise.resolve(false), vale = () => my === vez && vivo && !ok; if (!tres && !tem) G.some();
       // modelo demorado: a imagem da cena nova entra no lugar do 3D da anterior, e o 3D volta quando chegar
-      let demora = false; if (tem || quente) { if (await Promise.race([vai, new Promise(r => setTimeout(() => { demora = !ok; r(false); }, 1500))])) return; if (!vale()) return; }
+      let demora = false; const espera = r => setTimeout(() => { if (detido && tem && vale()) return espera(r); demora = !ok; r(false); }, 1500); // em pausa (página rolando) o 3D não anda: não é demora
+      if (tem || quente) { if (await Promise.race([vai, new Promise(espera)])) return; if (!vale()) return; }
       const deu = await imagem(s, vale).catch(() => false); if (!vale() || !tem) return;
       if (deu || !demora) { G.some(); if (demora) abre(); } else if (!await vai && vale()) G.some(); // sem imagem: espera o 3D; se ele também falhar, a peça de outra cena não fica
     },
-    quente: s => G.quente(s), pausa: b => G.pausa(b),
+    quente: s => G.quente(s), pausa(b) { detido = !!b; G.pausa(b); },
     solta() { vivo = false; clearTimeout(tL); G.solta(); C.forEach(solta1); base && base.solta(); }
   }; return P;
 }

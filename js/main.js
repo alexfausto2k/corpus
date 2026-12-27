@@ -124,7 +124,7 @@ async function pinta(r, my, ev) {
   document.body.dataset.v = r.name + (r.arg ? '-x' : '');
   document.title = `${TIT[r.name]} · Corpus`;
   try {
-    if (r.name === 'atlas') { const { libera } = await import('./vitrine.js'); libera(); }
+    if (r.name === 'atlas') { const { libera } = await import('./vitrine.js'); if (my !== token) return; libera(); } // quem já saiu do Atlas não apaga o 3D da tela nova
     const mod = baixadas[r.name] || await baixa(r.name);
     if (my !== token) return;
     v.innerHTML = '';
