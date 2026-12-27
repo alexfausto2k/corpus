@@ -5,6 +5,7 @@ import { S, save, setLast } from '../store.js';
 import { buildBank, decks, counts, sessao, preview, fmtIvl, isDue, amanha, CATS, allCards, newToday } from '../srs.js';
 import { pinPct } from '../pins.js';
 import { judge, indice, aquece as aqueceNomes } from '../answer.js';
+import { relogio, mmss } from '../andamento.js';
 import { palco, ligaLista, seletor } from '../palco.js';
 
 export async function render(v, arg) {
@@ -170,14 +171,13 @@ export async function study(v, d, volta = '#flashcards') {
   // modo prova prática: responder digitando e, se quiser, com tempo por estação (como na prova)
   const prova = () => (S.st.settings.prova ||= { typed: false, timer: false, secs: 60 }); // lido sempre: a sincronização troca o objeto
   const digita = c => prova().typed && c.img && IDENT.test(c.f);
-  const mmss = x => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
-  const stopT = () => { if (tmr) { clearInterval(tmr); tmr = null; } };
+  const stopT = () => { if (tmr) { tmr(); tmr = null; } };
   const nova = op => { q = sessao(all, op); total = q.resta; flip = false; res = null; startT(); paint(); };
   const desfaz = () => { if (!q.desfaz()) return; flip = false; res = null; typed = ''; startT(); paint(); };
   const opcoes = () => {
     const P = prova(), m = modal(`<div class="row"><h2 style="flex:1">${esc(d.n)}</h2><button class="btn g" data-close>Fechar</button></div><div class="ops"><label class="chk"><input type="checkbox" id="ptyped" ${P.typed ? 'checked' : ''}><span>Responder digitando nos cartões com imagem</span></label><label class="chk"><input type="checkbox" id="ptimer" ${P.timer ? 'checked' : ''}><span>Tempo de estação, ${P.secs} segundos por imagem</span></label><button class="lin" id="verT"><b>Ver todos os cartões</b><span class="num">${all.length}</span></button></div>`), L = x => m.el.querySelector(x);
-    L('#ptyped').onchange = e => { prova().typed = e.target.checked; save(); if (e.target.checked) aprontaNomes(); if (!flip) paint(); }; L('#ptimer').onchange = e => { prova().timer = e.target.checked; save(); startT(); if (!flip) paint(); };
-    L('#verT').onclick = () => { m.close(); browse({ n: d.n, cards: all }); };
+    L('#ptyped').onchange = e => { prova().typed = e.target.checked; save(); if (e.target.checked) aprontaNomes(); if (!flip) paint(); }; L('#ptimer').onchange = e => { prova().timer = e.target.checked; save(); startT(); if (!flip) paint(true); };
+    L('#verT').onclick = () => { m.close(); const c = q.atual; browse({ n: d.n, cards: all }, () => { if (c && c === q.atual && c.cat === 'cu' && !S.st.custom.cards.some(x => x.id === c.id)) { q.pula(); flip = false; res = null; typed = ''; startT(); paint(); } }); };
   };
   // fim: o que foi visto aceso no corpo (força do coral = acerto do grupo); sem músculo, a peça mais errada
   const fimSessao = () => {
@@ -198,7 +198,8 @@ export async function study(v, d, volta = '#flashcards') {
   const abre = c => { const a = arte(c), m = modal(`<div class="row"><span class="sp"></span><button class="btn g" data-close>Fechar</button></div><div class="abr"><h2>${pergunta(c)}</h2>${c.img ? `<div class="amp">${foto(c, true)}</div>` : ''}${resposta(c)}</div>`, { wide: !!c.img }); if (c.img) poeImg(m.el, c.img2 || c.img, { clone: true, depois: im => { im.style.cssText = ''; im.className = ''; } }); };
   const foco = matchMedia('(pointer:fine)').matches;
   // frente do cartão
-  const paint = () => {
+  const paint = manter => {
+    const jaDig = manter === true && $('#ans', v)?.value || '';
     ro && ro.disconnect(); ro = null; solta && solta(); solta = null;
     const c = q.atual; if (!c) return fimSessao();
     const dig = digita(c), P = prova(), a = arte(c), anda = total ? (total - q.resta) / total : 0; document.body.classList.add('sess');
@@ -217,7 +218,7 @@ export async function study(v, d, volta = '#flashcards') {
     if (a.t === 'peca') { poePeca(b, c, a, { falha }); segue(() => { compoe(b, c, a); b._gz && b._gz(); }); }
     if (a.t === 'foto') { poeImg(b, c.img, { falha, depois: im => { im.className = ''; cabe(b, im); segue(() => { const x = $('img', b); x && cabe(b, x); }); } }); prepara(c.img2); }
     if (c.img) $('#zoom', v).onclick = () => { const m = modal(`<div class="row"><h2 style="flex:1">Imagem</h2><button class="btn g" data-close>Fechar</button></div><div class="amp">${foto(c, flip)}</div>`, { wide: true }); if (a.pt) $('.iw', m.el).insertAdjacentHTML('beforeend', pinPct(a.pt[0] * 100, a.pt[1] * 100, flip ? '' : '?')); poeImg(m.el, (flip && c.img2) || c.img, { clone: true, depois: im => { im.style.cssText = ''; im.className = ''; } }); };
-    const f = $('#ansf', v); if (f) { const inp = $('#ans', v); if (foco) inp.focus({ preventScroll: true }); f.onsubmit = e => { e.preventDefault(); typed = inp.value.trim(); res = typed ? judge(typed, c.b, nomes()) : 'erro'; vira(); }; }
+    const f = $('#ansf', v); if (f) { const inp = $('#ans', v); inp.value = jaDig; if (foco) inp.focus({ preventScroll: true }); f.onsubmit = e => { e.preventDefault(); typed = inp.value.trim(); res = typed ? judge(typed, c.b, nomes()) : 'erro'; vira(); }; }
     $('#show', v).onclick = () => { if (dig) { res = 'erro'; typed = ''; } vira(); };
     $('#ops', v).onclick = opcoes; $('#desf', v).onclick = desfaz; teclado();
     const px = q.espia(); if (px) setTimeout(() => aquece(px), 60); // a do próximo já vem vindo
@@ -240,9 +241,10 @@ export async function study(v, d, volta = '#flashcards') {
     if (!flip || performance.now() - tv < 350) return; // o clique duplo em Mostrar resposta não pode virar nota
     q.nota(g); flip = false; res = null; typed = ''; startT(); paint();
   };
+  // o relógio da estação só anda com a tela à vista (js/andamento.js)
   function startT() {
     stopT(); const c = q.atual, P = prova(); left = P.secs; if (!P.timer || !c || !c.img || flip) return;
-    tmr = setInterval(() => { if (document.querySelector('.modal')) return; left--; const el = $('#pclock', v); if (el) { el.textContent = mmss(Math.max(0, left)); el.classList.toggle('low', left <= 10); } if (left <= 0) { stopT(); if (!flip) { res = 'tempo'; const inp = $('#ans', v); typed = inp ? inp.value.trim() : ''; if (typed && judge(typed, c.b, nomes()) === 'ok') res = 'ok'; vira(); } } }, 1000);
+    tmr = relogio(d => { if (document.querySelector('.modal') || !document.querySelector('#busca')?.hidden) return; left -= d; const el = $('#pclock', v); if (el) { el.textContent = mmss(left); el.classList.toggle('low', left <= 10); } if (left <= 0) { stopT(); if (!flip) { res = 'tempo'; const inp = $('#ans', v); typed = inp ? inp.value.trim() : ''; if (typed && judge(typed, c.b, nomes()) === 'ok') res = 'ok'; vira(); } } });
   }
   // com o teclado do celular aberto, a sessão encolhe para a parte visível: imagem em cima, campo logo acima do teclado
   const vv = window.visualViewport, teclado = () => {
@@ -263,8 +265,8 @@ export async function study(v, d, volta = '#flashcards') {
   return () => { removeEventListener('keydown', key); vv?.removeEventListener('resize', teclado); vv?.removeEventListener('scroll', teclado); stopT(); ro && ro.disconnect(); solta && solta(); document.body.classList.remove('sess'); };
 }
 
-export function browse(d) {
-  const m = modal(`<div class="row"><h2 style="flex:1">${esc(d.n)}</h2><button class="btn g" data-close>Fechar</button></div><p class="mut sm">${d.cards.length} cartões. Toque para ver a resposta.</p><div class="list" style="max-height:62vh;overflow:auto">${d.cards.slice(0, 400).map(c => { const s = S.st.srs[c.id]; return `<details class="li" style="display:block"><summary style="cursor:pointer;display:flex;gap:16px;align-items:baseline"><span style="flex:1">${esc(c.f)}</span><span class="xs mut nowrap">${s ? (isDue(s) ? 'pendente' : 'em ' + fmtIvl(s.d - Date.now())) : 'novo'}</span></summary><div class="sm" style="padding:8px 0 4px 4px">${esc(c.b)}${c.x ? `<div class="mut xs" style="margin-top:4px">${esc(c.x)}</div>` : ''}${c.id.startsWith('u:') ? `<button class="btn g s badl" data-exc="${esc(c.id)}" style="margin-top:10px">Excluir cartão</button>` : ''}</div></details>`; }).join('')}${d.cards.length > 400 ? `<p class="mut sm">Mostrando os primeiros 400.</p>` : ''}</div>`, { wide: true });
+export function browse(d, onClose) {
+  const m = modal(`<div class="row"><h2 style="flex:1">${esc(d.n)}</h2><button class="btn g" data-close>Fechar</button></div><p class="mut sm">${d.cards.length} cartões. Toque para ver a resposta.</p><div class="list" style="max-height:62vh;overflow:auto">${d.cards.slice(0, 400).map(c => { const s = S.st.srs[c.id]; return `<details class="li" style="display:block"><summary style="cursor:pointer;display:flex;gap:16px;align-items:baseline"><span style="flex:1">${esc(c.f)}</span><span class="xs mut nowrap">${s ? (isDue(s) ? 'pendente' : 'em ' + fmtIvl(s.d - Date.now())) : 'novo'}</span></summary><div class="sm" style="padding:8px 0 4px 4px">${esc(c.b)}${c.x ? `<div class="mut xs" style="margin-top:4px">${esc(c.x)}</div>` : ''}${c.id.startsWith('u:') ? `<button class="btn g s badl" data-exc="${esc(c.id)}" style="margin-top:10px">Excluir cartão</button>` : ''}</div></details>`; }).join('')}${d.cards.length > 400 ? `<p class="mut sm">Mostrando os primeiros 400.</p>` : ''}</div>`, { wide: true, onClose });
   m.el.querySelectorAll('[data-exc]').forEach(b => b.onclick = () => { S.st.custom.cards = S.st.custom.cards.filter(c => c.id !== b.dataset.exc); delete S.st.srs[b.dataset.exc]; save(); b.closest('details').remove(); toast('Cartão excluído'); });
   return m;
 }

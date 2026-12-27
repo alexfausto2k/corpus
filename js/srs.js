@@ -257,11 +257,14 @@ export function queue(cards, { cram = 0 } = {}) {
 // Sessão: decide o próximo cartão. O que está em aprendizagem volta quando chega a hora (ou no fim, se só faltar ele);
 // cartões da mesma estrutura ficam o mais longe possível um do outro, porque um entrega a resposta do outro.
 export function sessao(cards, op) {
-  let fila = queue(cards, op), volta = [], atual = null, vistos = [], hist = [];
+  // quem saiu no meio e voltou reencontra os cartões que estavam em aprendizagem, mesmo antes do minuto marcado
+  const agora = Date.now(), espera = cards.map(c => [c, S.st.srs[c.id]]).filter(([, s]) => s && s.s === 'learn' && s.d > agora && s.d - agora <= STEPS[1]).map(([c, s]) => ({ c, d: s.d }));
+  let fila = queue(cards, op), volta = espera, atual = null, vistos = [], hist = [];
   const idade = c => { const i = vistos.lastIndexOf(c.k); return i < 0 ? 99 : vistos.length - 1 - i; };
   const escolhe = l => { let b = 0, bi = -1; for (let i = 0; i < Math.min(l.length, 40); i++) { const x = Math.min(6, idade(l[i].c || l[i])); if (x > bi) { b = i; bi = x; } } return b; };
+  const existe = c => c.cat !== 'cu' || S.st.custom.cards.some(x => x.id === c.id); // cartão próprio excluído no meio da sessão
   const proximo = (tira = true) => {
-    const now = Date.now(); fila = fila.filter(c => !S.st.srs[c.id] || isDue(S.st.srs[c.id], now)); // o outro aparelho pode ter adiantado
+    const now = Date.now(); fila = fila.filter(c => (!S.st.srs[c.id] || isDue(S.st.srs[c.id], now)) && existe(c)); volta = volta.filter(x => existe(x.c)); // o outro aparelho pode ter adiantado
     const prontos = volta.filter(x => x.d <= now && idade(x.c) > 1).sort((a, b) => a.d - b.d);
     const doAp = prontos.length ? prontos : fila.length ? null : [...volta].sort((a, b) => Math.min(2, idade(b.c)) - Math.min(2, idade(a.c)) || a.d - b.d);
     if (doAp) { const x = doAp[0]; if (x && tira) volta = volta.filter(y => y !== x); return x ? x.c : null; }

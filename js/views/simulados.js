@@ -118,6 +118,7 @@ function prova(v, g) {
   const classe = j => `${j === i ? 'on' : ''} ${mode === 'ja' && checked[j] ? (isRight(qs[j], ans[j]) ? 'ok' : 'bad') : isAnswered(qs[j], ans[j]) ? 'a' : ''}`;
   const corrige = () => mode === 'ja' && !checked[i]; // gabarito a cada questão: o botão principal é Corrigir até corrigir
   const vai = j => { if (j < 0 || j >= qs.length) return; i = j; guarda(); paint(); scrollTo(0, 0); };
+  let toque = -1e3; // o segundo toque de um toque duplo não pula a correção nem a questão seguinte
   const segue = () => { if (corrige() && isAnswered(qs[i], ans[i])) { checked[i] = true; guarda(); paint(); const f = $('#qb .fb', v), p = $('.qpe', v), d = f.getBoundingClientRect().bottom + 12 - p.getBoundingClientRect().top; if (d > 0) scrollBy({ top: d, behavior: 'smooth' }); } else if (i < qs.length - 1) vai(i + 1); else confirmEnd(); };
   // marcar não redesenha a questão: a foto não pisca e o foco fica onde estava
   const marca = a => {
@@ -139,7 +140,7 @@ function prova(v, g) {
     const gr = $('#grade', v), tb = $('#trs', v), abre = on => { gr.hidden = !on; tb.setAttribute('aria-expanded', on); if (on) $('.on', gr).focus({ preventScroll: true }); };
     tb.onclick = e => { e.stopPropagation(); abre(gr.hidden); }; $('.qwrap', v).onclick = e => { if (!gr.hidden && !gr.contains(e.target)) abre(false); }; gr.onkeydown = e => { if (e.key === 'Escape') { abre(false); tb.focus(); } };
     $$('[data-j]', v).forEach(b => b.onclick = () => vai(+b.dataset.j));
-    $('#prev', v).onclick = () => vai(i - 1); $('#next', v).onclick = segue; $('#end', v).onclick = confirmEnd;
+    $('#prev', v).onclick = () => vai(i - 1); $('#next', v).onclick = () => { const t = performance.now(); if (t - toque < 350) return; toque = t; segue(); }; $('#end', v).onclick = confirmEnd;
     const p = qs[i + 1]; if (p && p.img) new Image().src = p.img; // a próxima foto já fica pronta
   };
   // teclado: 1 a 5 (ou letra) marca, setas mudam de questão, Enter corrige ou avança
@@ -214,7 +215,8 @@ async function review(v, q) {
   // as peças acendem quando chegam à tela; quem não tem render nosso fica só com o texto
   const io = new IntersectionObserver(E => E.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); pecaQ(q.items[+e.target.closest('[data-q]').dataset.q].qid).then(p => { if (p) return acendePeca(e.target, p); e.target.closest('article').classList.add('so'); }).catch(() => { }); }), { rootMargin: '0px 0px 200px' });
   $$('.erros .pq', v).forEach(f => { io.observe(f); }); let P = null, fora = false; parar = () => { fora = true; io.disconnect(); P && P.solta(); parar = null; };
-  if (onde) respiro().then(() => { if (fora || !v.isConnected) return; P = painel($('.res .pain', v)); P.mostra({ t: onde.t, q: [] }).then(() => setTimeout(() => !fora && P.mostra(onde), 260)); }); // o texto primeiro, o corpo na tarefa seguinte
+  // o texto primeiro; o corpo só é montado quando o painel dele está chegando à tela (no celular ele fica depois da lista de temas)
+  if (onde) { const pn = $('.res .pain', v), ip = new IntersectionObserver(E => { if (!E.some(e => e.isIntersecting)) return; ip.disconnect(); respiro().then(() => { if (fora || !v.isConnected) return; P = painel(pn); P.mostra({ t: onde.t, q: [] }).then(() => setTimeout(() => !fora && P.mostra(onde), 260)); }); }, { rootMargin: '0px 0px 160px' }); ip.observe(pn); const antes = parar; parar = () => { ip.disconnect(); antes(); }; }
   const er = $('#err', v); if (er) er.onclick = () => start(v, q.cfg, 0, 'fim', q.title.startsWith('Erros: ') ? q.title : 'Erros: ' + q.title, shuffle(erradas.map(j => { const { _opts, ...x } = q.qs[j]; return x; })));
   const rd = $('#redo', v); if (rd) rd.onclick = () => start(v, q.cfg, 0, 'fim', q.title.replace(/^Erros: /, ''));
   $('#ai', v).onclick = async () => { const { openAI } = await import('../ai.js'); const wrong = q.items.filter(x => !x.ok).slice(0, 8).map(x => `Questão: ${x.q}\nMarcada: ${x.ans || '—'}\nCorreta: ${x.cor}`).join('\n\n'); openAI(wrong ? `Explique o raciocínio correto destas questões que errei e o que devo revisar:\n\n${wrong}` : 'Acertei todas as questões deste simulado. O que devo estudar a seguir?'); };

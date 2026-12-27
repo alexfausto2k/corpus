@@ -1,5 +1,6 @@
 // Tabela de casos da resposta digitada e teste cruzado entre todos os nomes do banco.
 import { ans, bank } from './base.mjs';
+import fs from 'node:fs';
 const id = bank.filter(c => c.cat === 'id' && /^Qual (estrutura|osso|músculo|acidente|é o nome)/.test(c.f)), V = ans.indice([...bank.filter(c => c.cat !== 'id').map(c => c.name), ...id.map(c => c.b)]);
 const C = [
   // gabarito, digitado, esperado
@@ -21,6 +22,8 @@ const C = [
   ['Ligamento cruzado anterior', 'lig. cruzado anterior', 'ok'], ['Ligamento cruzado anterior', 'cruzado posterior', 'erro'], ['Ligamento colateral tibial', 'ligamento colateral medial', 'ok'], ['Ligamento colateral tibial', 'ligamento colateral lateral', 'erro'], ['Masseter, parte profunda', 'masseter profundo', 'ok'], ['Masseter, parte profunda', 'masseter superficial', 'erro'],
   ['Parte abdominal da aorta', 'aorta abdominal', 'ok'], ['Parte abdominal da aorta', 'aorta toracica', 'erro'], ['Vesícula seminal', 'glândula seminal', 'ok'], ['Processo coronoide', 'processo coracoide', 'erro'], ['Cerebelo', 'cerebro', 'erro'], ['Úmero', '', 'erro'], ['Úmero', 'nao sei', 'erro'], ['Escafoide', 'osso escafoide', 'ok'], ['Escafoide', 'escafoid', 'ok'], ['Ulna', 'úlna', 'ok'], ['Ílio', 'íleo', 'erro']
 ];
+// alunos.txt: respostas como o estudante escreve (nomes tradicionais, epônimos, sem acento, abreviação, erro de digitação)
+for (const l of fs.readFileSync(new URL('alunos.txt', import.meta.url), 'utf8').split('\n').filter(Boolean)) { const [a, t, ...e] = l.split('|'); C.push([a, t, e.join('|')]); }
 let mal = 0; for (const [a, t, e] of C) { const r = ans.judge(t, a, V); if (!e.split('|').includes(r)) { mal++; console.log(`FALHOU  ${a}  <-  ${t}: ${r}, esperado ${e}`); } }
 console.log(`${C.length - mal} de ${C.length} casos certos`);
 const N = [...new Set(id.map(c => c.b))]; let t0 = performance.now(); const si = N.filter(n => ans.judge(n, n, V) !== 'ok'); console.log(`${N.length} nomes; não reconhecem a si mesmos: ${si.length}`, si.slice(0, 5));
