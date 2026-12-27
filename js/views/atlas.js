@@ -123,7 +123,7 @@ export async function render(v, arg) {
   function desloca(ja) {
     const w = host.clientWidth, h = host.clientHeight, fic = fx.classList.contains('on'), pn = side.classList.contains('on'); let x = 0, y = 0, z = 1;
     tam.side = pn ? side.offsetHeight : 0; tam.fx = fic ? fx.offsetHeight : 0; const enc = (neuro && neuro.st.on) || (tronco && tronco.st.on);
-    if (w > 1000) { if (fic && enc) { const e0 = pn && /camadas|encefalo/.test(side.dataset.p) ? 384 : 226, livre = w - 384 - e0; x = tronco && tronco.st.on ? w * .1 : (384 - e0) / 2; const l = largura(); if (l) z = Math.min(1, Math.max(livre - 2 * (pn ? 126 : 156), livre * .5) / l); } // sobra lugar para os nomes dos dois lados
+    if (w > 1000) { if (fic && enc) { const e0 = pn && /camadas|encefalo/.test(side.dataset.p) ? 384 : 226, livre = w - 384 - e0; x = tronco && tronco.st.on ? w * .1 : (384 - e0) / 2; const l = ghost.size ? 0 : largura(); if (l) z = Math.min(1, Math.max(livre - 2 * (pn ? 126 : 156), livre * .5) / l); } // sobra lugar para os nomes dos dois lados
       else if (fic) { x = w * .1; if (enq) z = Math.min(1, Math.max(.35, Math.min(w * .4 - 60, w * .6 - 410) / (w / 2)) / enq.w); } else if (pn && side.dataset.p === 'camadas' && !enc) x = -w * .12; else if (enc) x = -w * (pn && side.dataset.p === 'encefalo' ? .127 : .06); }
     else if (w >= 760) { const d = (fic ? 320 : 0) - (pn ? 330 : 0); x = d / 2; if (enq && d) z = Math.min(1, (w - (fic ? 320 : 0) - (pn ? 330 : 0)) / w * .94 / enq.w); }
     else {
@@ -214,7 +214,7 @@ export async function render(v, arg) {
     if (!L.length) { if (labSvg.firstChild) labSvg.replaceChildren(); return; }
     const chao = w < 760 && !captura() ? h - (side.classList.contains('on') ? tam.side - 52 : fx.classList.contains('on') ? tam.fx - 52 : 0) : h;
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    for (const m of meshes) { if (!m.visible || m.material.opacity < .3) continue; const b = m.geometry.boundingBox; for (let k = 0; k < 8; k++) { pv.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).applyMatrix4(m.matrixWorld).project(cam); const X = (pv.x + 1) / 2 * w, Y = (1 - pv.y) / 2 * h; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } }
+    for (const m of meshes) { if (!m.visible || (w <= 1000 && m.material.opacity < .3)) continue; const b = m.geometry.boundingBox; for (let k = 0; k < 8; k++) { pv.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).applyMatrix4(m.matrixWorld).project(cam); const X = (pv.x + 1) / 2 * w, Y = (1 - pv.y) / 2 * h; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } }
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, out = [], cel = w <= 1000, linhas = w < 760 ? 3 : 7, nomes = new Set();
     // um nome só por estrutura (as duas metades do encéfalo repetem o nome): fica o ponto mais perto da borda
     L.sort((a, b) => (b.pri || 0) - (a.pri || 0) || Math.abs(b.px - cx) - Math.abs(a.px - cx));
@@ -599,7 +599,7 @@ export async function render(v, arg) {
     if (b.dataset.a === 'focus') frame(boxOf(g));
     if (b.dataset.a === 'acid') abreOsso(sel);
   });
-  $('#a3vt', v).onclick = $('#showAll', v).onclick = () => { if (acOsso) fechaFicha(); if (ghost.size) closeFx(), sel = acSel = null, highlight(); region = ''; $('#a3reg', v).value = ''; hidden.clear(); transp.clear(); ghost.clear(); iso = null; applyVis(); frame(visBox()); };
+  $('#a3vt', v).onclick = $('#showAll', v).onclick = () => { if (acOsso) fechaFicha(); if (ghost.size) closeFx(), sel = acSel = null, highlight(); region = ''; $('#a3reg', v).value = ''; if (!chal?.acid) hidden.clear(); transp.clear(); ghost.clear(); iso = null; applyVis(); frame(visBox()); };
   $('#natu', v).onchange = e => { S.st.settings.gesso = e.target.checked; save(); for (const m of meshes) if (m.userData.s === 'mus') m.userData.base = e.target.checked ? new THREE.Color(GESSO) : m.userData.base0.clone(); highlight(); };
   let pedeOp = 0; const opVis = () => { if (!pedeOp) pedeOp = requestAnimationFrame(() => { pedeOp = 0; applyVis(); }); };
   $('#opM', v).oninput = e => { opM = +e.target.value; opVis(); };
