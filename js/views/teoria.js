@@ -249,7 +249,10 @@ async function reader(v, m, M) {
     const c = larga.matches ? pecaDe(atual) : pecas._ || null, tres = !calmo.matches && (montado || !!c && pl.quente(c)); if (posta && posta.c === c && (posta.tres || !tres)) return; posta = { c, tres }; pl.mostra(c, tres);
   };
   const acompanha = () => { if (rolando) return; clearTimeout(tPeca); tPeca = setTimeout(poePeca, 60); };
-  const rolou = () => { if (!rolando) { rolando = true; clearTimeout(tPeca); para(); } clearTimeout(tRola); tRola = setTimeout(() => { rolando = false; para(); poePeca(); }, 180); };
+  const rolou = () => { if (!rolando) { rolando = true; clearTimeout(tPeca); para(); } clearTimeout(tRola); tRola = setTimeout(() => { rolando = false; para(); poePeca(); marca(); }, 180); };
+  // girar o aparelho ou mudar a janela de largura refaz as linhas: o trecho que estava no alto da tela continua lá
+  let ancora = null, largura = innerWidth; const marca = () => { if (foi || !doc.isConnected || scrollY < 40) { ancora = null; return; } const r = doc.getBoundingClientRect(), x = r.left + r.width / 3, y = folga() + 10; let e = document.elementFromPoint(x, y); if (e?.shadowRoot) e = e.shadowRoot.elementFromPoint(x, y); e = e?.closest('p,li,tr,h2,h3,h4,figure,.box'); if (!e) { ancora = null; return; } const b = e.getBoundingClientRect(); ancora = { e, f: (y - b.top) / b.height }; };
+  const vira = () => { if (innerWidth === largura) return; largura = innerWidth; const a = ancora; if (!a || foi) return; requestAnimationFrame(() => { if (foi || !a.e.isConnected) return; const b = a.e.getBoundingClientRect(); scrollTo({ top: scrollY + b.top + a.f * b.height - folga() - 10, behavior: 'auto' }); ancora = a; }); };
   larga.addEventListener('change', acompanha); cel.addEventListener('change', acompanha);
   // esquema ou tabela larga passando ao lado da peça: ela dá lugar a eles, e enquanto houver algum na tela o toque é deles
   const vigia = (classe, margem, ao) => { const L = new Set(), o = new IntersectionObserver(E => { E.forEach(e => e.isIntersecting ? L.add(e.target) : L.delete(e.target)); $('#lado', v)?.classList.toggle(classe, L.size > 0); ao && ao(L.size > 0); }, { rootMargin: margem }); return o; };
@@ -297,7 +300,7 @@ async function reader(v, m, M) {
   // impressão: tudo medido e todas as figuras carregadas
   const imprime = () => { solta(); [...$$('img', v), ...(sr ? sr.querySelectorAll('img') : [])].forEach(i => i.loading = 'eager'); };
   addEventListener('scroll', rola, { passive: true }); addEventListener('beforeprint', imprime); document.addEventListener('visibilitychange', escondeu); addEventListener('popstate', saindo); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, toque, { passive: true });
-  addEventListener('scroll', rolou, { passive: true }); volta(); requestAnimationFrame(() => setTimeout(() => { mede(); acompanha(); }));
+  addEventListener('scroll', rolou, { passive: true }); addEventListener('resize', vira); volta(); requestAnimationFrame(() => setTimeout(() => { mede(); acompanha(); }));
   (async () => { await new Promise(ok => setTimeout(ok, 450)); const vez = fatias(8); while (adiadas.length && doc.isConnected) { const x = adiadas[0]; solta(1); x.getBoundingClientRect(); await vez(); } montado = true; acompanha(); await cheio; pronto = true; rola(); await document.fonts?.ready; if (doc.isConnected && secs.length && !adiadas.length) { const A = alturas(), h = secs.map(x => +x.getBoundingClientRect().height.toFixed(1)); A[m.id] = { k: chaveAlt(), h }; try { localStorage.setItem(ALT, JSON.stringify(A)); } catch { } } })();
 
   // ---------- questões ----------
@@ -310,5 +313,5 @@ async function reader(v, m, M) {
     };
     paint();
   })().catch(e => { console.warn(e); const b = $('#fixq', v); if (b) b.innerHTML = '<p class="mut">As questões não carregaram. Abra o módulo de novo com internet.</p>'; });
-  return () => { if (!foi) guarda(); foi = true; removeEventListener('popstate', saindo); clearTimeout(tGuarda); cancelAnimationFrame(quadro); clearTimeout(tPeca); clearTimeout(tRola); olha.forEach(o => o.disconnect()); larga.removeEventListener('change', acompanha); cel.removeEventListener('change', acompanha); removeEventListener('scroll', rolou); pl && pl.solta(); removeEventListener('scroll', rola); removeEventListener('beforeprint', imprime); document.removeEventListener('visibilitychange', escondeu); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) removeEventListener(t, toque); };
+  return () => { if (!foi) guarda(); foi = true; removeEventListener('popstate', saindo); clearTimeout(tGuarda); cancelAnimationFrame(quadro); clearTimeout(tPeca); clearTimeout(tRola); olha.forEach(o => o.disconnect()); larga.removeEventListener('change', acompanha); cel.removeEventListener('change', acompanha); removeEventListener('scroll', rolou); removeEventListener('resize', vira); pl && pl.solta(); removeEventListener('scroll', rola); removeEventListener('beforeprint', imprime); document.removeEventListener('visibilitychange', escondeu); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) removeEventListener(t, toque); };
 }
