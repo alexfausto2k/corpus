@@ -1,5 +1,6 @@
 // Gerador de questões a partir do banco anatômico + questões escritas (clínicas e das provas).
 import { load, shuffle, norm, fatias } from './core.js';
+import { sinonimos } from './answer.js';
 
 async function data() {
   const op = n => load(`data/${n}.json`).catch(() => null);
@@ -64,7 +65,7 @@ const mesmoNervo = (a, b) => { const A = nervos(a), B = nervos(b); return A.some
 // palavras do nome que apareceriam na resposta (ou na pergunta) e a entregariam
 const COMUNS = new Set('nucleo nucleos longo curto medial lateral anterior posterior superior inferior maior menor medio interno externo externos internos direita direito esquerda esquerdo dedos dedo minimo profundo superficial musculo musculos nervo nervos arteria arterias parte partes cabeca corpo osso ossos face margem espinha linha fossa forame sulco crista processo tuberculo regiao trigono canal espaco sistema glandula glandulas primaria primeira area areas dorsais dorsal terceiro maximo minima intermedio sobre entre primeiro abdome pescoco coracao torax membro extremidade cavidade veia veias raiz base arco colo ramo ramos vias dois tres quatro acima abaixo pela pelo com'.split(' '));
 const radicais = lembra(s => fold(s).replace(/\((mao|pe)\)/g, '').split(/[^a-z]+/).filter(w => w.length > 3 && !COMUNS.has(w)).map(w => w.slice(0, 6)));
-const entrega = (nome, txt) => { const T = new Set(radicais(txt)); return radicais(nome).some(w => T.has(w)); };
+const entrega = (nome, txt) => { if (/^\S{5,}$/.test(nome) && fold(txt).includes(fold(nome))) return true; const T = new Set(radicais(txt)); return radicais(nome).some(w => T.has(w) || (w.length === 5 && [...T].some(t => t.startsWith(w)))); }; // "axila" e "axilares"
 // tira da resposta o trecho final que cita o próprio nome; se não der, devolve null e a questão não é feita
 function semNome(txt, nome) { let t = txt; while (entrega(nome, t)) { const k = Math.max(t.lastIndexOf(', '), t.lastIndexOf('; '), t.lastIndexOf(' (')); if (k < 12) return null; t = t.slice(0, k).trim(); } return t; }
 
@@ -157,7 +158,7 @@ function vfQ(mu, m, dif) {
   return { id: `g:vf:${m.id}`, tipo: 'vf', sys: 'muscular', reg: regM(m), tema: 'inervacao', dif, src: 'Gerada do banco (Moore)', q: `A inervação ${doM(m)} é esta: ${low(nv)}.`, v: truth, c: `A inervação ${doM(m)} é: ${low(certo)}.${truth ? '' : ` A do enunciado é a ${doM(other)}.`}` };
 }
 // nome de estrutura em foto: "aorta" e "arco da aorta" não competem
-const mesmoNome = (a, b) => { const t = s => new Set(norm(s).split(' ').map(w => w.slice(0, 7))); const A = t(a), B = t(b); if (OPOSTOS.some(([p, q]) => { p = p.slice(0, 7); q = q.slice(0, 7); return (A.has(p) && !B.has(p) && B.has(q) && !A.has(q)) || (A.has(q) && !B.has(q) && B.has(p) && !A.has(p)); })) return false; let c = 0; for (const w of A) if (B.has(w)) c++; return c === Math.min(A.size, B.size); };
+const mesmoNome = (a, b) => { if (sinonimos(a, b)) return true; const t = s => new Set(norm(s).split(' ').map(w => w.slice(0, 7))); const A = t(a), B = t(b); if (OPOSTOS.some(([p, q]) => { p = p.slice(0, 7); q = q.slice(0, 7); return (A.has(p) && !B.has(p) && B.has(q) && !A.has(q)) || (A.has(q) && !B.has(q) && B.has(p) && !A.has(p)); })) return false; let c = 0; for (const w of A) if (B.has(w)) c++; return c === Math.min(A.size, B.size); };
 const classe = n => { const w = fold(n).replace(/^(\w+?)s? .*/, '$1'); return /^(arteria|a\.|aorta|tronco)/.test(w) ? 'art' : /^(veia|v\.|seio)/.test(w) ? 'vei' : /^(nervo|n\.|plexo|gangli)/.test(w) ? 'ner' : /^(musculo|m\.)/.test(w) ? 'mus' : w; };
 // primeiro nomes da mesma região e do mesmo tipo (artéria com artéria), depois do mesmo sistema
 function nomesParecidos(certa, regiao, sistema, dif) {
