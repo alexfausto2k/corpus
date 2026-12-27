@@ -93,7 +93,7 @@ N = {
  'fundo-do-utero-m': ('Fundo do útero', 760), 'corpo-do-utero-m': ('Corpo do útero', 760), 'istmo-do-utero-m': ('Istmo do útero', 340), 'colo-do-utero-m': ('Colo do útero', 800), 'cavidade-do-utero': ('Cavidade do útero', 520), 'canal-do-colo': ('Canal do colo do útero', 200), 'ostio-interno': ('Óstio interno do útero', 60), 'ostio-externo': ('Óstio externo do útero', 90),
  'vagina-m': ('Vagina', 1200), 'fornice-da-vagina-m': ('Fórnice da vagina', 760), 'bexiga-m': ('Bexiga urinária', 1200), 'reto-m': ('Reto', 1000),
  'lobos-da-mama': ('Lobos da glândula mamária', 9000), 'ductos-lactiferos': ('Ductos lactíferos', 2600), 'papila-mamaria': ('Papila mamária', 300), 'areola': ('Aréola da mama', 800), 'ligamentos-suspensores-da-mama': ('Ligamentos suspensores da mama', 1500),
- 'costelas': (None, 2800), 'cartilagem-costal': (None, 1000), 'esterno': (None, 800), 'clavicula': (None, 416), 'peitoral-maior': ('Peitoral maior', 1598)}
+ 'costelas': (None, 2800), 'cartilagem-costal': (None, 1000), 'esterno': (None, 800), 'clavicula': (None, 416), 'peitoral-maior': ('Peitoral maior', 900)}
 NOATLAS = {'osso-do-quadril', 'sacro', 'bexiga', 'reto', 'ureter', 'veias-iliacas', 'costelas', 'cartilagem-costal', 'esterno', 'clavicula', 'peitoral-maior'}
 OSSOS = {'osso-do-quadril', 'quadril-direito', 'sacro', 'sacro-m', 'coccix', 'costelas', 'cartilagem-costal', 'esterno', 'clavicula'}
 PELVE = ['osso-do-quadril', 'quadril-direito', 'sacro', 'coccix']; UT = ['fundo-do-utero', 'corpo-do-utero', 'istmo-do-utero', 'colo-do-utero', 'corno-do-utero']; TUBA = ['infundibulo-da-tuba', 'fimbrias-da-tuba', 'ampola-da-tuba', 'istmo-da-tuba']; VAG = ['vagina', 'fornice-da-vagina']
@@ -141,7 +141,9 @@ def pecas():
     K = ler('v1.3/VHF_extraction_landmarks/VH_F_mammary_gland_L_landmarks.glb'); M = ler('v1.3/VH_F_mammary_gland_L.glb'); cost = lambda k: app[k + ':E']
     para = registra({'costelas': [K['ribs']], 'cartilagens': [K['costal_cartilage']], 'esterno': [K['manubrium'], K['sternum'], K['xiphoid_process']]}, {'costelas': cost('costelas'), 'cartilagens': cost('cartilagem-costal'), 'esterno': app['esterno']}, None, 'tórax (mama)')
     add('lobos-da-mama', 'E', M['mammary_lobes_L']); add('ductos-lactiferos', 'E', junta([M['main_lactiferous_ducts_L'], M['main_lactiferous_sinuses_L']])); add('papila-mamaria', 'E', M['nipple_L']); add('areola', 'E', junta([M['areola_L'], M['areolar_tubercles_L']])); add('ligamentos-suspensores-da-mama', 'E', M['suspensory_ligaments_L'])
-    for k in TORAX: O.append((k, '' if k == 'esterno' else 'E', *junta(app['esterno'] if k == 'esterno' else cost(k))))
+    for k in TORAX:
+        Q = app['esterno'] if k == 'esterno' else cost(k)
+        for q in Q if k == 'peitoral-maior' else [junta(Q)]: O.append((k, '' if k == 'esterno' else 'E', *q))  # as partes do peitoral soltas: soldadas, a emenda fica escura
     return O
 
 def main():
@@ -167,11 +169,18 @@ def main():
             if len(Ff) <= alvo * 1.04: break
             Vv, Ff = fast_simplification.simplify(Vv.astype(np.float32), Ff.astype(np.int32), target_reduction=1 - alvo / len(Ff), agg=agg); Vv, Ff = limpa(np.asarray(Vv, float), np.asarray(Ff, np.int64))
         if pl.any(): Vv, Ff = junta([(Vv, Ff), solda(T[pl])])
+        # dobras em que os dois triângulos coincidem (normal nula, mancha preta na tela): saem os dois
+        for _ in range(4):
+            _, iv, n = np.unique(np.sort(Ff, 1), axis=0, return_inverse=True, return_counts=True); Ff = Ff[n[iv.ravel()] == 1]; w = np.zeros_like(Vv); q = np.cross(Vv[Ff[:, 1]] - Vv[Ff[:, 0]], Vv[Ff[:, 2]] - Vv[Ff[:, 0]]); [np.add.at(w, Ff[:, z], q) for z in range(3)]; ruim = np.linalg.norm(w, axis=1) < 1e-3 * np.bincount(Ff.ravel(), np.repeat(np.linalg.norm(q, axis=1), 3), len(Vv)); Ff = Ff[~ruim[Ff].any(1)]
+        us, Ff = np.unique(Ff, return_inverse=True); Vv = Vv[us]; Ff = Ff.reshape(-1, 3)
         a, bb, c = T[:, 0], T[:, 1], T[:, 2]; Nn = np.cross(bb - a, c - a); ar = np.linalg.norm(Nn, axis=1); area = float(ar.sum() / 2); d = Nn.sum(0)[[0, 2]]; S = T.reshape(-1, 3); mc = S.mean(0); corte = k in CORTE or k == 'sacro-m'
         if corte: d = np.array([1., 0]); S = S[S[:, 0] > S[:, 0].max() - .3] if k != 'cavidade-do-utero' else S; mc = np.median(S, 0)  # a metade se lê pela face do corte
+        elif k in ('ductos-lactiferos', 'ligamentos-suspensores-da-mama'): S = S[S[:, 1] > np.percentile(S[:, 1], 75)]; mc = np.median(S, 0); d = np.array([.55, .83])  # o nome vai a um ducto livre, não ao ponto em que eles somem sob a aréola
         elif np.hypot(*d) < area * .25: d = mc[[0, 2]] - [0, 90] if abs(mc[0]) > 25 else np.array([0, 1.])
         y0 = float(np.degrees(np.arctan2(d[0], d[1]))); dr = np.array([np.sin(np.radians(y0)), 0, np.cos(np.radians(y0))]); rx = np.array([dr[2], 0, -dr[0]]); of = np.hypot((S - mc) @ rx, S[:, 1] - mc[1]); px = S[of <= np.percentile(of, 10)]; pt = px[np.argmax(px @ dr)]
-        S = T.reshape(-1, 3); x = dict(k=k, n=N[k][0] or NA[k], g='', l=l, o=int(k in OSSOS), t=len(Ff), v=len(Vv), y0=round(y0), pt=[round(float(z), 1) for z in pt], a=max(1, round(area / 100)), cx=[round(float(z)) for z in (*S.min(0), *S.max(0))], oc=1)
+        # a: o giro só dá nome a peça com mais de 8 cm² (js/giro.js); aqui o que se estuda é menor que isso
+        if pl.any(): pt = T[pl][np.argmax(ar[pl])].mean(0)  # no meio do maior triângulo da face do corte: nunca na borda nem na luz
+        S = T.reshape(-1, 3); x = dict(k=k, n=N[k][0] or NA[k], g='', l=l, o=int(k in OSSOS), t=len(Ff), v=len(Vv), y0=round(y0), pt=[round(float(z), 1) for z in pt], a=max(9, round(area / 100)), cx=[round(float(z)) for z in (*S.min(0), *S.max(0))], oc=1)
         if k not in NOATLAS: x['na'] = 1
         meta.append(x); PV.append(Vv); PF.append(Ff)
     tam = empacota('g', meta, PV, PF, J); print('g', 'peças', len(meta), 'triângulos', sum(x['t'] for x in meta), tam // 1024, 'KB')
