@@ -22,7 +22,10 @@ let gravaT = 0, sujo = false; // sujo: só o relógio de estudo andou; espera a 
 // um só caractere fora do Latin-1 (uma seta, um travessão) dobra o tamanho do texto inteiro na memória e no disco: esses vão como \\uXXXX, que o JSON.parse lê igual
 const leve = t => t.replace(/[^\x00-\xff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 const texto = o => '{' + Object.keys(o).filter(k => o[k] !== undefined).map(k => JSON.stringify(k) + ':' + leve(JSON.stringify(o[k]))).join(',') + '}';
-export function salvaJa(txt) { if (!gravaT && !sujo) return; clearTimeout(gravaT); gravaT = 0; sujo = false; try { localStorage.setItem(KEY, typeof txt === 'string' ? leve(txt) : texto(S.st)); S.semEspaco = false; } catch (e) { sujo = true; if (!S.semEspaco) { S.semEspaco = true; console.warn('Progresso não coube neste navegador', e); if (S.mode !== 'conta') setTimeout(() => toast(`Este navegador não está guardando o progresso. ${S.cloud ? 'Entre com o Google ou salve' : 'Salve'} uma cópia em Configurações.`, 9000), 0); } } }
+// outra aba gravou e esta não viu (o navegador congela abas em segundo plano): junta o que está no disco antes de escrever por cima
+const REV = 'corpus-rev', leRev = () => { try { return localStorage.getItem(REV); } catch { return null; } }; let rev = leRev();
+function juntaDisco() { rev = leRev(); const l = readLocal(); if (!l) return false; const antes = fix(S.st); troca(merge(antes, fix(l))); if (igual(S.st, antes)) return false; setTimeout(() => dispatchEvent(new Event('corpus-sync')), 0); return true; }
+export function salvaJa() { if (!gravaT && !sujo) return; clearTimeout(gravaT); gravaT = 0; sujo = false; if (leRev() !== rev) juntaDisco(); try { localStorage.setItem(KEY, texto(S.st)); localStorage.setItem(REV, rev = uid()); S.semEspaco = false; } catch (e) { sujo = true; if (!S.semEspaco) { S.semEspaco = true; console.warn('Progresso não coube neste navegador', e); if (S.mode !== 'conta') setTimeout(() => toast(`Este navegador não está guardando o progresso. ${S.cloud ? 'Entre com o Google ou salve' : 'Salve'} uma cópia em Configurações.`, 9000), 0); } } }
 function writeLocal(ja) { if (!gravaT) gravaT = setTimeout(() => (window.requestIdleCallback || (f => f()))(() => salvaJa(), { timeout: 600 }), 250); if (ja) salvaJa(); }
 addEventListener('pagehide', () => salvaJa());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { salvaJa(); if (saveT) { clearTimeout(saveT); flush(); } } });
@@ -33,7 +36,7 @@ let proprios = [], setAnt = null; const setJ = () => JSON.stringify([S.st.settin
 const troca = st => { S.st = fix(st); setAnt = setJ(); proprios = ids(); };
 export function initLocal() { S.cloud = cloudOn(); const l = readLocal(); troca(l || S.st); }
 // outra aba do mesmo navegador salvou: junta aqui, para uma não desfazer a outra
-addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { troca(merge(fix(S.st), fix(JSON.parse(e.newValue)))); dispatchEvent(new Event('corpus-sync')); } catch { } });
+addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { rev = leRev(); const l = readLocal(); if (!l) return; troca(merge(fix(S.st), fix(l))); if (!igual(S.st, fix(l))) sujo = true; dispatchEvent(new Event('corpus-sync')); } catch { } }); // o que só esta aba tem vai para o disco ao esconder ou fechar
 export function mergeIn(remote) { const f = S.st.custom.fora; fix(remote); if (f) for (const x of [...remote.custom.cards, ...remote.custom.decks]) if (f[x.id] > 0) f[x.id] = -Math.max(Date.now(), f[x.id] + 1); troca(merge(fix(S.st), remote)); S.st.updatedAt = Date.now(); writeLocal(true); scheduleSave(300); emit(); }
 export function resetAll() { const { theme, cor } = S.st.settings; const b = blank(); Object.assign(b.settings, { theme, cor }); b.name = S.st.name; b.epoch = Math.max(Date.now(), (S.st.epoch || 0) + 1); b.updatedAt = Date.now(); b.settingsAt = S.st.settingsAt; troca(b); writeLocal(true); scheduleSave(300); emit(); }
 
