@@ -1,8 +1,8 @@
 """Dois aparelhos com a mesma conta (login do Google simulado): conflito, rede que cai, conta nova, apagar, excluir. Uso: sinc.py [raiz] [porta]"""
-import subprocess, time, json, sys, os
+import subprocess, time, json, sys, os, atexit
 from playwright.sync_api import sync_playwright
 R = sys.argv[1] if len(sys.argv) > 1 else os.path.abspath(os.path.dirname(__file__) + '/../..'); P = sys.argv[2] if len(sys.argv) > 2 else '9404'
-s = subprocess.Popen(['python3', '-m', 'http.server', P], cwd=R, stdout=-3, stderr=-3); time.sleep(1)
+s = subprocess.Popen(['python3', '-m', 'http.server', P], cwd=R, stdout=-3, stderr=-3); atexit.register(s.terminate); time.sleep(1); assert s.poll() is None, 'porta ocupada'
 DB = {}; MODO = {'fora': False, 'lento': False, 'falha': None}; ESC = []
 APP = "export const initializeApp=()=>({})"
 AUTH = """let cb=[];const u=()=>{const i=localStorage.getItem('t-uid');return i?{uid:i,displayName:'Aluno',email:i+'@x'}:null};const av=()=>cb.forEach(f=>f(u()));
@@ -60,4 +60,4 @@ with sync_playwright() as p:
     # 9. armazenamento cheio
     G = ap(None); G.evaluate("()=>{const p=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='corpus-v1')throw new DOMException('x','QuotaExceededError');return p.call(this,k,v)}}"); est(G, 'g'); G.wait_for_timeout(1500); ok('não está guardando' in G.inner_text('#toast'), 'navegador cheio é avisado', G.inner_text('#toast'))
     b.close()
-s.terminate(); print('com falhas' if ruim else 'tudo certo'); sys.exit(bool(ruim))
+print('com falhas' if ruim else 'tudo certo'); sys.exit(bool(ruim))
