@@ -69,7 +69,7 @@ function catalog(v, M) {
   const ultM = S.st.last && M.mods.find(m => 'teoria-' + m.id === S.st.last.route), segue = noMeio(ultM) ? ultM : M.mods.filter(noMeio).sort((a, b) => (th(b.id).t || 0) - (th(a.id).t || 0))[0];
   let sel = sessionStorage.getItem('corpus-cat') || (ultM || {}).cat || 'esqueletico'; if (!cats.some(c => c.id === sel)) sel = cats[0].id;
   const est = m => p(m.id) >= 90 ? 'Lido' : p(m.id) ? `${p(m.id)}% lido` : `${m.min} min`;
-  const mq = matchMedia('(max-width:1000px)');
+  const mq = matchMedia('(max-width:1000px)'), baixo = matchMedia('(max-width:759px),(max-width:1000px) and (max-height:912px)'); // painel baixo: a peça fica entre a barra de cima e o nome
   v.innerHTML = `${GESSO}<div class="teo"><h1 class="sr">Teoria</h1><nav class="sis" aria-label="Sistemas">${cats.map(x => `<button data-c="${x.id}">${icone(M, x.ic)}<span>${esc(sisNome(x.n))}</span></button>`).join('')}</nav><section class="teo-m" id="tl"></section><div class="teo-p" id="pc" data-peca></div></div>`;
   let pl; const lista = c => M.mods.filter(m => m.cat === c);
   // a região acesa em repouso é a do próximo módulo a ler
@@ -82,16 +82,16 @@ function catalog(v, M) {
     acende();
   };
   const monta = () => {
-    const pc = $('#pc', v); pl && pl.solta(); pc.innerHTML = ''; pc.classList.remove('com3d'); const cel = matchMedia('(max-width:759px)').matches;
-    pl = palco(pc, { base: imagens(pc, mq.matches ? { nomes: false, perto: true } : { nomes: false, vistas: ['f', 'c'] }), ...(cel ? { topo: 72, fundo: 58 } : {}) }); if (giro.herdeiro()) pc.dataset.vivo = ''; // de volta do módulo: a mesma peça segue daqui
+    const pc = $('#pc', v); pl && pl.solta(); pc.innerHTML = ''; pc.classList.remove('com3d'); 
+    pl = palco(pc, { base: imagens(pc, mq.matches ? { nomes: false, perto: true } : { nomes: false, vistas: ['f', 'c'] }), ...(baixo.matches ? { topo: 72, fundo: 58 } : {}) }); if (giro.herdeiro()) pc.dataset.vivo = ''; // de volta do módulo: a mesma peça segue daqui
   };
   $('.sis', v).onclick = e => { const b = e.target.closest('[data-c]'); if (!b || b.dataset.c === sel) return; sel = b.dataset.c; sessionStorage.setItem('corpus-cat', sel); paint(); if (mq.matches) scrollTo({ top: 0, behavior: 'auto' }); };
   // passar o ponteiro ou focar um módulo leva a peça até a região dele; atravessar a lista depressa não a move
   const tl = $('#tl', v); let tP = 0; const leva = (m, ms) => { clearTimeout(tP); if (ms) tP = setTimeout(() => acende(m), ms); else acende(m); }, passa = (e, ms) => { const a = e.target.closest?.('[data-m]'); a ? leva(M.mods.find(m => m.id === a.dataset.m), ms) : leva(null, 200); };
   if (matchMedia('(hover:hover)').matches) { tl.addEventListener('pointerover', e => passa(e, 60)); tl.addEventListener('pointerleave', () => leva(null, 200)); }
   tl.addEventListener('focusin', e => { if (e.target.matches?.('a:focus-visible')) passa(e, 0); }); tl.addEventListener('focusout', e => { if (!tl.contains(e.relatedTarget)) leva(null, 200); });
-  const troca = () => { monta(); acende(); }; mq.addEventListener('change', troca); monta(); paint();
-  return () => { clearTimeout(tP); mq.removeEventListener('change', troca); pl.solta(); };
+  const troca = () => { monta(); acende(); }; mq.addEventListener('change', troca); baixo.addEventListener('change', troca); monta(); paint();
+  return () => { clearTimeout(tP); mq.removeEventListener('change', troca); baixo.removeEventListener('change', troca); pl.solta(); };
 }
 
 // ---------- tabelas geradas do banco ----------
@@ -156,11 +156,11 @@ async function reader(v, m, M) {
   // o palco da peça: ao lado (computador) ou na abertura (celular)
   const pecas = PECAS[m.id], larga = matchMedia('(min-width:1001px)'), cel = matchMedia('(max-width:759px)'); let pl = null, plOnde = null, posta = null, rolando = false, sai = false;
   const abre = `<header class="abre${m.t.length > 45 ? ' longo' : ''}">${pecas && pecas._ ? '<div class="abre-p" id="ap" data-peca></div>' : ''}<h1>${esc(m.t)}</h1><p class="mut">${esc(m.aula || cat.n)}<span class="num" id="anda"></span></p></header>`, lado = pecas ? '<aside class="faixa" id="lado" data-peca="faixa" aria-label="Peça desta seção"></aside>' : '';
-  const para = () => pl && pl.pausa(rolando || sai);
+  const para = () => pl && pl.pausa(rolando || sai && larga.matches); // 'sai' só vale para a peça ao lado do texto
   const armaPeca = () => {
     const onde = larga.matches ? $('#lado', v) : cel.matches ? $('#ap', v) : null; if (plOnde === onde) return;
     pl && pl.solta(); if (plOnde) { plOnde.innerHTML = ''; plOnde.classList.remove('com3d'); } plOnde = onde; pl = posta = null; if (!onde) return;
-    const modelos = [...new Set(Object.values(pecas).map(c => c.c ? c.c[0] : c.m ? 'm' : c.o ? 'o' : '').filter(Boolean))]; // os que este módulo ainda vai usar
+    const modelos = [...new Set(Object.values(pecas).filter(Boolean).map(c => c.c ? c.c[0] : c.m ? 'm' : c.o ? 'o' : '').filter(Boolean))]; // os que este módulo ainda vai usar
     pl = palco(onde, { base: imagens(onde, larga.matches ? {} : { nomes: false, perto: true }), proximos: modelos, ritmo: 4, fixo: true, ...(larga.matches ? {} : { nomes: false, topo: 14, fundo: 14 }) }); para();
   };
   // vindo do índice com a peça girando, ela continua aqui sem esperar o texto
@@ -168,7 +168,7 @@ async function reader(v, m, M) {
     v.innerHTML = `${GESSO}<div class="barl"></div><div class="reader peca3"><nav class="toc"></nav><article class="doc">${abre}</article>${lado}</div>`; armaPeca();
     if (pl && pl.quente(pecas._)) { posta = { c: pecas._, tres: true }; plOnde.dataset.vivo = ''; pl.mostra(pecas._); }
   }
-  const [corpo] = url ? await Promise.all([loadText(url), vestir(sr)]) : [''];
+  let corpo = ''; if (url) try { [corpo] = await Promise.all([loadText(url), vestir(sr)]); } catch (e) { pl && pl.solta(); throw e; }
   // o texto aparece na hora; tabelas, fotos e questões entram depois, abaixo dele
   const partes = [], questoes = '<div class="fixq" id="fixq"><div class="mut sm">Carregando questões…</div></div>';
   if (m.html) partes.push(['imagens', 'Fotos das peças', async () => { const lab = await load('data/lab.json'); return `<div class="gallery">${lab.pecas.filter(p => (m.lab || []).includes(p.r)).map(p => `<a href="#laboratorio-${p.id}" title="${esc(p.t)}"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.t)}"></a>`).join('')}</div>`; }], ['fix', 'Questões de prova']);

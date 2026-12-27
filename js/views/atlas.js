@@ -542,7 +542,7 @@ export async function render(v, arg) {
     if (b.dataset.a === 'focus') frame(boxOf(g));
     if (b.dataset.a === 'acid') abreOsso(sel);
   });
-  $('#a3vt', v).onclick = $('#showAll', v).onclick = () => { if (ghost.size) closeFx(), sel = acSel = null, highlight(); region = ''; $('#a3reg', v).value = ''; hidden.clear(); transp.clear(); ghost.clear(); iso = null; applyVis(); frame(visBox()); };
+  $('#a3vt', v).onclick = $('#showAll', v).onclick = () => { if (acOsso) fechaFicha(); if (ghost.size) closeFx(), sel = acSel = null, highlight(); region = ''; $('#a3reg', v).value = ''; hidden.clear(); transp.clear(); ghost.clear(); iso = null; applyVis(); frame(visBox()); };
   $('#natu', v).onchange = e => { S.st.settings.gesso = e.target.checked; save(); for (const m of meshes) if (m.userData.s === 'mus') m.userData.base = e.target.checked ? new THREE.Color(GESSO) : m.userData.base0.clone(); highlight(); };
   let pedeOp = 0; const opVis = () => { if (!pedeOp) pedeOp = requestAnimationFrame(() => { pedeOp = 0; applyVis(); }); };
   $('#opM', v).oninput = e => { opM = +e.target.value; opVis(); };
@@ -727,7 +727,7 @@ export async function render(v, arg) {
     req();
   }
   function setAcid(on) { acOsso = null; acG.visible = on; $('#acOn', v).checked = on; if (on && !acG.children.length) buildAcid(); paintAcid(); }
-  $('#acOn', v).onchange = e => { setAcid(e.target.checked); if (e.target.checked) toast('Toque numa marcação laranja para ver o que passa ou se fixa ali'); };
+  $('#acOn', v).onchange = e => { const on = e.target.checked; if (acOsso) fechaFicha(); setAcid(on); if (on) toast('Toque numa marcação laranja para ver o que passa ou se fixa ali'); };
   function acidFicha(id) {
     const l = LA[id], a = acPos()[id], row = (t, x) => x ? `<div><b>${t}</b>${esc(x)}</div>` : '';
     return `<button class="btn g s fx-x" data-x>Fechar</button>${acOsso ? `<button class="volta osso" data-osso>${ic('arrowl')}${esc(acOsso.nome)}</button>` : ''}<div><h2 class="nome">${esc(l.n)}</h2><p class="mut" style="font-size:15px;margin-top:4px">${esc(l.osso)}</p></div>
@@ -754,9 +754,10 @@ export async function render(v, arg) {
   }
   // ---------- acidentes de um osso só (regras em doOsso(), no fim do arquivo) ----------
   // numa série aberta pela busca (todas as costelas), junta o que há em cada osso dela
-  function acidentesDe(m) {
-    const P = acPos(), J = new Map(), nomes = new Map(group(m).map(x => [x.userData.n, x.userData])); if (m.userData.s !== 'esq') return [];
-    for (const d of nomes.values()) for (const x of doOsso(d, la.l, P, i => (byId[i] || {}).userData)) { const y = J.get(x.l.id); if (!y) J.set(x.l.id, x); else y.aqui ||= x.aqui; }
+  // o que o estudante retirou continua na lista, sem posição, para poder ser restaurado
+  function acidentesDe(m, G = group(m)) {
+    const A = acPos(), P = { ...ac3.a, ...A }, J = new Map(), nomes = new Map(G.map(x => [x.userData.n, x.userData])); if (m.userData.s !== 'esq') return [];
+    for (const d of nomes.values()) for (const x of doOsso(d, la.l, P, i => (byId[i] || {}).userData)) { if (x.onde && !A[x.l.id]) x.onde = '', x.aqui = false; const y = J.get(x.l.id); if (!y) J.set(x.l.id, x); else y.aqui ||= x.aqui; }
     return [...J.values()].sort((a, b) => (b.aqui - a.aqui) || (!!b.onde - !!a.onde));
   }
   function abreOsso(m) {
@@ -765,9 +766,10 @@ export async function render(v, arg) {
     iso = null; hidden.clear(); transp.clear(); setAcid(true); acOsso = { m: g[0], nome, todo, g, L, ids: new Set(L.filter(x => x.aqui).map(x => x.l.id)), antes, outro: dir.length > 0 }; region = ''; $('#a3reg', v).value = '';
     listaOsso(); frame(boxOf(g), null, 1.25);
   }
+  const contaOsso = () => { acOsso.L = acidentesDe(acOsso.m, acOsso.g); acOsso.ids = new Set(acOsso.L.filter(x => x.aqui).map(x => x.l.id)); }; // as marcas podem ter mudado desde a abertura
   const realca = (...ms) => { const t = new Set([...acOsso.g, ...ms]); ghost.clear(); for (const x of meshes) if (!t.has(x)) ghost.add(x.uuid); applyVis(); };
   function listaOsso() {
-    const { m, L, outro, nome, todo } = acOsso; acSel = null; sel = null; highlight(); realca(); paintAcid();
+    contaOsso(); const { m, L, outro, nome, todo } = acOsso; acSel = null; sel = null; highlight(); realca(); paintAcid();
     showFx(`<button class="btn g s fx-x" data-x>Fechar</button><button class="volta osso" data-ficha>${ic('arrowl')}Ficha do osso</button><div><h2 class="nome">${esc(nome)}</h2><p class="mut" style="font-size:15px;margin-top:4px">${L.length} ${L.length > 1 ? 'acidentes ósseos' : 'acidente ósseo'}${outro ? ', no lado direito' : ''}</p></div>
     <div class="acl">${L.map(({ l, onde, aqui }) => `<button data-ac="${l.id}"><span>${esc(l.n)}</span>${aqui ? '' : `<i>${onde ? esc(byId[onde].userData.n) : 'Sem posição'}</i>`}</button>`).join('')}</div>`);
     fx.querySelector('[data-x]').onclick = () => { ghost.clear(); select(null); applyVis(); };
@@ -792,7 +794,7 @@ export async function render(v, arg) {
   }
   // marcação feita pelo estudante (fica no seu progresso; "Exportar" copia para enviar à monitoria)
   function startMark(id) {
-    marking = id; setAcid(true); if (mqA.matches) closeFx();
+    marking = id; if (!acOsso) setAcid(true); if (mqA.matches) closeFx();
     host.insertAdjacentHTML('beforeend', `<div class="chal" id="mk"><div class="q"><span>Marcar no modelo</span><b>${esc(LA[id].n)}</b><span class="xs mut">Toque no ponto exato do osso.</span></div><button class="btn s" id="mkx">Cancelar</button></div>`);
     $('#mkx', v).onclick = () => { marking = null; $('#mk', v)?.remove(); };
   }
@@ -801,7 +803,7 @@ export async function render(v, arg) {
     if (!(m.userData.s === 'esq' || m.userData.s === 'art')) return toast('Toque sobre um osso (os músculos podem ficar translúcidos pelo painel)');
     const id = marking; marking = null; $('#mk', v)?.remove();
     S.st.acid3d[id] = { m: m.userData.id, p: lastHit.toArray().map(n => Math.round(n * 10) / 10), r: 6, como: 'marcado por você', t: Date.now() };
-    save(); buildAcid(); showAcid(id); toast('Marcação salva. Ela aparece só para você; use "Exportar marcações" para enviar.');
+    save(); buildAcid(); if (acOsso) { contaOsso(); acOsso.ids.add(id); realca(m); } showAcid(id); toast('Marcação salva. Ela aparece só para você; use "Exportar marcações" para enviar.');
   }
   // escolher um acidente sem marcação (ou que você retirou) e tocar no osso para adicionar
   function pickAdd() {
@@ -867,7 +869,7 @@ export async function render(v, arg) {
 
   // ---------- cortes e modo neuroanatomia ----------
   ctx = { saiu, scene, renderer, cam, meshes, byKey, byId, req, hooks, labels, highlight, select, showFx, closeFx, applyVis, paintSys, loadGroup, frame, visBox, sysOn, side, neu, painel, host, v, st, paintRank,
-    veste, setRegion: r => { region = r; $('#a3reg', v).value = r; }, setCorte };
+    veste, setRegion: r => { if (ghost.size) { fechaFicha(); ghost.clear(); } region = r; $('#a3reg', v).value = r; }, setCorte };
   const lblName = m => m.userData.s === 'mus' && mu.m.find(x => x.id === m.userData.k) ? 'M. ' + mu.m.find(x => x.id === m.userData.k).n : m.userData.n.replace(/\s*\([^)]*\)/g, '');
   ctx.onCaps = list => labels('corte', $('#cutLab', v).checked ? list.slice().sort((a, b) => b.area - a.area).slice(0, 45).map(c => ({ p: c.p, t: lblName(c.mesh), cls: 'cut', onCut: true, pri: 1 + Math.min(.9, c.area / 5e4), test: () => c.mesh.visible, onClick: () => select(c.mesh, false) })) : []);
   corte = makeCorte(ctx); ctx.corte = corte;
