@@ -118,6 +118,7 @@ function prova(v, g) {
   const classe = j => `${j === i ? 'on' : ''} ${mode === 'ja' && checked[j] ? (isRight(qs[j], ans[j]) ? 'ok' : 'bad') : isAnswered(qs[j], ans[j]) ? 'a' : ''}`;
   const corrige = () => mode === 'ja' && !checked[i]; // gabarito a cada questão: o botão principal é Corrigir até corrigir
   const vai = j => { if (j < 0 || j >= qs.length) return; i = j; guarda(); paint(); scrollTo(0, 0); };
+  let toque = -1e3; // o segundo toque de um toque duplo não pula a correção nem a questão seguinte
   const segue = () => { if (corrige() && isAnswered(qs[i], ans[i])) { checked[i] = true; guarda(); paint(); const f = $('#qb .fb', v), p = $('.qpe', v), d = f.getBoundingClientRect().bottom + 12 - p.getBoundingClientRect().top; if (d > 0) scrollBy({ top: d, behavior: 'smooth' }); } else if (i < qs.length - 1) vai(i + 1); else confirmEnd(); };
   // marcar não redesenha a questão: a foto não pisca e o foco fica onde estava
   const marca = a => {
@@ -139,7 +140,7 @@ function prova(v, g) {
     const gr = $('#grade', v), tb = $('#trs', v), abre = on => { gr.hidden = !on; tb.setAttribute('aria-expanded', on); if (on) $('.on', gr).focus({ preventScroll: true }); };
     tb.onclick = e => { e.stopPropagation(); abre(gr.hidden); }; $('.qwrap', v).onclick = e => { if (!gr.hidden && !gr.contains(e.target)) abre(false); }; gr.onkeydown = e => { if (e.key === 'Escape') { abre(false); tb.focus(); } };
     $$('[data-j]', v).forEach(b => b.onclick = () => vai(+b.dataset.j));
-    $('#prev', v).onclick = () => vai(i - 1); $('#next', v).onclick = segue; $('#end', v).onclick = confirmEnd;
+    $('#prev', v).onclick = () => vai(i - 1); $('#next', v).onclick = () => { const t = performance.now(); if (t - toque < 350) return; toque = t; segue(); }; $('#end', v).onclick = confirmEnd;
     const p = qs[i + 1]; if (p && p.img) new Image().src = p.img; // a próxima foto já fica pronta
   };
   // teclado: 1 a 5 (ou letra) marca, setas mudam de questão, Enter corrige ou avança
