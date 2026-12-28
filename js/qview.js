@@ -56,3 +56,10 @@ export async function acendePeca(el, p, nome = true) {
 // um traço por questão; o erro é mais alto e em coral, o que ficou em branco é vazado. Cada traço leva à questão (data-r).
 export const regua = L => `<div class="regua" style="--n:${L.length}">${L.map((x, j) => `<button data-r="${j}" class="${x.ok ? '' : x.vazio ? 'er nula' : 'er'}" aria-label="${j + 1}, ${x.ok ? 'certa' : x.vazio ? 'em branco' : 'errada'}"><i></i></button>`).join('')}</div>`;
 export const placar = (ok, n) => `<h1 class="placar"><b>${ok}</b> de ${n}</h1>`;
+
+// linha do resultado: o que a prova pôs na revisão, com volta
+export function avisoRevi(el, x) {
+  if (!el || !x) return; const n = x.ids.length; if (!n) { el.innerHTML = ''; return; }
+  el.innerHTML = `<p class="rvi">${n === 1 ? '1 erro entrou' : `${n} erros entraram`} na revisão de hoje. <a href="#flashcards-tudo">Revisar agora</a> <button>Desfazer</button></p>`;
+  el.querySelector('button').onclick = () => { x.tira(); x.ids = []; el.innerHTML = '<p class="rvi">Os erros saíram da revisão.</p>'; };
+}

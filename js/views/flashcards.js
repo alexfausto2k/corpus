@@ -2,7 +2,7 @@
 import { $, $$, esc, ic, toast, modal, uid, abas, fonte, load, fatias, respiro } from '../core.js';
 import { corpo } from '../corpo.js';
 import { S, save, setLast } from '../store.js';
-import { buildBank, decks, counts, sessao, preview, fmtIvl, isDue, amanha, CATS, allCards, newToday } from '../srs.js';
+import { buildBank, decks, counts, sessao, treino, preview, fmtIvl, isDue, amanha, CATS, allCards, newToday } from '../srs.js';
 import { pinPct } from '../pins.js';
 import { judge, indice, aquece as aqueceNomes } from '../answer.js';
 import { relogio, mmss } from '../andamento.js';
@@ -10,6 +10,7 @@ import { palco, ligaLista, seletor } from '../palco.js';
 
 export async function render(v, arg) {
   await buildBank();
+  if (arg === 'dez') return study(v, { id: 'dez', n: 'Sessão de 10 minutos', cards: allCards(), min: 10 });
   if (arg === 'tudo') return study(v, { id: 'tudo', n: 'Todos os pendentes', cards: allCards() });
   if (arg && arg.startsWith('g-')) { const g = arg.slice(2), M = await load('data/muscles.json'), ks = new Set(M.m.filter(m => m.g === g).map(m => m.id)); if (ks.size) return study(v, { id: arg, n: M.grupos[g].split(' · ').pop(), cards: allCards().filter(c => /^m:/.test(c.id) && ks.has(c.k)) }); } // um grupo de músculos (vem do Progresso)
   if (arg) { const d = decks().find(x => x.id === arg); if (d) return study(v, d); }
@@ -163,9 +164,16 @@ function resposta(c) {
   return `${oi ? `<div class="oi"><h2>${oi[1] === 'Origem' ? 'Inserção' : 'Origem'}</h2><div class="${k}">${br(c.b)}</div><h2>${oi[1]}</h2><div class="${k}">${br(oi[2])}</div></div>` : `<div class="${k}">${br(c.b)}</div>${c.x ? `<p>${br(c.x)}</p>` : ''}`}${c.hint ? `<p>${esc(c.hint)}</p>` : ''}${c.go ? `<a class="btn g s" href="${c.go}">Ver no Atlas</a>` : ''}${c.cr && !/Atlas 3D do Corpus/.test(JSON.stringify(c.cr)) ? `<p class="credito">Imagem: ${c.cr.u ? `<a href="${esc(c.cr.u)}" target="_blank" rel="noopener">${esc(c.cr.t)}</a>` : esc(c.cr.t)}</p>` : ''}`;
 }
 
+// onde a estrutura é explicada nos resumos (campo `onde` de data/modules.json) e no Atlas
+let ONDE = null; const sac = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|^m\. /g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+async function noResumo(c) { if (!ONDE) { ONDE = new Map(); for (const [m, L] of Object.entries((await load('data/modules.json')).onde || {})) for (const n of L) ONDE.set(n, m); } const n = sac(c.cat === 'nc' ? 'Nervo ' + (c.f.match(/^Nervo (.+?) \(/) || ['', ''])[1] : c.name || c.b); return ONDE.has(n) ? [ONDE.get(n), n] : null; }
+const noAtlas = c => c.go || (/^m:/.test(c.id) ? '#atlas-' + c.k : '');
+// quem sai do fim da sessão para ler o resumo ou ver o Atlas volta para o mesmo lugar
+let FIM = null;
+
 export async function study(v, d, volta = '#flashcards') {
-  const all = d.id === 'tudo' ? allCards() : d.cards; await ligaPecas(all);
-  let q = sessao(all), total = q.resta;
+  const all = d.id === 'tudo' || d.id === 'dez' ? allCards() : d.cards; await ligaPecas(all);
+  let F = null, q = sessao(all, { min: d.min }), total = q.resta;
   setLast(volta.slice(1) + '-' + d.id.replace(/^cv-/, volta === '#cadaver' ? '' : 'cv-'), d.n, volta === '#cadaver' ? 'Cadáver' : 'Flashcards');
   let flip = false, ro = null, res = null, typed = '', tmr = null, left = 0, tv = 0, and = 0, solta = null;
   // modo prova prática: responder digitando e, se quiser, com tempo por estação (como na prova)
@@ -179,33 +187,55 @@ export async function study(v, d, volta = '#flashcards') {
     L('#ptyped').onchange = e => { prova().typed = e.target.checked; save(); if (e.target.checked) aprontaNomes(); if (!flip) paint(); }; L('#ptimer').onchange = e => { prova().timer = e.target.checked; save(); startT(); if (!flip) paint(true); };
     L('#verT').onclick = () => { m.close(); const c = q.atual; browse({ n: d.n, cards: all }, () => { if (c && c === q.atual && c.cat === 'cu' && !S.st.custom.cards.some(x => x.id === c.id)) { q.pula(); flip = false; res = null; typed = ''; startT(); paint(); } }); };
   };
-  // fim: o que foi visto aceso no corpo (força do coral = acerto do grupo); sem músculo, a peça mais errada
+  // fim: os erros por estrutura, cada um com a peça, a resposta e o trecho do resumo, e nova tentativa que não mexe na agenda;
+  // sem erro (ou depois de acertar todos), o corpo acende com o que foi visto
   const fimSessao = () => {
     document.body.classList.remove('sess');
+    if (q.treino) { for (const id of q.certos) F.certos.add(id); q = F.q; } else if (!F || F.q !== q) F = { q, d: d.id, certos: new Set(), aberto: 0 };
     const c = counts(all), am = amanha(all), H = q.hist, vis = [...new Map(H.map(h => [h.c.id, h.c])).values()], n = vis.length, er = new Map(); for (const h of H) if (h.g === 0) er.set(h.c.id, (er.get(h.c.id) || 0) + 1);
-    const err = vis.filter(x => er.has(x.id)).sort((a, b) => er.get(b.id) - er.get(a.id)), mais = Math.min(20, c.nw), volt = am ? `Amanhã ${am === 1 ? 'volta 1' : `voltam ${am}`}.` : '';
-    const tit = n ? `<b>${n - err.length}</b> de ${n}` : !all.length ? 'Baralho vazio' : c.nw ? 'Tudo em dia por hoje' : 'Baralho em dia', nome = x => { const p = vozes(x); return p.n ? [mai(p.n), p.q] : x.img ? [x.b, ''] : [x.f, '']; };
-    v.innerHTML = `<div class="fse"><div class="fse-f" id="fimf"></div><div class="fse-t"><h1 class="${n ? 'pl' : ''}">${tit}</h1><p>${n ? `${err.length ? 'sem erro' : 'Nenhum erro'}. ${volt}` : !all.length ? 'Nenhum cartão combina com as categorias e regiões escolhidas.' : `${c.nw ? `${c.nw} ${c.nw === 1 ? 'cartão ainda não visto' : 'cartões ainda não vistos'} neste baralho. ` : 'Nada para revisar agora. '}${volt}`}</p>
-      ${err.length ? `<div class="ferr">${err.map((x, i) => { const [a, b] = nome(x); return `<button data-e="${i}"><b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}</button>`; }).join('')}</div>` : ''}
-      <footer>${n || !mais ? `<a class="btn p lg" href="${volta}">Voltar aos baralhos</a>` : `<button class="btn p lg" id="cram">Estudar ${mais} ${mais === 1 ? 'novo' : 'novos'}</button><a class="btn g" href="${volta}">Voltar aos baralhos</a>`}${n && mais ? `<button class="btn g" id="cram">Mais ${mais} ${mais === 1 ? 'novo' : 'novos'}</button>` : ''}</footer></div></div>`;
-    const cb = $('#cram', v); if (cb) cb.onclick = () => nova({ cram: mais }); $$('[data-e]', v).forEach(b => b.onclick = () => abre(err[+b.dataset.e]));
-    const f = $('#fimf', v), G = {}; for (const x of vis) { const g = x.sys === 'muscular' && GRUPO.get(x.k); if (g) { const y = G[g] ||= [0, 0]; y[0]++; if (!er.has(x.id)) y[1]++; } }
-    const foto = Object.keys(G).length ? null : [...err, ...vis].find(x => arte(x).t === 'peca');
-    if (Object.keys(G).length || !foto) corpo(f, { vistas: ['f', 'c'], folga: innerWidth < 760 ? 18 : 48, rotulo: Object.keys(G).length ? 'Músculos vistos nesta sessão, em coral' : 'Corpo humano em gesso' }).then(k => { if (!k) return; if (!f.isConnected) return k.solta(); solta = k.solta; k.acende(Object.fromEntries(Object.entries(G).map(([g, [a, b]]) => [g, .3 + .7 * b / a]))); });
-    else { const a = { ...arte(foto), oculta: false, id: false }; f.className = 'fse-f sess-f at'; f.innerHTML = `<div class="pca esp"></div>${a.pt ? `<i class="ln"></i><i class="pt"></i><b class="nm">${esc(nome(foto)[0])}</b>` : ''}`; poePeca(f, foto, a, { depois: () => { f.classList.add('rev'); if (!a.pt) f.insertAdjacentHTML('beforeend', `<b class="nm leg">${esc(nome(foto)[0])}</b>`); const r = new ResizeObserver(() => compoe(f, foto, a)); r.observe(f); solta = () => r.disconnect(); } }); }
+    const nome = x => { const p = vozes(x); return p.n ? [mai(p.n), p.q] : x.img ? [mai(x.b), ''] : [x.f, '']; };
+    const err = vis.filter(x => er.has(x.id)).sort((a, b) => er.get(b.id) - er.get(a.id)), G = new Map(); for (const x of err) { const [a, b] = nome(x), g = G.get(a) || G.set(a, { a, L: [] }).get(a); g.L.push([x, b]); }
+    const E = [...G.values()], falta = err.filter(x => !F.certos.has(x.id)), feito = g => g.L.every(([x]) => F.certos.has(x.id)), hoje = c.due, mais = Math.min(20, Math.max(0, c.nw)), volt = am ? `Amanhã ${am === 1 ? 'volta 1' : `voltam ${am}`}.` : '';
+    const curta = d.min && hoje > 0, tit = falta.length ? `${falta.length} para acertar` : n ? err.length ? 'Agora você acertou todos' : `<b>${n}</b> de ${n}` : !all.length ? 'Baralho vazio' : c.nw ? 'Tudo em dia por hoje' : 'Baralho em dia';
+    const sub = n ? `${err.length ? `${n - err.length} de ${n} sem erro.` : 'Nenhum erro.'} ${curta ? `${hoje === 1 ? 'Ficou 1' : `Ficaram ${hoje}`} para outra hora.` : volt}` : !all.length ? 'Nenhum cartão combina com as categorias e regiões escolhidas.' : `${c.nw ? `${c.nw} ${c.nw === 1 ? 'cartão ainda não visto' : 'cartões ainda não vistos'} neste baralho. ` : 'Nada para revisar agora. '}${volt}`;
+    const sai = `<a class="btn ${falta.length || (!n && mais) ? 'g' : 'p lg'}" href="${volta}">${falta.length ? 'Encerrar' : 'Voltar aos baralhos'}</a>`, outro = falta.length ? '' : curta ? '<button class="btn g" id="dez">Mais 10 minutos</button>' : mais ? `<button class="btn ${n ? 'g' : 'p lg'}" id="cram">${n ? 'Mais' : 'Estudar'} ${mais} ${mais === 1 ? 'novo' : 'novos'}</button>` : '';
+    v.innerHTML = `<div class="fse"><div class="fse-f" id="fimf"></div><div class="fse-t"><h1 class="${n && !err.length ? 'pl' : ''}">${tit}</h1><p>${sub}</p>
+      ${E.length ? `<div class="ferr">${E.map((g, i) => `<section class="${feito(g) ? 'ok' : ''}"><button data-e="${i}" aria-expanded="false"><b>${esc(g.a)}</b><span>${feito(g) ? ic('check') + '<span class="sr">Certo agora</span>' : esc(g.L.map(x => x[1]).filter(Boolean).join(', ').toLowerCase())}</span></button><div class="fd"><div><div class="fd-i"></div></div></div></section>`).join('')}</div>` : ''}
+      <footer>${falta.length ? `<button class="btn p lg" id="tenta">Tentar ${falta.length === 1 ? 'de novo' : `os ${falta.length} de novo`}</button>` : ''}${n || !mais ? sai + outro : outro + sai}</footer></div></div>`;
+    const on = (id, f) => { const b = $(id, v); if (b) b.onclick = f; }; on('#cram', () => nova({ cram: mais })); on('#dez', () => nova({ min: d.min })); on('#tenta', () => { q = treino(falta); total = 0; flip = false; res = null; and = 0; startT(); paint(); scrollTo(0, 0); });
+    const f = $('#fimf', v), tira = () => { solta && solta(); solta = null; };
+    const corpoTodo = () => {
+      const M = {}; for (const x of vis) { const g = x.sys === 'muscular' && GRUPO.get(x.k); if (g) { const y = M[g] ||= [0, 0]; y[0]++; if (!er.has(x.id) || F.certos.has(x.id)) y[1]++; } } const tem = Object.keys(M).length, foto = tem ? null : vis.find(x => arte(x).t === 'peca');
+      if (foto) return mostra(foto); f.className = 'fse-f'; f.innerHTML = '';
+      corpo(f, { vistas: ['f', 'c'], folga: innerWidth < 760 ? 18 : 48, rotulo: tem ? 'Músculos vistos nesta sessão, em coral' : 'Corpo humano em gesso' }).then(k => { if (!k) return; if (!f.isConnected || f.dataset.x) return k.solta(); solta = k.solta; k.acende(Object.fromEntries(Object.entries(M).map(([g, [a, b]]) => [g, .3 + .7 * b / a]))); });
+    };
+    // a peça da estrutura aberta, no painel; cartão só de texto fica com o nome grande
+    const mostra = x => {
+      tira(); f.dataset.x = x.id; const a = { ...arte(x), oculta: false, id: false }, nm = esc(nome(x)[0]);
+      if (a.t === 'foto') { f.className = 'fse-f sess-f fo'; f.innerHTML = foto(x, true); poeImg(f, x.img2 || x.img, { clone: true, depois: im => { im.className = ''; const p = () => cabe(f, im); p(); const r = new ResizeObserver(p); r.observe(f); solta = () => r.disconnect(); } }); return; }
+      if (a.t === 'letra') { f.className = 'fse-f sess-f lt'; f.innerHTML = `<p>${x.grp === x.name ? '' : esc(x.grp || '')}</p><h1 style="--w:${Math.max(...nm.split(/[\s-]+/).map(t => t.length))};--k:${nm.length < 13 ? 17 : nm.length < 26 ? 13 : nm.length < 50 ? 10 : 7.4}">${nm}</h1>`; return; }
+      f.className = 'fse-f sess-f at'; f.innerHTML = `<div class="pca esp"></div>${a.pt ? `<i class="ln"></i><i class="pt"></i><b class="nm">${nm}</b>` : ''}`; poePeca(f, x, a, { depois: () => { f.classList.add('rev'); if (!a.pt) f.insertAdjacentHTML('beforeend', `<b class="nm leg">${nm}</b>`); const r = new ResizeObserver(() => compoe(f, x, a)); r.observe(f); solta = () => r.disconnect(); } });
+    };
+    const abre = i => {
+      $$('.ferr section', v).forEach((s, j) => { const on = j === i; s.classList.toggle('on', on); $('button', s).setAttribute('aria-expanded', on); if (!on) return; const b = $('.fd-i', s), g = E[j]; if (b.childElementCount) return;
+        const x0 = g.L[0][0], at = noAtlas(x0); b.innerHTML = `${g.L.map(([x, p]) => `<div class="fr">${p ? `<h3>${esc(p)}</h3>` : ''}${x.img && nome(x)[0] === mai(x.b) ? '' : `<p class="r">${br(x.b)}</p>`}${x.x ? `<p>${br(x.x)}</p>` : ''}</div>`).join('')}<div class="fl"></div>`;
+        const L = $('.fl', b); if (at) L.innerHTML = `<a href="${at}">Ver no Atlas</a>`; noResumo(x0).then(r => { if (!r) return; const a = document.createElement('a'); a.href = '#teoria-' + r[0]; a.textContent = 'Ler no resumo'; a.onclick = () => sessionStorage.setItem('corpus-achar', '=' + r[1]); L.prepend(a); }).catch(() => { }); });
+      F.aberto = i; i >= 0 ? mostra(E[i].L[0][0]) : (tira(), delete f.dataset.x, corpoTodo());
+    };
+    $$('[data-e]', v).forEach(b => b.onclick = () => abre(F.aberto === +b.dataset.e && innerWidth < 760 ? -1 : +b.dataset.e));
+    if (falta.length) { let i = E.findIndex((g, j) => j >= Math.max(0, F.aberto) && !feito(g)); if (i < 0) i = E.findIndex(g => !feito(g)); abre(i); } else { F.aberto = -1; corpoTodo(); }
+    FIM = { hash: location.hash, F, t: Date.now() };
   };
-  // o cartão errado, aberto por inteiro
-  const abre = c => { const a = arte(c), m = modal(`<div class="row"><span class="sp"></span><button class="btn g" data-close>Fechar</button></div><div class="abr"><h2>${pergunta(c)}</h2>${c.img ? `<div class="amp">${foto(c, true)}</div>` : ''}${resposta(c)}</div>`, { wide: !!c.img }); if (c.img) poeImg(m.el, c.img2 || c.img, { clone: true, depois: im => { im.style.cssText = ''; im.className = ''; } }); };
   const foco = matchMedia('(pointer:fine)').matches;
   // frente do cartão
   const paint = manter => {
     const jaDig = manter === true && $('#ans', v)?.value || '';
     ro && ro.disconnect(); ro = null; solta && solta(); solta = null;
     const c = q.atual; if (!c) return fimSessao();
-    const dig = digita(c), P = prova(), a = arte(c), anda = total ? (total - q.resta) / total : 0; document.body.classList.add('sess');
+    const dig = digita(c), P = prova(), a = arte(c), anda = q.andou / Math.max(1, q.andou + q.passos); document.body.classList.add('sess');
     v.innerHTML = `<div class="sess-g crt c-${a.t}"><i class="prg" style="transform:scaleX(${and})"></i>
       ${a.t === 'letra' ? `<div class="sess-f lt"><p>${c.grp === c.name ? "" : esc(c.grp || "")}</p>${letra(c)}</div>` : a.t === 'foto' ? `<div class="sess-f fo">${foto(c)}<button class="rb zoomb" id="zoom" aria-label="Ampliar imagem">${ic('zin')}</button></div>` : `<div class="sess-f at ${a.oculta ? 'oculta' : ''}"><div class="pca esp"></div>${a.pt ? `<i class="ln"></i><i class="pt"></i><b class="nm">${a.id ? "?" : esc(c.name)}</b>` : ''}${a.leg ? `<b class="nm leg">${esc(a.leg)}</b>` : ''}${a.id ? `<button class="rb zoomb" id="zoom" aria-label="Ampliar imagem">${ic('zin')}</button>` : ''}</div>`}
-      <div class="sess-t"><header><span class="num">${q.resta === 1 ? 'Último' : `Faltam ${q.resta}`}</span>${P.timer && c.img ? `<span class="rel num" id="pclock">${mmss(left)}</span>` : ''}<span class="sp"></span><button class="dsf" id="desf" aria-label="Desfazer a última nota" title="Desfazer a última nota (Z)" ${q.feitos ? '' : 'hidden'}>${ic('reset')}</button><button class="btn g s" id="ops">Opções</button><a class="btn g s" href="${volta}">Encerrar</a></header>
+      <div class="sess-t"><header><span class="num">${q.resta === 1 ? 'Último' : `Faltam ${q.resta}`}${q.treino ? ' para acertar' : ''}</span>${P.timer && c.img ? `<span class="rel num" id="pclock">${mmss(left)}</span>` : ''}<span class="sp"></span><button class="dsf" id="desf" aria-label="Desfazer a última nota" title="Desfazer a última nota (Z)" ${q.feitos ? '' : 'hidden'}>${ic('reset')}</button><button class="btn g s" id="ops">Opções</button><a class="btn g s" href="${volta}">Encerrar</a></header>
       <div class="cx" aria-live="polite">${a.t === 'letra' ? '' : `<h1 class="${c.f.length > 90 ? 'lo' : ''}">${pergunta(c)}</h1>`}</div>
       <footer>${dig ? `<form class="ansf" id="ansf" autocomplete="off"><input id="ans" placeholder="Nome da estrutura" aria-label="Sua resposta" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="done"><button class="btn p" type="submit">Conferir</button><button class="btn g" type="button" id="show">Não sei</button></form>` : `<button class="btn p lg" id="show">Mostrar resposta</button>`}</footer></div></div>`;
     const pr = $('.prg', v); pr.offsetWidth; pr.style.transform = `scaleX(${and = anda})`;
@@ -232,7 +262,7 @@ export async function study(v, d, volta = '#flashcards') {
     cx.insertAdjacentHTML('beforeend', `<div class="rs">${res ? `<p class="jul ${res}">${{ ok: 'Certo', quase: 'Quase: confira o nome completo', tempo: 'Tempo esgotado', erro: typed ? 'Não é isso' : 'A resposta é' }[res]}${typed ? `<span>Você escreveu “${esc(typed)}”</span>` : ''}</p>` : ''}${resposta(c)}</div>`);
     const b = $('.sess-f', v), a = arte(c); b.classList.remove('oculta'); b.classList.add('rev'); const nm = $('.nm:not(.leg)', b); if (nm) nm.textContent = c.name || c.b;
     if (a.t === 'foto') { const w = $('.iw', b); if (w) { const t = document.createElement('div'); t.innerHTML = foto(c, true); [...w.children].forEach(x => x.tagName !== 'IMG' && x.remove()); w.append(...$('.iw', t).childNodes); if (c.img2) poeImg(b, c.img2, { depois: im => cabe(b, im) }); } }
-    $('footer', v).innerHTML = (k => `<div class="notas">${k('Errei', 0)}<div>${k('Difícil', 1)}${k('Bom', 2)}${k('Fácil', 3)}</div></div>`)((n, k) => `<button data-g="${k}" class="${k === sug ? 'sug' : ''}">${n}<span>${fmtIvl(preview(c.id, k))}</span></button>`);
+    $('footer', v).innerHTML = q.treino ? '<div class="notas dois"><button data-g="0">Errei</button><div><button data-g="2" class="sug">Acertei</button></div></div>' : (k => `<div class="notas">${k('Errei', 0)}<div>${k('Difícil', 1)}${k('Bom', 2)}${k('Fácil', 3)}</div></div>`)((n, k) => `<button data-g="${k}" class="${k === sug ? 'sug' : ''}">${n}<span>${fmtIvl(preview(c.id, k))}</span></button>`);
     const nt = $('.notas', v); nt.addEventListener('pointermove', () => nt.classList.add('mv'), { once: true });
     $$('[data-g]', v).forEach(b => b.onclick = () => grade(+b.dataset.g)); teclado();
     const t = $('.sess-t', v); if (t.scrollHeight > t.clientHeight + 1) g.classList.add('justo'); // resposta longa: a letra aperta, a pergunta não sai do lugar
@@ -258,11 +288,11 @@ export async function study(v, d, volta = '#flashcards') {
     if (e.key.toLowerCase() === 'z' && q.feitos) { e.preventDefault(); return desfaz(); }
     if (e.ctrlKey || e.metaKey || !q.atual) return;
     const vai = e.code === 'Space' || e.key === 'Enter'; if (vai && a.closest('button,a')) return;
-    if (vai) { e.preventDefault(); if (flip) grade(+($('.notas .sug', v)?.dataset.g ?? 2)); else if (!digita(q.atual) && $('#show', v)) vira(); } else if (flip && '1234'.includes(e.key)) grade(+e.key - 1);
+    if (vai) { e.preventDefault(); if (flip) grade(+($('.notas .sug', v)?.dataset.g ?? 2)); else if (!digita(q.atual) && $('#show', v)) vira(); } else if (flip && (q.treino ? '12' : '1234').includes(e.key)) grade(q.treino ? (+e.key - 1) * 2 : +e.key - 1);
   };
   addEventListener('keydown', key);
-  startT(); paint(); if (prova().typed) aprontaNomes();
-  return () => { removeEventListener('keydown', key); vv?.removeEventListener('resize', teclado); vv?.removeEventListener('scroll', teclado); stopT(); ro && ro.disconnect(); solta && solta(); document.body.classList.remove('sess'); };
+  if (FIM && FIM.hash === location.hash && Date.now() - FIM.t < 36e5 && FIM.saiu) { F = FIM.F; q = F.q; FIM.saiu = false; fimSessao(); } else { startT(); paint(); } if (prova().typed) aprontaNomes();
+  return () => { removeEventListener('keydown', key); vv?.removeEventListener('resize', teclado); vv?.removeEventListener('scroll', teclado); stopT(); ro && ro.disconnect(); solta && solta(); document.body.classList.remove('sess'); if (FIM && FIM.F === F && /^#(teoria|atlas)-/.test(location.hash)) { FIM.saiu = true; const x = () => { if (/^#(teoria|atlas)-/.test(location.hash)) return; removeEventListener('hashchange', x); if (FIM && FIM.hash !== location.hash) FIM = null; }; addEventListener('hashchange', x); } else FIM = null; };
 }
 
 export function browse(d, onClose) {

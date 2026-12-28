@@ -24,7 +24,7 @@ function proximos() {
   return { am: D[0].n, ol: `<ol class="prox" aria-label="Revisões marcadas para os próximos dias"><li class="hoje"><i></i><b></b><span>hoje</span></li>${D.map(d => `<li${d.n ? '' : ' class="z"'}><i style="--k:${Math.sqrt(d.n / max).toFixed(2)}"></i><b class="num">${d.n || ''}</b><span>${dayLabel(d.k)}</span></li>`).join('')}</ol>` };
 }
 const chamada = ({ n, min }, px = n ? 0 : proximos()) => `<h1>${n ? `${n} ${n === 1 ? 'cartão' : 'cartões'} <br>para hoje` : 'Tudo em dia'}</h1>${n ? '' : px.ol}
-    <div class="ini-b">${n ? `<a class="btn p lg" href="#flashcards-tudo">Revisar agora</a><span class="mut">${min} ${min === 1 ? 'minuto' : 'minutos'}</span>` : `<a class="btn p lg" href="#flashcards">Estudar mais</a>${px.am ? `<span class="mut">amanhã, ${px.am} ${px.am === 1 ? 'cartão' : 'cartões'}</span>` : ''}`}</div>`;
+    <div class="ini-b">${n ? `<a class="btn p lg" href="#flashcards-tudo">Revisar agora</a>${min > 14 ? `<a class="btn lg dez" href="#flashcards-dez">Só 10 minutos</a>` : ''}<span class="mut">${min} ${min === 1 ? 'minuto' : 'minutos'}${min > 14 ? ' no total' : ''}</span>` : `<a class="btn p lg" href="#flashcards">Estudar mais</a>${px.am ? `<span class="mut">amanhã, ${px.am} ${px.am === 1 ? 'cartão' : 'cartões'}</span>` : ''}`}</div>`;
 
 export async function render(v) {
   const st = S.st, falta = semBanco(), [M, F] = await Promise.all([load('data/inicio.json').catch(() => load('data/modules.json')), load('data/figuras.json').catch(() => ({}))]);

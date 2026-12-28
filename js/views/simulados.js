@@ -3,8 +3,9 @@ import { $, $$, esc, toast, abas, modal, shuffle, load, respiro } from '../core.
 import { palco } from '../palco.js';
 import { frase } from '../frase.js';
 import { S, save, log, master, setLast } from '../store.js';
+import { erraNaProva, cartoesDe } from '../srs.js';
 import { generate, SYSTEMS, REGIONS, TYPES } from '../quizgen.js';
-import { qHTML, imgHTML, bindQ, isRight, isAnswered, answerText, correctText, pecaQ, acendePeca, regua, placar } from '../qview.js';
+import { qHTML, imgHTML, bindQ, isRight, isAnswered, answerText, correctText, pecaQ, acendePeca, regua, placar, avisoRevi } from '../qview.js';
 import { andamento, relogio, mmss } from '../andamento.js';
 
 const PRESETS = [
@@ -107,6 +108,7 @@ function prova(v, g) {
     if (acabou) return; parar(); GUARDA.apaga();
     const items = qs.map((q, j) => ({ qid: q.id, ok: isRight(q, ans[j]), tema: q.tema, sys: q.sys, reg: q.reg, q: q.q.slice(0, 200), ans: answerText(q, ans[j]), cor: correctText(q) }));
     const ok = items.filter(x => x.ok).length; const score = Math.round(100 * ok / qs.length);
+    erraNaProva(qs.flatMap((q, j) => !items[j].ok && isAnswered(q, ans[j]) ? cartoesDe(q, ans[j]) : [])).then(x => { REVI = { id: rec.id, ...x }; dispatchEvent(new Event('corpus-revi')); }).catch(() => { }); // em branco não conta: quem encerrou antes não errou
     const rec = { id: Date.now().toString(36), t: Date.now(), title, n: qs.length, ok, score, dur: Math.round(gasto), cfg: g.cfg, items, qs, ans: qs.map((_, j) => ans[j] === undefined ? null : ans[j]) };
     S.st.quizzes.unshift(rec); if (S.st.quizzes.length > 40) S.st.quizzes.length = 40;
     qs.forEach((q, j) => { if (q.id.startsWith('g:m:')) master(q.id.split(':')[2], items[j].ok, { src: 'quiz' }); });
@@ -181,6 +183,7 @@ function foto(root, q) {
   b.onclick = abre; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); abre(); } };
 }
 
+let REVI = null; // o que o último simulado pôs na revisão (vale enquanto o app está aberto)
 const TN = { inervacao: 'Inervação', origem: 'Origem', insercao: 'Inserção', funcao: 'Função', acidentes: 'Acidentes ósseos', embriologia: 'Embriologia', identificacao: 'Identificação em imagem', clinica: 'Clínica e provas', relacoes: 'Relações', irrigacao: 'Irrigação', morfologia: 'Morfologia', gincana: 'Gincana', topografia: 'Topografia', localizacao: 'Localização', drenagem: 'Drenagem', geral: 'Geral' };
 // onde estão os erros no corpo: os grupos dos músculos errados ou, sem músculo errado, as regiões dos ossos errados
 async function errosNoCorpo(items) {
@@ -204,9 +207,10 @@ async function review(v, q) {
   };
   v.innerHTML = `<div class="cheio res"><div class="res-a ${onde ? 'com' : ''}"><section><a class="volta" href="#simulados">Simulados</a>${placar(q.ok, q.n)}<p class="mut">${esc(q.title)}, ${new Date(q.t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}, ${Math.max(1, Math.round(q.dur / 60))} min${branco ? `, ${branco} em branco` : ''}</p>
   ${regua(q.items.map((it, j) => ({ ok: it.ok, vazio: !it.ok && texto && vazio(j) })))}
-  <div class="row">${q.qs && erradas.length ? `<button class="btn p lg" id="err">Refazer ${erradas.length === 1 ? 'a errada' : `as ${erradas.length} erradas`}</button>` : ''}${q.cfg ? `<button class="btn ${q.qs && erradas.length ? 'g' : 'p lg'}" id="redo">Fazer outro igual</button>` : ''}<button class="btn g" id="ai" data-ai>Explicar meus erros</button></div>
+  <div class="row">${q.qs && erradas.length ? `<button class="btn p lg" id="err">Refazer ${erradas.length === 1 ? 'a errada' : `as ${erradas.length} erradas`}</button>` : ''}${q.cfg ? `<button class="btn ${q.qs && erradas.length ? 'g' : 'p lg'}" id="redo">Fazer outro igual</button>` : ''}<button class="btn g" id="ai" data-ai>Explicar meus erros</button></div><div id="rvi"></div>
   ${T.length > 1 ? `<div class="temas-r">${T.map(([k, [a, b]]) => `<div class="lin"><b>${esc(TN[k] || k.replace(/^./, x => x.toUpperCase()))}</b><span class="num">${a} de ${b}</span></div>`).join('')}</div>` : ''}</section>${onde ? '<div class="pain"></div>' : ''}</div>
   ${!texto ? '<p class="mut res-b">As questões ficam guardadas só nos 12 simulados mais recentes.</p>' : `<div class="res-b">${erradas.length ? `<h2>${erradas.length === 1 ? 'A errada' : 'Erradas'}</h2><div class="erros">${erradas.map(errada).join('')}</div>` : ''}${certas.length ? `<h2>Certas</h2><div class="certas">${certas.map(j => { const it = q.items[j], x = q.qs && q.qs[j]; return `<details data-q="${j}" ${x ? 'data-in' : ''}><summary><span class="n num">${j + 1}</span><span>${esc(x && x.img ? it.cor : x ? x.q : it.q || '')}</span></summary>${x ? '' : `<p class="cta lo">${esc(it.cor || '')}</p>`}</details>`; }).join('')}</div>` : ''}</div>`}</div>`;
+  const mostraRevi = () => { if (v.isConnected && REVI && REVI.id === q.id) avisoRevi($('#rvi', v), REVI); }; mostraRevi(); addEventListener('corpus-revi', mostraRevi, { once: true });
   const acha = j => $(`.res-b [data-q="${j}"]`, v);
   $$('.erros [data-q]', v).forEach(a => { const x = q.qs && q.qs[+a.dataset.q]; if (x && x.img) foto(a, x); });
   // a questão inteira só é montada quando o estudante abre

@@ -3,13 +3,13 @@ import { $, $$, esc, ic, load, norm, shuffle, toast, modal, uid, abas, fatias, r
 import { S, save, log, master, setLast } from '../store.js';
 import { frase } from '../frase.js';
 import { layout, pinHTML, movePin, margem } from '../pins.js';
-import { buildBank, decks } from '../srs.js';
+import { buildBank, decks, erraNaProva } from '../srs.js';
 import { FOTOS, linha, hojeEm, pendentes } from './flashcards.js';
 import { seletor } from '../palco.js';
 import { judge, indice, aquece } from '../answer.js';
 import { parecidos, explica } from '../quizgen.js';
 import { andamento, relogio, mmss } from '../andamento.js';
-import { regua, placar } from '../qview.js';
+import { regua, placar, avisoRevi } from '../qview.js';
 
 let LAB = null, EXTRA = [], MESA = { wh: {}, capa: {}, rec: {} }; // medidas e capas de data/mesa.json (oficina/mesa.py)
 const SYS = { cardiovascular: 'Cardiovascular', respiratorio: 'Respiratório', nervoso: 'Nervoso', esqueletico: 'Esquelético', digestorio: 'Digestório', urinario: 'Urinário', 'genital-masc': 'Genital masculino', 'genital-fem': 'Genital feminino', outro: 'Outros sistemas' };
@@ -344,6 +344,7 @@ function stations(v, items, secs, title, g) {
     const tm = $('#tm', v); if (tm) { const t = mmss(left); if (tm.textContent !== t) tm.textContent = t; tm.classList.toggle('low', left <= 10); } if (left <= 0) go();
   });
   addEventListener('pagehide', guarda); document.addEventListener('visibilitychange', guarda);
+  setTimeout(() => buildBank().catch(() => { }), 1500); // no fim, os erros viram revisão: o banco já estará pronto
   const limpa = () => { guarda(); acabou = true; pausa(); removeEventListener('pagehide', guarda); document.removeEventListener('visibilitychange', guarda); const j = jan; jan = null; j && j.close(); S2 && S2.destroy(); vv?.removeEventListener('resize', teclado); vv?.removeEventListener('scroll', teclado); document.body.classList.remove('sess'); fimEst = null; };
   // teclado do celular aberto: a estação encolhe para a parte visível, com a foto em cima e o campo logo acima das teclas
   const vv = window.visualViewport, teclado = () => {
@@ -373,11 +374,12 @@ function stations(v, items, secs, title, g) {
   const finish = () => {
     if (acabou) return; limpa(); if (salva) { PROVA.apaga(); history.replaceState(null, '', '#laboratorio-prova'); if (S.st.last && S.st.last.route === 'laboratorio-agora') S.st.last.route = 'laboratorio-prova'; }
     const run = { t: Date.now(), title, n: res.length, ok: 0, score: 0, dur: Math.round(dur) }; const soma = () => { run.ok = res.filter(r => r.ok).length; run.score = res.length ? Math.round(100 * run.ok / res.length) : 0; };
-    soma(); if (res.length) S.st.labRuns.unshift(run); S.st.labRuns.length = Math.min(S.st.labRuns.length, 60); save(); scrollTo(0, 0);
+    soma(); if (res.length) S.st.labRuns.unshift(run); S.st.labRuns.length = Math.min(S.st.labRuns.length, 60); save(); scrollTo(0, 0); let rv = null;
+    const idc = r => `${r.p.src2 === 'pratica' ? 'prc' : 'lab'}:${r.p.id}:${r.i}`; erraNaProva(res.filter(r => !r.ok).map(idc)).then(x => { rv = x; avisoRevi($('#rvi', v), rv); }).catch(() => { });
     const pinta = () => {
       const ok = run.ok, er = res.length - ok, L = res.map((r, j) => [r, j]);
       v.innerHTML = `<div class="cheio res"><div class="res-a"><section><a class="volta" href="#laboratorio">Prova prática</a>${res.length ? placar(ok, res.length) : '<h1>Prova encerrada</h1>'}<p class="mut">${res.length ? `${title}, ${Math.max(1, Math.round(dur / 60))} min` : 'Nenhuma estação respondida.'}</p>${res.length ? regua(res.map(r => ({ ok: r.ok, vazio: !r.ok && !r.val }))) : ''}
-      <div class="row">${er ? `<button class="btn p lg" id="rfz">Refazer ${er === 1 ? 'a errada' : `as ${er} erradas`}</button>` : ''}<a class="btn ${er ? 'g' : 'p lg'}" href="#laboratorio${er ? '' : '-prova'}">${er ? 'Voltar às peças' : 'Montar prova'}</a></div></section></div>
+      <div class="row">${er ? `<button class="btn p lg" id="rfz">Refazer ${er === 1 ? 'a errada' : `as ${er} erradas`}</button>` : ''}<a class="btn ${er ? 'g' : 'p lg'}" href="#laboratorio${er ? '' : '-prova'}">${er ? 'Voltar às peças' : 'Montar prova'}</a></div><div id="rvi"></div></section></div>
       ${res.length ? `<div class="res-b">${er ? `<h2>${er === 1 ? 'A errada' : 'Erradas'}</h2><div class="erros">${L.filter(([r]) => !r.ok).map(([r, j]) => { const m = r.p.m[r.i], nt = note(r.p, m.n) || hint(m.n); return `<article data-q="${j}" tabindex="-1"><span class="n num">${j + 1}</span><div>${r.val ? `<p class="sua"><span class="sr">Você escreveu: </span><s>${esc(r.val)}</s></p>` : '<p class="sua">Sem resposta</p>'}<p class="cta ${m.n.length > 44 ? 'lo' : ''}"><span class="sr">Resposta certa: </span>${esc(m.n)}</p>${nt ? `<p class="pq-t">${esc(nt)}</p>` : ''}${r.val ? `<button class="btn g s" data-v="${j}">Contar como certa</button>` : ''}</div><a class="rec" href="#laboratorio-${esc(r.p.id)}" aria-label="Abrir a peça" data-bg="${esc(r.p.img)}" style="background-position:${m.x}% ${m.y}%"><i style="left:${m.x}%;top:${m.y}%"></i></a></article>`; }).join('')}</div>` : ''}
       ${ok ? `<h2>Certas</h2><div class="certas">${L.filter(([r]) => r.ok).map(([r, j]) => `<a class="lin" data-q="${j}" href="#laboratorio-${esc(r.p.id)}"><span class="n num">${j + 1}</span><b>${esc(r.p.m[r.i].n)}</b>${r.nota ? `<span>${esc(r.nota)}</span>` : ''}</a>`).join('')}</div>` : ''}</div>` : ''}</div>`;
       $$('.regua [data-r]', v).forEach(b => b.onclick = () => { const d = $(`.res-b [data-q="${b.dataset.r}"]`, v); d.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); d.focus({ preventScroll: true }); });
@@ -385,7 +387,7 @@ function stations(v, items, secs, title, g) {
       const io = new IntersectionObserver(E => E.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); e.target.style.backgroundImage = `url("${e.target.dataset.bg}")`; }), { rootMargin: '600px 0px' }); $$('.rec', v).forEach(e => io.observe(e));
       const rf = $('#rfz', v); if (rf) rf.onclick = () => stations(v, shuffle(res.filter(r => !r.ok).map(({ p, i }) => ({ p, i }))), 0, 'Revisão');
       // o corretor não conhece todos os sinônimos: o estudante pode validar a própria resposta
-      $$('[data-v]', v).forEach(b => b.onclick = () => { const r = res[+b.dataset.v], m = r.p.m[r.i]; r.ok = true; r.nota = ''; soma(); master(norm(m.n), true, { name: m.n, sys: r.p.sys, reg: 'gu', src: 'lab' }); const l = S.st.log.find(l => l.k === 'lab' && l.name === m.n); if (l) l.ok = true; save(); pinta(); });
+      $$('[data-v]', v).forEach(b => b.onclick = () => { const r = res[+b.dataset.v], m = r.p.m[r.i]; r.ok = true; r.nota = ''; soma(); master(norm(m.n), true, { name: m.n, sys: r.p.sys, reg: 'gu', src: 'lab' }); const l = S.st.log.find(l => l.k === 'lab' && l.name === m.n); if (l) l.ok = true; save(); const id = idc(r); if (rv && rv.ids.includes(id)) { rv.tira([id]); rv.ids = rv.ids.filter(x => x !== id); } pinta(); }); avisoRevi($('#rvi', v), rv);
     };
     pinta();
   };

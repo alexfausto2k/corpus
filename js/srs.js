@@ -243,7 +243,7 @@ export function answer(card, g) {
 export function fmtIvl(ms) { if (ms < 3600e3) return `${Math.max(1, Math.round(ms / 60e3))} min`; if (ms < DAY) return `${Math.round(ms / 3600e3)} h`; const d = Math.round(ms / DAY), m = Math.round(d / 30); return d === 1 ? '1 dia' : d < 31 ? `${d} dias` : m === 1 ? '1 mês' : `${m} meses`; }
 
 // Fila do dia: revisões vencidas (as mais atrasadas primeiro) com os novos distribuídos entre elas, até o limite diário.
-export function queue(cards, { cram = 0 } = {}) {
+export function queue(cards, { cram = 0, min = 0 } = {}) {
   const now = Date.now(), hoje = dia(now), st = S.st.srs;
   const due = cards.filter(c => isDue(st[c.id], now)).map(c => [dia(st[c.id].d), hsh(c.id + hoje), c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
   // novos: primeiro os dos assuntos que o estudante já começou, do mais recente para o mais antigo
@@ -251,7 +251,32 @@ export function queue(cards, { cram = 0 } = {}) {
   const v = c => visto.get(c.reg + c.grp) || 0, n = cram || Math.max(0, S.st.settings.newPerDay - newToday());
   const fresh = n ? cards.filter(c => !st[c.id]).map((c, i) => [v(c), i, c]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, n).map(x => x[2]) : [];
   const pos = l => l.map((c, i) => [(i + .5) / l.length, c]);
-  return [...pos(due), ...pos(fresh)].sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const f = [...pos(due), ...pos(fresh)].sort((a, b) => a[0] - b[0]).map(x => x[1]); if (!min) return f;
+  let t = 0; return f.filter(c => (t += st[c.id] ? 11 : 25) <= min * 60); // sessão curta: as mais atrasadas que cabem no tempo, na mesma conta do Início
+}
+
+// ---------- erro de prova vira revisão ----------
+// o cartão que cobra a mesma coisa que a questão gerada ('' quando não há, como nas questões clínicas escritas)
+const NOCARD = { nv: 'n', a: 'a', o: 'o', i: 'i' };
+export function cartoesDe(q, a) {
+  const id = q.id || '', p = id.split(':'), r = p.slice(2).join(':');
+  if (p[0] !== 'g') return /^gt/.test(id) ? ['gt:' + id] : [];
+  if (p[1] === 'as') return p[2].split('.').filter((_, k) => a && a[k] !== q.pares[k][1]).map(m => `m:${m}:n`);
+  return { m: [`m:${p[2]}:${NOCARD[p[3]]}`], vf: [`m:${p[2]}:n`], l: [`l:${r}`], e: [`n:${r}:e`], f: [`n:${r}:f`], nc: [`nc:${r}:f`], img: [`lab:${r}`], prc: [r], vi: [id.slice(2)], vvf: [`vi:${r}:irr`], tp: [id.slice(2)] }[p[1]] || [];
+}
+// põe os cartões na revisão de hoje, como quem errou a revisão; devolve os que entraram e como voltar atrás
+export async function erraNaProva(ids, max = 30) {
+  const tem = new Set((await buildBank()).map(c => c.id)), L = [...new Set(ids)].filter(i => tem.has(i)).slice(0, max), antes = new Map(), now = Date.now();
+  for (const id of L) { const s = S.st.srs[id]; antes.set(id, s && { ...s }); S.st.srs[id] = { ...next(s, 0, id), d: now, last: now }; }
+  if (L.length) save();
+  const tira = (Q = L) => { for (const id of Q) { const s = S.st.srs[id], a = antes.get(id); if (!s || s.last !== now) continue; if (a) S.st.srs[id] = a; else delete S.st.srs[id]; S.st.desfeito = [{ i: id, t: now, s: a || null, k: '', n: 0, m: null, l: 0 }, ...(S.st.desfeito || [])].slice(0, 100); } save(); };
+  return { ids: L, tira };
+}
+// repetir os erros no fim da sessão: mesma forma de sessao(), mas não muda a agenda; o errado volta para o fim da fila
+export function treino(cards) {
+  let fila = [...cards], n = 0; const certos = new Set();
+  return { treino: true, get atual() { return fila[0] || null; }, get resta() { return fila.length; }, get passos() { return fila.length; }, get andou() { return certos.size; }, get feitos() { return 0; }, get hist() { return []; }, certos, espia: () => fila[1] || null, desfaz: () => false,
+    pula() { fila.push(fila.shift()); if (++n > cards.length) fila = []; }, nota(g) { const c = fila.shift(); if (g) certos.add(c.id); else fila.push(c); } };
 }
 
 // Sessão: decide o próximo cartão. O que está em aprendizagem volta quando chega a hora (ou no fim, se só faltar ele);
@@ -273,6 +298,8 @@ export function sessao(cards, op) {
   const anda = () => { atual = proximo(); if (atual) vistos.push(atual.k); };
   anda();
   return {
+    // respostas que ainda faltam: o cartão novo pede duas, então a barra anda a cada nota mesmo quando a conta de cartões não muda
+    get passos() { const p = c => { const s = S.st.srs[c.id]; return !s || (s.s === 'learn' && !s.st) ? 2 : 1; }; return [...fila, ...volta.map(x => x.c), ...(atual ? [atual] : [])].reduce((t, c) => t + p(c), 0); }, get andou() { return hist.length; },
     get atual() { return atual; }, get resta() { return fila.length + volta.length + (atual ? 1 : 0); }, get feitos() { return hist.length; }, get hist() { return hist; },
     espia: () => atual && proximo(false), pula: anda, // imagem que não abriu: fica para depois, sem nota
     nota(g) {
