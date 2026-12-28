@@ -1,0 +1,38 @@
+// Estribo: mini esqueleto do Corpus. bicho(pose) devolve o SVG (240 x 300)
+const B='#fbf5ea',S='#e3d6c1',O='#33291f',C='#e4724c',C2='#c9552f';
+const osso=(d,w=11)=>`<path d="${d}" fill="none" stroke="${O}" stroke-width="${w+7}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const ossoF=(d,w=11)=>`<path d="${d}" fill="none" stroke="${B}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const no=(x,y,r=7.5)=>[`<circle cx="${x}" cy="${y}" r="${r+3.5}" fill="${O}"/>`,`<circle cx="${x}" cy="${y}" r="${r}" fill="${B}"/>`];
+// membro: ombro → cotovelo → mão, com a mão em três dedinhos
+function membro(a,b,c,mao){const L=[`M${a}L${b}`,`M${b}L${c}`],J=[no(...b),no(...c,mao?8.5:7)];return L.map(d=>osso(d,9)).join('')+J.map(j=>j[0]).join('')+(mao?dedos(b,c,0):'')+L.map(d=>ossoF(d,9)).join('')+J.map(j=>j[1]).join('')+(mao?dedos(b,c,1):'')}
+function dedos(b,c,f){const t=Math.atan2(c[1]-b[1],c[0]-b[0]);return[-.75,0,.75].map(k=>{const x=c[0]+Math.cos(t+k)*17,y=c[1]+Math.sin(t+k)*17,d=`M${c}L${x.toFixed(1)} ${y.toFixed(1)}`;return f?ossoF(d,6):osso(d,6)}).join('')}
+function pe(j,p,s){const d=`M${j}L${p}`,q=`M${p[0]-3*s} ${p[1]+5}h${19*s}`;return osso(d,9)+osso(q,11)+ossoF(d,9)+ossoF(q,11)+no(...j,6.5).join('')}
+const coracao=(l,x=120,y=203,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})">${l>.6?`<circle r="30" fill="${C}" opacity=".16"/><circle r="21" fill="${C}" opacity=".2"/>`:''}<path d="M0 13C-9 6-14 1-14-6c0-5 3.500-8 7.500-8C-3.500-14-1-12 0-9.500 1-12 3.500-14 6.500-14c4 0 7.500 3 7.500 8C14 1 9 6 0 13Z" fill="${l>.6?C:l>.2?'#d9a893':'#cfc4b2'}" stroke="${O}" stroke-width="3.500" stroke-linejoin="round"/>${l>.6?'<path d="M-8-7.500c.5-2 1.800-2.800 3.200-2.800" stroke="#ffd9cb" stroke-width="2.600" fill="none" stroke-linecap="round"/>':''}</g>`;
+const olho={
+ normal:(x,s)=>`<ellipse cx="${x}" cy="101" rx="17" ry="20" fill="${O}"/><circle cx="${x-4}" cy="93" r="6" fill="#fff"/><circle cx="${x+5}" cy="107" r="2.800" fill="#fff" opacity=".85"/>`,
+ feliz:(x)=>`<path d="M${x-15} 106q15-24 30 0" stroke="${O}" stroke-width="8" fill="none" stroke-linecap="round"/>`,
+ dorme:(x)=>`<path d="M${x-15} 100q15 14 30 0" stroke="${O}" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+ baixo:(x)=>`<ellipse cx="${x}" cy="102" rx="17" ry="19" fill="${O}"/><circle cx="${x+2}" cy="111" r="5.500" fill="#fff"/>`,
+ aflito:(x,s)=>`<ellipse cx="${x}" cy="103" rx="16" ry="19" fill="${O}"/><circle cx="${x-3}" cy="96" r="7" fill="#fff"/><circle cx="${x+5}" cy="110" r="3.500" fill="#fff"/><path d="M${x-13*s} 74l${24*s} -7" stroke="${O}" stroke-width="5" stroke-linecap="round"/>`,
+ x:(x)=>`<path d="M${x-10} 92l20 20M${x+10} 92l-20 20" stroke="${O}" stroke-width="7" stroke-linecap="round"/>`};
+const boca={sorri:`<path d="M100 137q20 15 40 0" stroke="${O}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 139.500v6M120 142v6.500M130 139.500v6" stroke="${O}" stroke-width="3.500" stroke-linecap="round"/>`,
+ aberta:`<path d="M99 134h42c0 14-8 22-21 22s-21-8-21-22Z" fill="${O}"/><path d="M106 136h28v5h-28z" fill="${B}"/><path d="M111 150c3-4 15-4 18 0-3 5-15 5-18 0Z" fill="${C}"/>`,
+ o:`<ellipse cx="120" cy="143" rx="6.500" ry="7.500" fill="${O}"/>`,torta:`<path d="M104 145q8-9 16 0t16 0" stroke="${O}" stroke-width="5" fill="none" stroke-linecap="round"/>`,reta:`<path d="M106 141h28" stroke="${O}" stroke-width="5" stroke-linecap="round"/><path d="M114 141v5M126 141v5" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`};
+const cabeca=(e,b,rot=0,dy=0)=>`<g transform="translate(0 ${dy}) rotate(${rot} 120 150)">
+ <path d="M120 20c-45 0-78 30-78 71 0 22 9 38 25 48 5 3 7 7 7 12v6c0 7 5 12 12 12h68c7 0 12-5 12-12v-6c0-5 2-9 7-12 16-10 25-26 25-48 0-41-33-71-78-71Z" fill="${B}" stroke="${O}" stroke-width="5.500" stroke-linejoin="round"/>
+ <path d="M66 37C50 49 44.500 68 44.800 91c0 21 8.500 36 24 45.500 5.500 3.500 8 8 8 14v6.500c0 5 3.500 9.200 9 9.200h16c-10-3-14-9-15-19-1-8-4-13-10-18C62 117 54 99 54 79c0-17 4-31 12-42Z" fill="${S}"/>
+ <path d="M139 34c13 3 24 9 31 18" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/>
+ ${olho[e](88,1)}${olho[e](152,-1)}<path d="M120 116c-3 0-7 6-7 9s4 3.500 7 1c3 2.500 7 2 7-1s-4-9-7-9Z" fill="${O}"/>
+ <ellipse cx="65" cy="124" rx="9" ry="5.500" fill="${C}" opacity=".45"/><ellipse cx="175" cy="124" rx="9" ry="5.500" fill="${C}" opacity=".45"/>${boca[b]}</g>`;
+const costelas=(l)=>{const R=['M120 180c-16-4-31 0-34 10','M120 196c-17-3-34 1-36 13','M120 212c-14-2-27 2-29 12'],M=R.map(d=>d+' '+d),esp=d=>`<g transform="matrix(-1 0 0 1 240 0)">`+d+'</g>';
+ return osso('M120 172V244',12)+R.map(d=>osso(d,8)).join('')+esp(R.map(d=>osso(d,8)).join(''))+osso('M102 246q18 14 36 0',13)+ossoF('M120 172V244',12)+R.map(d=>ossoF(d,8)).join('')+esp(R.map(d=>ossoF(d,8)).join(''))+ossoF('M102 246q18 14 36 0',13)+coracao(l)};
+const livro=`<g><path d="M66 222l54 12 54-12v44l-54 13-54-13Z" fill="${C}" stroke="${O}" stroke-width="5" stroke-linejoin="round"/><path d="M73 217c18-3 36 0 47 9 11-9 29-12 47-9v38c-18-3-36 0-47 9-11-9-29-12-47-9Z" fill="#fffefb" stroke="${O}" stroke-width="4.500" stroke-linejoin="round"/><path d="M120 226v38M83 228c9-1 18 0 27 4M83 239c9-1 18 0 27 4M130 232c9-4 18-5 27-4M130 243c9-4 18-5 27-4" stroke="${O}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".75"/></g>`;
+const P={
+ oi:()=>pe([110,256],[106,280],-1)+pe([130,256],[134,280],1)+membro([90,186],[64,206],[72,232],1)+membro([150,186],[184,190],[202,156],1)+costelas(1)+cabeca('normal','sorri',-4),
+ festa:()=>`<g>${[[26,60,20],[214,52,-15],[12,130,40],[230,128,10],[40,20,0],[196,14,30]].map(([x,y,r],i)=>`<rect x="${x}" y="${y}" width="${i%2?9:13}" height="7" rx="2.500" fill="${i%3?C:'#d8b98a'}" transform="rotate(${r} ${x} ${y})"/>`).join('')}</g><ellipse cx="120" cy="294" rx="40" ry="4.500" fill="${O}" opacity=".14"/>`+`<g transform="translate(0 -8)">`+pe([108,254],[88,268],-1)+pe([132,254],[152,268],1)+membro([90,186],[52,176],[34,146],1)+membro([150,186],[188,176],[206,146],1)+costelas(1)+cabeca('feliz','aberta',3)+'</g>',
+ le:()=>pe([110,256],[92,282],-1)+pe([130,256],[148,282],1)+costelas(1)+livro+membro([90,190],[58,214],[72,246],0)+membro([150,190],[182,214],[168,246],0)+cabeca('baixo','sorri',0,6),
+ dorme:()=>`<g fill="none" stroke="#a08c6c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M196 34h14l-14 16h14" /><path d="M214 6h10l-10 12h10" stroke-width="4"/></g>`+pe([110,256],[94,282],-1)+pe([130,256],[146,282],1)+membro([90,190],[72,216],[100,232],0)+membro([150,190],[168,216],[140,232],0)+costelas(.4)+cabeca('dorme','reta',9,5),
+ aflito:()=>pe([112,256],[112,280],-1)+pe([128,256],[128,280],1)+membro([90,186],[62,200],[82,168],1)+membro([150,186],[178,200],[158,168],1)+costelas(.4)+cabeca('aflito','torta',0,-6)+`<path d="M207 44c7 9 9 14 9 18a8.500 8.500 0 0 1-17 0c0-4 2-9 8-18Z" fill="#a9c4d4" stroke="${O}" stroke-width="4"/>`,
+ desmonta:()=>`<ellipse cx="120" cy="286" rx="92" ry="9" fill="${O}" opacity=".12"/>`+osso('M46 268L104 278',10)+osso('M196 262L132 280',10)+osso('M62 282h40',9)+ossoF('M46 268L104 278',10)+ossoF('M196 262L132 280',10)+ossoF('M62 282h40',9)+no(46,268).join('')+no(196,262).join('')+[0,1,2].map(i=>osso(`M${146+i*16} 280q9-15 20 0`,6)+ossoF(`M${146+i*16} 280q9-15 20 0`,6)).join('')+`<g transform="translate(-6 98)">${cabeca('normal','reta',-13)}</g>`+coracao(0,204,238,.9)};
+const bicho=(p,w=240)=>`<svg viewBox="0 0 240 300" width="${w}" height="${w*1.25}" role="img" aria-label="Estribo, o mini esqueleto">${P[p]()}</svg>`;
+if(typeof module!=='undefined')module.exports={bicho,coracao,P,cabeca};
