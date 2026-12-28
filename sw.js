@@ -731,7 +731,7 @@ const F = {
 "js/answer.js":["48a4314896",0,25],
 "js/busca.js":["35040cf64b",0,13],
 "js/cloud.js":["1717a2d4e3",0,3],
-"js/core.js":["c9a2230b03",0,22],
+"js/core.js":["5089726748",0,24],
 "js/corpo.js":["c6c0bc70f9",0,6],
 "js/firebase-config.js":["3a05c6f678",0,1],
 "js/frase.js":["5eedce771e",0,2],
