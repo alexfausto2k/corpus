@@ -6,7 +6,7 @@ import { S, initLocal, connect, on } from './store.js';
 import { buildBank, separa } from './srs.js';
 import { preparaLogin } from './cloud.js';
 
-const NAV = [['inicio', 'Início', 'home'], ['teoria', 'Teoria', 'book'], ['praticar', 'Praticar', 'cards'], ['atlas', 'Atlas', 'cube'], ['progresso', 'Progresso', 'chart']];
+const NAV = [['inicio', 'Início', 'home'], ['teoria', 'Teoria', 'book'], ['praticar', 'Praticar', 'cards'], ['atlas', 'Atlas', 'cranio'], ['progresso', 'Progresso', 'chart']];
 const PRATICA = ['flashcards', 'laboratorio', 'cadaver', 'simulados'];
 const TIT = { inicio: 'Início', teoria: 'Teoria', flashcards: 'Flashcards', laboratorio: 'Prova prática', cadaver: 'Cadáver', simulados: 'Simulados', atlas: 'Atlas', progresso: 'Progresso', biblioteca: 'Biblioteca', configuracoes: 'Configurações' };
 const VIEWS = {
@@ -21,9 +21,52 @@ aplicarTema();
 const app = $('#app');
 // o assistente de IA só funciona dentro do Claude: fora dele os botões somem
 document.documentElement.classList.toggle('noai', !window.claude);
+// Segurar e arrastar na barra de baixo: a cápsula cresce, estica conforme o dedo se afasta e a aba sob ele acende.
+// A tela só troca ao soltar. Soltar bem acima da barra, ou o sistema tomar o gesto, desiste e volta para a aba de antes.
+// Quem anima é o CSS (só transform e opacity): aqui só entra o destino, então não há trabalho por quadro.
+let arrasta = null;
+function arrastaAbas(C) {
+  const N = C.parentElement, A = $$('a', C); let espera = 0, come = -1e9;
+  const pos = e => (e.clientX - N.getBoundingClientRect().left - C.offsetLeft) / C.offsetWidth; // 0 a 1, sem contar o quanto a cápsula cresceu
+  const perto = x => Math.max(0, Math.min(A.length - 1, Math.floor(x * A.length)));
+  const acende = i => {
+    const g = arrasta, d = Math.min(1, Math.abs(g.x - g.x0) * 1.2); C.style.transform = `scale(${(1.036 + .026 * d).toFixed(4)},${(1.044 - .026 * d).toFixed(4)})`;
+    if (g.i === i) return; if (g.i >= 0 && i >= 0) navigator.vibrate?.(6); g.i = i; A.forEach((a, j) => a.classList.toggle('sob', j === i)); if (i >= 0) baixa(VIEWS[A[i].hash.slice(1)] ? A[i].hash.slice(1) : 'inicio').catch(() => { });
+  };
+  const pega = () => {
+    const g = arrasta; if (!g || g.pego) return; clearTimeout(espera); g.pego = true; try { C.setPointerCapture(g.id); } catch { }
+    C.classList.add('pega'); acende(perto(g.x));
+  };
+  const larga = vai => {
+    const g = arrasta; if (!g) return; clearTimeout(espera); arrasta = null; if (!g.pego) return;
+    come = performance.now(); C.classList.remove('pega'); C.style.transform = ''; A.forEach(a => a.classList.remove('sob'));
+    const a = vai && !g.fora && C.offsetWidth ? A[g.i] : null; if (!a) return;
+    A.forEach(b => b.classList.toggle('on', b === a)); if (location.hash !== a.hash) location.hash = a.hash;
+  };
+  const desce = e => {
+    come = -1e9; if (arrasta) return larga(false); if (!e.isPrimary || e.button || e.ctrlKey || e.metaKey) return; const x = pos(e);
+    arrasta = { id: e.pointerId, x, x0: x, px: e.clientX, i: -1, i0: A.findIndex(a => a.classList.contains('on')) }; espera = setTimeout(pega, 150);
+  };
+  C.addEventListener('pointerdown', desce);
+  C.addEventListener('pointermove', e => {
+    const g = arrasta; if (!g || e.pointerId !== g.id) return; if (!C.offsetWidth) return larga(false); g.x = pos(e); if (Math.abs(e.clientX - g.px) > 8) pega(); if (!g.pego) return;
+    g.fora = N.getBoundingClientRect().top - e.clientY > 90; acende(g.fora ? g.i0 : perto(g.x));
+  });
+  addEventListener('pointerup', e => { if (arrasta && e.pointerId === arrasta.id) larga(true); });
+  for (const t of ['pointercancel', 'lostpointercapture']) C.addEventListener(t, e => { if (arrasta && e.pointerId === arrasta.id && (t === 'pointercancel' || (arrasta.pego && e.target === C))) larga(false); }); // a captura do link, que passa para a cápsula, também avisa aqui
+  // durante a troca de tela a barra é uma foto e não recebe o toque: corta a animação e atende
+  addEventListener('pointerdown', e => {
+    if (!emCurso || !C.offsetWidth || C.contains(e.target)) return; const b = C.getBoundingClientRect();
+    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) return; emCurso.skipTransition(); desce(e); pega();
+  }, true);
+  addEventListener('touchstart', e => { if (arrasta && arrasta.pego && !C.contains(e.target)) e.preventDefault(); }, { passive: false });
+  C.addEventListener('click', e => { if (e.detail && performance.now() - come < 400) { e.preventDefault(); e.stopPropagation(); } }, true); // o toque que vem depois de soltar não vale outra vez
+  C.addEventListener('contextmenu', e => { if (arrasta || performance.now() - come < 400) e.preventDefault(); }); C.addEventListener('dragstart', e => e.preventDefault());
+  addEventListener('blur', () => larga(false)); document.addEventListener('visibilitychange', () => document.hidden && larga(false)); addEventListener('resize', () => larga(false));
+}
 // pílula atrás da aba ativa: desliza até a nova posição
 function pilula(anda) {
-  for (const nav of [$('#nav'), $('#mnav')]) {
+  for (const nav of [$('#nav')]) {
     const p = nav.querySelector('.pil'), a = nav.querySelector('a.on'); if (!p) continue; if (!a || !a.offsetWidth) { p.style.opacity = a ? p.style.opacity : 0; continue; }
     const novo = !p.dataset.ok; if (!anda || novo) p.style.transition = 'none'; p.style.width = a.offsetWidth + 'px'; p.style.height = a.offsetHeight + 'px'; p.style.transform = `translate(${a.offsetLeft}px,${a.offsetTop}px)`; p.style.opacity = 1; p.dataset.ok = 1; if (!anda || novo) { p.offsetWidth; p.style.transition = ''; }
   }
@@ -33,8 +76,8 @@ function paintNav() {
   const N = $('#nav'), B = $('#mnav');
   if (!N.children.length) {
     N.innerHTML = '<i class="pil"></i>' + NAV.map(([id, n]) => `<a href="#${id === 'praticar' ? 'flashcards' : id}" data-n="${id}">${n}</a>`).join('');
-    B.innerHTML = '<i class="pil"></i>' + NAV.map(([id, n, i]) => `<a href="#${id === 'praticar' ? 'flashcards' : id}" data-n="${id}"><span class="ics">${ic(i)}${ic(i + '-c')}</span>${n}</a>`).join('');
-    new ResizeObserver(() => pilula(false)).observe(N); new ResizeObserver(() => pilula(false)).observe(B); document.fonts?.ready.then(() => pilula(false));
+    B.innerHTML = '<div class="cps">' + NAV.map(([id, n, i]) => `<a draggable="false" href="#${id === 'praticar' ? 'flashcards' : id}" data-n="${id}"><span class="ics">${ic(i)}${ic(i + '-c')}</span>${n}</a>`).join('') + '</div>'; arrastaAbas(B.firstChild);
+    new ResizeObserver(() => pilula(false)).observe(N); document.fonts?.ready.then(() => pilula(false));
   }
   for (const a of $$('#nav a,#mnav a')) { const on = a.dataset.n === cur; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }
   pilula(true); letra();
