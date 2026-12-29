@@ -19,7 +19,7 @@ function leCopia(txt) {
   if (!obj(o) || o.v !== 1 || !obj(o.srs)) throw 0;
   for (const k of ['theory', 'mastery', 'days', 'settings', 'goals']) if (o[k] !== undefined && !obj(o[k])) throw 0;
   for (const k of ['log', 'quizzes', 'challenges', 'labRuns']) if (o[k] !== undefined && !Array.isArray(o[k])) throw 0;
-  for (const k of ['srs', 'theory', 'mastery', 'daysDev', 'acid3d', 'acidOff', 'acidRev']) for (const i in o[k] || {}) if (!obj(o[k][i])) delete o[k][i];
+  for (const k of ['srs', 'theory', 'mastery', 'daysDev', 'acid3d', 'acidOff', 'acidRev', 'grifos']) for (const i in o[k] || {}) if (!obj(o[k][i])) delete o[k][i];
   for (const k of ['log', 'quizzes', 'challenges', 'labRuns']) if (o[k]) o[k] = o[k].filter(obj);
   for (const k of ['quizzes', 'challenges', 'labRuns']) for (const x of o[k] || []) for (const n of ['n', 'ok', 'score', 'dur', 'best']) if (x[n] !== undefined) x[n] = +x[n] || 0;
   for (const q of o.quizzes || []) if (!Array.isArray(q.items)) delete q.items;

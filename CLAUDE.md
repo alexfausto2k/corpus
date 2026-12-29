@@ -115,3 +115,7 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
 - Atlas: a peça aberta vai em `history.state.peca` ao sair para Treinar ou Ler no resumo. Prova prática: resultado em `#laboratorio-fim`.
 - Testes novos: `versao.py` (troca de versão com service worker), `termos.py`, `busca.py`, casos `preferencias`, `ofensiva` e `ofensiva_entrar` em `sinc2.py`. Em máquina ocupada, `versoes` pode falhar por tempo: rode o caso sozinho antes de concluir.
 - Pendente: no computador, Voltar durante o Desafio do Atlas sai e perde os pontos (no celular encerra e guarda).
+
+## Grifos e nota por gesto (29/12/2026, no ramo `grifar`, à espera de aprovação)
+- `js/grifo.js`: seleção no resumo → "Grifar" / "Criar cartão" (embaixo da seleção no toque, porque em cima fica o menu do aparelho). `S.st.grifos[id] = {m, s, x, a, t}`; apagado = `{t, off: 1}`; guarda texto e contexto, não posição. Mesclado em `merge.js` por carimbo. O cartão é por lacuna (toca-se nas palavras a esconder) e vai para "Meus cartões", na frente dos novos.
+- Nota por gesto (`gesto()` em `flashcards.js`): só toque, depois da resposta; direita Bom, esquerda Errei; `corpus-gesto` no aparelho conta as vezes em que o cartão se mexe sozinho para ensinar (2). No artifact, `js/grifo.js` precisa de uma vaga: retire `manifest.json`.

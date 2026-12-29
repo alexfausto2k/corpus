@@ -1,4 +1,5 @@
 // Anatomia Teórica: catálogo por sistemas e leitor de módulos.
+import { grifador } from '../grifo.js';
 import { $, $$, esc, ic, load, loadText, toast, modal, SECS as SECS0, sisNome, fatias, fonte } from '../core.js';
 import { S, save, setLast, log } from '../store.js';
 import { fixation, guFixation } from '../quizgen.js';
@@ -263,14 +264,18 @@ async function reader(v, m, M) {
   itens.forEach(x => { if (itens.some(y => y !== x && y[1] === x[1])) x[4] = 1; }); itens.forEach(x => { if (x[4]) x[1] = x[3]; }); // duas seções do mesmo tema (Fígado: …, Fígado: …): o nome inteiro as distingue
   $$('#doc>section', v).forEach(x => { if (x.id !== 's-doc') itens.push([x, x.querySelector('h2').textContent.trim(), false]); });
   const lst = on => itens.map(([, t], i) => `<button data-i="${i}"${i === on ? ' class="on" aria-current="true"' : ''}>${esc(t)}</button>`).join('');
-  toc.innerHTML = `<a class="volta" href="#teoria">${ic('arrowl')}Voltar</a><b>${esc(m.t)}</b><button class="cme" hidden>Ir ao começo</button>${lst()}`;
+  toc.innerHTML = `<a class="volta" href="#teoria">${ic('arrowl')}Voltar</a><b>${esc(m.t)}</b><button class="cme" hidden>Ir ao começo</button>${lst()}<button class="grf" hidden>Grifos <span class="num"></span></button>`;
   const topoDe = i => itens[i][0].getBoundingClientRect().top + scrollY;
   // tabelas, fotos e cortes, na ordem da página
+  // grifos do estudante (js/grifo.js): os do resumo já entram pintados, os das tabelas quando elas chegam
+  const pintaG = () => { const n = gf.quantos(), b = $('.toc .grf', v); if (b) { b.hidden = !n; b.lastElementChild.textContent = n; } };
+  const gf = grifador({ m, sr, doc, secs: () => itens.filter(x => x[0].id !== 's-fix').map(x => [x[0], x[2] ? x[3] : '#' + x[0].id]), mudou: () => pintaG(), vai: k => { solta(); requestAnimationFrame(() => scrollTo({ top: k.getBoundingClientRect().top + scrollY - innerHeight * .35, behavior: sm() })); } });
+  gf.pinta(); pintaG(); $('.toc .grf', v).onclick = () => gf.lista(); const sincG = () => { gf.acerta(); pintaG(); }; addEventListener('corpus-sync', sincG);
   const cheio = (async () => {
     for (const [k, , f] of partes) {
       if (!f) continue; const el = $(`#s-${k}>[data-pt]`, v); if (!el) return; let h; try { h = await f(); } catch (e) { console.warn(e); h = '<p class="mut">Esta parte não carregou. Abra o módulo de novo com internet.</p>'; }
       el.outerHTML = h; const s = $('#s-' + k, v); if (!s) return;
-      $$('table.stack', s).forEach(t => empilha(t, 2)); await Promise.all($$('.cortesApp', s).map(el => import('./cortes.js').then(x => x.mount(el)))).catch(e => console.warn(e));
+      $$('table.stack', s).forEach(t => empilha(t, 2)); await Promise.all($$('.cortesApp', s).map(el => import('./cortes.js').then(x => x.mount(el)))).catch(e => console.warn(e)); if (doc.isConnected) gf.pinta([[s, '#' + s.id]]);
     }
   })();
   const vai = async i => {
@@ -279,7 +284,7 @@ async function reader(v, m, M) {
   };
   toc.onclick = e => { const b = e.target.closest('[data-i]'); if (b) vai(+b.dataset.i); };
   let atual = -1;
-  $('#tocfab', v).onclick = () => { const mm = modal(`<div class="row"><h2 style="flex:1">Seções</h2><button class="btn g" data-close>Fechar</button></div><nav class="tocsheet">${lst(atual)}</nav>`); mm.el.querySelector('.on')?.scrollIntoView({ block: 'center' }); mm.el.querySelector('.tocsheet').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { mm.close(); vai(+b.dataset.i); } }; };
+  $('#tocfab', v).onclick = () => { const mm = modal(`<div class="row"><h2 style="flex:1">Seções</h2><button class="btn g" data-close>Fechar</button></div><nav class="tocsheet">${gf.quantos() ? `<button class="grf">Grifos <span class="num">${gf.quantos()}</span></button>` : ''}${lst(atual)}</nav>`); const bg = mm.el.querySelector('.grf'); if (bg) bg.onclick = () => { mm.close(); gf.lista(); }; mm.el.querySelector('.on')?.scrollIntoView({ block: 'center' }); mm.el.querySelector('.tocsheet').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { mm.close(); vai(+b.dataset.i); } }; };
   const pintaFim = () => { const b = $('#done', v); b.textContent = lido() ? 'Lido' : 'Marcar como lido'; b.disabled = lido(); const q = Math.min(100, (S.st.theory[m.id] || {}).p || 0); $('#anda', v).textContent = q >= 90 ? 'Lido' : q ? q + '% lido' : m.min + ' min'; };
   pintaFim(); $('#done', v).onclick = () => { S.st.theory[m.id] = { p: 100, t: Date.now() }; save(); toast('Módulo marcado como lido'); pintaFim(); };
   $('#askai', v).onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Faça uma revisão objetiva do tema "${m.t}" para a prova de anatomia, destacando o que mais cai.`); };
@@ -375,5 +380,5 @@ async function reader(v, m, M) {
     };
     paint();
   })().catch(e => { console.warn(e); const b = $('#fixq', v); if (b) b.innerHTML = '<p class="mut">As questões não carregaram. Abra o módulo de novo com internet.</p>'; });
-  return () => { if (!foi) { lembra(); guarda(); } foi = true; removeEventListener('popstate', saindo); clearTimeout(tGuarda); cancelAnimationFrame(quadro); clearTimeout(tPeca); clearTimeout(tRola); olha.forEach(o => o.disconnect()); larga.removeEventListener('change', acompanha); cel.removeEventListener('change', acompanha); removeEventListener('scroll', rolou); removeEventListener('resize', vira); pl && pl.solta(); removeEventListener('scroll', rola); removeEventListener('beforeprint', imprime); document.removeEventListener('visibilitychange', escondeu); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) removeEventListener(t, toque); };
+  return () => { gf.fim(); removeEventListener('corpus-sync', sincG); if (!foi) { lembra(); guarda(); } foi = true; removeEventListener('popstate', saindo); clearTimeout(tGuarda); cancelAnimationFrame(quadro); clearTimeout(tPeca); clearTimeout(tRola); olha.forEach(o => o.disconnect()); larga.removeEventListener('change', acompanha); cel.removeEventListener('change', acompanha); removeEventListener('scroll', rolou); removeEventListener('resize', vira); pl && pl.solta(); removeEventListener('scroll', rola); removeEventListener('beforeprint', imprime); document.removeEventListener('visibilitychange', escondeu); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) removeEventListener(t, toque); };
 }

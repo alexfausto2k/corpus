@@ -270,8 +270,31 @@ export async function study(v, d, volta = '#flashcards') {
     if (a.t === 'foto') { const w = $('.iw', b); if (w) { const t = document.createElement('div'); t.innerHTML = foto(c, true); [...w.children].forEach(x => x.tagName !== 'IMG' && x.remove()); w.append(...$('.iw', t).childNodes); if (c.img2) poeImg(b, c.img2, { depois: im => cabe(b, im) }); } }
     $('footer', v).innerHTML = q.treino ? '<div class="notas dois"><button data-g="0">Errei</button><div><button data-g="2" class="sug">Acertei</button></div></div>' : (k => `<div class="notas">${k('Errei', 0)}<div>${k('Difícil', 1)}${k('Bom', 2)}${k('Fácil', 3)}</div></div>`)((n, k) => `<button data-g="${k}" class="${k === sug ? 'sug' : ''}">${n}<span>${fmtIvl(preview(c.id, k))}</span></button>`);
     const nt = $('.notas', v); nt.addEventListener('pointermove', () => nt.classList.add('mv'), { once: true });
-    $$('[data-g]', v).forEach(b => b.onclick = () => grade(+b.dataset.g)); teclado();
+    $$('[data-g]', v).forEach(b => b.onclick = () => grade(+b.dataset.g)); teclado(); gesto(g);
     const t = $('.sess-t', v); if (t.scrollHeight > t.clientHeight + 1) g.classList.add('justo'); // resposta longa: a letra aperta, a pergunta não sai do lugar
+  };
+  // nota por gesto, só no toque e depois da resposta: arrastar para a direita é Bom, para a esquerda é Errei; soltar perto desiste
+  const gesto = g => {
+    if (!matchMedia('(pointer:coarse)').matches) return; const n = document.createElement('div'); n.className = 'gst'; n.setAttribute('aria-hidden', 'true');
+    n.innerHTML = `<div class="bom"><svg viewBox="0 0 24 24"><path d="m5 12.500 4.800 4.800L19 7.500"/></svg>${q.treino ? 'Acertei' : 'Bom'}</div><div class="err"><svg viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg>Errei</div>`; g.before(n);
+    let id = null, x0 = 0, y0 = 0, dx = 0, on = false, vx = 0, ux = 0, ut = 0; const W = () => g.clientWidth || 1, LIM = () => Math.min(110, W() * .28);
+    const poe = d => { dx = d; g.style.transform = d ? `translate3d(${d}px,0,0) rotate(${(d / W() * 5).toFixed(2)}deg)` : ''; n.className = `gst ${d > 0 ? 'd' : d < 0 ? 'e' : ''}${Math.abs(d) >= LIM() ? ' ja' : ''}`; n.style.setProperty('--k', Math.min(1, Math.abs(d) / LIM()).toFixed(3)); };
+    const volta = () => { g.classList.remove('pega'); g.classList.add('solta'); poe(0); setTimeout(() => g.classList.remove('solta', 'vai'), 320); };
+    g.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || !e.isPrimary || !flip || e.clientX < 22 || e.clientX > innerWidth - 22) return; id = e.pointerId; x0 = ux = e.clientX; y0 = e.clientY; ut = e.timeStamp; vx = 0; on = false; });
+    g.addEventListener('pointermove', e => {
+      if (e.pointerId !== id) return; const d = e.clientX - x0, h = e.clientY - y0;
+      if (!on) { if (Math.abs(h) > 12 && Math.abs(h) > Math.abs(d)) { id = null; return; } if (Math.abs(d) < 12 || Math.abs(d) < Math.abs(h) * 1.3) return; on = true; x0 = e.clientX; g.classList.add('pega'); try { g.setPointerCapture(id); } catch { } return; }
+      if (e.timeStamp > ut) { vx = .6 * vx + .4 * (e.clientX - ux) / (e.timeStamp - ut); ux = e.clientX; ut = e.timeStamp; } poe(d);
+    });
+    const fim = e => {
+      if (e.pointerId !== id) return; id = null; if (!on) return; on = false; const vai = e.type === 'pointerup' && (Math.abs(dx) >= LIM() || Math.abs(dx) > 40 && Math.abs(vx) > .55 && vx * dx > 0); if (!vai) return volta();
+      const c = q.atual, nota = dx > 0 ? 2 : 0; try { localStorage.setItem('corpus-gesto', 9); } catch { } g.classList.remove('pega'); g.classList.add('vai'); g.style.transform = `translate3d(${dx > 0 ? 115 : -115}%,0,0) rotate(${dx > 0 ? 7 : -7}deg)`;
+      setTimeout(() => { if (g.isConnected && q.atual === c) grade(nota); if (g.isConnected) volta(); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 200);
+    };
+    g.addEventListener('pointerup', fim); g.addEventListener('pointercancel', fim);
+    g.addEventListener('click', e => { if (Math.abs(dx) > 8) { e.preventDefault(); e.stopPropagation(); } dx = 0; }, true); // o dedo que arrastou por cima de um botão não o aperta
+    // nas primeiras vezes o cartão mostra que anda para os lados
+    let k = 9; try { k = +localStorage.getItem('corpus-gesto') || 0; } catch { } if (k < 2 && !matchMedia('(prefers-reduced-motion:reduce)').matches) setTimeout(() => { if (!g.isConnected || id !== null || on) return; try { localStorage.setItem('corpus-gesto', k + 1); } catch { } n.classList.add('mos', 'd'); g.classList.add('mos'); setTimeout(() => { g.classList.remove('mos'); n.classList.remove('mos'); }, 1300); }, 700);
   };
   const grade = g => {
     if (!flip || performance.now() - tv < 350) return; // o clique duplo em Mostrar resposta não pode virar nota

@@ -256,7 +256,7 @@ export function queue(cards, { cram = 0, min = 0, foco = false } = {}) {
   // novos: primeiro os dos assuntos que o estudante já começou, do mais recente para o mais antigo
   const visto = new Map(); for (const c of cards) { const s = st[c.id], k = c.reg + c.grp; if (s && (s.last || 0) > (visto.get(k) || 0)) visto.set(k, s.last); }
   const v = c => visto.get(c.reg + c.grp) || 0, n = cram || Math.max(0, S.st.settings.newPerDay - newToday());
-  const sf = foco ? sistemasDoFoco(false) : new Set(), doF = c => sf.has(c.sys) ? 1 : 0; // primeiro os do assunto; quando ele acaba, volta a sair de tudo
+  const sf = foco ? sistemasDoFoco(false) : new Set(), doF = c => !foco ? 0 : c.cat === 'cu' ? 2 : sf.has(c.sys) ? 1 : 0; // primeiro os que o estudante escreveu, depois os do assunto; quando ele acaba, volta a sair de tudo
   const fresh = n ? cards.filter(c => !st[c.id]).map((c, i) => [doF(c), v(c), i, c]).sort((a, b) => b[0] - a[0] || b[1] - a[1] || a[2] - b[2]).slice(0, n).map(x => x[3]) : [];
   const pos = l => l.map((c, i) => [(i + .5) / l.length, c]);
   const f = [...pos(due), ...pos(fresh)].sort((a, b) => a[0] - b[0]).map(x => x[1]); if (!min) return f;

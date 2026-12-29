@@ -54,3 +54,7 @@ const EV = {}, comDesf = o => { const s = sorteia(o); for (const i in s.srs) if 
   ok(li(sim(a, st({ epoch: ep, updatedAt: N + 9, acesos: ac(9, 8, 2) }), 'dias devolvidos por versão antiga')) === li({ acesos: ac(1, 2) }), 'apagar tudo: dias que a versão antiga devolve à conta não voltam');
   const cp = Object.fromEntries(Object.keys(ac(9, 8)).map(d => [d, 2])); ok(li(sim(a, st({ epoch: ep, acesos: cp }), 'dias de uma cópia')) === li({ acesos: ac(1, 9, 8) }), 'cópia feita antes de apagar traz os dias de volta');
   const t = N - 9 * D; ok(li(sim(a, st({ epoch: ep, acesos: ac(9), log: [{ t: t + 4 * 36e5, k: 'card', id: 'x' }] }), 'dias no histórico')) === li({ acesos: ac(1, 9) }), 'dia que está no histórico fica'); }
+// ---------- grifos: vale o carimbo mais recente de cada um; tirar num aparelho tira no outro ----------
+{ const g = (x, t) => ({ m: 'a', s: 'S', x, a: '', t }), m = sim(st({ grifos: { p: g('um', N - 9), q: { t: N, off: 1 } } }), st({ updatedAt: N + 5, grifos: { q: g('dois', N - 5), r: g('tres', N) } }), 'grifos');
+  ok(m.grifos.p.x === 'um' && m.grifos.q.off && m.grifos.r.x === 'tres', 'grifos: união, e o que foi tirado não volta'); ok(sim(st({ grifos: { p: g('um', N) } }), st({ updatedAt: N + 5 }), 'versão sem grifos').grifos.p.x === 'um', 'aparelho sem grifos não apaga os do outro');
+  const z = sim(st({ epoch: N - 5 }), st({ grifos: { p: g('um', N - 50), q: g('dois', N) } }), 'grifos e apagar tudo'); ok(!z.grifos.p && z.grifos.q, 'apagar tudo: grifo antigo não volta'); }

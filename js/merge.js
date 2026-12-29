@@ -22,7 +22,7 @@ function depois(st, ep) {
   const o = { ...st, epoch: ep, srs: so(st.srs, 'last'), mastery: so(st.mastery, 'last'), theory: so(st.theory, 't'), log: li(st.log), quizzes: li(st.quizzes), challenges: li(st.challenges), labRuns: li(st.labRuns), custom: { ...c, cards: (c.cards || []).filter(nasceu), decks: (c.decks || []).filter(nasceu) }, last: num(st.last && st.last.t) > ep ? st.last : null };
   if (st.acesos) o.acesos = Object.fromEntries(Object.entries(st.acesos).filter(([y]) => y > d));
   o.daysDev = Object.fromEntries(Object.entries(st.daysDev || {}).map(([k, x]) => [k, Object.fromEntries(Object.entries(x).filter(([y]) => y > d))]).filter(([, x]) => Object.keys(x).length));
-  for (const k of ['acid3d', 'acidOff', 'acidRev']) o[k] = so(st[k], 't');
+  for (const k of ['acid3d', 'acidOff', 'acidRev', 'grifos']) if (st[k] || k !== 'grifos') o[k] = so(st[k], 't');
   return o;
 }
 
@@ -116,8 +116,8 @@ export function merge(local, remote) {
   out.challenges = unionBy(A.challenges, B.challenges, x => x.t + '|' + (x.label || ''));
   out.labRuns = unionBy(A.labRuns, B.labRuns, x => x.t + '|' + (x.label || x.id || ''));
   if (desf) out.desfeito = desf;
-  // marcações do atlas 3D: vale o carimbo mais recente de cada acidente
-  for (const k of ['acid3d', 'acidOff', 'acidRev']) {
+  // marcações do atlas 3D e grifos dos resumos: vale o carimbo mais recente de cada um
+  for (const k of ['acid3d', 'acidOff', 'acidRev', ...(A.grifos || B.grifos ? ['grifos'] : [])]) {
     out[k] = { ...(B[k] || {}) };
     for (const [id, x] of Object.entries(A[k] || {})) { const o = out[k][id], d = o ? num(x.t) - num(o.t) : 1; out[k][id] = d ? (d > 0 ? x : o) : empate(x, o); }
   }
