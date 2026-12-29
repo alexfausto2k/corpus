@@ -29,7 +29,7 @@ const F = {
 "atlas/vitrine/osso-do-quadril.txt":["272dc2a371",1,413],
 "atlas/vitrine/rim.txt":["9d1cae5106",1,128],
 "atlas/vitrine/traqueia.txt":["86840a78bd",1,197],
-"css/app.css":["707f9e0d1d",0,123],
+"css/app.css":["2ed915fd9d",0,123],
 "css/gu_base.css":["bfec610765",0,1],
 "data/acidentes3d.json":["30b7449f66",0,33],
 "data/cadaver.json":["7fc96e64a5",0,350],
