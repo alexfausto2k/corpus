@@ -220,7 +220,7 @@ export async function study(v, d, volta = '#flashcards') {
     const passo = d.guia ? aSeguir(d.guia.id, !!falta.length) : { t: '', b: '' };
     v.innerHTML = `<div class="fse"><div class="fse-f" id="fimf"></div><div class="fse-t"><h1 class="${n && !err.length ? 'pl' : ''}">${tit}</h1><p>${sub}</p>${passo.t}
       ${E.length ? `<div class="ferr">${E.map((g, i) => `<section class="${feito(g) ? 'ok' : ''}"><button data-e="${i}" aria-expanded="false"><b>${esc(g.a)}</b><span>${feito(g) ? ic('check') + '<span class="sr">Certo agora</span>' : esc(g.L.map(x => x[1]).filter(Boolean).join(', ').toLowerCase())}</span></button><div class="fd"><div><div class="fd-i"></div></div></div></section>`).join('')}</div>` : ''}
-      <footer>${falta.length ? `<button class="btn p lg" id="tenta">Tentar ${falta.length === 1 ? 'de novo' : `os ${falta.length} de novo`}</button>` : ''}${d.guia ? passo.b + outro : n || !mais ? sai + outro : outro + sai}</footer></div></div>`;
+      <footer>${falta.length ? `<button class="btn p lg" id="tenta">Tentar ${falta.length === 1 ? 'de novo' : `os ${falta.length} de novo`}</button>` : ''}${d.guia ? passo.b + (passo.item ? '' : outro) : n || !mais ? sai + outro : outro + sai}</footer></div></div>`;
     const on = (id, f) => { const b = $(id, v); if (b) b.onclick = f; }; on('#cram', () => nova(d.guia ? { guia: { novos: mais } } : { cram: mais, foco: d.id === 'tudo' || d.id === 'dez' })); on('#dez', () => nova({ min: d.min, foco: true })); on('#tenta', () => { q = treino(falta); total = 0; flip = false; res = null; and = 0; startT(); paint(); scrollTo(0, 0); });
     const f = $('#fimf', v), tira = () => { solta && solta(); solta = null; };
     const corpoTodo = () => {

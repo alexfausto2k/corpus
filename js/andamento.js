@@ -23,8 +23,8 @@ export const nomeTarefa = x => { const m = nomeMod(x.mods[0]); return x.aq ? 'Aq
 export const nomeVolta = () => voltaGuia() === '#inicio' ? 'Voltar ao Início' : 'Voltar ao guia';
 // passo seguinte do dia, depois do que acabou de ser feito (uma tarefa pela metade não é oferecida de novo a quem acabou de sair dela)
 export function proximoPasso(agora) { const h = hoje(); if (!h || !h.itens.length) return null; const L = h.itens.filter(x => !x.ok && x.id !== agora); return { pronto: h.pronto, item: L[0] || null }; }
-// t: a frase do passo seguinte; b: os botões (o principal começa o passo; fraco = já há outro botão principal na tela)
+// t: a frase do passo seguinte; b: os botões (o principal começa o passo; fraco = já há outro botão principal na tela, e o passo vira só um link na frase)
 export function aSeguir(agora, fraco = false) {
   const p = proximoPasso(agora), x = p && p.item, v = `<a class="btn ${x || fraco ? 'g' : 'p lg'}" href="${voltaGuia()}">${nomeVolta()}</a>`;
-  return { t: x ? `<p class="gsg">A seguir<b>${esc(nomeTarefa(x))}</b></p>` : p && p.pronto ? '<p class="gsg"><b>O dia de hoje está feito.</b></p>' : '', b: (x ? `<a class="btn ${fraco ? 'g' : 'p lg'}" href="${x.rota}">Começar, ${x.min} min</a>` : '') + v };
+  return { t: x ? `<p class="gsg">A seguir<b>${fraco ? `<a href="${x.rota}">${esc(nomeTarefa(x))}</a>` : esc(nomeTarefa(x))}</b></p>` : p && p.pronto ? '<p class="gsg"><b>O dia de hoje está feito.</b></p>' : '', b: (x && !fraco ? `<a class="btn p lg" href="${x.rota}">Começar, ${x.min} min</a>` : '') + v, item: x };
 }
