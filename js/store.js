@@ -78,14 +78,17 @@ try { const c = localStorage.getItem('corpus-conta'); S.conta = c === null ? nul
 function conta(v) { S.conta = v; try { localStorage.setItem('corpus-conta', v ? '1' : '0'); } catch { } }
 // a conta com que o progresso deste aparelho já foi juntado ('' = nenhuma). Na primeira vez com uma conta, um "Apagar progresso" feito antes, na conta ou aqui, não apaga o outro lado
 const juntado = v => { try { if (v === undefined) return localStorage.getItem('corpus-juntado'); localStorage.setItem('corpus-juntado', v); } catch { } return null; };
-let estreia = false;
+let estreia = false, chega = false; // chega: primeira leitura desta conta neste aparelho
+// aparelho que chega à conta: as preferências e o nome que já estão nela valem, mesmo que aqui se tenha acabado de escolher o assunto na primeira visita; o que a conta nunca teve fica como está aqui
+const doUso = st => { const b = blank().settings, s = st.settings || {}; return !!st.settingsAt || Object.keys(s).some(k => JSON.stringify(s[k]) !== JSON.stringify(b[k])); };
+const herda = (aqui, deLa) => doUso(deLa) ? { ...aqui, settings: { ...aqui.settings, ...deLa.settings }, settingsAt: deLa.settingsAt || 0, name: deLa.name || aqui.name } : aqui;
 // Fora do Claude: login com Google (js/cloud.js). Ao entrar, mescla com a nuvem; ao sair, volta a salvar só no navegador.
 async function connectCloud() {
   if (!cloudOn()) return;
   await watch(async (u, r) => {
     for (const k in lastSent) { delete lastSent[k]; delete visto[k]; } naNuvem.clear(); negada.clear();
-    if (!u) { const saiu = S.uid || S.conta; refs = null; S.uid = null; S.me = null; S.mode = 'local'; leu = estreia = false; conta(false); juntado(''); emit(); if (saiu) dispatchEvent(new Event('corpus-sync')); return; }
-    const novo = !S.conta, j = juntado(); estreia = j === null ? novo : j !== u.uid; leu = false; iguais = 0; S.uid = u.uid; S.me = { name: u.name, email: u.email }; refs = r; S.mode = 'conta'; conta(true);
+    if (!u) { const saiu = S.uid || S.conta; refs = null; S.uid = null; S.me = null; S.mode = 'local'; leu = estreia = chega = false; conta(false); juntado(''); emit(); if (saiu) dispatchEvent(new Event('corpus-sync')); return; }
+    const novo = !S.conta, j = juntado(); estreia = j === null ? novo : j !== u.uid; chega = estreia; leu = false; iguais = 0; S.uid = u.uid; S.me = { name: u.name, email: u.email }; refs = r; S.mode = 'conta'; conta(true);
     const mudou = await pull(true); startLoops(); if (mudou || novo) dispatchEvent(new Event('corpus-sync'));
   });
 }
@@ -102,7 +105,7 @@ export async function connect() {
     if (!S.uid) { emit(); return; }
     const col = db.collection('data/users/' + S.uid);
     refs = { estado: col.doc('estado'), srs: col.doc('srs'), log: col.doc('log'), quiz: col.doc('quiz'), avulso: k => col.doc(k) };
-    S.mode = 'conta';
+    S.mode = 'conta'; chega = juntado() !== S.uid;
     const mudou = await pull(true);
     startLoops(); emit(); return mudou;
   } catch (e) { console.warn('Banco indisponível, usando o navegador', e); S.mode = 'local'; }
@@ -131,14 +134,15 @@ async function puxa(first) {
       if (R.estado || R.srs || R.log || R.quiz) {
         const remote = { ...R.estado, srs: (R.srs && R.srs.srs) || {}, log: (R.log && R.log.log) || [], quizzes: (R.quiz && R.quiz.quizzes) || [] }, antes = fix(S.st);
         const tem = await comFotos(remote, R0), tinha = ids(); if (refs !== R0) return;
+        const deLa = { settings: { ...remote.settings }, settingsAt: remote.settingsAt, name: remote.name }; // antes de completar com o padrão
         if (estreia) antes.epoch = remote.epoch = Math.max(antes.epoch || 0, remote.epoch || 0);
-        troca(merge(antes, fix(remote))); mudou = !igual(S.st, antes);
+        fix(remote); troca(merge(chega ? herda(antes, deLa) : antes, remote)); mudou = !igual(S.st, antes);
         { const ha = new Set(ids()); tem.forEach(i => ha.has(i) && naNuvem.add(i)); tinha.forEach(i => ha.has(i) || naNuvem.delete(i)); } // excluído em outro aparelho: é ele quem tira a foto da conta
         for (const k in docs) { delete lastSent[k]; delete visto[k]; if (lido[k]) { lastSent[k] = lido[k]; visto[k] = cru(docs[k]); } }
       } else for (const k in docs) { delete lastSent[k]; delete visto[k]; } // a conta foi esvaziada: sem isto a leitura e o envio esperavam um pelo outro para sempre
       if (mudou) { await respiro(); sujo = true; salvaJa(); if (!first) dispatchEvent(new Event('corpus-sync')); }
     }
-    if (refs !== R0) return; leu = true; leuEm = Date.now(); estreia = false; if (S.cloud) juntado(S.uid); S.mode = 'conta';
+    if (refs !== R0) return; leu = true; leuEm = Date.now(); estreia = chega = false; juntado(S.uid); S.mode = 'conta';
     scheduleSave(first ? 300 : 800);
     S.sync = true;
   } catch (e) { if (refs !== R0) return; S.sync = false; if (first) console.warn('Falha ao ler a conta', e); if (!leu && refs) scheduleSave(20000); }
