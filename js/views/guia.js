@@ -15,7 +15,7 @@ const largo = matchMedia('(min-width:1001px) and (min-height:521px)'), vai = r =
 let VEIO = '', AQUI = '', ULT = 0, TROCA = false; addEventListener('hashchange', () => { if (!/^#guia/.test(location.hash)) AQUI = ''; });
 const anotaRota = arg => { const h = '#guia' + (arg && '-' + arg); if (h !== AQUI && !/^(mudar|ajustar)/.test(arg)) { VEIO = AQUI; AQUI = h; } };
 const fundo = aba => { const s = history.state || {}; let d = s.gd; if (aba) d = 0; else if (d === undefined) d = VEIO === '#guia' ? 1 : /^#guia-novo/.test(VEIO) ? ULT + (TROCA ? 0 : 1) : 0; TROCA = false; if (s.gd !== d) history.replaceState({ ...s, gd: d }, ''); return ULT = d; };
-const aoGuia = d => d ? history.go(-d) : location.replace('#guia');
+const aoGuia = d => { const ir = () => { if (location.hash !== '#guia') location.replace('#guia'); }; if (!d) return ir(); addEventListener('popstate', ir, { once: true }); history.go(-d); };
 // o rascunho de um guia novo fica no aparelho por duas semanas, mesmo com o app fechado; o de mudar um guia vale só enquanto o app está aberto
 const caixa = f => { try { return f(); } catch { return null; } }, leDe = c => caixa(() => JSON.parse(c.getItem(RASC)));
 const le = () => { const e = leDe(sessionStorage); if (e) return e; const r = leDe(localStorage); if (!r || !Array.isArray(r.mods) || !Array.isArray(r.min) || Date.now() - r.t > 14 * 864e5) return null; if (r.prova && r.prova < hojeK()) r.prova = ''; return r; };
