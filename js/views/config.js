@@ -2,6 +2,7 @@
 import { $, esc, toast, modal, todayKey } from '../core.js';
 import { seletor } from '../tema.js';
 import { S, save, mergeIn, resetAll, syncNow } from '../store.js';
+import { limpaGuias, guias } from '../guia.js';
 
 // o arquivo pode ter vindo de outra pessoa: número é número, endereço de figura é figura e nenhum código entra pela cópia
 const NUM = new Set('v updatedAt created settingsAt epoch t t0 last d i e r l st n ok nw p g score dur best min cards quiz newPerDay x y'.split(' '));
@@ -19,7 +20,7 @@ function leCopia(txt) {
   if (!obj(o) || o.v !== 1 || !obj(o.srs)) throw 0;
   for (const k of ['theory', 'mastery', 'days', 'settings', 'goals']) if (o[k] !== undefined && !obj(o[k])) throw 0;
   for (const k of ['log', 'quizzes', 'challenges', 'labRuns']) if (o[k] !== undefined && !Array.isArray(o[k])) throw 0;
-  for (const k of ['srs', 'theory', 'mastery', 'daysDev', 'acid3d', 'acidOff', 'acidRev', 'grifos']) for (const i in o[k] || {}) if (!obj(o[k][i])) delete o[k][i];
+  for (const k of ['srs', 'theory', 'mastery', 'daysDev', 'acid3d', 'acidOff', 'acidRev', 'grifos', 'guias']) for (const i in o[k] || {}) if (!obj(o[k][i])) delete o[k][i];
   for (const k of ['log', 'quizzes', 'challenges', 'labRuns']) if (o[k]) o[k] = o[k].filter(obj);
   for (const k of ['quizzes', 'challenges', 'labRuns']) for (const x of o[k] || []) for (const n of ['n', 'ok', 'score', 'dur', 'best']) if (x[n] !== undefined) x[n] = +x[n] || 0;
   for (const q of o.quizzes || []) if (!Array.isArray(q.items)) delete q.items;
@@ -28,6 +29,7 @@ function leCopia(txt) {
   // dias da ofensiva: só datas de verdade (uma data solta no passado quebraria a conta da sequência), marcadas como vindas de uma cópia; assunto em estudo: só lista de nomes
   if (obj(o.acesos)) o.acesos = Object.fromEntries(Object.keys(o.acesos).filter(d => /^20[2-9]\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d)).map(d => [d, 2])); else delete o.acesos;
   if (o.settings && o.settings.foco !== undefined && !Array.isArray(o.settings.foco)) delete o.settings.foco;
+  o.guias = limpaGuias(o.guias, S.st.epoch || 0); if (!o.guias) delete o.guias;
   limpa(o);
   delete o.desfeito; o.epoch = S.st.epoch || 0; // uma cópia feita antes de "Apagar progresso" também volta
   return o;
@@ -80,7 +82,7 @@ function junta(v) {
   q('#ar').focus();
 }
 function apaga(v) {
-  const meus = S.st.custom.cards.length, m = modal(`<h2>Apagar todo o progresso?</h2><p class="mut">Cartões vistos, leitura, simulados, tempo de estudo${meus ? ` e ${meus === 1 ? 'o cartão que você criou' : `os ${meus} cartões que você criou`}` : ''} são apagados${S.uid ? ' em todos os aparelhos da sua conta' : ''}. Só voltam se você salvar uma cópia antes.</p><div class="row"><button class="btn g" id="cp">Salvar uma cópia</button><span class="sp"></span><button class="btn" data-close>Cancelar</button><button class="btn bad" id="go">Apagar</button></div>`), q = s => m.el.querySelector(s);
+  const meus = S.st.custom.cards.length, m = modal(`<h2>Apagar todo o progresso?</h2><p class="mut">Cartões vistos, leitura, simulados, tempo de estudo${guias().length ? `, ${guias().length === 1 ? 'o guia da prova' : 'os guias das provas'}` : ''}${meus ? ` e ${meus === 1 ? 'o cartão que você criou' : `os ${meus} cartões que você criou`}` : ''} são apagados${S.uid ? ' em todos os aparelhos da sua conta' : ''}. Só voltam se você salvar uma cópia antes.</p><div class="row"><button class="btn g" id="cp">Salvar uma cópia</button><span class="sp"></span><button class="btn" data-close>Cancelar</button><button class="btn bad" id="go">Apagar</button></div>`), q = s => m.el.querySelector(s);
   q('#cp').onclick = () => { m.close(); copia(); };
   q('#go').onclick = () => { resetAll(); m.close(); toast('Progresso apagado'); render(v); };
   q('[data-close]').focus();

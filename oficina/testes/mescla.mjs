@@ -27,6 +27,7 @@ function sorteia({ curto = false, epoca = false, fora = false, futuro = false } 
     srs: tab('m', 9, () => c(t(), ri(9), { e: 1 + ri(20) / 10 })), mastery: tab('k', 9, () => ({ ok: ri(5), n: ri(9), st: ri(3), last: t(), name: 'n' + ri(3) })), theory: tab('t', 5, () => ({ p: ri(100), t: t(), s: 's' + ri(4) })),
     log: lis(9, () => ({ t: t(), k: um(['card', 'quiz']), id: 'm' + ri(3), g: ri(4) })), quizzes: lis(4, () => ({ t: t(), label: 'q' + ri(2), ok: ri(9) })), challenges: lis(3, () => ({ t: t(), label: 'd', score: ri(99) })), labRuns: lis(3, () => ({ t: t(), title: 'x', ok: ri(9) })),
     daysDev: tab('dev', 4, () => tab('2026-12-0', 5, () => ri(900))), last: { t: T, route: '#' + ri(9) }, acid3d: tab('a', 3, () => ({ t: t(), p: [ri(9)] })),
+    ...(curto || R() < .8 ? { guias: tab('g', 3, () => futuro ? { t: N - ri(60) * D, v: ri(3) } : { t: t(), v: ri(3) }) } : {}),
     custom: { cards: ids.filter(() => R() < .4).map(i => ({ id: i, f: 'f' + i, b: 'v', ...(R() < .5 ? { img: 'data:' + i } : R() < .3 ? { img: 'nuvem:' + i } : {}) })), decks: [], ...(fora ? { fora: Object.fromEntries(ids.filter(() => R() < .2).map(i => [i, (R() < .5 ? 1 : -1) * t()])) } : {}) } });
 }
 const cp = o => JSON.parse(J(o)); // cada aparelho tem a sua cópia
@@ -58,3 +59,8 @@ const EV = {}, comDesf = o => { const s = sorteia(o); for (const i in s.srs) if 
 { const g = (x, t) => ({ m: 'a', s: 'S', x, a: '', t }), m = sim(st({ grifos: { p: g('um', N - 9), q: { t: N, off: 1 } } }), st({ updatedAt: N + 5, grifos: { q: g('dois', N - 5), r: g('tres', N) } }), 'grifos');
   ok(m.grifos.p.x === 'um' && m.grifos.q.off && m.grifos.r.x === 'tres', 'grifos: união, e o que foi tirado não volta'); ok(sim(st({ grifos: { p: g('um', N) } }), st({ updatedAt: N + 5 }), 'versão sem grifos').grifos.p.x === 'um', 'aparelho sem grifos não apaga os do outro');
   const z = sim(st({ epoch: N - 5 }), st({ grifos: { p: g('um', N - 50), q: g('dois', N) } }), 'grifos e apagar tudo'); ok(!z.grifos.p && z.grifos.q, 'apagar tudo: grifo antigo não volta'); }
+// guias de estudo
+{ const g = (t, x = {}) => ({ t, ...x }), m = sim(st({ guias: { a: g(N - 5, { v: 1 }), 'a:l:x': g(N - 5) } }), st({ updatedAt: N - 9, guias: { a: g(N - 3, { v: 2 }), 'a:d': g(N - 4) } }), 'guias'); ok(m.guias.a.v === 2 && m.guias['a:l:x'] && m.guias['a:d'], 'guias: vale a mudança mais nova e nada se perde'); }
+{ const m = sim(st({ guias: { a: { t: N - 1, off: 1 } } }), st({ updatedAt: N + 5, guias: { a: { t: N - 9, v: 1 } } }), 'guia apagado'); ok(m.guias.a.off, 'guia apagado não volta do outro aparelho'); }
+{ const ep = N - 5 * D, m = sim(st({ epoch: ep }), st({ updatedAt: N, epoch: ep, guias: { a: { t: ep - 9 }, b: { t: ep + 9 } } }), 'guia e apagar tudo'); ok(!m.guias.a && m.guias.b, 'apagar tudo: guia anterior não volta nem por versão antiga'); }
+{ const m = sim(st({ guias: { a: { t: N + 90 * D, v: 1 } } }), st({ guias: { a: { t: N, v: 2 } } }), 'guia com relógio adiantado'); ok(m.guias.a.v === 2, 'guia: carimbo do futuro não ganha'); }

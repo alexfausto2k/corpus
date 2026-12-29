@@ -136,11 +136,11 @@ async function puxa(first) {
         const tem = await comFotos(remote, R0), tinha = ids(); if (refs !== R0) return;
         const deLa = { settings: { ...remote.settings }, settingsAt: remote.settingsAt, name: remote.name }; // antes de completar com o padrão
         if (estreia) { // o que é anterior a um "Apagar progresso" do outro lado também fica: os dias da ofensiva vão com a marca de trazidos (2), como os de uma cópia
-          const ep = Math.max(antes.epoch || 0, remote.epoch || 0); for (const x of [antes, remote]) { if (x.acesos && (x.epoch || 0) < ep) x.acesos = Object.fromEntries(Object.keys(x.acesos).map(d => [d, 2])); x.epoch = ep; }
+          const ep = Math.max(antes.epoch || 0, remote.epoch || 0); for (const x of [antes, remote]) { if (x.acesos && (x.epoch || 0) < ep) x.acesos = Object.fromEntries(Object.keys(x.acesos).map(d => [d, 2])); for (const i in x.guias || {}) if (x.guias[i].t <= ep) x.guias[i] = { ...x.guias[i], t: ep + 1 }; x.epoch = ep; }
         }
         fix(remote); troca(merge(chega ? herda(antes, deLa) : antes, remote)); mudou = !igual(S.st, antes);
-        // a versão antiga do app não junta os dias da ofensiva nem os grifos (fica com os do progresso mais novo): se faltam na conta, este passa a ser o mais novo
-        if (['acesos', 'grifos'].some(c => Object.keys(S.st[c] || {}).some(d => !(remote[c] || {})[d]))) S.st.updatedAt = Math.max(Date.now(), S.st.updatedAt + 1);
+        // a versão antiga do app não junta os dias da ofensiva, os grifos nem os guias (fica com os do progresso mais novo): se faltam na conta ou estão velhos nela, este passa a ser o mais novo
+        if (['acesos', 'grifos', 'guias'].some(c => Object.keys(S.st[c] || {}).some(d => { const a = S.st[c][d], b = (remote[c] || {})[d]; return !b || a.t > b.t; }))) S.st.updatedAt = Math.max(Date.now(), S.st.updatedAt + 1);
         { const ha = new Set(ids()); tem.forEach(i => ha.has(i) && naNuvem.add(i)); tinha.forEach(i => ha.has(i) || naNuvem.delete(i)); } // excluído em outro aparelho: é ele quem tira a foto da conta
         for (const k in docs) { delete lastSent[k]; delete visto[k]; if (lido[k]) { lastSent[k] = lido[k]; visto[k] = cru(docs[k]); } }
       } else for (const k in docs) { delete lastSent[k]; delete visto[k]; } // a conta foi esvaziada: sem isto a leitura e o envio esperavam um pelo outro para sempre
