@@ -47,3 +47,10 @@ const EV = {}, comDesf = o => { const s = sorteia(o); for (const i in s.srs) if 
   const n = sim(st({ desfeito: [dz(t1, null, null)] }), com1, 'desfazer cartão novo'); ok(!n.srs.a && !n.mastery.ka, 'cartão novo desfeito continua novo');
   ok(sim(x, com2, 'respondeu depois').srs.a.r === 5, 'resposta dada depois, em outro aparelho, fica');
   const z = sim(st({ epoch: N - D, desfeito: [] }), x, 'desfazer e apagar tudo'); ok(!z.srs.a && z.desfeito.every(d => !d.s), 'desfazer não traz de volta o que foi apagado'); }
+// ---------- ofensiva: dias acesos ----------
+{ const k = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, ac = (...n) => Object.fromEntries(n.map(i => [k(N - i * D), 1])), li = m => Object.keys(m.acesos || {}).sort().join();
+  const m = sim(st({ acesos: ac(1, 3) }), st({ updatedAt: N - 5, acesos: ac(2, 3) }), 'dias acesos'); ok(li(m) === li({ acesos: ac(1, 2, 3) }), 'dias acesos: união'); ok(li(sim(st({ acesos: ac(4) }), st({ updatedAt: N + 5 }), 'versão sem ofensiva')) === li({ acesos: ac(4) }), 'aparelho de versão sem ofensiva não tira os dias');
+  const ep = N - 5 * D, a = st({ epoch: ep, acesos: ac(1) }); ok(li(sim(a, st({ acesos: ac(9, 8, 2) }), 'dias e apagar tudo')) === li({ acesos: ac(1, 2) }), 'apagar tudo: dias anteriores não voltam');
+  ok(li(sim(a, st({ epoch: ep, updatedAt: N + 9, acesos: ac(9, 8, 2) }), 'dias devolvidos por versão antiga')) === li({ acesos: ac(1, 2) }), 'apagar tudo: dias que a versão antiga devolve à conta não voltam');
+  const cp = Object.fromEntries(Object.keys(ac(9, 8)).map(d => [d, 2])); ok(li(sim(a, st({ epoch: ep, acesos: cp }), 'dias de uma cópia')) === li({ acesos: ac(1, 9, 8) }), 'cópia feita antes de apagar traz os dias de volta');
+  const t = N - 9 * D; ok(li(sim(a, st({ epoch: ep, acesos: ac(9), log: [{ t: t + 4 * 36e5, k: 'card', id: 'x' }] }), 'dias no histórico')) === li({ acesos: ac(1, 9) }), 'dia que está no histórico fica'); }

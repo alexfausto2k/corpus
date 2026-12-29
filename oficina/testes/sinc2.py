@@ -112,6 +112,46 @@ def c_claude():
     # uma foto grande demais para um documento (veio de uma cópia antiga) não pode parar o resto
     ev(A, "s=>{s.S.st.custom.cards.push({id:'u:zz',f:'f',b:'b',k:'k',name:'n',img:'data:image/jpeg;base64,'+Array.from({length:300000},()=>'ABCDEFGHIJKLMNOPabcdefghijklmnop0123456789'[Math.random()*42|0]).join('')});s.S.st.srs.fim={s:'rev',i:1,r:1,last:Date.now(),d:1};s.save()}"); esp(A, 20); sinc(C); sinc(C); ok('fim' in ids(C) and ev(C, "s=>s.S.st.custom.cards.length") == 15, 'Claude: foto grande demais não segura o resto', ev(C, "s=>[s.S.st.custom.cards.length,!!s.S.st.srs.fim]")); fecha(A, C)
 
+def c_preferencias():
+    # a conta tem tema, limite e assunto; o aparelho novo escolhe o assunto na primeira visita e só depois entra
+    pf = lambda g: ev(g, "s=>{const x=s.S.st.settings;return [x.theme,x.cor,x.newPerDay,(x.foco||['?']).join(),s.S.st.name].join('|')}")
+    ESC = "()=>{const b=[...document.querySelectorAll('.pv .ass button')];b.find(x=>x.dataset.k==='uro').click();document.querySelector('.pv footer .btn.p').click()}"
+    zera(); A = ap('u1'); ev(A, "s=>{Object.assign(s.S.st.settings,{theme:'dark',cor:'azul',newPerDay:35,foco:['ossos','resp']});s.S.st.name='Bia';s.save()}"); est(A, 'a'); esp(A, 4); Q = 'dark|azul|35|ossos,resp|Bia'
+    C = ap(None, rota='#inicio'); C.evaluate(ESC); esp(C, 1.5); ok(pf(C) == 'auto|preto|20|uro|', 'primeira visita grava o assunto', pf(C)); entra(C); esp(C, 4); sinc(A); ok(pf(C) == Q == pf(A), 'aparelho novo que escolhe assunto e depois entra fica com as preferências da conta', (pf(C), pf(A))); ok(C.evaluate("()=>document.documentElement.dataset.cor") == 'azul', 'e o tema muda na tela')
+    ev(C, "s=>{s.S.st.settings.newPerDay=12;s.save()}"); esp(C, 4); sinc(A); ok(pf(A) == 'dark|azul|12|ossos,resp|Bia', 'depois disso vale quem mexeu por último', pf(A)); fecha(C)
+    # conta de antes desta novidade: sem carimbo nem assunto
+    d = doc('estado'); d.pop('settingsAt', 0); d['settings'].pop('foco', 0); DB['users/u1/estado/estado'] = json.dumps({'json': json.dumps(d)}); fecha(A)
+    C = ap(None, rota='#inicio'); C.evaluate(ESC); esp(C, 1.5); entra(C); esp(C, 4); ok(pf(C) == 'dark|azul|12|uro|Bia', 'conta antiga sem assunto: fica o escolhido aqui e o resto vem da conta', pf(C)); fecha(C)
+    # conta nunca personalizada: o que o estudante escolheu neste aparelho sobe
+    zera(); A = ap('u1'); est(A, 'a'); esp(A, 4); C = ap(None); ev(C, "s=>{Object.assign(s.S.st.settings,{theme:'light',foco:['dig']});s.save()}"); entra(C); esp(C, 4); sinc(A); ok(pf(A) == pf(C) == 'light|preto|20|dig|', 'conta sem preferências recebe as deste aparelho', (pf(A), pf(C))); fecha(A, C)
+    # no Claude
+    zera(); A = ap(None, antes=CLA); ev(A, "s=>{Object.assign(s.S.st.settings,{theme:'dark',cor:'azul',foco:['sent']});s.save()}"); est(A, 'a'); esp(A, 4); C = ap(None, {**B0(), 'updatedAt': AG(), 'settingsAt': AG(), 'settings': {'theme': 'auto', 'cor': 'preto', 'newPerDay': 20, 'side': 'open', 'foco': ['uro']}}, antes=CLA); ok(pf(C) == 'dark|azul|20|sent|', 'Claude: aparelho novo fica com as preferências da conta', pf(C)); ev(C, "s=>{s.S.st.settings.cor='vermelho';s.save()}"); esp(C, 4); C.reload(); esp(C, 4); ok(pf(C) == 'dark|vermelho|20|sent|', 'e a mudança feita nele depois fica', pf(C)); fecha(A, C)
+
+DIAF = "(...n)=>Object.fromEntries(n.map(i=>{const d=new Date(Date.now()-4*36e5-i*864e5);return[d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),1]}))"
+def c_ofensiva():
+    dia = lambda *n: sorted(time.strftime('%Y-%m-%d', time.localtime(time.time() - 4 * 3600 - i * 86400)) for i in n)
+    ace = lambda g: ev(g, "s=>Object.keys(s.S.st.acesos||{}).sort()"); poe_ = lambda g, *n: ev(g, "s=>{s.S.st.acesos={...s.S.st.acesos,...(%s)(%s)};s.save()}" % (DIAF, ','.join(map(str, n))))
+    vai = lambda g: (g.evaluate("()=>{location.hash='#configuracoes'}"), esp(g, .8), g.evaluate("()=>{location.hash='#inicio'}"), esp(g, 1.5))
+    zera(); A = ap('u1', rota='#inicio'); C = ap('u1', rota='#inicio'); [est(g, 'x') for g in (A, C)]; poe_(A, 1, 2); esp(A, 4); sinc(C); poe_(C, 4, 3); esp(C, 4); sinc(A); ok(ace(A) == ace(C) == dia(1, 2, 3, 4) == sorted(doc('estado')['acesos']), 'dias da ofensiva vão para a conta e voltam', (ace(A), ace(C))); vai(C); ok(C.evaluate("()=>document.querySelector('.ofe-n')?.textContent") == '4', 'e o Início do outro aparelho mostra a sequência')
+    esp(A, 125); [(sinc(g), esp(g, 1)) for g in (A, C) * 3]; ESC.clear(); # o relógio de estudo para depois de 2 minutos sem toque
+    [(vai(g), sinc(g), esp(g, 1)) for g in (A, C) * 3]; ok(not ESC, 'aparelhos parados no Início não regravam', ESC); fecha(C)
+    for v in (True, '52c6bb3'):
+        V = ap('u1', velho=v); est(V, 'v'); esp(V, 4); sinc(A); poe_(A, 5 + (v != True)); est(V, 'v2'); esp(V, 4); sinc(A); esp(A, 2); sinc(V); est(V, 'v3'); esp(V, 4); sinc(A); esp(A, 3); sinc(V); T = dia(*range(1, 6 + (v != True))); ok(ace(A) == T == sorted(doc('estado')['acesos']), f'versão antiga ({v}) regravando a conta: nenhum dia se perde', (ace(A), sorted(doc('estado')['acesos'])))
+        for _ in range(3): sinc(V); esp(V, 1.5); sinc(A); esp(A, 1.5)
+        ESC.clear()
+        for _ in range(3): sinc(V); esp(V, 1.5); sinc(A); esp(A, 1.5)
+        ok(not ESC, f'e as duas não ficam regravando ({v})', ESC)
+        if v is True: fecha(V)
+    # apagar no novo com a antiga aberta
+    ev(A, "s=>s.resetAll()"); esp(A, 3); vai(A); esp(A, 2); est(V, 'v4'); esp(V, 4); sinc(A); esp(A, 2); est(V, 'v5'); esp(V, 4); sinc(A); esp(A, 3); ok(ace(A) == [] and 'v5' in ids(A), 'apagar progresso: a antiga não traz a sequência de volta', (ace(A), ids(A))); fecha(A, V)
+    N = ap('u1'); ok(ace(N) == [], 'nem num aparelho novo', ace(N)); fecha(N)
+
+def c_ofensiva_entrar():
+    # progresso apagado na conta; outro aparelho, que estudou dias seguidos sem entrar, entra depois
+    zera(); A = ap('u1'); est(A, 'a'); ev(A, "s=>s.resetAll()"); esp(A, 4); C = ap(None); est(C, 'c'); ev(C, "s=>{s.S.st.acesos=(%s)(1,2,3);s.save()}" % DIAF); entra(C); esp(C, 4); sinc(A); esp(A, 2); sinc(C)
+    N = "s=>Object.keys(s.S.st.acesos||{}).length"; ok(ev(C, N) == ev(A, N) == 3 and ids(A) == ['c'], 'entrar numa conta que já foi apagada mantém os dias da ofensiva deste aparelho', (ev(C, N), ev(A, N), ids(A)))
+    ev(A, "s=>s.resetAll()"); esp(A, 4); sinc(C); esp(C, 2); sinc(A); ok(ev(C, N) == ev(A, N) == 0, 'e apagar depois disso vale para eles também', (ev(C, N), ev(A, N))); fecha(A, C)
+
 def c_copia():
     # juntar uma cópia salva com a foto só na conta não tira a foto daqui
     zera(); g = ap(None); ev(g, "s=>{s.S.st.custom.cards.push({id:'u:q',f:'f',b:'b',k:'k',name:'n',img:'data:image/jpeg;base64,AAAA'});s.save();s.mergeIn({v:1,updatedAt:Date.now()+9,srs:{},custom:{cards:[{id:'u:q',f:'f',b:'b',k:'k',name:'n'}],decks:[]}})}"); ok(ev(g, BOAS) == 1, 'juntar cópia sem a foto não apaga a foto'); fecha(g)

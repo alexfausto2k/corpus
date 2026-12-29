@@ -15,6 +15,12 @@ export async function atualiza() {
   if (!trocou) { const ok = new Promise(r => { sw.addEventListener('controllerchange', () => r(true), { once: true }); setTimeout(() => r(false), 2500); }); reg.waiting.postMessage({ t: 'assume' }); if (!await ok) { indo = false; return false; } }
   salvaJa(); location.reload(); return true;
 }
+// outra aba já trocou de versão e esta seguiu na antiga (estava em sessão): a tela pedida vem do código novo e pode não combinar com o que já está na memória.
+// Uma tela que não abriu nessa hora se resolve recarregando, uma vez só
+export function recarrega() {
+  if (indo) return true; if (!trocou) return false; try { if (Date.now() - sessionStorage.getItem('corpus-recarga') < 30000) return false; sessionStorage.setItem('corpus-recarga', Date.now()); } catch { return false; }
+  indo = true; salvaJa(); location.reload(); return true;
+}
 
 const pede = m => new Promise(ok => { const w = reg && reg.active; if (!w) return ok(null); const c = new MessageChannel(); c.port1.onmessage = e => ok(e.data); setTimeout(() => ok(null), 120000); w.postMessage(m, [c.port2]); });
 const livre = () => new Promise(ok => (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => setTimeout(ok, 250), { timeout: 4000 }));

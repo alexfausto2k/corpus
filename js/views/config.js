@@ -25,6 +25,9 @@ function leCopia(txt) {
   for (const q of o.quizzes || []) if (!Array.isArray(q.items)) delete q.items;
   const c = obj(o.custom) ? o.custom : {}, li = l => Array.isArray(l) ? l.filter(x => obj(x) && x.id && typeof x.id === 'string') : [], tx = (x, ...K) => Object.fromEntries(K.filter(k => x[k] !== undefined).map(k => [k, String(x[k])]));
   o.custom = { cards: li(c.cards).map(x => ({ x: '', ...tx(x, 'id', 'f', 'b', 'x', 'k', 'name', 'deck', 'catLabel', 'img') })).filter(x => x.f && x.b), decks: li(c.decks).map(x => ({ ...x, n: String(x.n || 'Baralho') })) };
+  // dias da ofensiva: só datas de verdade (uma data solta no passado quebraria a conta da sequência), marcadas como vindas de uma cópia; assunto em estudo: só lista de nomes
+  if (obj(o.acesos)) o.acesos = Object.fromEntries(Object.keys(o.acesos).filter(d => /^20[2-9]\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d)).map(d => [d, 2])); else delete o.acesos;
+  if (o.settings && o.settings.foco !== undefined && !Array.isArray(o.settings.foco)) delete o.settings.foco;
   limpa(o);
   delete o.desfeito; o.epoch = S.st.epoch || 0; // uma cópia feita antes de "Apagar progresso" também volta
   return o;

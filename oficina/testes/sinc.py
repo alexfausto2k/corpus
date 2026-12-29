@@ -27,11 +27,12 @@ def doc(k, u='u1'):
     import gzip, base64
     d = json.loads(DB.get(f'users/{u}/estado/{k}', '{"json":""}')); t = gzip.decompress(base64.b64decode(d['z'])).decode() if d.get('z') else d['json']; return json.loads(t) if t else {}
 cards = lambda u='u1': sorted(doc('srs', u).get('srs', {}))
-git = {}
+git = {}; COMMIT = [ANTIGA]
 def antigo(r):
     f = r.request.url.split(f':{P}/')[1].split('?')[0]
-    if f not in git: git[f] = subprocess.run(['git', 'show', f'{ANTIGA}:{f}'], cwd=R, capture_output=True).stdout
-    r.fulfill(body=git[f], content_type='text/javascript' if f.endswith('.js') else 'text/css' if f.endswith('.css') else 'text/html')
+    k = (COMMIT[0], f)
+    if k not in git: git[k] = subprocess.run(['git', 'show', f'{COMMIT[0]}:{f}'], cwd=R, capture_output=True).stdout
+    r.fulfill(body=git[k], content_type='text/javascript' if f.endswith('.js') else 'text/css' if f.endswith('.css') else 'text/html')
 ruim = 0
 def ok(c, t, x=''):
     global ruim; ruim += not c; print('ok     ' if c else 'FALHOU ', t, '' if c else x, flush=True)
@@ -42,6 +43,7 @@ with sync_playwright() as p:
         c.expose_function('__get', get); c.expose_function('__set', poe)
         for n, t in (('app', APP), ('auth', AUTH), ('firestore', FS)): c.route(f'**/firebase-{n}.js', lambda r, *, t=t: r.fulfill(body=t, content_type='text/javascript', headers={'access-control-allow-origin': '*'}))
         c.route('**/img/cadaver/bl/**', lambda r: r.abort())
+        COMMIT[0] = velho if isinstance(velho, str) else ANTIGA # velho: True ou um commit
         if velho: c.route(re.compile(r'/(js/.*\.js|css/app\.css|index\.html)(\?.*)?$'), antigo)
         if antes: c.add_init_script(antes)
         g.goto(f'http://localhost:{P}/manifest.json'); g.evaluate("([u,s])=>{if(u){localStorage['t-uid']=u;localStorage['corpus-conta']='1'}if(s)localStorage['corpus-v1']=JSON.stringify(s)}", [uid, st]); g.goto(f'http://localhost:{P}/index.html{rota}'); g.wait_for_timeout(3500); return g
