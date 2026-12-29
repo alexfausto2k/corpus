@@ -8,13 +8,15 @@ Como o sw.js trata os arquivos (campo n de cada um):
 img/cadaver/** não entra na lista (2.400 arquivos): é guardado ao abrir, com a versão da pasta.
 Os arquivos ficam num cache só, com a chave "caminho?v=hash": o que não mudou nunca é baixado de novo. (Chave com "#hash" não serve: o cache ignora o fragmento.)
 """
-import hashlib, os, json, re
+import hashlib, os, json, re, subprocess
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FORA = {'.git', 'oficina', '.github', 'shots'}
 IGNORA = {'sw.js', 'firestore.rules', 'data/lab_atlas.json', 'data/cards_atlas.json'}  # os dois json e img/aulas: imagens de atlas, só no artifact privado
 sha = lambda b: hashlib.sha1(b).hexdigest()[:10]
 ler = lambda r: open(os.path.join(RAIZ, r), 'rb').read()
 
+# contagens do Guia (js/guia_dados.js): saem do banco de cartões, das fotos e das questões
+subprocess.run(['node', os.path.join(RAIZ, 'oficina/guia_dados.mjs')], check=True, stdout=subprocess.DEVNULL)
 mods = json.loads(ler('data/modules.json'))['mods']
 novo = json.dumps({'mods': [{k: m[k] for k in ('id', 't', 'min', 'cat') if k in m} for m in mods]}, ensure_ascii=False, separators=(',', ':')).encode()
 alvo = os.path.join(RAIZ, 'data/inicio.json')

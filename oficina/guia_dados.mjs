@@ -3,13 +3,14 @@
 //   node oficina/guia_dados.mjs   (construir_pwa.py já chama; ~3 s)     --confere: não grava, só diz se está em dia
 import fs from 'node:fs';
 import { srs, bank } from './testes/base.mjs';
-const { conjuntos, modsDe, escrita } = await import('../js/guia.js'), { generate } = await import('../js/quizgen.js'), R = new URL('../', import.meta.url);
+const { conjuntos, modsDe, camada, escrita } = await import('../js/guia.js'), { generate } = await import('../js/quizgen.js'), R = new URL('../', import.meta.url);
 const MD = JSON.parse(fs.readFileSync(new URL('data/modules.json', R))).mods, O = MD.map(m => ({ id: m.id, t: m.t, min: m.min, cat: m.cat, nt: 0, np: 0, q: 0, lab: 0 })), por = new Map(O.map(m => [m.id, m]));
 fs.writeFileSync(new URL('js/guia_dados.js', R), fs.readFileSync(new URL('js/guia_dados.js', R))); // falha cedo se não der para gravar
 const { MODS } = await import('../js/guia_dados.js'); const atual = JSON.stringify(MODS);
 MODS.length = 0; MODS.push(...O); // conjuntos() trabalha sobre a lista de módulos
 const { X } = await conjuntos(bank), erros = []; for (const [id, x] of X) { por.get(id).nt = x.T.length; por.get(id).np = x.P.length; }
 for (const c of bank) { const L = modsDe(c); if (!L.length || L.some(m => !por.has(m))) erros.push(c.id); if (/^(lab|prc):/.test(c.id)) for (const m of L) if (por.has(m)) por.get(m).lab++; }
+for (const m of O) if (!m.lab) m.lab = bank.filter(c => c.img && camada(c) === 'a' && modsDe(c)[0] === m.id).length; // sem foto da turma, a estação usa as imagens do nosso Atlas (estacoes() em js/views/lab.js)
 let s = 7; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 const C = new Map(bank.map(c => [c.id, c])), vistas = new Set();
 for (const q of await generate({ n: 1e6, types: ['mc', 'vf', 'clin'] })) {

@@ -82,7 +82,7 @@ function junta(v) {
   q('#ar').focus();
 }
 function apaga(v) {
-  const meus = S.st.custom.cards.length, m = modal(`<h2>Apagar todo o progresso?</h2><p class="mut">Cartões vistos, leitura, simulados, tempo de estudo${guias().length ? `, ${guias().length === 1 ? 'o guia da prova' : 'os guias das provas'}` : ''}${meus ? ` e ${meus === 1 ? 'o cartão que você criou' : `os ${meus} cartões que você criou`}` : ''} são apagados${S.uid ? ' em todos os aparelhos da sua conta' : ''}. Só voltam se você salvar uma cópia antes.</p><div class="row"><button class="btn g" id="cp">Salvar uma cópia</button><span class="sp"></span><button class="btn" data-close>Cancelar</button><button class="btn bad" id="go">Apagar</button></div>`), q = s => m.el.querySelector(s);
+  const meus = S.st.custom.cards.length, gs = guias().length, L = ['Cartões vistos', 'leitura', 'simulados', 'tempo de estudo', ...(gs ? [gs === 1 ? 'o guia da prova' : 'os guias das provas'] : []), ...(meus ? [meus === 1 ? 'o cartão que você criou' : `os ${meus} cartões que você criou`] : [])], lista = L.slice(0, -1).join(', ') + ' e ' + L.at(-1), m = modal(`<h2>Apagar todo o progresso?</h2><p class="mut">${lista} são apagados${S.uid ? ' em todos os aparelhos da sua conta' : ''}. Só voltam se você salvar uma cópia antes.</p><div class="row"><button class="btn g" id="cp">Salvar uma cópia</button><span class="sp"></span><button class="btn" data-close>Cancelar</button><button class="btn bad" id="go">Apagar</button></div>`), q = s => m.el.querySelector(s);
   q('#cp').onclick = () => { m.close(); copia(); };
   q('#go').onclick = () => { resetAll(); m.close(); toast('Progresso apagado'); render(v); };
   q('[data-close]').focus();

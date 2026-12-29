@@ -138,6 +138,28 @@ def c_grifos():
     est(V, 'velho1'); esp(V, 3); [sinc(g) for g in L * 3]; esp(A, 3); [sinc(g) for g in L * 2]; ok(ev(A, G) == ev(B, G) == 'g2' and 'g2' in doc('estado').get('grifos', {}), 'versão antiga estudando na mesma conta não apaga os grifos', (ev(A, G), ev(B, G)))
     fecha(*L)
 
+def c_guia():
+    # guia criado num aparelho aparece no outro; mudar e apagar valem nos dois; o dia congelado é o mesmo; a versão antiga não apaga nada
+    M = "(async()=>{const G=await import('/js/guia.js');await (await import('/js/srs.js')).buildBank();"
+    g_ = lambda g, f: g.evaluate(M + f + "})()"); D = "const dia=n=>{const d=new Date(Date.now()-4*36e5+n*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};"
+    ver = lambda g: g_(g, "const L=G.guias();return L.map(x=>[x.nome,x.min[0],x.mods.length].join('/')).join()"); hj = lambda g: g_(g, "const h=G.hoje();return h&&h.itens.map(x=>x.id+x.n+':'+x.ok).join()")
+    zera(); A = ap('u1'); B = ap('u1'); L = [A, B]; g_(A, D + "G.cria({nome:'P1',prova:dia(12),mods:['cardio-coracao','endocrino'],min:Array(7).fill(60),tipo:'t'});G.hoje()"); esp(A, 4); [sinc(g) for g in L * 2]
+    ok(ver(B) == 'P1/60/2' and hj(A) == hj(B) != None, 'guia e dia de hoje chegam iguais ao outro aparelho', (ver(B), hj(A), hj(B)))
+    ev(B, "s=>{s.S.st.theory['cardio-coracao']={p:100,t:Date.now()};s.save()}"); hj(B); esp(B, 4); [sinc(g) for g in L * 2]; ok(':true' in hj(A), 'passo feito num aparelho aparece feito no outro', hj(A))
+    g_(B, "G.muda(G.guia().id,{min:Array(7).fill(90)});G.hoje()"); esp(B, 4); [sinc(g) for g in L * 2]; ok(ver(A) == ver(B) == 'P1/90/2' and hj(A) == hj(B), 'mudar o guia vale nos dois', (ver(A), hj(A), hj(B)))
+    V = ap('u1', velho='18e0aa9'); est(V, 'v1'); esp(V, 4); [sinc(g) for g in [A, V, B] * 2]; g_(A, "G.muda(G.guia().id,{min:Array(7).fill(45)});G.hoje()"); esp(A, 3); est(V, 'v2'); esp(V, 4); [sinc(g) for g in [V, A, B, V, A, B]]; est(V, 'v3'); esp(V, 4); [sinc(g) for g in [V, A, B] * 2]; esp(A, 3); [sinc(g) for g in [V, A, B] * 2]
+    ok(ver(A) == ver(B) == 'P1/45/2', 'a versão antiga estudando na mesma conta não apaga nem desfaz o guia', (ver(A), ver(B))); ESC.clear(); esp(A, 2); [(sinc(g), esp(g, 1)) for g in [A, B, V] * 3]; ok(len(ESC) < 5, 'e ninguém fica regravando', ESC); fecha(V)
+    g_(A, "G.apaga(G.guia().id)"); esp(A, 4); [sinc(g) for g in L * 2]; ok(ver(A) == ver(B) == '', 'apagar o guia vale nos dois', (ver(A), ver(B))); fecha(*L)
+
+def c_guia_apagar():
+    G_ = "s=>Object.entries(s.S.st.guias||{}).filter(([k,x])=>!k.includes(':')&&!x.off).map(([k,x])=>x.nome).sort().join()"; N = "s=>{const t=Date.now();s.S.st.guias={...s.S.st.guias,g%s:{t,nome:'%s',ini:'2026-12-01',prova:'2030-01-01',mods:['cranio'],min:[60,60,60,60,60,60,60],tipo:'t'}};s.save()}"
+    zera(); A = ap('u1'); B = ap('u1'); ev(A, N % ('a', 'A')); esp(A, 4); sinc(B); MODO['fora'] = True; ev(B, N % ('b', 'B')); esp(B, 1); MODO['fora'] = False; ok(ev(B, G_) == 'A,B', 'guia feito sem internet fica no aparelho', ev(B, G_)); sinc(B); sinc(A); ok(ev(A, G_) == 'A,B', 'e chega depois', ev(A, G_))
+    ev(A, "s=>s.resetAll()"); esp(A, 4); [sinc(g) for g in (B, A) * 2]; ok(ev(A, G_) == ev(B, G_) == '', 'apagar progresso leva os guias nos dois aparelhos', (ev(A, G_), ev(B, G_)))
+    # quem tinha guia sem conta e entra numa conta que já apagou o progresso não o perde
+    C = ap(None); ev(C, "s=>{s.S.st.guias={gc:{t:Date.now()-864e5,nome:'C',ini:'2026-12-01',prova:'2030-01-01',mods:['cranio'],min:[60,60,60,60,60,60,60],tipo:'t'}};s.save()}"); entra(C); esp(C, 4); sinc(A); ok(ev(C, G_) == ev(A, G_) == 'C', 'entrar na conta leva o guia feito antes', (ev(C, G_), ev(A, G_)))
+    # cópia salva antes de apagar
+    ev(A, "s=>{window.__c=JSON.stringify(s.S.st);s.resetAll()}"); esp(A, 2); A.evaluate("async()=>{const s=await import('/js/store.js'),G=await import('/js/guia.js'),o=JSON.parse(window.__c);o.guias=G.limpaGuias(o.guias,s.S.st.epoch);o.epoch=s.S.st.epoch;s.mergeIn(o)}"); ok(ev(A, G_) == 'C', 'juntar uma cópia traz o guia de volta', ev(A, G_)); fecha(A, B, C)
+
 def c_ofensiva():
     dia = lambda *n: sorted(time.strftime('%Y-%m-%d', time.localtime(time.time() - 4 * 3600 - i * 86400)) for i in n)
     ace = lambda g: ev(g, "s=>Object.keys(s.S.st.acesos||{}).sort()"); poe_ = lambda g, *n: ev(g, "s=>{s.S.st.acesos={...s.S.st.acesos,...(%s)(%s)};s.save()}" % (DIAF, ','.join(map(str, n))))
