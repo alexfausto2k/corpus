@@ -146,6 +146,12 @@ def c_ofensiva():
     ev(A, "s=>s.resetAll()"); esp(A, 3); vai(A); esp(A, 2); est(V, 'v4'); esp(V, 4); sinc(A); esp(A, 2); est(V, 'v5'); esp(V, 4); sinc(A); esp(A, 3); ok(ace(A) == [] and 'v5' in ids(A), 'apagar progresso: a antiga não traz a sequência de volta', (ace(A), ids(A))); fecha(A, V)
     N = ap('u1'); ok(ace(N) == [], 'nem num aparelho novo', ace(N)); fecha(N)
 
+def c_ofensiva_entrar():
+    # progresso apagado na conta; outro aparelho, que estudou dias seguidos sem entrar, entra depois
+    zera(); A = ap('u1'); est(A, 'a'); ev(A, "s=>s.resetAll()"); esp(A, 4); C = ap(None); est(C, 'c'); ev(C, "s=>{s.S.st.acesos=(%s)(1,2,3);s.save()}" % DIAF); entra(C); esp(C, 4); sinc(A); esp(A, 2); sinc(C)
+    N = "s=>Object.keys(s.S.st.acesos||{}).length"; ok(ev(C, N) == ev(A, N) == 3 and ids(A) == ['c'], 'entrar numa conta que já foi apagada mantém os dias da ofensiva deste aparelho', (ev(C, N), ev(A, N), ids(A)))
+    ev(A, "s=>s.resetAll()"); esp(A, 4); sinc(C); esp(C, 2); sinc(A); ok(ev(C, N) == ev(A, N) == 0, 'e apagar depois disso vale para eles também', (ev(C, N), ev(A, N))); fecha(A, C)
+
 def c_copia():
     # juntar uma cópia salva com a foto só na conta não tira a foto daqui
     zera(); g = ap(None); ev(g, "s=>{s.S.st.custom.cards.push({id:'u:q',f:'f',b:'b',k:'k',name:'n',img:'data:image/jpeg;base64,AAAA'});s.save();s.mergeIn({v:1,updatedAt:Date.now()+9,srs:{},custom:{cards:[{id:'u:q',f:'f',b:'b',k:'k',name:'n'}],decks:[]}})}"); ok(ev(g, BOAS) == 1, 'juntar cópia sem a foto não apaga a foto'); fecha(g)

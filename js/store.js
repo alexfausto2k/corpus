@@ -135,7 +135,9 @@ async function puxa(first) {
         const remote = { ...R.estado, srs: (R.srs && R.srs.srs) || {}, log: (R.log && R.log.log) || [], quizzes: (R.quiz && R.quiz.quizzes) || [] }, antes = fix(S.st);
         const tem = await comFotos(remote, R0), tinha = ids(); if (refs !== R0) return;
         const deLa = { settings: { ...remote.settings }, settingsAt: remote.settingsAt, name: remote.name }; // antes de completar com o padrão
-        if (estreia) antes.epoch = remote.epoch = Math.max(antes.epoch || 0, remote.epoch || 0);
+        if (estreia) { // o que é anterior a um "Apagar progresso" do outro lado também fica: os dias da ofensiva vão com a marca de trazidos (2), como os de uma cópia
+          const ep = Math.max(antes.epoch || 0, remote.epoch || 0); for (const x of [antes, remote]) { if (x.acesos && (x.epoch || 0) < ep) x.acesos = Object.fromEntries(Object.keys(x.acesos).map(d => [d, 2])); x.epoch = ep; }
+        }
         fix(remote); troca(merge(chega ? herda(antes, deLa) : antes, remote)); mudou = !igual(S.st, antes);
         // a versão antiga do app não junta os dias da ofensiva (fica com os do progresso mais novo): se faltam na conta, este passa a ser o mais novo
         if (Object.keys(S.st.acesos || {}).some(d => !(remote.acesos || {})[d])) S.st.updatedAt = Math.max(Date.now(), S.st.updatedAt + 1);
