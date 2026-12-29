@@ -39,62 +39,86 @@ function escolhe(raiz, sel, ao) {
 const grava = sel => { S.st.settings.foco = ASSUNTOS.map(a => a[0]).filter(k => sel.has(k)); save(); };
 const liga = e => { if (e) e.onclick = async () => { e.disabled = true; try { const { signIn } = await import('../cloud.js'); await signIn(); } catch (x) { toast('Não foi possível entrar: ' + (x.code || x.message || x)); } e.disabled = false; }; };
 // ---------- ofensiva ----------
-const poseDe = o => o.parou > 1 ? 'desmonta' : !o.aceso && o.n && new Date().getHours() >= 18 ? 'aflito' : o.aceso && (new Date().getHours() >= 21 || new Date().getHours() < 4) ? 'dorme' : 'oi';
+const poseDe = (o, h = new Date().getHours()) => o.parou > 1 ? 'desmonta' : !o.aceso && o.n && (h >= 18 || h < 4) ? 'aflito' : o.aceso && (h >= 21 || h < 4) ? 'dorme' : 'oi'; // o dia vira às 4 h: de madrugada ainda dá tempo
 const cart = n => n === 1 ? '1 cartão' : n + ' cartões';
 const titulo = o => o.n ? `<b class="ofe-n num">${o.n}</b> ${o.n === 1 ? 'dia aceso' : 'dias seguidos'}` : o.parou > 1 ? 'Desmontou, mas tem conserto' : 'Comece sua sequência';
 const frase = o => o.aceso ? o.voltou ? 'Remontado. Um dia de cada vez.' : 'Hoje já está aceso' : o.parou > 1 ? `${cart(o.falta)} ${o.falta === 1 ? 'remonta' : 'remontam'} o Estribo` : `${cart(o.falta)} ${o.falta === 1 ? 'acende' : 'acendem'} ${o.n ? 'hoje' : 'o primeiro dia'}`;
 const semana = o => `<span class="sem" role="img" aria-label="Últimos sete dias: ${o.sem.filter(d => d.e === 's').length} dias acesos">${o.sem.map(d => `<span class="${d.e}${d.h ? ' h' : ''}">${CHECK}${d.l}</span>`).join('')}</span>`;
 const antes = o => ({ ...o, aceso: false, n: o.voltou ? 0 : o.n - 1, parou: o.voltou ? 2 : 0, voltou: false, falta: 1, sem: o.sem.map(d => d.h ? { ...d, e: '' } : d) });
 const bloco = o => `${estribo(poseDe(o))}<span class="ofe-t"><strong>${titulo(o)}</strong><span class="mut">${frase(o)}</span></span>${semana(o)}`;
+// o botão inteiro é lido pelo nome: sem os números aqui, o leitor de tela só diria "Ofensiva"
+const poeBloco = (b, o, mostra = o) => { b.innerHTML = bloco(mostra); b.setAttribute('aria-label', `Ofensiva: ${titulo(o).replace(/<[^>]+>/g, '')}. ${frase(o)}. Ver detalhes`); };
+const le = () => { const o = ofensiva(); if (o.novo) save(); return o; };
 // ao voltar com a meta feita, o dia acende uma vez na frente do estudante
 function acende(b, o) {
-  b.innerHTML = bloco(antes(o));
-  setTimeout(() => { if (!b.isConnected) return; const e = b.querySelector('.etb'), d = b.querySelector('.sem .h'), t = b.querySelector('.ofe-t'); t.innerHTML = `<strong>${titulo(o)}</strong><span class="mut">${frase(o)}</span>`; t.classList.add('sobe'); d.classList.add('s', 'agora'); muda(e, 'festa'); setTimeout(() => b.isConnected && muda(b.querySelector('.etb'), poseDe(o)), 3400); }, 900);
+  poeBloco(b, o, antes(o));
+  setTimeout(() => { if (!b.isConnected) return; try { localStorage.setItem('corpus-ofe', o.hoje); } catch { } const e = b.querySelector('.etb'), d = b.querySelector('.sem .h'), t = b.querySelector('.ofe-t'); t.innerHTML = `<strong>${titulo(o)}</strong><span class="mut">${frase(o)}</span>`; t.classList.add('sobe'); d.classList.add('s', 'agora'); muda(e, 'festa'); setTimeout(() => b.isConnected && muda(b.querySelector('.etb'), poseDe(o)), 3400); }, 900);
 }
-function verOfensiva(o) {
-  const m = modal(`<div class="ofe-m">${estribo(o.aceso ? 'festa' : poseDe(o))}<h2>${titulo(o)}</h2>${semana(o)}<p>5 cartões acendem o dia. Toda semana tem uma folga: se você faltar um dia, a sequência continua.</p><dl><div><dt>Recorde</dt><dd class="num">${o.rec} ${o.rec === 1 ? 'dia' : 'dias'}</dd></div><div><dt>Folga desta semana</dt><dd>${o.folga ? 'Usada' : 'Disponível'}</dd></div></dl></div><div class="row"><button class="btn g" data-close>Fechar</button><span class="sp"></span>${o.aceso ? '' : `<a class="btn p" href="#flashcards-tudo">${o.falta === 1 ? 'Fazer 1 cartão' : `Fazer ${o.falta} cartões`}</a>`}</div>`);
-  return m;
+function verOfensiva(o, onClose) {
+  modal(`<div class="ofe-m">${estribo(o.aceso ? 'festa' : poseDe(o))}<h2>${titulo(o)}</h2>${semana(o)}<p>5 cartões acendem o dia. Toda semana tem uma folga: se você faltar um dia, a sequência continua.</p><dl><div><dt>Recorde</dt><dd class="num">${o.rec} ${o.rec === 1 ? 'dia' : 'dias'}</dd></div><div><dt>Folga desta semana</dt><dd>${o.folga ? 'Usada' : 'Disponível'}</dd></div></dl></div><div class="row"><button class="btn g" data-close>Fechar</button><span class="sp"></span>${o.aceso ? '' : `<a class="btn p" href="#flashcards-tudo">${o.falta === 1 ? 'Fazer 1 cartão' : `Fazer ${o.falta} cartões`}</a>`}</div>`, { onClose });
 }
-let pulou = false; const estreia = () => !pulou && !S.st.settings.foco && !Object.keys(S.st.srs).length && !Object.values(S.st.theory).some(t => t.p) && !S.st.quizzes.length && !S.st.labRuns.length;
+const estreia = () => !S.st.settings.foco && !Object.keys(S.st.srs).length && !Object.values(S.st.theory).some(t => t.p) && !S.st.quizzes.length && !S.st.labRuns.length;
+const marcados = new Set(); // a tela pode ser refeita no meio (sincronização, volta ao app): o que foi marcado fica
 function visita(v) {
-  const sel = new Set(); document.body.classList.add('visita');
+  const sel = marcados; document.body.classList.add('visita');
   v.innerHTML = `<div class="pv"><div class="pv-f"><div class="pv-e">${estribo('oi')}<p class="fala" aria-live="polite">Oi, eu sou o Estribo.</p></div></div><div class="pv-t"><h1>O que você está vendo na faculdade?</h1><p class="mut">Os cartões novos saem daqui. Dá para trocar quando quiser.</p>${lista(sel)}<footer><button class="btn p lg" disabled>Escolha um assunto</button><div><button class="btn g" id="tudo">Quero ver de tudo</button>${S.cloud && !S.uid && !S.conta ? '<button class="btn g" id="entrar">Já tenho conta</button>' : ''}</div></footer></div></div>`;
-  const b = $('footer .btn.p', v), f = $('.fala', v), fim = () => { pulou = true; document.body.classList.remove('visita'); suave(() => render(v)); };
-  escolhe(v, sel, a => { const n = sel.size; b.disabled = !n; b.textContent = !n ? 'Escolha um assunto' : n === 1 ? 'Começar com este' : `Começar com estes ${n}`; f.textContent = a ? n === 1 ? `${a[1]}? Boa!` : n === 2 ? 'Esses dois, então.' : 'Você está animado!' : n ? 'Sem problema.' : 'Escolha pelo menos um.'; f.classList.remove('nova'); f.offsetWidth; f.classList.add('nova'); });
-  b.onclick = () => { grava(sel); fim(); }; $('#tudo', v).onclick = () => { grava(new Set()); fim(); };
+  const b = $('footer .btn.p', v), f = $('.fala', v), diz = () => { const n = sel.size; b.disabled = !n; b.textContent = !n ? 'Escolha um assunto' : n === 1 ? 'Começar com este' : `Começar com estes ${n}`; return n; };
+  // a escolha de um aparelho novo não é mudança de preferência: com o carimbo de agora, ao entrar na conta o tema e o limite de novos dela seriam trocados pelos de fábrica
+  let foi = false; const fim = L => { if (foi) return; foi = true; const { settingsAt, updatedAt } = S.st; grava(L); if (!settingsAt) { S.st.settingsAt = 0; S.st.updatedAt = updatedAt; } marcados.clear(); suave(() => refaz(v)); };
+  escolhe(v, sel, a => { const n = diz(); f.textContent = a ? n === 1 ? `${a[1]}? Boa!` : n === 2 ? 'Esses dois, então.' : 'Você está animado!' : n ? 'Sem problema.' : 'Escolha pelo menos um.'; f.classList.remove('nova'); f.offsetWidth; f.classList.add('nova'); });
+  diz(); b.onclick = () => fim(new Set(sel)); $('#tudo', v).onclick = () => fim(new Set());
   liga($('#entrar', v));
-  return () => document.body.classList.remove('visita');
 }
 // trocar depois: a mesma lista, numa folha; o Estribo confirma o que mudou
-function troca(v) {
-  const sel = new Set(S.st.settings.foco || []), antes = [...sel].join(), m = modal(`<div class="tr-a"><div class="tr-e">${estribo('oi')}</div><div><h2>Mudou de assunto?</h2><p class="mut">Os cartões novos passam a sair daqui. As revisões do que você já viu continuam.</p></div></div>${lista(sel)}<div class="row"><button class="btn g" data-close>Cancelar</button><span class="sp"></span><button class="btn p" id="ok">Pronto</button></div>`), r = m.el;
-  escolhe(r, sel, () => { }); r.querySelector('#ok').onclick = () => { grava(sel); m.close(); if ([...S.st.settings.foco].join() === antes) return; suave(() => render(v)); avisa(sel.size ? `Agora é ${nomes(focoAtual())}` : 'Agora é de tudo um pouco', 'As revisões continuam as mesmas'); };
+function troca(v, onClose) {
+  const sel = new Set(focoAtual().map(a => a[0])), ordem = () => ASSUNTOS.map(a => a[0]).filter(k => sel.has(k)).join(), antes = ordem(), m = modal(`<div class="tr-a"><div class="tr-e">${estribo('oi')}</div><div><h2>Mudou de assunto?</h2><p class="mut">Os cartões novos passam a sair daqui. As revisões do que você já viu continuam.</p></div></div>${lista(sel)}<div class="row"><button class="btn g" data-close>Cancelar</button><span class="sp"></span><button class="btn p" id="ok">Pronto</button></div>`, { onClose }), r = m.el;
+  escolhe(r, sel, () => { }); r.querySelector('#ok').onclick = () => { const mudou = ordem() !== antes; if (mudou) grava(sel); m.close(); if (!mudou) return; suave(() => refaz(v)); avisa(sel.size ? `Agora é ${nomes(focoAtual())}` : 'Agora é de tudo um pouco', 'As revisões continuam as mesmas'); };
 }
 function avisa(t, s) { document.querySelector('.eav')?.remove(); const e = document.createElement('div'); e.className = 'eav'; e.setAttribute('role', 'status'); e.innerHTML = `${estribo('festa')}<p><b>${esc(t)}</b><span>${esc(s)}</span></p>`; document.body.append(e); setTimeout(() => { e.classList.add('vai'); setTimeout(() => e.remove(), 400); }, 3600); }
 
+// O Início também se refaz sozinho (fim da primeira visita, troca de assunto, virada do dia), sem passar pela casca:
+// a limpeza que ela guarda (`para`) vale sempre para a montagem que está na tela, senão a vitrine antiga seguia rodando.
+let limpa = null, vez = 0; const para = () => { const f = limpa; limpa = null; f && f(); };
 export async function render(v) {
-  if (estreia()) return visita(v);
+  const my = ++vez, f = await tela(v); if (!v.isConnected) { f && f(); return null; }
+  if (my !== vez) f && f(); else limpa = f; return para;
+}
+async function refaz(v) {
+  const a = document.activeElement, foco = v.contains(a) && (a.id || 'view'); await render(v);
+  if (foco && v.isConnected && document.activeElement === document.body) (v.querySelector('#' + foco) || v).focus({ preventScroll: true });
+}
+async function tela(v) {
+  if (estreia()) { para(); visita(v); return null; }
   const st = S.st, falta = semBanco(), [M, F] = await Promise.all([load('data/inicio.json').catch(() => load('data/modules.json')), load('data/figuras.json').catch(() => ({}))]);
+  if (!v.isConnected) return null;
   let cs = falta ? null : allCards(), c = conta(cs);
   // leitura: o último módulo aberto, se não terminou, ou o próximo não lido
   const p = id => (st.theory[id] || {}).p || 0, ult = st.last && String(st.last.route).startsWith('teoria-') ? M.mods.find(m => 'teoria-' + m.id === st.last.route) : null;
-  const emAnd = M.mods.filter(m => p(m.id) > 0 && p(m.id) < 90).sort((a, b) => st.theory[b.id].t - st.theory[a.id].t)[0];
-  const sF = sistemasDoFoco(), m = (ult && p(ult.id) < 90 && (!sF.size || sF.has(ult.cat)) && ult) || (!emAnd || !sF.size || sF.has(emAnd.cat) ? emAnd : null) || M.mods.find(m => sF.has(m.cat) && p(m.id) < 90) || M.mods.find(m => p(m.id) < 90) || M.mods[0], fA = focoAtual();
+  const sF = sistemasDoFoco(), and = M.mods.filter(m => p(m.id) > 0 && p(m.id) < 90).sort((a, b) => st.theory[b.id].t - st.theory[a.id].t), emAnd = and.find(m => sF.has(m.cat)) || and[0]; // com assunto escolhido, o que já foi começado dele
+  const m = (ult && p(ult.id) < 90 && (!sF.size || sF.has(ult.cat)) && ult) || (!emAnd || !sF.size || sF.has(emAnd.cat) ? emAnd : null) || M.mods.find(m => sF.has(m.cat) && p(m.id) < 90) || M.mods.find(m => p(m.id) < 90) || M.mods[0], fA = focoAtual();
   // vitrine: primeiro as peças que estão nos cartões de hoje, depois a do sistema em leitura, depois as outras
   const Z = F._vitrine || {}, doDia = () => new Set(queue(cs, { foco: true }).slice(0, Math.max(c.n, 1)).map(x => x.k)); let hoje = cs ? doDia() : new Set(nota().hoje || []);
   const ordem = () => { const peso = i => hoje.has(Z[i].k) ? 0 : Z[i].sis === m.cat ? 1 : 2; return Object.keys(Z).sort((a, b) => peso(a) - peso(b)); };
-  const wk = weekStats(), of = ofensiva(); if (of.novo) save();
+  const wk = weekStats(); let of = le();
   let abre = false; try { abre = !sessionStorage.getItem('corpus-abriu'); sessionStorage.setItem('corpus-abriu', 1); } catch { }
+  para(); document.body.classList.remove('visita');
   v.innerHTML = `<div class="ini${abre ? ' chega' : ''}"><section class="ini-a"><div id="hj">${chamada(c)}</div>
-    <button class="ofe" id="ofe" aria-label="Ofensiva: ver detalhes">${bloco(of)}</button>
+    <button class="ofe" id="ofe"></button>
     <nav class="lista" aria-label="Seguir estudando">
       <a class="lin seg-l" href="#teoria-${m.id}"${p(m.id) ? ` style="--p:${p(m.id)}%"` : ''}><span>${p(m.id) ? 'Continuar' : 'Ler'}</span><b>${esc(m.t)}</b><span class="num">${p(m.id) ? p(m.id) + '%' : m.min + ' min'}</span></a>
       <button class="lin foc" id="foc"><span>Vendo agora</span><b>${fA.length ? esc(nomes(fA)) : 'De tudo um pouco'}</b><span class="num">Trocar</span></button>
       ${wk.sec > 59 ? `<a class="lin" href="#progresso"><span>Esta semana</span><b>${fmtMin(wk.sec)} de estudo</b><span class="num"></span></a>` : ''}
       ${S.cloud && !S.uid && !S.conta ? '<button class="ini-c" id="entrar">Entrar com Google</button>' : ''}
     </nav></section><div class="peca" id="pc"></div></div>`;
-  $('#foc', v).onclick = () => troca(v); $('#ofe', v).onclick = () => verOfensiva(of);
-  if (of.aceso) { let ja; try { ja = localStorage.getItem('corpus-ofe'); localStorage.setItem('corpus-ofe', of.hoje); } catch { ja = of.hoje; } if (ja !== of.hoje) acende($('#ofe', v), of); }
+  // com uma folha aberta a casca não refaz a tela quando a sincronização chega: fica para quando a folha fechar
+  let adiado = false; const sinc = () => { adiado = !!document.querySelector('.modal'); }, fecha = () => { if (adiado && v.isConnected && /^#?(inicio)?$/.test(location.hash)) { adiado = false; refaz(v); } }; addEventListener('corpus-sync', sinc);
+  const bO = $('#ofe', v); poeBloco(bO, of); $('#foc', v).onclick = () => troca(v, fecha); bO.onclick = () => verOfensiva(le(), fecha);
+  let ja; try { ja = localStorage.getItem('corpus-ofe'); if (!of.aceso && ja === of.hoje) localStorage.removeItem('corpus-ofe'); } catch { ja = of.hoje; } if (of.aceso && ja !== of.hoje) acende(bO, of);
+  // app aberto por horas: às 18 h, às 21 h e na virada das 4 h o que está escrito aqui muda
+  const cara = o => [o.n, o.feitos, poseDe(o)].join(); let vista = cara(of);
+  const confere = () => { if (document.hidden || !v.isConnected || document.querySelector('.modal')) return; const o = le(), virou = o.hoje !== of.hoje; of = o; if (virou) return refaz(v); if (cara(o) !== vista) { vista = cara(o); poeBloco(bO, o); } };
+  const rel = setInterval(confere, 30000); document.addEventListener('visibilitychange', confere);
+  const fimT = () => { clearInterval(rel); document.removeEventListener('visibilitychange', confere); removeEventListener('corpus-sync', sinc); };
   liga($('#entrar', v));
   // o 3D (pesado) espera o banco: primeiro o que serve para estudar
   const banco = falta ? buildBank().catch(() => null) : null;
@@ -105,5 +129,5 @@ export async function render(v) {
     vt.ordena(ordem());
   });
   else (window.requestIdleCallback || setTimeout)(anota);
-  return vt;
+  return () => { fimT(); vt(); };
 }

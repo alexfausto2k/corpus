@@ -160,7 +160,7 @@ async function pinta(r, my, ev) {
   if (cleanup) { try { cleanup(); } catch { } cleanup = null; }
   paintNav(); if (ev) fechaBusca();
   // modo foco: sessão de cartões e prova sem a barra inferior
-  document.body.classList.toggle('focus', ['flashcards', 'cadaver'].includes(r.name) && !!r.arg); document.body.classList.remove('sess', 'quiz');
+  document.body.classList.toggle('focus', ['flashcards', 'cadaver'].includes(r.name) && !!r.arg); document.body.classList.remove('sess', 'quiz', 'visita');
   // cada rota ganha um #view novo: o que ainda estava carregando na tela anterior escreve num elemento que já saiu
   const velho = $('#view'), v = velho.cloneNode(false); velho.replaceWith(v);
   v.className = 'view' + (r.name === 'atlas' ? ' full' : '');
