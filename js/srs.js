@@ -1,6 +1,7 @@
 // Banco de flashcards gerado a partir dos dados anatômicos + agendamento SM-2 (com etapas de aprendizagem).
 import { load, norm, fatias, todayKey } from './core.js';
 import { S, save, log, master } from './store.js';
+import { ligaBanco, folgas } from './guia.js';
 
 export const CATS = {
   oi: 'Origem e inserção', nv: 'Inervação', fn: 'Função', ac: 'Acidentes ósseos', id: 'Identificação de estruturas',
@@ -99,6 +100,7 @@ async function montaBanco() {
     const base = { reg: 'cadaver', dk: c.dk, grp: c.g, sys: c.sys || 'topografica', k: c.k || c.id, name: c.n || c.b.slice(0, 60), x: c.x || '' };
     add({ ...base, id: c.id, cat: c.img ? 'id' : 'cv', f: cvFrente(c.f), b: c.b, ...(c.img ? { img: c.img, pt: c.pt || null, img2: c.img2 || '', cr: (CV.creditos || {})[c.cr] || null } : {}), go: c.go || '' });
   }
+  await ligaBanco(cards, pausa); // o Guia precisa saber de que módulo é cada cartão
   bank = cards;
   return cards;
 }
@@ -339,10 +341,11 @@ export function ofensiva(agora = Date.now()) {
   for (const d in por) if (por[d] >= META && d < kh && !ac[d]) { ac[d] = 1; novo = true; }
   const feitos = por[kh] || 0, aceso = feitos >= META, tem = d => d === kh ? aceso : !!ac[d], de = k(hoje.getTime() - 3650 * 864e5), todos = Object.keys(ac).filter(d => d < kh && d > de).sort(), estado = {};
   // anda do primeiro dia aceso até hoje, contando as sequências
-  let n = 0, rec = 0, parou = 0, folga = '', pend = [], ini = todos[0] || (aceso ? kh : '');
+  let n = 0, rec = 0, parou = 0, folga = '', pend = [], livre = folgas(), ini = todos[0] || (aceso ? kh : '');
   if (ini) { const [y, m, d] = ini.split('-').map(Number), x = new Date(y, m - 1, d, 12);
     for (let i = 0; i < 4000; i++, x.setDate(x.getDate() + 1)) { const q = k(x); if (q > kh) break;
       if (tem(q)) { n++; rec = Math.max(rec, n); estado[q] = 's'; pend = []; continue; } if (q === kh) break; if (!n) continue;
+      if (livre(q)) { estado[q] = 'f'; pend.push(q); continue; } // folga marcada no Guia: não gasta a da semana
       const s = new Date(x); s.setDate(s.getDate() - (s.getDay() + 6) % 7); const w = k(s);
       if (folga !== w) { folga = w; estado[q] = 'f'; pend.push(q); } else { parou = n; n = 0; for (const p of pend) delete estado[p]; pend = []; } } }
   const s = new Date(hoje); s.setDate(s.getDate() - (s.getDay() + 6) % 7);
