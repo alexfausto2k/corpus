@@ -291,7 +291,8 @@ export function sessao(cards, op) {
   // quem saiu no meio e voltou reencontra os cartões que estavam em aprendizagem, mesmo antes do minuto marcado
   const agora = Date.now(), espera = cards.map(c => [c, S.st.srs[c.id]]).filter(([, s]) => s && s.s === 'learn' && s.d > agora && s.d - agora <= STEPS[1]).map(([c, s]) => ({ c, d: s.d }));
   let fila = queue(cards, op), volta = espera, atual = null, vistos = [], hist = [];
-  const idade = c => { const i = vistos.lastIndexOf(c.k); return i < 0 ? 99 : vistos.length - 1 - i; };
+  const irma = c => /^vi:/.test(c.id) ? c.id.split(':')[1] : c.k; // nas vísceras, k é a peça do Atlas: o coração inteiro teria um nome só
+  const idade = c => { const i = vistos.lastIndexOf(irma(c)); return i < 0 ? 99 : vistos.length - 1 - i; };
   const escolhe = l => { let b = 0, bi = -1; for (let i = 0; i < Math.min(l.length, 40); i++) { const x = Math.min(6, idade(l[i].c || l[i])); if (x > bi) { b = i; bi = x; } } return b; };
   const existe = c => c.cat !== 'cu' || S.st.custom.cards.some(x => x.id === c.id); // cartão próprio excluído no meio da sessão
   const proximo = (tira = true) => {
@@ -301,7 +302,7 @@ export function sessao(cards, op) {
     if (doAp) { const x = doAp[0]; if (x && tira) volta = volta.filter(y => y !== x); return x ? x.c : null; }
     const i = escolhe(fila), c = fila[i]; if (tira) fila = fila.filter((_, j) => j !== i); return c;
   };
-  const anda = () => { atual = proximo(); if (atual) vistos.push(atual.k); };
+  const anda = () => { atual = proximo(); if (atual) vistos.push(irma(atual)); };
   anda();
   return {
     // respostas que ainda faltam: o cartão novo pede duas, então a barra anda a cada nota mesmo quando a conta de cartões não muda
