@@ -238,10 +238,10 @@ function acoes(M, L, H) {
 }
 
 // ---------- um dia ----------
-const rotaDe = i => ({ ler: '#teoria-' + i.mods[0], novos: '#flashcards-guia-novos:' + i.mods[0], conf: '#simulados-guia:' + i.mods[0] })[i.tipo] || '';
+const rotaDe = (i, k) => ({ ler: '#teoria-' + i.mods[0], novos: `#flashcards-guia-novos:${i.mods[0]}:${k}`, conf: '#simulados-guia:' + i.mods[0] })[i.tipo] || '';
 function dia(v, M, k, L) {
   const h = hojeK(); if (k < h) return vai('guia'); const hj = k === h, P = plano(), H = hj ? hoje() : null, d = H || P.dias.find(x => x.dia === k); if (!d || !d.itens.length) return vai('guia');
-  const itens = hj ? d.itens : d.itens.map(i => ({ ...i, feito: 0, ok: false, rota: rotaDe(i) })), dono = donoDoDia(d), t = tituloDoDia(M, d), min = itens.reduce((a, i) => a + i.min, 0), prox = itens.find(i => !i.ok && i.rota), varios = new Set(itens.filter(i => ['ler', 'novos', 'conf'].includes(i.tipo)).map(i => i.mods[0])).size > 1;
+  const itens = hj ? d.itens : d.itens.map(i => ({ ...i, feito: 0, ok: false, rota: rotaDe(i, k) })), dono = donoDoDia(d), t = tituloDoDia(M, d), min = itens.reduce((a, i) => a + i.min, 0), prox = itens.find(i => !i.ok && i.rota), varios = new Set(itens.filter(i => ['ler', 'novos', 'conf'].includes(i.tipo)).map(i => i.mods[0])).size > 1;
   const A = hj ? acoes(M, L, H) : { html: '' };
   v.innerHTML = `<div class="gui dia"><section class="gui-a"><a class="volta" href="#guia">${ic('arrowl')}Guia</a><h1${dono ? ' class="nome"' : ''}>${esc(t)}</h1><p>${hj ? H.pronto ? 'Hoje. Tudo feito.' : `Hoje, ${tempo(min)}.${itens.some(i => i.feito) ? ` ${H.faltam < 2 ? 'Falta' : 'Faltam'} ${tempo(Math.max(1, H.faltam))}.` : ''}` : `${Maius(comSemana(k))}. ${Maius(tempo(min))}.`}</p>${prox ? `<div class="gui-b"><a class="btn p lg" href="${esc(prox.rota)}">${esc(verbo(prox))}</a></div>` : ''}${passos(M, itens, { nomes: varios })}${A.html}</section><div class="gui-f" id="gf"></div></div>`;
   let solta = () => { }; const refaz = () => suave(() => { solta(); solta = dia(v, M, k, guias()) || (() => { }); });

@@ -1,7 +1,7 @@
 // Banco de flashcards gerado a partir dos dados anatômicos + agendamento SM-2 (com etapas de aprendizagem).
 import { load, norm, fatias, todayKey } from './core.js';
 import { S, save, log, master } from './store.js';
-import { guia, hoje as diaGuia, cotaHoje, daTarefa, ligaBanco, folgas, cumpriu } from './guia.js';
+import { guia, plano, hoje as diaGuia, cotaHoje, daTarefa, ligaBanco, folgas, cumpriu } from './guia.js';
 
 export const CATS = {
   oi: 'Origem e inserção', nv: 'Inervação', fn: 'Função', ac: 'Acidentes ósseos', id: 'Identificação de estruturas',
@@ -343,9 +343,10 @@ export function sessao(cards, op) {
 
 // ---------- tarefas do guia de estudos ----------
 // os cartões de uma tarefa de hoje e o que falta dela. Endereço aberto depois (tarefa de ontem, por exemplo): vale o que o guia tem agora
-export function tarefaCartoes(tipo, mod = '') {
+// com `dia`, é o passo de um dia que ainda vem (Adiantar amanhã): vale a conta que o plano tem para ele
+export function tarefaCartoes(tipo, mod = '', dia = '') {
   const g = guia(), h = g && diaGuia(); if (!h || mod && !g.mods.includes(mod) && !h.itens.some(x => x.mods.includes(mod))) return null;
-  const L = h.itens.filter(x => x.tipo === tipo && !x.aq && (!mod || x.mods[0] === mod)), item = L.find(x => !x.ok) || L[0] || { g: g.id, tipo, mods: mod ? [mod] : g.mods, n: tipo === 'novos' ? 15 : 30, feito: 0 };
+  const fut = dia > h.dia && plano().dias.find(d => d.dia === dia), L = ((fut || h).itens).filter(x => x.tipo === tipo && !x.aq && (!mod || x.mods[0] === mod)), item = L.find(x => !x.ok) || L[0] || { g: g.id, tipo, mods: mod ? [mod] : g.mods, n: tipo === 'novos' ? 15 : 30, feito: 0 };
   const cards = allCards().filter(daTarefa(item)), falta = Math.max(0, Math.round(item.n * (1 - Math.min(1, item.feito || 0))));
   return { item, cards, op: { guia: tipo === 'novos' ? { novos: falta } : { revs: falta, ant: !!item.ant } } };
 }

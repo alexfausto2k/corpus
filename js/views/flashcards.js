@@ -22,9 +22,9 @@ export async function render(v, arg) {
 
 // tarefa de hoje do guia de estudos: só os cartões dela. Sem guia ativo, a tela de Praticar
 function doGuia(v, arg) {
-  const [, tipo, mod = ''] = arg.match(/^guia-(\w+):?(.*)$/) || [], volta = voltaGuia();
+  const [, tipo, mod = '', dia = ''] = arg.match(/^guia-(\w+):?([^:]*):?(.*)$/) || [], volta = voltaGuia();
   if (tipo === 'aquece') { const t = maisErrados(); if (t && t.cards.length) return study(v, { id: arg, n: 'Aquecimento', cards: t.cards, guia: t.item, op: null }, volta); }
-  else if (tipo === 'rev' || tipo === 'novos' && mod) { const t = tarefaCartoes(tipo, mod); if (t) return study(v, { id: arg, n: mod ? nomeMod(mod) : 'Revisão da prova', cards: t.cards, guia: t.item, op: t.op }, volta); }
+  else if (tipo === 'rev' || tipo === 'novos' && mod) { const t = tarefaCartoes(tipo, mod, dia); if (t) return study(v, { id: arg, n: mod ? nomeMod(mod) : 'Revisão da prova', cards: t.cards, guia: t.item, op: t.op }, volta); }
   return semRota(v);
 }
 
