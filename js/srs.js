@@ -1,7 +1,7 @@
 // Banco de flashcards gerado a partir dos dados anatômicos + agendamento SM-2 (com etapas de aprendizagem).
 import { load, norm, fatias, todayKey } from './core.js';
 import { S, save, log, master } from './store.js';
-import { guia, hoje as diaGuia, cotaHoje, daTarefa, ligaBanco, folgas } from './guia.js';
+import { guia, hoje as diaGuia, cotaHoje, daTarefa, ligaBanco, folgas, cumpriu } from './guia.js';
 
 export const CATS = {
   oi: 'Origem e inserção', nv: 'Inervação', fn: 'Função', ac: 'Acidentes ósseos', id: 'Identificação de estruturas',
@@ -364,6 +364,7 @@ addEventListener('hashchange', e => { let h = ''; try { h = new URL(e.oldURL).ha
 export const voltaGuia = () => { try { return sessionStorage.getItem(VG) || '#guia'; } catch { return '#guia'; } };
 
 // ---------- ofensiva: 5 cartões acendem o dia; uma falta por semana (segunda a domingo) é folga e não quebra a sequência ----------
+// Dia do Guia cumprido também acende (js/guia.js anota em `acesos` na hora).
 // `acesos` guarda os dias que já passaram, porque o histórico só tem as 900 últimas respostas; o dia de hoje sai sempre do histórico (o Desfazer vale)
 export const META = 5;
 export function ofensiva(agora = Date.now()) {
@@ -371,7 +372,7 @@ export function ofensiva(agora = Date.now()) {
   const por = {}; for (const l of S.st.log) if (l.k === 'card') { const d = k(l.t - H); por[d] = (por[d] || 0) + 1; }
   const kh = k(hoje), ac = S.st.acesos || (S.st.acesos = {}); let novo = false;
   for (const d in por) if (por[d] >= META && d < kh && !ac[d]) { ac[d] = 1; novo = true; }
-  const feitos = por[kh] || 0, aceso = feitos >= META, tem = d => d === kh ? aceso : !!ac[d], de = k(hoje.getTime() - 3650 * 864e5), todos = Object.keys(ac).filter(d => d < kh && d > de).sort(), estado = {};
+  const feitos = por[kh] || 0, aceso = feitos >= META || cumpriu(agora), tem = d => d === kh ? aceso : !!ac[d], de = k(hoje.getTime() - 3650 * 864e5), todos = Object.keys(ac).filter(d => d < kh && d > de).sort(), estado = {};
   // anda do primeiro dia aceso até hoje, contando as sequências
   let n = 0, rec = 0, parou = 0, folga = '', pend = [], livre = folgas(), ini = todos[0] || (aceso ? kh : '');
   if (ini) { const [y, m, d] = ini.split('-').map(Number), x = new Date(y, m - 1, d, 12);
@@ -383,5 +384,5 @@ export function ofensiva(agora = Date.now()) {
   const s = new Date(hoje); s.setDate(s.getDate() - (s.getDay() + 6) % 7);
   // os últimos sete dias, com hoje no fim: na segunda-feira a semana do calendário pareceria vazia
   const sem = Array.from({ length: 7 }, (_, i) => { const d = new Date(hoje); d.setDate(d.getDate() - 6 + i); const q = k(d); return { l: 'DSTQQSS'[d.getDay()], d: q, e: estado[q] || '', h: q === kh }; });
-  return { n, rec, feitos, aceso, falta: Math.max(0, META - feitos), parou: n ? 0 : parou, voltou: aceso && n === 1 && parou > 1, sem, folga: folga === k(s), novo, hoje: kh };
+  return { n, rec, feitos, aceso, falta: aceso ? 0 : META - feitos, parou: n ? 0 : parou, voltou: aceso && n === 1 && parou > 1, sem, folga: folga === k(s), novo, hoje: kh };
 }
