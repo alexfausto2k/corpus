@@ -2,6 +2,7 @@
 import { esc } from './core.js';
 import { hoje, nomeMod } from './guia.js';
 import { voltaGuia } from './srs.js';
+import { novosT, pl } from './guia_ui.js';
 
 const K = 'corpus-andamento-', VALE = 14 * 864e5;
 export const andamento = nome => ({
@@ -19,7 +20,7 @@ export function relogio(passa) {
 export const mmss = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 // ---------- o dia do guia: o que ficou feito e o próximo passo ----------
-export const nomeTarefa = x => { const m = nomeMod(x.mods[0]); return x.aq ? 'Aquecer com os cartões que você mais errou' : x.tipo === 'ler' ? `Ler ${m}` : x.tipo === 'novos' ? `${x.n} cartões novos de ${m}` : x.tipo === 'conf' ? `Conferir o que você já sabe de ${m}` : x.tipo === 'sim' ? `${x.n} questões${x.mods.length === 1 ? ' de ' + m : ' da prova'}` : x.tipo === 'prat' ? `Prova prática com ${x.n} estações` : `Revisar ${x.n} cartões`; };
+export const nomeTarefa = x => { const m = nomeMod(x.mods[0]); return x.aq ? 'Aquecer com os cartões que você mais errou' : x.tipo === 'ler' ? x.leve ? `Ler só a revisão final de ${m}` : `Ler ${m}` : x.tipo === 'novos' ? `${novosT(x)}, de ${m}` : x.tipo === 'conf' ? `Conferir o que você já sabe de ${m}` : x.tipo === 'sim' ? `${pl(x.n, 'questão', 'questões')}${x.mods.length === 1 ? ' de ' + m : ' da prova'}` : x.tipo === 'prat' ? `Prova prática com ${x.n} estações` : `Revisar ${pl(x.n, 'cartão', 'cartões')}`; };
 export const nomeVolta = () => voltaGuia() === '#inicio' ? 'Voltar ao Início' : 'Voltar ao guia';
 // passo seguinte do dia, depois do que acabou de ser feito (uma tarefa pela metade não é oferecida de novo a quem acabou de sair dela)
 export function proximoPasso(agora) { const h = hoje(); if (!h || !h.itens.length) return null; const L = h.itens.filter(x => !x.ok && x.id !== agora); return { pronto: h.pronto, item: L[0] || null }; }

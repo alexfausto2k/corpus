@@ -5,7 +5,7 @@ import { buildBank, allCards, novosHoje, queue, isDue, ASSUNTOS, focoAtual, sist
 import { estribo, muda } from '../estribo.js';
 import { vitrine } from '../vitrine.js';
 import { guias, hoje as diaDoGuia, plano, passados, remontou, modsDe, folgas } from '../guia.js';
-import { passos, poe as poeColuna, completa, molde, colunaDe, donoDoDia, porExtenso, dataDe, entre, tempo, pl, SEMANA } from '../guia_ui.js';
+import { oQueVem, passos, poe as poeColuna, completa, molde, colunaDe, donoDoDia, porExtenso, dataDe, entre, tempo, pl, SEMANA } from '../guia_ui.js';
 
 // O banco de cartões vem de uns 15 arquivos. Para a tela abrir sem esperar por ele, a conta de hoje sai do próprio progresso
 // e do que foi anotado da última vez (total de cartões, respostas de cartões que não existem mais e peças do dia); quando o banco chega, confere.
@@ -47,7 +47,8 @@ function tituloGuia(M, g, H, resto) {
   let h, b = prox ? bt(prox.rota, f === 0 ? 'Aquecer' : f === 1 ? 'Revisão leve' : foi ? 'Continuar o dia' : 'Começar o dia') : '', s = prox ? foi ? `${H.faltam === 1 ? 'falta' : 'faltam'} ${tempo(H.faltam)}` : f < 2 ? tempo(H.min) : H.itens.length < 2 ? '' : `${H.itens.length} passos` : '';
   h = f === 0 ? 'Boa prova' : f === 1 ? 'Amanhã é <br>a prova' : H.folga || !H.itens.length ? 'Hoje é folga' : H.pronto ? 'Dia feito' : `${tempo(H.min)} <br>para hoje`;
   if (!prox && f > 1) { const d = plano().dias.find(x => x.dia > H.dia && x.itens.length && x.fase === 'aprender'); if (resto && H.folga) { b = bt('#flashcards-tudo', 'Só as revisões'); s = pl(resto, 'cartão', 'cartões'); } else if (d) { b = bt('#guia-' + d.dia, entre(H.dia, d.dia) === 1 ? 'Adiantar amanhã' : `Adiantar ${SEMANA[dataDe(d.dia).getDay()]}`); s = ''; } }
-  return `<h1>${h}</h1>${b ? `<div class="ini-b">${b}${s ? `<span class="mut">${s}</span>` : ''}</div>` : ''}`;
+  const vem = !prox && f > 1 ? oQueVem(M, plano().dias) : '';
+  return `<h1>${h}</h1>${vem ? `<p class="vem">${esc(vem)}</p>` : ''}${b ? `<div class="ini-b">${b}${s ? `<span class="mut">${s}</span>` : ''}</div>` : ''}`;
 }
 const faixaGuia = (g, H, n) => { const f = g.prova ? entre(H.dia, g.prova) : -1; return `<a class="fxa" href="#guia">${g.prova ? `<div class="cx-c" ${molde(colunaDe(g, Date.now(), H))}></div>` : ''}<p><b>${f < 0 ? 'Prova sem data' : f === 0 ? 'É hoje' : f === 1 ? 'Falta 1 dia para a prova' : `${f} dias para a prova`}</b><span>${f < 0 ? 'Ver o guia' : n > 1 ? `e mais ${pl(n - 1, 'prova', 'provas')}` : porExtenso(g.prova)}</span></p></a>`; };
 const corpoGuia = (M, gs, H) => `${faixaGuia(gs[0], H, gs.length)}${remontou() ? '<a class="lin foc" href="#guia"><span>Guia</span><b>Remontei o que ficou para trás</b><span class="num">Ver</span></a>' : ''}${H.itens.length ? passos(M, H.itens) : ''}`;
@@ -142,7 +143,7 @@ async function tela(v) {
   liga($('#entrar', v));
   // o 3D (pesado) espera o banco: primeiro o que serve para estudar
   const banco = falta ? buildBank().catch(() => null) : null;
-  const vt = await vitrine($('#pc', v), ordem(), q => mG && q.sis === mG.cat ? 'Assunto de hoje' : hoje.has(q.k) ? 'Está nos cartões de hoje' : 'Ver no Atlas', banco);
+  const vt = await vitrine($('#pc', v), ordem(), q => mG && q.sis === mG.cat && donoDoDia(H) ? 'Assunto de hoje' : hoje.has(q.k) ? 'Está nos cartões de hoje' : 'Ver no Atlas', banco);
   const anota = () => { const ids = new Set(cs.map(x => x.id)); try { localStorage.setItem(NOTA, JSON.stringify({ total: cs.length - S.st.custom.cards.length, orf: Object.keys(S.st.srs).filter(i => !ids.has(i)), hoje: Object.values(Z).map(z => z.k).filter(k => hoje.has(k)) })); } catch { } };
   if (banco) banco.then(b => {
     if (!b || !v.isConnected) return; cs = allCards(); const era = c.n; c = conta(cs); hoje = doDia(); anota(); if (H) conferGuia(); else if (c.n !== era || !c.n) { const h = chamada(c), x = $('#hj', v); if (x.dataset.h !== h) { x.dataset.h = h; x.innerHTML = h; } }

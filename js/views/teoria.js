@@ -296,15 +296,21 @@ async function reader(v, m, M) {
     if (!parte) return; const p = aSeguir(parte.id, !lido()), f = $('#gfim', v); if (f) f.innerHTML = p.t + `<div class="row">${p.b}</div>`;
     if (marco) marco.shadowRoot.innerHTML = `<style>:host{display:block;margin:36px 0;padding:18px 0 22px;border-top:2px solid var(--dot);border-bottom:1px solid var(--line);font:450 .9375rem/1.5 var(--fu);color:var(--mut)}p{margin:0}b{display:block;margin-top:14px;color:var(--ink);font-weight:600;font-size:1.0625rem}div{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:6px}a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--dot);text-underline-offset:4px;padding:10px 0}@media print{:host{display:none}}</style><p>Por hoje, a leitura vai até aqui.</p>${p.t}<div>${p.b}</div>`;
   };
-  const vaiDe = () => { const D = doc.getBoundingClientRect(); scrollTo({ top: D.top + scrollY + parte.de / 100 * D.height - innerHeight, behavior: 'auto' }); };
+  // leitura curta: a porcentagem do plano foi medida no celular; em outra largura vale onde o título está de fato
+  const largo0 = parte ? parte.ate - parte.de : 0; let passo = 1;
+  const mira = () => {
+    if (!parte || !parte.leve) return; const D = doc.getBoundingClientRect(), T = [...(sr ? sr.querySelectorAll('h1,h2,h3') : []), ...$$('#doc>section:not(#s-doc) h2', v)].filter(x => x.offsetHeight), i = T.findIndex(x => /revis[aã]o final|resumo final|pontos que mais caem|mapa-mestre/i.test(x.textContent)); if (i < 0) return;
+    const f = T.slice(i + 1).find(x => /quest(ão|ões)|respostas|gabarito/i.test(x.textContent)), y = x => 100 * (x.getBoundingClientRect().top - D.top) / D.height; parte.de = y(T[i]); parte.ate = f ? y(f) : 100; passo = Math.max(1, Math.min(3, largo0 / Math.max(1, parte.ate - parte.de)));
+  };
+  const vaiDe = () => { mira(); const D = doc.getBoundingClientRect(); scrollTo({ top: D.top + scrollY + parte.de / 100 * D.height - (parte.leve ? folga() : innerHeight), behavior: 'auto' }); if (parte.leve) { pAnt = Math.round(100 * (innerHeight - doc.getBoundingClientRect().top) / D.height); r0 = parte.de; c0 = (S.st.theory[m.id] || { p: 0 }).p; so = true; } }; // na leitura curta a revisão final abre no alto da tela, e só ela conta
   const poeMarco = () => {
-    if (!parte || parte.ok || parte.ate >= 96 || marco || !doc.isConnected) return; const D = doc.getBoundingClientRect(), pct = y => 100 * (y - D.top) / D.height;
+    if (!parte || parte.ok || parte.ate >= 96 || marco || !doc.isConnected) return; mira(); const D = doc.getBoundingClientRect(), pct = y => 100 * (y - D.top) / D.height;
     const B = [...(sr ? sr.querySelectorAll('section>*') : []), ...$$('#doc>section:not(#s-doc)>*', v)].filter(e => e.offsetHeight && !/^(STYLE|LINK)$/.test(e.tagName)); let e = null, k = 1e9;
     for (const x of B) { const y = pct(x.getBoundingClientRect().bottom), d = y < parte.ate - 4 ? 1e6 + parte.ate - y : Math.abs(y - parte.ate); if (d < k && !/^H\d$/.test(x.tagName)) { k = d; e = x; } } // entre dois blocos, nunca no meio de um, nem entre o título e o texto dele
     if (!e || e === B[B.length - 1]) return; marco = document.createElement('div'); marco.attachShadow({ mode: 'open' }); e.after(marco);
     const s = e.closest('section'), i = itens.find(x => x[0] === s); ateOnde = i ? i[1] : ''; pintaFim();
   };
-  const pintaFim = () => { const b = $('#done', v); b.textContent = lido() ? 'Lido' : 'Marcar como lido'; b.disabled = lido(); const q = Math.min(100, (S.st.theory[m.id] || {}).p || 0); $('#anda', v).textContent = q >= 90 ? 'Lido' : ateOnde ? `${q ? q + '% lido. ' : ''}Hoje, ${parte.min} min, até ${ateOnde}` : q ? q + '% lido' : m.min + ' min'; pintaPasso(); };
+  const pintaFim = () => { const b = $('#done', v); b.textContent = lido() ? 'Lido' : 'Marcar como lido'; b.disabled = lido(); const q = Math.min(100, (S.st.theory[m.id] || {}).p || 0); $('#anda', v).textContent = q >= 90 ? 'Lido' : parte && parte.leve && !parte.ok ? `Hoje, ${parte.min} min, só a revisão final` : ateOnde ? `${q ? q + '% lido. ' : ''}Hoje, ${parte.min} min, até ${ateOnde}` : q ? q + '% lido' : m.min + ' min'; pintaPasso(); };
   pintaFim(); $('#done', v).onclick = () => { S.st.theory[m.id] = { p: 100, t: Date.now() }; save(); toast('Módulo marcado como lido'); pintaFim(); };
   $('#askai', v).onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Faça uma revisão objetiva do tema "${m.t}" para a prova de anatomia, destacando o que mais cai.`); };
 
@@ -347,12 +353,12 @@ async function reader(v, m, M) {
     const c = S.st.theory[m.id] || { p: 0 }, s = parada;
     if (c.s === s || (!c.p && s === undefined)) return; const { s: _, ...r } = c; S.st.theory[m.id] = s === undefined ? { ...r, t: Date.now() } : { ...r, s, t: Date.now() }; save();
   };
-  let pAnt = NaN, r0 = 0, c0 = 0; // salto (sumário, tecla End): o que foi pulado não conta como lido; dali em diante conta só o que passar pela tela
+  let pAnt = NaN, r0 = 0, c0 = 0, so = false; // salto (sumário, tecla End): o que foi pulado não conta como lido; dali em diante conta só o que passar pela tela
   const mede = () => {
     quadro = 0; if (foi || !doc.isConnected) return; const r = doc.getBoundingClientRect(), p = Math.max(0, Math.min(100, Math.round(100 * (innerHeight - r.top) / r.height)));
     const c = S.st.theory[m.id] || { p: 0 };
     if (pronto) parada = scrollY + innerHeight > document.documentElement.scrollHeight - innerHeight * .6 || scrollY < innerHeight * .8 ? undefined : +ponto().toFixed(3);
-    if (!(Math.abs(p - pAnt) <= 12)) { r0 = p; c0 = c.p; } pAnt = p; const q = r0 <= c.p + 12 ? p : c0 + p - r0;
+    if (!(Math.abs(p - pAnt) <= 12)) { r0 = p; c0 = c.p; so = false; } pAnt = p; const q = !so && r0 <= c.p + 12 ? p : c0 + Math.round((p - r0) * (so ? passo : 1));
     if (pronto && q > c.p + 4) { S.st.theory[m.id] = { ...c, p: q >= 96 ? 100 : q, t: Date.now() }; save(); pintaFim(); }
     let on = -1; itens.forEach(([el], i) => { if (el.getBoundingClientRect().top < 160) on = i; }); if (pronto && scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4) on = itens.length - 1;
     if (!cme.hidden && (scrollY < innerHeight || Math.abs(scrollY - de) > innerHeight * 3)) mostraCme(false);
@@ -364,10 +370,10 @@ async function reader(v, m, M) {
   const cme = $('.cme', v); let de = 0; const mostraCme = x => { $$('.cme', v).forEach(b => b.hidden = !x); v.querySelector('.barl').classList.toggle('volt', x); };
   $$('.cme', v).forEach(b => b.onclick = () => { mostraCme(false); scrollTo({ top: 0, behavior: 'auto' }); });
   const volta = () => {
-    const ida = IDA && IDA.id === m.id && Date.now() - IDA.t < 36e5 ? IDA : null; IDA = null; const c = ida ? { p: 0, ...S.st.theory[m.id], s: ida.s } : S.st.theory[m.id]; if (!c) return; const alt = innerHeight, dH = () => doc.getBoundingClientRect().height;
+    const ida = IDA && IDA.id === m.id && Date.now() - IDA.t < 36e5 ? IDA : null; IDA = null; const c = ida ? { p: 0, ...S.st.theory[m.id], s: ida.s } : S.st.theory[m.id] || (parte ? { p: 0 } : null); if (!c) return; const alt = innerHeight, dH = () => doc.getBoundingClientRect().height;
     if (c.s !== undefined) { const i = Math.floor(c.s); if (i >= itens.length) return; const k = i < 0 ? 0 : adiadas.indexOf(itens[i][0]) + 2; if (i >= 0 && !(medidas && itens[i][2])) solta(itens[i][2] ? k : undefined); irAo(c.s); if (i >= 0 && !itens[i][2]) cheio.then(() => { if (doc.isConnected && !tocou) irAo(c.s); }); }
     else if (c.p > 8 && c.p < 90) { solta(); scrollTo(0, doc.getBoundingClientRect().top + scrollY + c.p / 100 * dH() - alt); } // progresso antigo: só a porcentagem
-    if (parte && !parte.ok && !ida && parte.de > 8 && 100 * (alt - doc.getBoundingClientRect().top) / dH() < parte.de - 6) { solta(); salto = true; vaiDe(); } // parou antes do ponto em que a parte de hoje começa
+    mira(); const aqui = 100 * (alt - doc.getBoundingClientRect().top) / dH(); if (parte && !parte.ok && !ida && parte.de > 8 && (parte.leve ? aqui < parte.de + 1 || aqui > parte.ate : aqui < parte.de - 6)) { solta(); salto = true; vaiDe(); } // parou antes do ponto em que a parte de hoje começa
     if (scrollY < alt * .5) return; de = scrollY; mostraCme(true); const y = scrollY; document.fonts?.ready.then(() => { if (doc.isConnected && !tocou && !salto && c.s !== undefined && Math.abs(scrollY - y) < 3) { irAo(c.s); de = scrollY; } });
   };
   // veio da busca global atrás de um nome (ou '#corte'): abre onde ele aparece, primeiro em título, depois em negrito, depois no texto

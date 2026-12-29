@@ -1,17 +1,20 @@
 // Guia de estudos: criar (uma pergunta por tela), o caminho até a prova, o dia aberto, o que mudou e o depois. O plano vem todo de js/guia.js; aqui só tela.
 // Rotas: #guia · #guia-AAAA-MM-DD (um dia) · #guia-g… (outra prova) · #guia-novo[:passo] · #guia-mudar[:g…] · #guia-fim[:g…]
-import { $, $$, esc, ic, load, toast, suave, modal } from '../core.js';
+import { $, $$, esc, ic, load, toast, suave, modal, respiro } from '../core.js';
 import { S, save } from '../store.js';
 import { buildBank, ASSUNTOS } from '../srs.js';
 import { estribo, muda as pose } from '../estribo.js';
 import { palco } from '../palco.js';
 import { cenaDoIndice } from './teoria_pecas.js';
-import { cria, muda, encerra, apaga, adia, plano, hoje, opcoes, remontou, vistoAviso, estudou, preparo, resumo, jaSei, guias, passados, REGIOES } from '../guia.js';
-import { MESES, SEM, SEMANA, MATERIAS, modulos, modsDaMateria, partesDe, nomeDe, hojeK, dataDe, soma, entre, porExtenso, comSemana, curta, Maius, diaCurto, lista, pl, tempo, minu, CHECK, passos, tituloDoDia, resumoDoDia, donoDoDia, colunaDe, indiceDo, quadro, painel, poe } from '../guia_ui.js';
+import { cria, muda, encerra, apaga, adia, plano, hoje, opcoesAos, temBanco, remontou, vistoAviso, estudou, preparo, resumo, jaSei, guias, passados, REGIOES } from '../guia.js';
+import { MESES, SEM, SEMANA, MATERIAS, modulos, modsDaMateria, partesDe, nomeDe, hojeK, dataDe, soma, entre, porExtenso, comSemana, curta, Maius, diaCurto, lista, pl, tempo, minu, CHECK, passos, tituloDoDia, resumoDoDia, donoDoDia, colunaDe, indiceDo, quadro, painel, poe, novosT, oQueVem, nomesDe } from '../guia_ui.js';
 
 const RASC = 'corpus-guia-novo', FEZ = 'corpus-guia-fez', PASSOS = ['data', 'materias', 'tipo', 'tempo', 'conferir'];
 const largo = matchMedia('(min-width:1001px) and (min-height:521px)'), vai = r => { location.replace('#' + r); return null; };
-const le = () => { try { return JSON.parse(sessionStorage.getItem(RASC)) || null; } catch { return null; } }, guarda = r => sessionStorage.setItem(RASC, JSON.stringify(r)), larga = () => sessionStorage.removeItem(RASC);
+// o rascunho de um guia novo fica no aparelho por duas semanas, mesmo com o app fechado; o de mudar um guia vale só enquanto o app está aberto
+const caixa = f => { try { return f(); } catch { return null; } }, leDe = c => caixa(() => JSON.parse(c.getItem(RASC)));
+const le = () => { const e = leDe(sessionStorage); if (e) return e; const r = leDe(localStorage); if (!r || !Array.isArray(r.mods) || !Array.isArray(r.min) || Date.now() - r.t > 14 * 864e5) return null; if (r.prova && r.prova < hojeK()) r.prova = ''; return r; };
+const guarda = r => caixa(() => r.id ? sessionStorage.setItem(RASC, JSON.stringify(r)) : localStorage.setItem(RASC, JSON.stringify({ ...r, t: Date.now() }))), larga = (tudo = true) => { const e = leDe(sessionStorage); caixa(() => sessionStorage.removeItem(RASC)); if (tudo && !e) caixa(() => localStorage.removeItem(RASC)); };
 const local = (k, x) => { try { return x === undefined ? localStorage.getItem(k) : localStorage.setItem(k, x); } catch { return null; } };
 const fala = (p, t) => `<div class="pv-f"><div class="pv-e">${estribo(p)}<p class="fala" aria-live="polite">${esc(t)}</p></div></div>`;
 const lin = (a, b, c, { cl = '', href = '', d = '' } = {}) => `<${href ? `a href="${href}"` : 'div'} class="lin ${cl}"${d}><span>${a}</span><b>${b}</b><span class="num">${c}</span></${href ? 'a' : 'div'}>`;
@@ -35,7 +38,9 @@ const abreRasc = ({ id, nome, prova, mods, min, tipo, corte, ini }) => guarda({ 
 // ---------- criar e mudar ----------
 const novo = M => { const f = S.st.settings.foco || [], mods = MATERIAS.filter(a => f.includes(a[0])).flatMap(a => modsDaMateria(M, a)); return { prova: '', mods, min: Array(7).fill(40), tipo: 'tp' }; };
 const cfgDe = (r, M) => ({ nome: nomeDe(M, r), prova: r.prova, ini: r.ini && r.ini <= hojeK() ? r.ini : hojeK(), mods: r.mods, min: r.min, tipo: r.tipo, ...(r.corte ? { corte: r.corte } : {}) });
-const outros = r => guias().filter(g => g.id !== r.id), simula = (r, M) => plano([{ id: r.id || 'gnovo', ...cfgDe(r, M) }, ...outros(r)].sort((a, b) => (a.prova || 'z') < (b.prova || 'z') ? -1 : 1), { hoje: null });
+const outros = r => guias().filter(g => g.id !== r.id);
+let SIM = ['', null]; // a mesma conta é pedida por mais de uma parte da tela
+const simula = (r, M) => { const k = JSON.stringify([r.id, cfgDe(r, M), S.st.updatedAt, temBanco()]); return SIM[0] === k ? SIM[1] : (SIM = [k, conta0(r, M)])[1]; }, conta0 = (r, M) => plano([{ id: r.id || 'gnovo', ...cfgDe(r, M) }, ...outros(r)].sort((a, b) => (a.prova || 'z') < (b.prova || 'z') ? -1 : 1), { hoje: null });
 const aperta = (P, r) => P.estado === 'nao-cabe' || P.estado === 'unico' && P.fora.length > ((r.corte || {}).fora || []).length;
 const livres = min => min.map((m, i) => m ? -1 : i).filter(i => i >= 0);
 const textoDias = min => { const L = livres(min), on = 7 - L.length; return !L.length ? 'todos os dias' : on <= 3 ? 'só ' + lista(min.map((m, i) => m ? SEMANA[i] : '').filter(Boolean)) : `${lista(L.map(i => SEMANA[i]))} ${L.length > 1 ? 'livres' : 'livre'}`; };
@@ -43,8 +48,9 @@ const textoTempo = min => { const a = min.filter(Boolean), x = Math.min(...a), y
 const TIPO = { t: ['Teórica', 'Resumos, cartões de texto e questões'], p: ['Prática', 'Fotos das peças, com o tempo de cada estação'], tp: ['As duas', 'Texto e peças, no mesmo guia'] };
 
 function criacao(v, M, passo, aba = false) {
-  let r = le(); if (!r || (aba && r.id)) r = novo(M); const edita = !!r.id; if (passo && !aba && guias().length && !le()) return vai('guia'); // Voltar do aparelho depois de montar: o rascunho acabou, e uma criação vazia parecia guia perdido
-  if (!passo) { if (guias().length && !edita) r = novo(M); passo = 'data'; } if (![...PASSOS, 'ajuste', 'ordem'].includes(passo)) return vai('guia-novo');
+  let r = le(); if (!r || (aba && r.id)) r = novo(M); else if (!r.id && !r.escolheu) r.mods = novo(M).mods; // enquanto a pessoa não mexe na lista, valem os assuntos de 'Vendo agora'
+  const edita = !!r.id; if (passo && !aba && guias().length && !le()) return vai('guia'); // Voltar do aparelho depois de montar: o rascunho acabou, e uma criação vazia parecia guia perdido
+  if (!passo) passo = 'data'; if (![...PASSOS, 'ajuste', 'ordem'].includes(passo)) return vai('guia-novo');
   // endereço aberto no meio: volta ao primeiro passo que falta
   const falta = !r.prova && !r.semData ? 'data' : !r.mods.length ? 'materias' : ''; if (falta && PASSOS.indexOf(passo) !== PASSOS.indexOf(falta) && (PASSOS.indexOf(passo) > PASSOS.indexOf(falta) || passo.length < 7 && !PASSOS.includes(passo))) return vai('guia-novo:' + falta);
   if (passo === 'ajuste' && !aperta(simula(r, M), r)) return vai('guia-novo:tempo'); // já resolvido (Voltar ou recarregar): não há o que escolher aqui
@@ -75,7 +81,7 @@ const TELA = {
     h: 'O que cai na prova?', fala: contaMods(r, M), corpo: '<div class="regs" role="group" aria-label="Por região"></div><div id="lst"></div>', bt: 'Continuar', extra: `<button class="btn g" id="modo">${r.porResumo ? 'Escolher por matéria' : 'Escolher por resumo'}</button>`, prox: () => 'tipo',
     liga(X) {
       const { v, r, M } = X, sel = new Set(r.mods), ordem = [...r.mods], G = [...new Map(M.map(m => [m.cat, 1])).keys()];
-      const poeM = (L, on) => { for (const i of L) if (on) { if (!sel.has(i)) { sel.add(i); ordem.push(i); } } else sel.delete(i); r.mods = ordem.filter((x, i) => sel.has(x) && ordem.indexOf(x) === i); delete r.corte; X.grava(); };
+      const poeM = (L, on) => { for (const i of L) if (on) { if (!sel.has(i)) { sel.add(i); ordem.push(i); } } else sel.delete(i); r.mods = ordem.filter((x, i) => sel.has(x) && ordem.indexOf(x) === i); r.escolheu = 1; delete r.corte; X.grava(); };
       const estado = L => { const n = L.filter(i => sel.has(i)).length; return n === L.length ? 'true' : n ? 'mixed' : 'false'; }, bt = (k, n, L, sub = '') => { const e = estado(L); return `<button data-k="${k}" aria-pressed="${e}"><span>${esc(n)}${e === 'mixed' ? `<small>${L.filter(i => sel.has(i)).length} de ${L.length} resumos</small>` : sub ? `<small>${sub}</small>` : ''}</span>${CHECK}</button>`; };
       const acha = k => k[0] === 'r' ? REGIOES.find(x => 'r' + x.id === k).mods : k[0] === 'a' ? modsDaMateria(M, MATERIAS.find(a => 'a' + a[0] === k)) : [k.slice(2)];
       const pinta = foco => {
@@ -96,9 +102,10 @@ const TELA = {
       h: 'Quanto tempo você tem?', fala: '', bt: 'Continuar', extra: `<button class="btn g" id="dif">${dif ? 'O mesmo tempo todo dia' : 'Tempo diferente em cada dia'}</button>`, prox: () => aperta(simula(r, M), r) ? 'ajuste' : 'conferir',
       corpo: `<div id="tp"></div><div class="prv0"><div class="cx-c"></div><p><b>Hoje</b><span class="mut" id="cta" aria-live="polite"></span></p></div>`,
       liga(X) {
-        const { v, r } = X, O = [1, 2, 3, 4, 5, 6, 0]; let raf = 0; let base = Math.max(...r.min) || 40; const on = r.min.map(Boolean);
+        const { v, r } = X, O = [1, 2, 3, 4, 5, 6, 0]; let tC = 0, base = Math.max(...r.min) || 40; const on = r.min.map(Boolean);
         const conta = () => { const P = simula(r, M), b = X.bt; b.disabled = P.estado === 'sem-tempo'; $('#cta', v).textContent = P.estado === 'sem-tempo' ? '' : contaDias(P, r); X.diz(falaPlano(P, r), P.estado === 'nao-cabe' || P.estado === 'sem-tempo' ? 'aflito' : 'oi'); };
-        const muda1 = () => { delete r.corte; X.grava(); cancelAnimationFrame(raf); raf = requestAnimationFrame(conta); };
+        // a conta do plano espera o dedo assentar: a régua nunca trava
+        const muda1 = () => { delete r.corte; $('.prv0', v).classList.add('esp'); clearTimeout(tC); tC = setTimeout(() => { X.grava(); conta(); $('.prv0', v)?.classList.remove('esp'); }, 220); };
         const pinta = foco => {
           $('#tp', v).innerHTML = r.porDia ? `<div class="pdia">${O.map(i => `<div class="lin" role="group" aria-label="${SEMANA[i]}"><b>${Maius(SEMANA[i])}</b><button class="mm" data-i="${i}" data-p="-10" aria-label="Menos tempo"${r.min[i] ? '' : ' disabled'}>−</button><span class="num">${r.min[i] ? minu(r.min[i]) : 'livre'}</span><button class="mm" data-i="${i}" data-p="10" aria-label="Mais tempo"${r.min[i] >= 240 ? ' disabled' : ''}>+</button></div>`).join('')}</div>` : `<div class="gtp"><b class="num">${base}</b><span>minutos por dia</span></div><div class="reg"><button class="mm" data-t="-5" aria-label="Menos tempo">−</button><input class="range r2" type="range" min="10" max="180" step="5" value="${base}" aria-label="Minutos por dia" aria-valuetext="${base} minutos"><button class="mm" data-t="5" aria-label="Mais tempo">+</button></div><div class="dsem" role="group" aria-label="Dias de estudo">${O.map(i => `<button data-s="${i}" aria-pressed="${on[i]}" aria-label="${SEMANA[i]}">${CHECK}${SEM[i]}</button>`).join('')}</div>`;
           const g = $('.range', v); if (g) { const f = () => g.style.setProperty('--v', (base - 10) / 1.7 + '%'); f(); g.oninput = () => { base = +g.value; $('.gtp b', v).textContent = base; g.setAttribute('aria-valuetext', base + ' minutos'); f(); r.min = on.map(x => x ? base : 0); muda1(); }; } if (foco) $(foco, v)?.focus({ preventScroll: true });
@@ -106,15 +113,15 @@ const TELA = {
         if (dif) r.porDia = true; pinta(); conta();
         $('#tp', v).onclick = e => { const b = e.target.closest('button'); if (!b) return; const { t, s, i, p } = b.dataset; if (t) { base = Math.max(10, Math.min(180, base + +t)); r.min = on.map(x => x ? base : 0); pinta(`[data-t="${t}"]`); } else if (s) { on[s] = !on[s]; r.min = on.map(x => x ? base : 0); b.setAttribute('aria-pressed', on[s]); } else if (i) { r.min[i] = Math.max(0, Math.min(240, r.min[i] + +p)); pinta(`[data-i="${i}"][data-p="${p}"]:not([disabled]),[data-i="${i}"]:not([disabled])`); } muda1(); };
         $('#dif', v).onclick = e => { r.porDia = !r.porDia; if (!r.porDia) { base = Math.max(10, Math.min(180, Math.max(...r.min) || 40)); r.min.forEach((m, i) => { on[i] = !!m; }); r.min = on.map(x => x ? base : 0); } e.currentTarget.textContent = r.porDia ? 'O mesmo tempo todo dia' : 'Tempo diferente em cada dia'; pinta(); muda1(); };
-        previa(v, r, M); return () => cancelAnimationFrame(raf);
+        previa(v, r, M); return () => { if (tC) X.grava(); clearTimeout(tC); };
       }
     };
   },
   ajuste: (r, M) => {
-    const P = simula(r, M), O = opcoes({ id: r.id, ...cfgDe(r, M) }), nome = i => (M.find(m => m.id === i) || {}).t || i, x0 = O.find(o => o.cabe) || O[0], sai = P.fora.length ? `${pl(P.fora.length, 'resumo fica', 'resumos ficam')} de fora` : P.leves.length ? `${pl(P.leves.length, 'resumo vira', 'resumos viram')} leitura curta: ${P.leves.map(nome).join('; ')}` : ''; return {
+    const P = simula(r, M), nome = i => (M.find(m => m.id === i) || {}).t || i, sai = P.fora.length ? `${pl(P.fora.length, 'resumo fica', 'resumos ficam')} de fora` : P.leves.length ? `${pl(P.leves.length, 'resumo vira', 'resumos viram')} leitura curta: ${P.leves.map(nome).join('; ')}` : ''; return {
       pose: 'aflito', fala: 'Do jeito que está, não cabe.', h: P.faltaMin > 0 ? `Falta${P.faltaMin === 1 || (P.faltaMin >= 60 && P.faltaMin < 120) ? '' : 'm'} ${tempo(P.faltaMin)} de estudo` : 'Não cabe tudo', sub: `${sai ? `Com ${textoTempo(r.min)}${new Set(r.min.filter(Boolean)).size > 1 ? '' : ' por dia'}, ${esc(sai)}. ` : ''}Escolha o que muda.`,
-      corpo: radios('op', O.map(o => [o.id, o.t.replace(/(\d+) minutos/, (_, n) => tempo(+n)), o.fora ? o.fora.map(nome).join('; ') : o.s]), x0 && x0.id), bt: 'Montar assim', extra: r.mods.length > 1 ? '<a class="btn g" href="#guia-novo:ordem">Trocar a ordem</a>' : '', prox: () => 'conferir',
-      liga(X) { let k = x0 && x0.id; ligaRadios(X.v, z => { k = z; }); X.bt.onclick = () => { const o = O.find(z => z.id === k); Object.assign(X.r, o ? o.patch : {}); const Q = simula(X.r, M); if (aperta(Q, X.r)) X.r.corte = { ...(X.r.corte || {}), fora: Q.fora }; X.segue(); }; }
+      corpo: '<div id="ops" aria-live="polite"><p class="mut fzc">Vendo o que dá para mudar…</p></div>', bt: 'Montar assim', extra: r.mods.length > 1 ? '<a class="btn g" href="#guia-novo:ordem">Trocar a ordem</a>' : '', prox: () => 'conferir',
+      liga(X) { let O = [], k = ''; X.bt.disabled = true; opcoesAos({ id: r.id, ...cfgDe(r, M) }, respiro).then(L => { const c = $('#ops', X.v); if (!c || !c.isConnected) return; O = L; const x0 = O.find(o => o.cabe) || O[0]; k = x0 && x0.id; c.innerHTML = radios('op', O.map(o => [o.id, o.t.replace(/(\d+) minutos/, (_, n) => tempo(+n)), o.fora ? o.fora.map(nome).join('; ') : o.s]), k); ligaRadios(X.v, z => { k = z; }); X.bt.disabled = false; }); X.bt.onclick = () => { const o = O.find(z => z.id === k); Object.assign(X.r, o ? o.patch : {}); const Q = simula(X.r, M); if (aperta(Q, X.r)) X.r.corte = { ...(X.r.corte || {}), fora: Q.fora }; X.segue(); }; }
     };
   },
   // o que fica por último é o primeiro a sair quando falta tempo
@@ -126,9 +133,9 @@ const TELA = {
     }
   }),
   conferir: (r, M) => {
-    const P = simula(r, M), b = (t, p) => `<a href="#guia-novo:${p}">${esc(t)}</a>`, nome = i => (M.find(m => m.id === i) || {}).t || i, fora = (r.corte && r.corte.fora) || P.fora, leve = r.corte && r.corte.leve ? P.leves : [], ed = !!r.id; return {
+    const P = simula(r, M), b = (t, p) => `<a href="#guia-novo:${p}">${esc(t)}</a>`, fora = (r.corte && r.corte.fora) || P.fora, aj = ajustes(M, P), ed = !!r.id; return {
       sr: ed ? 'Mudar o guia' : 'Conferir o guia', pose: ed ? 'oi' : 'festa', fala: ed ? 'O que mudou?' : 'Confira antes de começar.', bt: ed ? 'Salvar' : 'Começar o guia', prox: () => 'conferir',
-      corpo: `<p class="frase">${r.prova ? `A prova é ${b({ t: 'teórica', p: 'prática', tp: 'teórica e prática' }[r.tipo], 'tipo')}, em ${b(porExtenso(r.prova), 'data')}, de ` : `${b('Ainda sem data', 'data')}, a prova é ${b({ t: 'teórica', p: 'prática', tp: 'teórica e prática' }[r.tipo], 'tipo')}, de `}${lista(partesDe(M, r.mods).map(t => b(t, 'materias')))}. Estudo ${b(textoTempo(r.min), 'tempo')}, ${livres(r.min).length && livres(r.min).length < 4 ? 'com ' : ''}${b(textoDias(r.min), 'tempo')}.</p>${fora.length ? `<p class="nota">Fica${fora.length > 1 ? 'm' : ''} de fora: ${esc(fora.map(nome).join('; '))}.</p>` : ''}${leve.length ? `<p class="nota">Com leitura curta: ${esc(leve.map(nome).join('; '))}.</p>` : ''}<div class="prv0"><div class="cx-c"></div><p><b>Hoje</b><span class="mut">${contaDias(P, r)}</span></p></div>${ed ? '<div class="enc-g"><button class="btn g" id="enc">Encerrar este guia</button></div>' : ''}`,
+      corpo: `<p class="frase">${r.prova ? `A prova é ${b({ t: 'teórica', p: 'prática', tp: 'teórica e prática' }[r.tipo], 'tipo')}, em ${b(porExtenso(r.prova), 'data')}, de ` : `${b('Ainda sem data', 'data')}, a prova é ${b({ t: 'teórica', p: 'prática', tp: 'teórica e prática' }[r.tipo], 'tipo')}, de `}${lista(partesDe(M, r.mods).map(t => b(t, 'materias')))}. Estudo ${b(textoTempo(r.min), 'tempo')}, ${livres(r.min).length && livres(r.min).length < 4 ? 'com ' : ''}${b(textoDias(r.min), 'tempo')}.</p>${fora.length ? `<p class="nota">Fica${fora.length > 1 ? 'm' : ''} de fora: ${nomesDe(M, fora)}.</p>` : ''}${aj ? `<p class="nota">${aj}</p>` : ''}<div class="prv0"><div class="cx-c"></div><p><b>Hoje</b><span class="mut">${contaDias(P, r)}</span></p></div>${ed ? '<div class="enc-g"><button class="btn g" id="enc">Encerrar este guia</button></div>' : ''}`,
       extra: r.mods.length > 1 ? '<a class="btn g" href="#guia-novo:ordem">Trocar a ordem</a>' : '',
       liga(X) {
         previa(X.v, r, M); if (P.estado === 'sem-tempo') X.bt.disabled = true;
@@ -138,12 +145,14 @@ const TELA = {
     };
   }
 };
+// o que o plano apertou para caber, numa frase
+const ajustes = (M, P) => { const L = [P.leves.length ? `a leitura fica só na revisão final em ${nomesDe(M, P.leves)}` : '', P.corte < 1 ? `entram só os cartões${P.fotos < 1 ? ' e as fotos' : ''} mais importantes` : P.fotos < 1 ? 'entram só as fotos mais importantes' : ''].filter(Boolean); return L.length ? `Para caber, ${lista(L)}.` : ''; };
 const SETA = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14.500 6-6 6 6"/></svg>';
 const semanas = (a, n) => { const L = [...Array(a).fill(0), ...Array.from({ length: n }, (_, i) => i + 1)]; while (L.length % 7) L.push(0); return Array.from({ length: L.length / 7 }, (_, i) => L.slice(i * 7, i * 7 + 7)); };
 const contaData = k => { const n = entre(hojeK(), k); return n <= 0 ? 'É hoje.' : n === 1 ? 'É amanhã. Vamos ao que mais importa.' : `Dá ${n} dias, contando hoje.`; };
 const contaMods = (r, M) => { if (!r.mods.length) return r.porResumo ? 'Marque os resumos que caem.' : 'Marque tudo o que cai.'; const n = r.mods.length, a = MATERIAS.filter(x => { const L = modsDaMateria(M, x); return L.some(i => r.mods.includes(i)); }).length; return `${pl(a, 'matéria', 'matérias')}, ${pl(n, 'resumo', 'resumos')}.`; };
 const contaDias = (P, r) => { const { materia: a, revisao: b } = P.conta; return !r.prova ? 'São quatro semanas. Quando souber a data, o guia se ajusta.' : [a ? `${pl(a, 'dia', 'dias')} de matéria` : '', b ? `${b}${a ? '' : b === 1 ? ' dia' : ' dias'} de revisão` : ''].filter(Boolean).join(', '); };
-const falaPlano = (P, r) => P.estado === 'sem-tempo' ? 'Escolha pelo menos um dia.' : P.estado === 'nao-cabe' || aperta(P, r) ? 'Assim não cabe tudo.' : P.estado === 'prova' ? 'É hoje. Só um aquecimento.' : P.estado === 'unico' || P.estado === 'vespera' ? 'Um dia só: vamos ao principal.' : P.corte < 1 ? 'Cabe, com os cartões mais importantes.' : P.estado === 'justo' ? 'Cabe tudo, mas sem sobra.' : 'Cabe tudo, com folga para revisar.';
+const falaPlano = (P, r) => P.estado === 'sem-tempo' ? 'Escolha pelo menos um dia.' : P.estado === 'nao-cabe' || aperta(P, r) ? 'Assim não cabe tudo.' : P.estado === 'prova' ? 'É hoje. Só um aquecimento.' : P.estado === 'unico' || P.estado === 'vespera' ? 'Um dia só: vamos ao principal.' : P.corte < 1 || P.fotos < 1 || P.leves.length ? 'Cabe, com o que é mais importante.' : P.estado === 'justo' ? 'Cabe tudo, mas sem sobra.' : 'Cabe tudo, com folga para revisar.';
 let CATS = null; const nomeCat = c => (CATS || {})[c] || c, CATP = load('data/modules.json').then(m => { CATS = Object.fromEntries(m.cats.map(c => [c.id, c.n])); }).catch(() => { }); // nomes dos sistemas, para escolher por resumo
 const radios = (n, L, cur) => `<div class="op2" role="radiogroup" aria-labelledby="${n}">${L.map(([k, t, s]) => `<button class="lin" role="radio" data-r="${k}" aria-checked="${k === cur}" tabindex="${k === cur ? 0 : -1}"><b>${esc(t)}<small>${esc(s || '')}</small></b><i class="r"></i></button>`).join('')}</div>`;
 function ligaRadios(v, ao) {
@@ -163,21 +172,22 @@ function caminho(v, M, g, L) {
     const prim = g === L[0], pr = preparo(g), ja = [...estudou(g)].filter(d => d < h);
     const linha = d => { const hj = d.dia === h, itens = hj && H ? H.itens : d.itens, prova = d.dia === g.prova, f = prova ? 'prova' : hj && H ? H.fase : d.fase, t = f === 'prova' ? 'Prova' : tituloDoDia(M, { ...d, fase: f, itens }), mi = itens.reduce((a, i) => a + i.min, 0); const sub = f === 'prova' ? '' : resumoDoDia({ ...d, itens, assunto: hj && H ? H.assunto : d.assunto }); return lin(diaCurto(d.dia), esc(t) + (sub ? `<small>${esc(sub)}</small>` : ''), hj && H && H.pronto ? 'feito' : f === 'prova' || !mi ? '' : minu(mi), { cl: hj ? 'ag' : f === 'folga' || !itens.length && !prova ? 'fo' : prova ? 'pr' : '', href: itens.length && !prova ? '#guia-' + d.dia : '', d: ` data-dia="${d.dia}"` }); };
     // semanas de segunda a domingo
-    const seg = k => soma(k, -(dataDe(k).getDay() + 6) % 7), S0 = seg(h), G = []; for (const d of D) { const s = seg(d.dia); let x = G.find(y => y.s === s); if (!x) G.push(x = { s, d: [] }); x.d.push(d); }
+    const seg = k => soma(k, -(dataDe(k).getDay() + 6) % 7), S0 = seg(h), G = []; for (const d of D) { if (prim && d.dia === h) continue; const s = seg(d.dia); let x = G.find(y => y.s === s); if (!x) G.push(x = { s, d: [] }); x.d.push(d); }
     const tit = s => s === S0 ? 'Esta semana' : s === soma(S0, 7) ? 'Semana que vem' : `${dataDe(s).getDate()}${dataDe(s).getMonth() === dataDe(soma(s, 6)).getMonth() ? '' : ' de ' + MESES[dataDe(s).getMonth()]} a ${porExtenso(soma(s, 6))}`;
     let postos = 0; const semanasH = G.map(x => { const abre = D.length <= RESTO || postos < 2; postos++; const R = `<div class="dias">${x.d.map(linha).join('')}</div>`; return abre ? `<h2>${tit(x.s)}</h2>${R}` : `<details><summary>${tit(x.s)}</summary>${R}</details>`; }).join('');
     const antes = g.ini < h ? Array.from({ length: Math.min(60, entre(g.ini, h)) }, (_, i) => soma(h, -1 - i)) : [];
     const cai = g.mods.map(id => { const x = pr.mods.find(y => y.id === id) || { total: 0 }, m = M.find(y => y.id === id); return m && `<a class="lin seg-l${x.fora ? ' fo' : ''}" href="#teoria-${id}" style="--p:${x.total ? Math.round(100 * x.firme / x.total) : x.lido ? 100 : 0}%"><b>${esc(m.t)}</b><span class="num">${x.fora ? 'fora do guia' : x.total ? n !== null && n < 2 ? '' : x.firme ? `${x.firme} de ${x.total}` : pl(x.total, 'cartão', 'cartões') : x.lido ? 'lido' : 'a ler'}</span></a>`; }).filter(Boolean).join('');
     const amanha = H && H.pronto || H && H.folga ? P.dias.find(d => d.dia > h && d.itens.length && d.fase === 'aprender') : null, prox = H && H.itens.find(i => !i.ok), foi = H && H.itens.some(i => i.feito > 0);
     const bt = !prim ? '' : n === 0 ? '<a class="btn p lg" href="#flashcards-guia-aquece">Aquecer</a>' : prox ? `<a class="btn p lg" href="${esc(prox.rota)}">${n === 1 ? 'Revisão leve' : foi ? 'Continuar o dia' : 'Começar o dia'}</a>` : amanha ? `<a class="btn p lg" href="#guia-${amanha.dia}">${entre(h, amanha.dia) === 1 ? 'Adiantar amanhã' : `Adiantar ${SEMANA[dataDe(amanha.dia).getDay()]}`}</a>` : '';
+    const A = prim && H ? acoes(M, L, H) : { html: '' };
     const seg1 = !g.prova && dataDe(h).getDay() === 1 && local('corpus-guia-data') !== h;
-    v.innerHTML = `<div class="gui"><section class="gui-a">${prim ? '' : `<a class="volta" href="#guia">${ic('arrowl')}Guia</a>`}<h1>${n === null ? 'Prova sem data' : n === 0 ? 'Boa prova' : n === 1 ? 'Amanhã é <br>a prova' : `${n} dias para <br>a prova`}</h1><p>${esc(nomeDe(M, g))}. ${H && H.pronto && prim && n ? 'O dia de hoje está feito.' : n === 0 ? '' : n === 1 ? 'Nada de matéria nova hoje.' : `${Maius(textoTempo(g.min))}${new Set(g.min.filter(Boolean)).size > 1 ? '' : ' por dia'}, ${textoDias(g.min)}.`}</p>${seg1 ? `<div class="av">${estribo('oi')}<div><b>Já sabe a data da prova?</b><span>Com ela, o guia divide o tempo até lá.</span><div class="row"><a class="btn s p" id="mdt" href="#guia-novo:data">Marcar</a><button class="btn g s" id="ndt">Ainda não</button></div></div></div>` : ''}${sobra.length ? `<p class="nota">${naoCabe(M, sobra)} <a href="#guia-ajustar:${g.id}">Ajustar</a></p>` : ''}<div class="gui-b">${bt}<a class="btn g" href="#guia-mudar:${g.id}">Mudar o guia</a></div>${prim && H && H.itens.length ? passos(M, H.itens) : ''}
+    v.innerHTML = `<div class="gui"><section class="gui-a">${prim ? '' : `<a class="volta" href="#guia">${ic('arrowl')}Guia</a>`}<h1>${n === null ? 'Prova sem data' : n === 0 ? 'Boa prova' : n === 1 ? 'Amanhã é <br>a prova' : `${n} dias para <br>a prova`}</h1><p>${esc(nomeDe(M, g))}. ${H && H.pronto && prim && n ? `O dia de hoje está feito. ${n === 1 ? '' : esc(oQueVem(M, P.dias))}` : prim && H && H.folga ? `Hoje é folga. ${esc(oQueVem(M, P.dias))}` : n === 0 ? '' : n === 1 ? 'Nada de matéria nova hoje.' : `${Maius(textoTempo(g.min))}${new Set(g.min.filter(Boolean)).size > 1 ? '' : ' por dia'}, ${textoDias(g.min)}.`}</p>${seg1 ? `<div class="av">${estribo('oi')}<div><b>Já sabe a data da prova?</b><span>Com ela, o guia divide o tempo até lá.</span><div class="row"><a class="btn s p" id="mdt" href="#guia-novo:data">Marcar</a><button class="btn g s" id="ndt">Ainda não</button></div></div></div>` : ''}${sobra.length ? `<p class="nota">${naoCabe(M, sobra)} <a href="#guia-ajustar:${g.id}">Ajustar</a></p>` : ''}<div class="gui-b">${bt}<a class="btn g" href="#guia-mudar:${g.id}">Mudar o guia</a></div>${prim && H && H.itens.length ? `<section class="hje" aria-label="Hoje"><h2>Hoje${H.pronto ? '' : foi ? `, ${H.faltam < 2 ? 'falta' : 'faltam'} ${tempo(H.faltam)}` : `, ${tempo(H.min)}`}</h2>${passos(M, H.itens)}${A.html}</section>` : ''}
       ${ds ? `<h2>Outras provas</h2><nav class="dias" aria-label="Outras provas">${L.filter(x => x !== g).map(x => lin(x.prova ? curta(x.prova) : 'Sem data', esc(nomeDe(M, x)), x.prova ? pl(entre(h, x.prova), 'dia', 'dias') : '', { href: x === L[0] ? '#guia' : '#guia-' + x.id })).join('')}</nav>` : ''}
       <div class="sems">${semanasH}</div>
       <h2>O que cai</h2><nav class="dias cai" aria-label="O que cai">${cai}</nav>${pr.mods.some(x => x.firme) && !(n !== null && n < 2) ? '<p class="mut leg">Cartões que você já fixou, do total de cada resumo.</p>' : ''}${pr.sim && pr.sim.n >= 20 ? `<p class="mut leg">Nas questões do guia, ${pr.sim.ok} certas de ${pr.sim.n}.</p>` : ''}
       ${antes.length ? `<details class="ant"><summary>Dias anteriores</summary><div class="dias">${antes.map(k => lin(diaCurto(k) + (dataDe(k).getMonth() === dataDe(h).getMonth() ? '' : ' ' + MESES[dataDe(k).getMonth()].slice(0, 3)), ja.includes(k) ? 'Estudou' : g.min[dataDe(k).getDay()] ? 'Sem estudo' : 'Folga', '', { cl: ja.includes(k) ? '' : 'fo' })).join('')}</div></details>` : ''}
       <p class="outra"><a class="btn g" href="#guia-novo" id="mais">Marcar outra prova</a></p></section><div class="gui-f" id="gf" data-peca="coluna"></div></div>`;
-    $('#mais', v).onclick = () => larga(); const nd = $('#ndt', v); if (nd) { nd.onclick = () => { local('corpus-guia-data', h); suave(monta); }; $('#mdt', v).onclick = () => { local('corpus-guia-data', h); abreRasc(g); }; }
+    $('#mais', v).onclick = () => larga(false); if (A.html) A.liga(v, () => suave(monta)); const nd = $('#ndt', v); if (nd) { nd.onclick = () => { local('corpus-guia-data', h); suave(monta); }; $('#mdt', v).onclick = () => { local('corpus-guia-data', h); abreRasc(g); }; }
     faz.push(figura($('#gf', v), M, g, H, P, prim));
   };
   monta(); const tam = () => monta(); largo.addEventListener('change', tam); let vivo = true;
@@ -188,13 +198,14 @@ function caminho(v, M, g, L) {
 // a coluna: em pé no computador, deitada nas outras telas. Sem data, a peça do assunto de hoje
 function figura(host, M, g, H, P, prim = true) {
   const d = colunaDe(g, Date.now(), prim ? H : null); if (!d) { const m = donoDoDia(H || { itens: [] }) || g.mods[0]; return peca3d(host, M, m); }
-  const h = hojeK(), t = H && prim ? tituloDoDia(M, H) : '', festa = prim && H && H.pronto && !H.folga && local(FEZ) !== H.dia && d.faltam > 0; d.sub = t.replace(/,? (e )?[^,]*$/, x => t.length > 30 ? '' : x); if (festa) d.parte = .92;
+  const h = hojeK(), t = H && prim ? tituloDoDia(M, H) : '', festa = prim && H && H.pronto && !H.folga && local(FEZ) !== H.dia && d.faltam > 0; d.sub = t.length > 30 ? t.includes(':') && d0(H) ? t.split(':')[0] : t.replace(/,? (e )?[^,]*$/, '') : t; if (festa) d.parte = .92;
   const pe = largo.matches; if (pe) { d.sub = d.vert + (t ? `, ${minus(t)}` : ''); d.blocos = blocos(M, g, P, d); d.prova = Maius(comSemana(g.prova)); }
   const q = (pe ? painel : quadro)(host, d); if (festa) q.p.then(() => setTimeout(() => { if (!host.isConnected) return; q.completa(); local(FEZ, H.dia); }, 700));
   const raiz = host.closest('.gui'), passa = e => { const a = e.target.closest?.('[data-dia]'); q.marca(a && a.dataset.dia > h ? indiceDo(g, a.dataset.dia, d.porV) : -1); }; if (pe && raiz) { raiz.addEventListener('pointerover', passa); raiz.addEventListener('focusin', passa); }
   return () => q.solta();
 }
-const naoCabe = (M, F) => { const n = F.map(i => (M.find(m => m.id === i) || {}).t || i); return esc(n.length > 3 ? `Não cabe tudo: ${n.length} resumos ficam de fora, entre eles ${n[0]}.` : `Não cabe tudo: ${n.length > 1 ? 'ficam' : 'fica'} de fora ${n.join('; ')}.`); };
+const d0 = H => !!donoDoDia(H); // só o nome de um resumo se corta nos dois-pontos; 'Véspera: só revisão leve' fica inteiro
+const naoCabe = (M, F) => `Não cabe tudo: ${F.length > 1 ? 'ficam' : 'fica'} de fora ${nomesDe(M, F)}.`;
 const minus = t => /^[A-ZÀ-Ú]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1);
 // as matérias na altura das suas vértebras: o que já foi lido, o que vem e a reta final
 function blocos(M, g, P, d) {
@@ -213,21 +224,34 @@ function peca3d(host, M, id) {
   const p = palco(host, { base, ...(baixo ? { topo: 66, fundo: 40 } : {}) }); p.mostra({ ...cenaDoIndice(m, baixo), q: 'f:' + m.cat }, !matchMedia('(prefers-reduced-motion: reduce)').matches); return () => p.solta();
 }
 
+// trocar o assunto só de hoje e "já sei": no Guia e no dia aberto
+function acoes(M, L, H) {
+  const dono = donoDoDia(H), it = dono && H.itens.find(i => i.mods[0] === dono && ['ler', 'novos', 'conf'].includes(i.tipo)), g = it && L.find(x => x.id === it.g), lendo = g && H.itens.find(i => i.mods[0] === dono && i.tipo === 'ler' && !i.ok); if (!lendo) return { html: '' };
+  const lido = i => { const m = M.find(x => x.id === i); return !m || ((S.st.theory[i] || {}).p || 0) >= 90; }, testa = (resumo()[dono] || {}).q >= 10, outro = g.mods.some(i => i !== dono && !lido(i) && !((g.corte || {}).fora || []).includes(i) && !((S.st.guias[`${g.id}:s:${i}`] || {}).dia));
+  return {
+    html: `<div class="row alt">${outro ? '<button class="btn g" id="outro">Trocar o assunto de hoje</button>' : ''}<button class="btn g" id="sei">Já sei este assunto</button></div>`,
+    liga(v, refaz) {
+      const o = $('#outro', v); if (o) o.onclick = () => { if (!adia(g.id, Date.now(), dono)) return; const n = M.find(m => m.id === donoDoDia(hoje())); toast(n && n.id !== dono ? `Hoje ficou: ${n.t}` : 'Ficou para o próximo dia de estudo'); refaz(); }; // só hoje muda: a ordem de importância é outra escolha
+      $('#sei', v).onclick = () => { const j = modal(`<div class="tr-a"><div class="tr-e">${estribo('le')}</div><div><h2>${testa ? 'Vamos conferir' : 'Já sabe este assunto?'}</h2><p class="mut">${esc(nomeDe(M, { mods: [dono] }))}. ${testa ? 'São cinco questões. Com quatro certas, a leitura sai do guia e ficam só as revisões.' : 'Este resumo não tem questões para conferir. A leitura sai do guia e ficam só as revisões.'}</p></div></div><div class="row"><button class="btn g" data-close>Agora não</button><span class="sp"></span>${testa ? `<a class="btn p" href="#simulados-guia:${dono}">Responder 5 questões</a>` : '<button class="btn p" id="tira">Tirar a leitura</button>'}</div>`); const z = $('#tira', j.el); if (z) z.onclick = () => { jaSei(g.id, dono); j.close(); toast('A leitura saiu do guia'); refaz(); }; j.el.querySelector('.btn.p').focus({ preventScroll: true }); };
+    }
+  };
+}
+
 // ---------- um dia ----------
 const rotaDe = i => ({ ler: '#teoria-' + i.mods[0], novos: '#flashcards-guia-novos:' + i.mods[0], conf: '#simulados-guia:' + i.mods[0] })[i.tipo] || '';
 function dia(v, M, k, L) {
   const h = hojeK(); if (k < h) return vai('guia'); const hj = k === h, P = plano(), H = hj ? hoje() : null, d = H || P.dias.find(x => x.dia === k); if (!d || !d.itens.length) return vai('guia');
-  const itens = hj ? d.itens : d.itens.map(i => ({ ...i, feito: 0, ok: false, rota: rotaDe(i) })), dono = donoDoDia(d), t = tituloDoDia(M, d), min = itens.reduce((a, i) => a + i.min, 0), prox = itens.find(i => !i.ok && i.rota), g = dono && L.find(x => x.id === (itens.find(i => i.mods[0] === dono && ['ler', 'novos', 'conf'].includes(i.tipo)) || {}).g), varios = new Set(itens.filter(i => ['ler', 'novos', 'conf'].includes(i.tipo)).map(i => i.mods[0])).size > 1, lendo = itens.find(i => i.mods[0] === dono && i.tipo === 'ler' && !i.ok), testa = dono && (resumo()[dono] || {}).q >= 10;
-  const lido = i => { const m = M.find(x => x.id === i); return !m || ((S.st.theory[i] || {}).p || 0) >= 90; }, seguinte = hj && g && lendo && g.mods.slice(g.mods.indexOf(dono) + 1).find(i => !lido(i) && !(g.corte && g.corte.fora || []).includes(i) && !((S.st.guias[`${g.id}:s:${i}`] || {}).dia));
-  v.innerHTML = `<div class="gui dia"><section class="gui-a"><a class="volta" href="#guia">${ic('arrowl')}Guia</a><h1${dono ? ' class="nome"' : ''}>${esc(t)}</h1><p>${hj ? H.pronto ? 'Hoje. Tudo feito.' : `Hoje, ${tempo(min)}.${itens.some(i => i.feito) ? ` ${H.faltam < 2 ? 'Falta' : 'Faltam'} ${tempo(Math.max(1, H.faltam))}.` : ''}` : `${Maius(comSemana(k))}. ${Maius(tempo(min))}.`}</p>${prox ? `<div class="gui-b"><a class="btn p lg" href="${esc(prox.rota)}">${esc(verbo(prox))}</a></div>` : ''}${passos(M, itens, { nomes: varios })}
-    ${lendo ? `<div class="row alt">${seguinte ? '<button class="btn g" id="outro">Trocar o assunto de hoje</button>' : ''}${lendo ? '<button class="btn g" id="sei">Já sei este assunto</button>' : ''}</div>` : ''}</section><div class="gui-f" id="gf"></div></div>`;
+  const itens = hj ? d.itens : d.itens.map(i => ({ ...i, feito: 0, ok: false, rota: rotaDe(i) })), dono = donoDoDia(d), t = tituloDoDia(M, d), min = itens.reduce((a, i) => a + i.min, 0), prox = itens.find(i => !i.ok && i.rota), varios = new Set(itens.filter(i => ['ler', 'novos', 'conf'].includes(i.tipo)).map(i => i.mods[0])).size > 1;
+  const A = hj ? acoes(M, L, H) : { html: '' };
+  v.innerHTML = `<div class="gui dia"><section class="gui-a"><a class="volta" href="#guia">${ic('arrowl')}Guia</a><h1${dono ? ' class="nome"' : ''}>${esc(t)}</h1><p>${hj ? H.pronto ? 'Hoje. Tudo feito.' : `Hoje, ${tempo(min)}.${itens.some(i => i.feito) ? ` ${H.faltam < 2 ? 'Falta' : 'Faltam'} ${tempo(Math.max(1, H.faltam))}.` : ''}` : `${Maius(comSemana(k))}. ${Maius(tempo(min))}.`}</p>${prox ? `<div class="gui-b"><a class="btn p lg" href="${esc(prox.rota)}">${esc(verbo(prox))}</a></div>` : ''}${passos(M, itens, { nomes: varios })}${A.html}</section><div class="gui-f" id="gf"></div></div>`;
   let solta = () => { }; const refaz = () => suave(() => { solta(); solta = dia(v, M, k, guias()) || (() => { }); });
-  const o = $('#outro', v), s = $('#sei', v);
-  if (o) o.onclick = () => { if (!adia(g.id, Date.now(), dono)) return; const n = M.find(m => m.id === donoDoDia(hoje())); toast(n && n.id !== dono ? `Hoje ficou: ${n.t}` : 'Ficou para o próximo dia de estudo'); refaz(); }; // só hoje muda: a ordem de importância é outra escolha
-  if (s) s.onclick = () => { const j = modal(`<div class="tr-a"><div class="tr-e">${estribo('le')}</div><div><h2>${testa ? 'Vamos conferir' : 'Já sabe este assunto?'}</h2><p class="mut">${testa ? 'Cinco questões. Com quatro certas, a leitura sai do guia e ficam só as revisões.' : 'Este resumo não tem questões para conferir. A leitura sai do guia e ficam só as revisões.'}</p></div></div><div class="row"><button class="btn g" data-close>Agora não</button><span class="sp"></span>${testa ? `<a class="btn p" href="#simulados-guia:${dono}">Responder 5 questões</a>` : '<button class="btn p" id="tira">Tirar a leitura</button>'}</div>`); const z = $('#tira', j.el); if (z) z.onclick = () => { jaSei(g.id, dono); j.close(); toast('A leitura saiu do guia'); refaz(); }; j.el.querySelector('.btn.p').focus({ preventScroll: true }); };
-  solta = dono ? peca3d($('#gf', v), M, dono) : figura($('#gf', v), M, guias()[0], H, P); return () => solta();
+  if (A.html) A.liga(v, refaz);
+  solta = dono ? peca3d($('#gf', v), M, dono) : figura($('#gf', v), M, guias()[0], H, P); let vivo = true; const sig = H && JSON.stringify(H);
+  // o banco de cartões chega depois e diz o que já foi feito
+  if (H) buildBank().then(() => { if (vivo && v.isConnected && !document.querySelector('.modal') && JSON.stringify(hoje()) !== sig) refaz(); }).catch(() => { });
+  return () => { vivo = false; solta(); };
 }
-const verbo = i => ({ rev: `Revisar ${pl(i.n, 'cartão', 'cartões')}`, ler: i.de > 0 || i.feito > 0 ? 'Continuar o resumo' : 'Ler o resumo', novos: `Ver ${pl(i.n, 'cartão novo', 'cartões novos')}`, sim: 'Começar o simulado', prat: 'Começar a prova prática', conf: 'Responder 5 questões' })[i.tipo];
+const verbo = i => ({ rev: `Revisar ${pl(i.n, 'cartão', 'cartões')}`, ler: i.leve ? 'Ler só a revisão final' : i.de > 0 || i.feito > 0 ? 'Continuar o resumo' : 'Ler o resumo', novos: `Ver ${novosT(i)}`, sim: 'Começar o simulado', prat: 'Começar a prova prática', conf: 'Responder 5 questões' })[i.tipo];
 
 // ---------- faltou estudar: o que mudou ----------
 function mudou(v, M, L, r) {

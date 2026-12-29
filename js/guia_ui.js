@@ -63,7 +63,7 @@ export const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho'
 export const porExtenso = k => { const d = dataDe(k); return `${d.getDate() === 1 ? '1º' : d.getDate()} de ${MESES[d.getMonth()]}`; }, comSemana = k => `${SEMANA[dataDe(k).getDay()]}, ${porExtenso(k)}`, curta = k => { const d = dataDe(k); return `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`; };
 export const Maius = t => t.charAt(0).toUpperCase() + t.slice(1), diaCurto = k => { const h = entre(hojeK(), k); return h === 0 ? 'Hoje' : `${Maius(SEM[dataDe(k).getDay()])} ${dataDe(k).getDate()}`; };
 export const lista = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' e ' + L[L.length - 1], pl = (n, um, muitos) => `${n} ${n === 1 ? um : muitos}`;
-export const tempo = m => { m = Math.round(m); return m < 60 ? pl(m, 'minuto', 'minutos') : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`; }, minu = m => m < 60 ? `${Math.max(1, Math.round(m))} min` : tempo(m);
+export const tempo = m => { m = Math.round(m); return m < 60 ? pl(m, 'minuto', 'minutos') : `${Math.floor(m / 60)}\u00a0h${m % 60 ? `\u00a0${String(m % 60).padStart(2, '0')}` : ''}`; }, minu = m => m < 60 ? `${Math.max(1, Math.round(m))} min` : tempo(m);
 
 // ---------- matérias ----------
 export const modulos = () => load('data/inicio.json').catch(() => load('data/modules.json')).then(M => M.mods);
@@ -80,8 +80,10 @@ export function partesDe(M, mods) {
 export const nomeDe = (M, g) => Maius(lista(partesDe(M, g.mods)));
 
 // ---------- o dia ----------
-const ate = i => i.de > 0 && i.ate >= 100 ? 'Terminar o resumo' : i.de > 0 ? `Continuar o resumo até ${i.ate}%` : i.ate && i.ate < 100 ? i.ate === 50 ? 'Ler metade do resumo' : `Ler o resumo até ${i.ate}%` : 'Ler o resumo';
-export const passoT = i => ({ rev: () => i.aq ? `Rever ${pl(i.n, 'cartão', 'cartões')} dos mais difíceis` : `Revisar ${pl(i.n, 'cartão', 'cartões')}`, ler: () => ate(i), novos: () => `Ver ${pl(i.n, 'cartão novo', 'cartões novos')}`, sim: () => `Responder ${pl(i.n, 'questão', 'questões')}`, prat: () => `Identificar ${pl(i.n, 'peça', 'peças')} nas fotos`, conf: () => `Conferir com ${pl(i.n || 5, 'questão', 'questões')}` }[i.tipo] || (() => ''))();
+const ate = i => i.leve ? 'Ler só a revisão final' : i.de > 0 && i.ate >= 100 ? 'Terminar o resumo' : i.de > 0 ? `Continuar o resumo até ${i.ate}%` : i.ate && i.ate < 100 ? i.ate === 50 ? 'Ler metade do resumo' : `Ler o resumo até ${i.ate}%` : 'Ler o resumo';
+// cartões novos de um passo: só fotos, só texto ou os dois
+export const novosT = i => i.so === 'P' ? pl(i.n, 'foto nova', 'fotos novas') : pl(i.n, 'cartão novo', 'cartões novos') + (i.nf ? `, ${i.nf} com foto` : '');
+export const passoT = i => ({ rev: () => i.aq ? `Rever ${pl(i.n, 'cartão', 'cartões')} dos mais difíceis` : `Revisar ${pl(i.n, 'cartão', 'cartões')}`, ler: () => ate(i), novos: () => `Ver ${novosT(i)}`, sim: () => `Responder ${pl(i.n, 'questão', 'questões')}`, prat: () => `Identificar ${pl(i.n, 'peça', 'peças')} nas fotos`, conf: () => `Conferir com ${pl(i.n || 5, 'questão', 'questões')}` }[i.tipo] || (() => ''))();
 const temMod = i => i.mods && i.mods.length === 1 && ['ler', 'novos', 'conf'].includes(i.tipo);
 export const CHECK = '<i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.500 4.800 4.800L19 7.500"/></svg></i>';
 // de que é o dia: o resumo que se lê ou os cartões novos; nos outros, o que se faz nele
@@ -104,5 +106,13 @@ export const indiceDo = (g, k, pv) => 24 - Math.ceil(entre(k, g.prova) / pv);
 // e o resto do dia junto, para a linha dizer de onde vêm os minutos: os outros cartões somados e a outra leitura
 export const resumoDoDia = d => {
   const m = donoDoDia(d); if (!m) return ''; const meu = i => i.mods[0] === m && ['ler', 'novos', 'conf'].includes(i.tipo), O = d.itens.filter(i => !meu(i)), n = O.filter(i => ['rev', 'novos'].includes(i.tipo)).reduce((a, i) => a + i.n, 0), l = O.find(i => i.tipo === 'ler');
-  const nv = d.itens.some(i => meu(i) && i.tipo === 'novos'); return Maius([...d.itens.filter(meu).map(i => i.tipo === 'novos' ? pl(i.n, 'cartão novo', 'cartões novos') : min1(passoT(i))), l ? l.de > 0 ? 'terminar outro resumo' : 'começar outro resumo' : '', n ? `${nv ? n : pl(n, 'cartão', 'cartões')} de antes` : '', ...O.map(i => i.tipo === 'sim' ? pl(i.n, 'questão', 'questões') : i.tipo === 'prat' ? `${pl(i.n, 'peça', 'peças')} nas fotos` : '')].filter(Boolean).join(', '));
+  const nv = d.itens.some(i => meu(i) && i.tipo === 'novos'); return Maius([...d.itens.filter(meu).map(i => i.tipo === 'novos' ? novosT({ ...i, nf: 0 }) : min1(passoT(i))), l ? l.leve ? 'revisão final de outro resumo' : l.de > 0 ? 'terminar outro resumo' : 'começar outro resumo' : '', n ? `${nv ? n : pl(n, 'cartão', 'cartões')} de antes` : '', ...O.map(i => i.tipo === 'sim' ? pl(i.n, 'questão', 'questões') : i.tipo === 'prat' ? `${pl(i.n, 'peça', 'peças')} nas fotos` : '')].filter(Boolean).join(', '));
 };
+// o próximo dia com o que fazer: "Amanhã: Grandes vasos, aorta e sistema porta, 34 minutos"
+export function oQueVem(M, dias, h = hojeK()) {
+  const d = dias.find(x => x.dia > h && (x.itens.length || x.fase === 'prova')); if (!d) return ''; const n = entre(h, d.dia), q = n === 1 ? 'Amanhã' : n < 7 ? Maius(SEMANA[dataDe(d.dia).getDay()]) : Maius(porExtenso(d.dia));
+  return d.fase === 'prova' ? `${q} é a prova.` : `${q}: ${d.fase === 'vespera' ? 'revisão leve' : tituloDoDia(M, d)}, ${tempo(d.itens.reduce((a, i) => a + i.min, 0))}.`;
+}
+// lista longa de resumos: dois e "e mais N", que abre o resto no lugar
+export const nomesDe = (M, F) => { const n = F.map(i => (M.find(m => m.id === i) || {}).t || i); return n.length < 4 ? esc(n.join('; ')) : `${esc(n.slice(0, 2).join('; '))}<span hidden>; ${esc(n.slice(2).join('; '))}</span> <button class="emn" aria-expanded="false">e mais ${n.length - 2}</button>`; };
+addEventListener('click', e => { const b = e.target.closest?.('.emn'); if (!b) return; const s = b.previousElementSibling; s.hidden = false; s.tabIndex = -1; b.remove(); s.focus({ preventScroll: true }); });
