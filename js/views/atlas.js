@@ -551,10 +551,10 @@ export async function render(v, arg) {
     const x = vis_.v.filter(x => (x.k3 || x.id) === d.k).flatMap(x => ['loc', 'mor', 'irr', 'inv', 'fun', 'cl'].filter(c => x[c]).map(c => `vi:${x.id}:${c}`)); return [...n, ...x, ...(sel && d.s === 'esq' ? acidentesDe(sel).map(a => 'l:' + a.l.id) : [])];
   };
   // quem sai daqui para treinar ou ler e usa o Voltar do aparelho reencontra esta peça, mesmo que tenha entrado no Atlas por outra
-  const lugarDaPeca = d => { if (d.tronco) return; try { history.replaceState({ ...history.state, peca: selTodo ? d.k : `malha:${d.k}:${d.n}` }, ''); } catch { } };
+  const chaveDe = d => selParte || !selTodo && /^(esq|art)$/.test(d.s) ? `malha:${d.k}:${d.n}` : d.k, lugarDaPeca = d => { if (d.tronco) return; try { history.replaceState({ ...history.state, peca: chaveDe(d) }, ''); } catch { } };
   function estuda(d) {
     const el = fx.querySelector('.est-f'); if (!el) return; const M = mu.m.find(x => x.id === d.k), s = (selTodo && st.s[d.k]) || porNome[d.n] || st.s[d.k] || {}, n = M ? M.n : s.n || d.n, ids = idsDe(d, s, M), hoje = ids.filter(i => isDue(S.st.srs[i])).length;
-    if (ids.length) { const b = document.createElement('a'); b.className = 'lin'; b.href = '#flashcards-peca'; b.innerHTML = `<b>Treinar</b><span class="num">${ids.length} ${ids.length === 1 ? 'cartão' : 'cartões'}${hoje ? `, ${hoje} para hoje` : ''}</span>`; b.onclick = () => { lugarDaPeca(d); sessionStorage.setItem('corpus-peca', JSON.stringify({ n, ids, volta: '#atlas-' + d.k })); }; el.append(b); }
+    if (ids.length) { const b = document.createElement('a'); b.className = 'lin'; b.href = '#flashcards-peca'; b.innerHTML = `<b>Treinar</b><span class="num">${ids.length} ${ids.length === 1 ? 'cartão' : 'cartões'}${hoje ? `, ${hoje} para hoje` : ''}</span>`; b.onclick = () => { lugarDaPeca(d); sessionStorage.setItem('corpus-peca', JSON.stringify({ n, ids, volta: '#atlas-' + encodeURI(chaveDe(d)) })); }; el.append(b); }
     fc.then(f => f && f.noResumo({ name: n })).then(async r => { if (!r || !el.isConnected) return; const m = (await load('data/modules.json')).mods.find(m => m.id === r[0]); if (!m || !el.isConnected) return; const a = document.createElement('a'); a.className = 'lin'; a.href = '#teoria-' + r[0]; a.innerHTML = `<b>Ler no resumo</b><span>${esc(m.t)}</span>`; a.onclick = () => { lugarDaPeca(d); sessionStorage.setItem('corpus-achar', '=' + r[1]); }; el.append(a); }).catch(() => { });
   }
   // fichas próprias de malhas que dividem a mesma chave (ex.: cada osso do carpo dentro de 'carpo'): campo nm em structures.json
