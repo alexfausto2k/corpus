@@ -88,8 +88,10 @@ const temMod = i => i.mods && i.mods.length === 1 && ['ler', 'novos', 'conf'].in
 export const CHECK = '<i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.500 4.800 4.800L19 7.500"/></svg></i>';
 // de que é o dia: o resumo que se lê ou os cartões novos; nos outros, o que se faz nele
 export const donoDoDia = d => { if (d.assunto) return d.assunto; const i = d.itens.find(x => x.tipo === 'ler') || d.itens.find(x => x.tipo === 'novos') || d.itens.find(x => x.tipo === 'conf'); return i ? i.mods[0] : null; };
+// véspera de guia criado em cima da hora tem matéria: aí não é dia de revisão leve
+export const soRevisao = d => !d.itens.some(i => ['ler', 'novos', 'conf'].includes(i.tipo));
 export function tituloDoDia(M, d) {
-  if (d.fase === 'folga') return 'Folga'; if (d.fase === 'prova') return 'Prova'; if (d.fase === 'vespera') return 'Véspera: só revisão leve'; const m = donoDoDia(d), t = m && M.find(x => x.id === m); if (t) return t.t;
+  if (d.fase === 'folga') return 'Folga'; if (d.fase === 'prova') return 'Prova'; if (d.fase === 'vespera' && d.itens.length) return 'Véspera: só revisão leve'; const m = donoDoDia(d), t = m && M.find(x => x.id === m); if (t) return t.t;
   const tem = k => d.itens.some(i => i.tipo === k), S1 = tem('sim'), P1 = tem('prat'); return S1 && P1 ? 'Simulado e prova prática' : S1 ? 'Simulado' : P1 ? 'Prova prática' : d.itens.length ? 'Revisão' : 'Dia livre';
 }
 export function passos(M, itens, { nomes = true, links = true } = {}) {

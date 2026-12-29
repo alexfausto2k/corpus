@@ -5,7 +5,7 @@ import { buildBank, allCards, novosHoje, queue, isDue, ASSUNTOS, focoAtual, sist
 import { estribo, muda } from '../estribo.js';
 import { vitrine } from '../vitrine.js';
 import { guias, hoje as diaDoGuia, plano, passados, remontou, folgas } from '../guia.js';
-import { oQueVem, passos, poe as poeColuna, completa, molde, colunaDe, donoDoDia, porExtenso, dataDe, entre, tempo, pl, SEMANA } from '../guia_ui.js';
+import { oQueVem, passos, poe as poeColuna, completa, molde, colunaDe, donoDoDia, soRevisao, porExtenso, dataDe, entre, tempo, pl, SEMANA } from '../guia_ui.js';
 
 // O banco de cartões vem de uns 15 arquivos. Para a tela abrir sem esperar por ele, a conta de hoje sai do próprio progresso
 // e do que foi anotado da última vez (total de cartões, respostas de cartões que não existem mais e peças do dia); quando o banco chega, confere.
@@ -44,7 +44,7 @@ const liga = e => { if (e) e.onclick = async () => { e.disabled = true; try { co
 const FEZ = 'corpus-guia-fez', fezJa = d => { try { return localStorage.getItem(FEZ) === d; } catch { return true; } };
 function tituloGuia(M, g, H, resto) {
   const f = g.prova ? entre(H.dia, g.prova) : 99, prox = H.itens.find(i => !i.ok), foi = H.itens.some(i => i.feito > 0), bt = (r, t) => `<a class="btn p lg" href="${r}">${t}</a>`;
-  let h, b = prox ? bt(prox.rota, f === 0 ? 'Aquecer' : f === 1 ? 'Revisão leve' : foi ? 'Continuar o dia' : 'Começar o dia') : '', s = prox ? foi ? `${H.faltam === 1 ? 'falta' : 'faltam'} ${tempo(H.faltam)}` : f < 2 ? tempo(H.min) : H.itens.length < 2 ? '' : `${H.itens.length} passos` : '';
+  let h, b = prox ? bt(prox.rota, f === 0 ? 'Aquecer' : f === 1 && soRevisao(H) ? 'Revisão leve' : foi ? 'Continuar o dia' : 'Começar o dia') : '', s = prox ? foi ? `${H.faltam === 1 ? 'falta' : 'faltam'} ${tempo(H.faltam)}` : f < 2 ? tempo(H.min) : H.itens.length < 2 ? '' : `${H.itens.length} passos` : '';
   h = f === 0 ? 'Boa prova' : f === 1 ? 'Amanhã é <br>a prova' : H.folga || !H.itens.length ? 'Hoje é folga' : H.pronto ? 'Dia feito' : `${tempo(H.min)} <br>para hoje`;
   if (!prox && f > 1) { const d = plano().dias.find(x => x.dia > H.dia && x.itens.length && x.fase === 'aprender'); if (resto && H.folga) { b = bt('#flashcards-guia-resto', 'Só as revisões'); s = pl(resto, 'cartão', 'cartões'); } else if (d) { b = bt('#guia-' + d.dia, entre(H.dia, d.dia) === 1 ? 'Adiantar amanhã' : `Adiantar ${SEMANA[dataDe(d.dia).getDay()]}`); s = ''; } }
   const vem = !prox && f > 1 ? oQueVem() : '';

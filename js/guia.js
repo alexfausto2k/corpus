@@ -223,12 +223,14 @@ function aprende(G, q, teto, vagas, usou, d, unico) {
 }
 const mods = G => G.W.map(w => w.id), soma = L => L.reduce((a, x) => a + x.min, 0);
 
+// há cartão nesta prova? (introdução e cortes são só de leitura: não há com que aquecer)
+const temCartao = g => g.mods.some(m => soma2(M.get(m), M.get(m), g.tipo, 'nt', 'np') > 0);
 // revisões do mesmo dia e intervalo viram um grupo só (o último dia visto só importa se já é na reta final)
 const junto = G => { const ini = G.c.E[Math.max(0, G.c.n - G.c.V - G.c.En)], o = new Map(); for (const c of G.R) { if (c.d > G.c.p && !c.ant) c.d = G.c.p + 1; const v = c.u >= ini - 2, k = c.d * 400 + c.i * 4 + (v ? 2 : 0) + (c.ant ? 1 : 0), x = o.get(k); if (x) x.n += c.n; else o.set(k, { ...c, u: v ? c.u : 0 }); } return [...o.values()]; };
 // um dia inteiro, com todos os guias que ainda têm prova pela frente. Anda o estado de cada um
 function umDia(X, d, r, gasto = 0) {
   const vivos = X.filter(G => G.c.p > d), prova = X.filter(G => G.c.p === d && !G.c.livre), L = [], usou = {};
-  for (const G of prova) if (!usou.aq) { usou.aq = 1; L.push(it(G.id, 'rev', G.g.mods, 12, 3, { aq: 1 })); }
+  for (const G of prova) if (!usou.aq && temCartao(G.g)) { usou.aq = 1; L.push(it(G.id, 'rev', G.g.mods, 12, 3, { aq: 1 })); }
   const dono = vivos[0]; if (!dono) return { fase: 'prova', util: L.length ? 3 : 0, itens: L };
   let U = Math.floor(dono.g.min[sem(d)] * FOLGA * (prova.length ? .5 : 1)); if (!U) return { fase: prova.length ? 'prova' : 'folga', util: L.length ? 3 : 0, itens: L };
   const util = U; U = Math.max(0, U - gasto); const F = new Map(vivos.map(G => { const i = G.c.E.filter(x => x < d).length, resta = G.c.n - i; return [G, { i, resta, fase: G.c.V && resta === 1 ? 'vespera' : G.c.n === 1 && !G.c.livre && G.c.p === d + 1 ? 'unico' : i < G.jan ? 'aprender' : resta <= G.c.V + G.c.En ? 'ensaio' : 'consolidar' }]; }));
@@ -238,7 +240,7 @@ function umDia(X, d, r, gasto = 0) {
   const venc = vivos.map(G => G.R.reduce((a, c) => a + (c.d <= d ? c.n : 0), 0)), tot = venc.reduce((a, b) => a + b, 0), capR = f0 === 'vespera' ? Math.min(U, 20) : U * (aprende0 ? dono.rv : f0 === 'consolidar' ? .7 : .6);
   let nr = Math.min(tot, cabeEm(capR, REV)); if (nr < 14) nr = 0; // 14 cartões são uns 3 minutos: menos que isso espera juntar
   if (nr) { const M0 = new Set(); let sobra = nr, ant = 0; vivos.forEach((G, k) => { let n = Math.min(sobra, venc[k]); if (!n) return; sobra -= n; mods(G).concat(G.g.mods).forEach(m => M0.add(m)); const N = []; for (const c of [...G.R].sort((a, b) => a.d - b.d || a.i - b.i)) { const x = c.d <= d ? Math.min(c.n, n) : 0; if (x) { n -= x; if (c.ant) ant += x; const i2 = c.ant ? c.i : bom(c.i); N.push({ n: x, i: i2, u: d, d: c.ant ? G.c.p + 1 : d + i2 }); } if (c.n > x) N.push({ ...c, n: c.n - x }); } G.R = N; }); const m = Math.max(1, mi(nr, REV)); L.push(it(dono.id, 'rev', [...M0], nr, m, ant ? { ant } : {})); U -= m; }
-  if (f0 === 'vespera') { if (U >= 3) { L.push(it(dono.id, 'rev', dono.g.mods, 12, 3, { aq: 1 })); U -= 3; } }
+  if (f0 === 'vespera') { if (U >= 3 && temCartao(dono.g)) { L.push(it(dono.id, 'rev', dono.g.mods, 12, 3, { aq: 1 })); U -= 3; } }
   const vagas = () => (util >= 100 || f0 === 'unico' ? 6 : util >= 70 ? 5 : 4) - L.length, mR = L.reduce((a, x) => a + x.min, 0);
   // matéria nova: quem mais precisa por dia que falta; dois assuntos só em dia comprido
   const poe = A => { L.push(...A); U -= soma(A); return soma(A); };
