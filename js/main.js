@@ -88,12 +88,13 @@ function semNet() {
   const g = off && off.guardado; if (!g || !g.essencial) return off ? 'Salvando para usar sem internet…' : ''; if (g.tudo) return 'Pronto para usar sem internet'; if (g.lotou) return 'Textos e cartões prontos para usar sem internet. Falta espaço para o resto.';
   return g.pedido ? `Salvando fotos e Atlas… faltam ${g.mb} MB` : 'Textos e cartões prontos para usar sem internet';
 }
+let contaPop = null;
 // conta: quem está usando, onde o progresso fica salvo, aparência e as telas menos usadas
 $('#ctaBtn').onclick = e => {
   const quem = (S.me && (S.me.name || S.me.email)) || S.st.name || 'Estudante', onde = S.semEspaco && S.mode !== 'conta' ? 'Este navegador não está guardando o progresso' : S.mode === 'conta' ? (S.cloud ? 'Progresso salvo na nuvem' : 'Progresso salvo na sua conta') : 'Progresso salvo só neste navegador';
   abrirPop(e.currentTarget, `<div class="pq"><b>${esc(quem)}</b><span>${onde}</span><span id="popO">${semNet()}</span></div>${S.cloud ? (S.uid ? '<div class="row"><button class="btn s" data-c="sync">Sincronizar</button><button class="btn g s" data-c="sair">Sair</button></div>' : '<button class="btn p" data-c="entrar">Entrar com Google</button>') : ''}${off && off.guardado.essencial && off.guardado.falta && !off.guardado.pedido ? `<button class="btn g s" data-c="tudo">Salvar fotos e Atlas (${off.guardado.mb} MB)</button>` : ''}<div id="popT"></div><nav><a href="#biblioteca">Biblioteca</a><a href="#configuracoes">Configurações</a></nav>`, p => {
     seletor(p.querySelector('#popT')); if (S.cloud && !S.uid) preparaLogin();
-    const conta = () => p.isConnected ? p.querySelector('#popO').textContent = semNet() : removeEventListener('corpus-offline', conta); addEventListener('corpus-offline', conta);
+    removeEventListener('corpus-offline', contaPop); contaPop = () => { if (p.isConnected) p.querySelector('#popO').textContent = semNet(); }; addEventListener('corpus-offline', contaPop); // um ouvinte só, o do menu aberto agora
     p.addEventListener('click', async ev => {
       const c = ev.target.closest('[data-c]')?.dataset.c; if (ev.target.closest('nav a')) return p._x(); if (!c) return;
       if (c === 'tudo') { ev.target.closest('[data-c]').remove(); off.enche(true); return p.querySelector('#popO').textContent = semNet(); }
