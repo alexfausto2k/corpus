@@ -2,7 +2,7 @@
 // Dia = inteiro (dias desde 1/1/1970) por dentro e 'AAAA-MM-DD' por fora; o dia de estudo vira às 4 h. Minutos são inteiros e o total do dia é a soma dos passos.
 // O futuro nunca é gravado: é recalculado do progresso. Só o dia de hoje fica congelado (<id>:d), para não mudar enquanto a pessoa estuda.
 import { S, save } from './store.js';
-import { uid } from './core.js';
+import { uid, load } from './core.js';
 import { MODS } from './guia_dados.js';
 
 const M = new Map(MODS.map(m => [m.id, m])), TEM = id => M.has(id);
@@ -77,17 +77,22 @@ const diaDe = t => { const d = new Date(t - H4); return Math.floor((d.getTime() 
 // ---------- banco ----------
 // de cada módulo: T = cartões de texto; P = uma foto por estrutura (músculos não têm foto de peça: valem as imagens do Atlas)
 const hsh = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };
-export async function conjuntos(cards, pausa) {
-  const X = new Map(MODS.map(m => [m.id, { T: [], P: [], tb: [], A: [], f: new Map() }])), I = new Map(); let n = 0;
+// Os cartões de cada módulo ficam em ordem de importância: quando o tempo é curto, entram os primeiros. Conta mais o que o resumo destaca
+// (`onde` de data/modules.json), o que tem mais fotos e questões, e o que mais se pergunta (inervação e ação antes de origem e inserção)
+const PESO = { nv: 3, fn: 3, cl: 2, tp: 2, nc: 3, px: 2, gt: 2, ne: 2, ac: 1, ir: 1, vi: 1, em: 1, oi: 0, cv: 0 }, liso = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|^m\. /g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+export async function conjuntos(cards, pausa, onde) {
+  const X = new Map(MODS.map(m => [m.id, { T: [], P: [], tb: [], A: [], f: new Map() }])), I = new Map(), N = new Map(), nota = new Map(), O = new Set(Object.values(onde || {}).flat().map(l => l.split('>')[0])); let n = 0;
+  for (const c of cards) if (c.cat === 'id' && c.name) N.set(c.name, (N.get(c.name) || 0) + 1);
   for (const c of cards) {
-    if (pausa && !(++n & 127)) await pausa(); const L = modsDe(c); if (!L.length) continue; const k = camada(c); I.set(c.id, L);
-    L.forEach((m, i) => { const x = X.get(m); if (!x) return; if (k === 't') (i ? x.tb : x.T).push(c.id); else if (k === 'a' && c.cat === 'cv') x.tb.push(c.id); else if (!i && k === 'f') { const v = x.f.get(c.k); if (!v || hsh(c.id) < hsh(v)) x.f.set(c.k, c.id); } else if (!i && k === 'a' && /^at-/.test(c.dk)) x.A.push(c.id); });
+    if (pausa && !(++n & 63)) await pausa(); const L = modsDe(c); if (!L.length) continue; const k = camada(c); I.set(c.id, L);
+    if (k === 't' || c.cat === 'cv') nota.set(c.id, (PESO[c.cat] || 0) + (O.has(liso(c.name)) ? 3 : 0) + Math.min(3, N.get(c.name) || 0));
+    L.forEach((m, i) => { const x = X.get(m); if (!x) return; if (k === 't') (i ? x.tb : x.T).push(c.id); else if (k === 'a' && c.cat === 'cv') x.tb.push(c.id); else if (!i && k === 'f') { const v = x.f.get(c.k); if (!v) x.f.set(c.k, [c.id, 1]); else { v[1]++; if (hsh(c.id) < hsh(v[0])) v[0] = c.id; } } else if (!i && k === 'a' && /^at-/.test(c.dk)) x.A.push(c.id); });
   }
-  for (const [, x] of X) { if (x.T.length < 10) x.T.push(...x.tb); x.P = x.f.size ? [...x.f.values()] : x.A; x.sT = new Set(x.T); x.sP = new Set(x.P); delete x.tb; delete x.A; delete x.f; }
+  for (const [, x] of X) { if (x.T.length < 10) x.T.push(...x.tb); x.T = x.T.map((c, i) => [nota.get(c) || 0, i, c]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(y => y[2]); x.P = x.f.size ? [...x.f.values()].sort((a, b) => b[1] - a[1]).map(y => y[0]) : x.A; x.sT = new Map(x.T.map((c, i) => [c, i])); x.sP = new Map(x.P.map((c, i) => [c, i])); delete x.tb; delete x.A; delete x.f; }
   return { X, I };
 }
 let B = null;
-export async function ligaBanco(cards, pausa) { B = await conjuntos(cards, pausa); memo.clear(); }
+export async function ligaBanco(cards, pausa) { const onde = await load('data/modules.json').then(m => m.onde).catch(() => null); B = await conjuntos(cards, pausa, onde); memo.clear(); }
 export const temBanco = () => !!B;
 
 // ---------- progresso por módulo ----------
@@ -112,6 +117,8 @@ export function resumo() {
 // cartões de um módulo conforme o tipo da prova; módulo sem cartão de texto treina com questões, ou com fotos quando nem isso há
 const usa = (m, tipo) => tipo === 't' ? m.nt >= 10 ? 'T' : m.q >= 10 ? '' : 'P' : tipo === 'p' ? m.np >= 8 || !m.nt ? 'P' : 'T' : 'TP';
 const quais = (id, tipo) => { const x = B.X.get(id), u = usa(M.get(id), tipo); return i => u.includes('T') && x.sT.has(i) || u.includes('P') && x.sP.has(i); };
+// cartões de um passo de novos: só texto ou só fotos, e só os `top` mais importantes
+const doPasso = (x, tipo) => { if (!x.so) return quais(x.mods[0], tipo); if (x.so === 'TP') { const a = doPasso({ ...x, so: 'T' }), b = doPasso({ ...x, so: 'P', top: x.tf }); return i => a(i) || b(i); } const r = B.X.get(x.mods[0])['s' + x.so], top = x.top || 1e9; return i => r.has(i) && r.get(i) < top; };
 const soma2 = (r, m, tipo, a, b) => { const u = usa(m, tipo); return (u.includes('T') ? r[a] : 0) + (u.includes('P') ? r[b] : 0); };
 // um cartão já visto entra nas revisões da prova pelo módulo dono, ou por ter sido estudado num módulo que toma cartões emprestados
 const doGuia = (c, mods) => { const L = B.I.get(c) || []; return L.some((m, i) => mods.has(m) && (!i || B.X.get(m).sT.has(c))); };
@@ -135,11 +142,11 @@ const limpaCfg = (c, now = Date.now()) => ({ nome: String(c.nome || '').slice(0,
 // guias que vêm num arquivo de cópia: só entra o que tem a forma certa; o anterior a "Apagar progresso" também volta
 export function limpaGuias(o, ep = 0) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null; const R = {}, D = /^20\d\d-\d\d-\d\d$/, n = (x, a, b) => clamp(Math.round(num(x)), a, b), t = x => clamp(num(x.t), ep + 1, Math.max(ep + 1, Date.now()));
-  const item = x => x && ['rev', 'ler', 'novos', 'sim', 'prat', 'conf'].includes(x.tipo) && Array.isArray(x.mods) && x.mods.some(TEM) ? { tipo: x.tipo, mods: x.mods.filter(TEM), n: n(x.n, 1, 999), min: n(x.min, 1, 600), ...(x.tipo === 'ler' ? { de: n(x.de, 0, 100), ate: n(x.ate, 0, 100) } : {}), ...(x.aq ? { aq: 1 } : {}), ...(x.ant ? { ant: n(x.ant, 1, 999) } : {}), o: n(x.o, 0, 99) } : null;
+  const item = x => x && ['rev', 'ler', 'novos', 'sim', 'prat', 'conf'].includes(x.tipo) && Array.isArray(x.mods) && x.mods.some(TEM) ? { tipo: x.tipo, mods: x.mods.filter(TEM), n: n(x.n, 1, 999), min: n(x.min, 1, 600), ...(x.tipo === 'ler' ? { de: n(x.de, 0, 100), ate: n(x.ate, 0, 100) } : {}), ...(x.aq ? { aq: 1 } : {}), ...(x.ant ? { ant: n(x.ant, 1, 999) } : {}), ...(['T', 'P', 'TP'].includes(x.so) ? { so: x.so, top: n(x.top, 1, 9999), ...(x.so === 'TP' ? { nf: n(x.nf, 1, 999), tf: n(x.tf, 1, 9999) } : {}) } : {}), ...(x.leve ? { leve: 1, p0: n(x.p0, 0, 100) } : {}), o: n(x.o, 0, 99) } : null;
   for (const [k, x] of Object.entries(o)) {
     if (!/^g[a-z0-9]+(:[a-z](:[a-z0-9-]+)?)?$/.test(k) || !x || typeof x !== 'object') continue; if (x.off) { R[k] = { t: t(x), off: 1 }; continue; }
     const [, p, m] = k.split(':'); if (!p) { if (!D.test(x.ini) || !Array.isArray(x.mods) || !Array.isArray(x.min)) continue; const c = limpaCfg({ ...x, corte: x.corte && typeof x.corte === 'object' ? { leve: x.corte.leve ? 1 : 0, fora: [].concat(x.corte.fora || []).filter(TEM) } : 0, re: D.test(x.re) ? x.re : 0, fim: x.fim && typeof x.fim === 'object' ? { t: num(x.fim.t), como: ['bem', 'medio', 'mal'].includes(x.fim.como) ? x.fim.como : '' } : 0 }); if (c.mods.length) R[k] = { ...c, t: t(x) }; continue; }
-    if (!D.test(x.dia) || m && p !== 'x' && !TEM(m)) continue; if (p === 'd') { if (Array.isArray(x.itens)) R[k] = { t: t(x), dia: x.dia, fase: String(x.fase || '').replace(/[^a-z]/g, ''), util: n(x.util, 0, 600), itens: x.itens.map(item).filter(Boolean) }; } else if ('lsvx'.includes(p)) R[k] = { t: t(x), dia: x.dia, ...(x.nao ? { nao: 1 } : {}) };
+    if (!D.test(x.dia) || m && p !== 'x' && !TEM(m)) continue; if (p === 'd') { if (Array.isArray(x.itens)) R[k] = { t: t(x), dia: x.dia, fase: String(x.fase || '').replace(/[^a-z]/g, ''), util: n(x.util, 0, 600), itens: x.itens.map(item).filter(Boolean) }; } else if ('lsvxa'.includes(p)) R[k] = { t: t(x), dia: x.dia, ...(x.nao ? { nao: 1 } : {}), ...(x.leve ? { leve: 1 } : {}) };
   }
   return Object.keys(R).length ? R : null;
 }
@@ -149,6 +156,11 @@ export function cria(cfg, now = Date.now()) { refazHoje(now); const id = 'g' + u
 export function muda(id, patch, now = Date.now()) { const g = linha(id); if (!g) return; refazHoje(now); poe(id, limpaCfg({ ...g, ...patch, re: dk(diaDe(now)) }, now)); save(); }
 export function encerra(id, como = '', now = Date.now()) { const g = linha(id); if (!g) return; refazHoje(now, id); poe(id, { ...g, fim: { t: now, como } }); save(); }
 export function apaga(id, now = Date.now()) { if (!T()[id]) return; refazHoje(now, id); for (const k of Object.keys(T())) if (k === id || k.startsWith(id + ':')) { const t = T()[k].t; S.st.guias[k] = { t: Math.max(Date.now(), num(t) + 1), off: 1 }; } save(); }
+// "Fazer outro dia": a matéria principal de hoje fica para o próximo dia de estudo. Não mexe na ordem de importância. Devolve o módulo adiado, ou null
+export function adia(g, now = Date.now(), mod) {
+  const id = g && g.id || g, c = linha(id); if (!c) return null; const L = hoje(now).itens.filter(x => x.g === id && !x.ok && /ler|novos|conf/.test(x.tipo)); mod ||= assuntoDe(L); if (!mod || !L.some(x => x.mods[0] === mod)) return null;
+  poe(`${id}:a:${mod}`, { dia: dk(diaDe(now)) }); refazHoje(now); hoje(now); return mod;
+}
 export const jaSei = (g, mod, sim = true, now = Date.now()) => { poe(`${g}:s:${mod}`, { dia: dk(diaDe(now)), ...(sim ? {} : { nao: 1 }) }); save(); };
 // tarefa sem rastro no progresso (aquecer não mexe na agenda): quem a termina avisa aqui
 export const fezTarefa = (item, now = Date.now()) => { poe(`${item.g}:x:${item.aq ? 'aq' : item.tipo}`, { dia: dk(diaDe(now)) }); save(); };
@@ -156,8 +168,9 @@ export const fezTarefa = (item, now = Date.now()) => { poe(`${item.g}:x:${item.a
 // ---------- planejador ----------
 const NOVO = 25, REV = 11, QUEST = 75, EST = 60, FOLGA = .85, PASSO = 3; // segundos por cartão novo, revisão, questão e estação; menor passo, em minutos
 const mi = (n, s) => Math.max(1, Math.round(n * s / 60)), cabeEm = (m, s) => Math.floor(m * 60 / s), bom = i => i < 2 ? 3 : Math.round(i * 2.5), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-// fração do plano em que ainda entra matéria nova, e cartões novos (1 = todos). Primeiro o plano com mais folga; o que não couber nem no último precisa de decisão da pessoa
-const PASSOS = [[.6, 1], [.75, 1], [.75, .8], [1, .8], [1, .6]];
+// Degraus até caber: [parte do prazo em que entra matéria nova, cartões de texto, fotos (na prova teórica e prática), revisão em % do dia].
+// Primeiro menos fotos, depois a matéria se estende, depois só os cartões mais importantes. Se ainda não couber: leitura curta nos últimos da lista e, só então, módulos de fora
+const PASSOS = [[.6, 1, 1, .4], [.6, 1, .6, .4], [.6, 1, .3, .4], [.7, 1, .3, .35], [.8, 1, .3, .35], [.8, .8, .3, .3], [.8, .6, .25, .3], [.8, .4, .2, .3]], CURTA = 10;
 
 // dias de estudo de um guia, da âncora (criação ou última mudança) até a prova, e onde cada fase termina
 function calendario(g, hj) {
@@ -167,43 +180,49 @@ function calendario(g, hj) {
   return { p, E, n, V, En, livre, resta: E.filter(d => d >= hj).length };
 }
 const janela = (c, f) => c.livre ? c.n : c.n < 7 ? c.n - c.V : Math.max(1, Math.min(c.n - c.V - Math.max(1, Math.round(c.En * (f < 1 ? 1 : .5))), Math.round(c.n * f)));
-// o que falta de cada módulo
-function trabalho(g, corte, R, fora, leveTudo) {
-  const cort = g.corte || {}, F = new Set([...(cort.fora || []), ...(fora || [])]);
-  return g.mods.filter(m => TEM(m) && !F.has(m)).map(id => {
-    const m = M.get(id), r = R[id], s = g.id && linha(`${g.id}:s:${id}`), sabe = !!(s && !s.nao), u = usa(m, g.tipo), leve = !!cort.leve || !!leveTudo, vaz = !u || !(u.includes('T') && m.nt || u.includes('P') && m.np);
-    const tot = soma2(m, m, g.tipo, 'nt', 'np'), vis = soma2(r, m, g.tipo, 'vt', 'vp'), fir = soma2(r, m, g.tipo, 'ft', 'fp'); let nv = Math.max(0, Math.ceil(tot * corte) - vis); if (nv < 8) nv = 0;
-    let ler = sabe || leve && !(vaz && m.q < 10) ? 0 : r.ler; if (leve && ler) ler = Math.min(10, ler);
-    const feitas = S.st.quizzes.reduce((a, q) => a + ((q.cfg || {}).mods || []).filter((x, _, l) => l.length === 1 && x === id).length * num(q.n), 0), qz = vaz && m.q >= 10 && g.tipo !== 'p' ? Math.max(0, Math.min(20, m.q >> 1) - feitas) : 0;
-    return { id, ler, de: r.lido || sabe ? 100 : r.p, min: m.min, nv, qz: qz < 5 ? 0 : qz, q: m.q, lab: m.lab, leve, conf: ler > 0 && !leve && !(s && s.nao) && r.p < 20 && tot >= 12 && fir >= tot * .5 && m.q >= 10, visto: r.p > 0 || vis > 0 };
+// o que falta de cada módulo. curtas: quantos, do fim da lista, vão com leitura curta (a revisão final do resumo e as questões dele)
+function trabalho(g, [, corte, cf], R, fora, curtas = 0) {
+  const cort = g.corte || {}, F = new Set([...(cort.fora || []), ...(fora || [])]), L = g.mods.filter(m => !F.has(m)), fimL = new Set(L.filter(m => R[m].ler > CURTA + 4).slice(-curtas || L.length));
+  return L.map(id => {
+    const m = M.get(id), r = R[id], s = g.id && linha(`${g.id}:s:${id}`), ad = g.id && linha(`${g.id}:a:${id}`), sabe = !!(s && !s.nao), u = usa(m, g.tipo), leve = !!cort.leve, vaz = !u || !(u.includes('T') && m.nt || u.includes('P') && m.np);
+    const tot = soma2(m, m, g.tipo, 'nt', 'np'), fir = soma2(r, m, g.tipo, 'ft', 'fp'), vis = soma2(r, m, g.tipo, 'vt', 'vp'), aT = u.includes('T') ? Math.ceil(m.nt * corte) : 0, aP = u.includes('P') ? Math.ceil(m.np * (u === 'TP' ? cf : corte)) : 0, novo = (a, v) => { const n = Math.max(0, a - v); return n < 8 ? 0 : n; }, T = novo(aT, r.vt), Pn = novo(aP, r.vp);
+    let ler = sabe || leve && !(vaz && m.q < 10) ? 0 : r.ler; const [r0, r1] = m.rf || [80, 90], curta = ler > CURTA + 4 && (leve || curtas > 0 && fimL.has(id)); if (curta) ler = r.p >= r1 - 2 ? 0 : CURTA;
+    const feitas = S.st.quizzes.reduce((a, q) => { const l = (q.cfg || {}).mods || []; return a + (l.length === 1 && l[0] === id ? num(q.n) : 0); }, 0), qz = vaz && m.q >= 10 && g.tipo !== 'p' ? Math.max(0, Math.min(20, m.q >> 1) - feitas) : 0;
+    return { id, ler, curta, p0: r.p, de: r.lido || sabe ? 100 : curta ? Math.max(r.p, r0) : r.p, r1, min: m.min, T, P: Pn, aT, aP, xT: Math.max(0, (u.includes('T') ? m.nt : 0) - r.vt - T), xP: Math.max(0, m.np - r.vp - Pn), qz: qz < 5 ? 0 : qz, q: m.q, lab: m.lab, leve, adia: ad ? di(ad.dia) : 0, conf: ler > 0 && !leve && !curta && !(s && s.nao) && r.p < 20 && tot >= 12 && fir >= tot * .5 && m.q >= 10, visto: r.p > 0 || vis > 0 };
   });
 }
-const falta = w => w.ler + w.nv * NOVO / 60 + w.qz * QUEST / 60;
+const falta = w => w.ler + (w.T + w.P) * NOVO / 60 + w.qz * QUEST / 60;
 const it = (g, tipo, mods, n, min, x) => ({ g, tipo, mods, n, min, ...x });
 
+// um passo de cartões novos: só de texto ou só de fotos. Uma sobra pequena entra junto
+function passoNovos(G, w, so, tem, cap, teto, top) { let n = Math.min(tem, cabeEm(cap, NOVO)); if (tem - n < 15) n = cabeEm(teto, NOVO) >= tem ? tem : Math.min(n, tem - 8); if (n < 8) return null; G.novos += n; return it(G.id, 'novos', [w.id], n, mi(n, NOVO), { so, top }); }
 // matéria nova de um guia num dia: q minutos (teto: o que o dia ainda aguenta), até `vagas` passos
-function aprende(G, q, teto, vagas, usou) {
-  const L = [], W = G.W; let nl = 0;
-  const poeNovos = (w, cap) => { let n = Math.min(w.nv, cabeEm(cap, NOVO)); if (w.nv - n < 15) n = cabeEm(teto, NOVO) >= w.nv ? w.nv : Math.min(n, w.nv - 8); if (n < 8) return false; const m = mi(n, NOVO); w.nv -= n; G.novos += n; q -= m; teto -= m; L.push(it(G.id, 'novos', [w.id], n, m)); return true; };
-  const poeSim = w => { if (usou.sim) return false; const n = Math.min(w.qz, cabeEm(teto, QUEST), Math.max(5, cabeEm(q, QUEST)), 15); if (n < 5) return false; const m = mi(n, QUEST); w.qz -= n; if (w.qz < 5) w.qz = 0; q -= m; teto -= m; usou.sim = 1; L.push(it(G.id, 'sim', [w.id], n, m)); return true; };
-  const pronto = w => !w.ler && !L.some(x => x.mods[0] === w.id && x.tipo === 'novos');
+function aprende(G, q, teto, vagas, usou, d, unico) {
+  const L = [], W = G.W.filter(w => w.adia !== d); let nl = 0;
+  const gasta = x => { q -= x.min; teto -= x.min; L.push(x); return true; };
+  const poeNovos = (w, cap) => { // texto e fotos do mesmo módulo no mesmo dia são um passo só, com nf fotos
+    const so = w.T && w.P && w.T + 8 <= cabeEm(cap, NOVO) ? 'TP' : w.T ? 'T' : 'P', x = passoNovos(G, w, so, so === 'TP' ? w.T + w.P : w[so], cap, teto, so === 'P' ? w.aP : w.aT); if (!x) return false; if (so === 'TP') { Object.assign(x, { nf: x.n - w.T, tf: w.aP }); w.P -= x.nf; w.T = 0; } else w[so] -= x.n; return gasta(x); };
+  const poeSim = w => { if (usou.sim) return false; const n = Math.min(w.qz, cabeEm(teto, QUEST), Math.max(5, cabeEm(q, QUEST)), 15); if (n < 5) return false; w.qz -= n; if (w.qz < 5) w.qz = 0; usou.sim = 1; G.qs += n; return gasta(it(G.id, 'sim', [w.id], n, mi(n, QUEST))); };
+  const livre = (w, so) => !w.ler && w[so] && !L.some(x => x.mods[0] === w.id && x.so);
   while (vagas > L.length && q >= PASSO) {
-    const pend = W.find(w => pronto(w) && w.nv), pq = W.find(w => !w.ler && w.qz), le = nl < 2 && W.find(w => w.ler);
-    // primeiro os cartões do que já foi lido, deixando espaço para seguir a leitura; numa leitura começada, ela vem antes
-    if (pend && poeNovos(pend, le && vagas - L.length > 1 && q >= 24 ? q * .6 : q)) continue;
+    const pend = W.find(w => livre(w, 'T')) || W.find(w => !w.T && livre(w, 'P')), pq = W.find(w => !w.ler && w.qz), le = nl < (unico ? 4 : 2) && W.find(w => w.ler);
+    // primeiro os cartões do que já foi lido, deixando espaço para seguir a leitura
+    if (unico && le && le.ler <= teto) { if (le.conf) le.conf = false; } // um dia só: primeiro passar por todos os resumos, depois os cartões
+    else if (pend && poeNovos(pend, le && vagas - L.length > 1 && q >= 24 ? q * .6 : q)) continue;
     if (pq && poeSim(pq)) continue;
     if (!le || q < 12 && le.ler > q) break;
-    if (le.conf) { const m = mi(5, QUEST); if (m > teto) break; L.push(it(G.id, 'conf', [le.id], 5, m)); le.conf = false; le.ler = 0; q -= m; teto -= m; continue; }
+    if (le.conf) { const m = mi(5, QUEST); if (m > teto) break; gasta(it(G.id, 'conf', [le.id], 5, m)); le.conf = false; le.ler = 0; continue; }
+    if (le.curta) { if (le.ler > teto) break; gasta(it(G.id, 'ler', [le.id], 1, le.ler, { de: le.de, ate: le.r1, leve: 1, p0: le.p0 })); le.ler = 0; nl++; continue; }
     // a leitura vai inteira se couber (com pequena folga); senão, em partes parecidas, nunca com uma sobra de poucos minutos
     let m = le.ler <= Math.min(teto * 1.08, q * 1.25) ? le.ler : Math.max(Math.min(12, le.ler), Math.round(le.ler / Math.ceil(le.ler / Math.min(teto, q)))); if (le.ler - m < 10 && le.ler <= teto) m = le.ler; if (m > teto * 1.08) break;
-    const de = le.de, ate = m >= le.ler ? 100 : Math.round(de + (100 - de) * m / le.ler); le.ler -= m; le.de = ate; q -= m; teto -= m; nl++; L.push(it(G.id, 'ler', [le.id], 1, m, { de, ate })); if (ate < 100) break;
+    const de = le.de, ate = m >= le.ler ? 100 : Math.round(de + (100 - de) * m / le.ler); le.ler -= m; le.de = ate; nl++; gasta(it(G.id, 'ler', [le.id], 1, m, { de, ate })); if (ate < 100) break;
   }
   return L;
 }
-const mods = G => G.W.map(w => w.id), nSoma = (G, k) => G.W.reduce((a, w) => a + (w.ler ? 0 : w[k]), 0);
+const mods = G => G.W.map(w => w.id), soma = L => L.reduce((a, x) => a + x.min, 0);
 
 // revisões do mesmo dia e intervalo viram um grupo só (o último dia visto só importa se já é na reta final)
-const junto = G => { const ini = G.c.E[Math.max(0, G.c.n - G.c.V - G.c.En)], o = new Map(); for (const c of G.R) { if (c.d > G.c.p && !c.ant) c.d = G.c.p + 1; const v = c.u >= ini, k = c.d * 400 + c.i * 4 + (v ? 2 : 0) + (c.ant ? 1 : 0), x = o.get(k); if (x) x.n += c.n; else o.set(k, { ...c, u: v ? c.u : 0 }); } return [...o.values()]; };
+const junto = G => { const ini = G.c.E[Math.max(0, G.c.n - G.c.V - G.c.En)], o = new Map(); for (const c of G.R) { if (c.d > G.c.p && !c.ant) c.d = G.c.p + 1; const v = c.u >= ini - 2, k = c.d * 400 + c.i * 4 + (v ? 2 : 0) + (c.ant ? 1 : 0), x = o.get(k); if (x) x.n += c.n; else o.set(k, { ...c, u: v ? c.u : 0 }); } return [...o.values()]; };
 // um dia inteiro, com todos os guias que ainda têm prova pela frente. Anda o estado de cada um
 function umDia(X, d, r, gasto = 0) {
   const vivos = X.filter(G => G.c.p > d), prova = X.filter(G => G.c.p === d && !G.c.livre), L = [], usou = {};
@@ -212,27 +231,45 @@ function umDia(X, d, r, gasto = 0) {
   let U = Math.floor(dono.g.min[sem(d)] * FOLGA * (prova.length ? .5 : 1)); if (!U) return { fase: prova.length ? 'prova' : 'folga', util: L.length ? 3 : 0, itens: L };
   const util = U; U = Math.max(0, U - gasto); const F = new Map(vivos.map(G => { const i = G.c.E.filter(x => x < d).length, resta = G.c.n - i; return [G, { i, resta, fase: G.c.V && resta === 1 ? 'vespera' : G.c.n === 1 && !G.c.livre && G.c.p === d + 1 ? 'unico' : i < G.jan ? 'aprender' : resta <= G.c.V + G.c.En ? 'ensaio' : 'consolidar' }]; }));
   // revisões vencidas, das provas mais próximas primeiro
-  const f0 = F.get(dono).fase, pend = vivos.filter(G => ['aprender', 'unico'].includes(F.get(G).fase) && (F.get(vivos[0]).fase !== 'vespera' || G.c.p - d < 4) && G.W.some(w => falta(w) >= PASSO)), aprende0 = pend.length > 0;
-  for (const G of vivos) { const f = F.get(G); if (!G.final && !G.c.livre && (f.fase === 'ensaio' || f.fase === 'vespera') && G.c.n >= 3) { G.final = d; const J = Math.max(1, f.resta), N = [], ini = G.c.E[Math.max(0, G.c.n - G.c.V - G.c.En)]; for (const c of G.R) { if (c.d < G.c.p || c.u >= ini) { N.push(c); continue; } for (let j = 0; j < J; j++) { const n = Math.floor(c.n / J) + (j < c.n % J); if (n) N.push({ ...c, n, d: G.c.E[f.i + j] ?? d, ant: 1 }); } } G.R = N; } }
-  const venc = vivos.map(G => G.R.reduce((a, c) => a + (c.d <= d ? c.n : 0), 0)), tot = venc.reduce((a, b) => a + b, 0), capR = f0 === 'vespera' ? Math.min(U, 20) : U * (aprende0 ? .4 : f0 === 'consolidar' && !usou.x ? .7 : .6);
-  let nr = Math.min(tot, cabeEm(capR, REV)); if (nr < (f0 === 'vespera' ? 5 : 14)) nr = 0; // 14 cartões são uns 3 minutos: menos que isso espera juntar
+  const f0 = F.get(dono).fase, pend = vivos.filter(G => ['aprender', 'unico'].includes(F.get(G).fase) && (F.get(vivos[0]).fase !== 'vespera' || G.c.p - d < 4) && G.W.some(w => w.adia !== d && falta(w) >= PASSO)), aprende0 = pend.length > 0;
+  for (const G of vivos) { const f = F.get(G); if (!G.final && !G.c.livre && (f.fase === 'ensaio' || f.fase === 'vespera') && G.c.n >= 3) { G.final = d; const J = Math.max(1, f.resta), N = [], ini = G.c.E[Math.max(0, G.c.n - G.c.V - G.c.En)]; for (const c of G.R) { if (c.d < G.c.p || c.u >= ini - 2) { N.push(c); continue; } for (let j = 0; j < J; j++) { const n = Math.floor(c.n / J) + (j < c.n % J); if (n) N.push({ ...c, n, d: G.c.E[f.i + j] ?? d, ant: 1 }); } } G.R = N; } }
+  const venc = vivos.map(G => G.R.reduce((a, c) => a + (c.d <= d ? c.n : 0), 0)), tot = venc.reduce((a, b) => a + b, 0), capR = f0 === 'vespera' ? Math.min(U, 20) : U * (aprende0 ? dono.rv : f0 === 'consolidar' ? .7 : .6);
+  let nr = Math.min(tot, cabeEm(capR, REV)); if (nr < 14) nr = 0; // 14 cartões são uns 3 minutos: menos que isso espera juntar
   if (nr) { const M0 = new Set(); let sobra = nr, ant = 0; vivos.forEach((G, k) => { let n = Math.min(sobra, venc[k]); if (!n) return; sobra -= n; mods(G).concat(G.g.mods).forEach(m => M0.add(m)); const N = []; for (const c of [...G.R].sort((a, b) => a.d - b.d || a.i - b.i)) { const x = c.d <= d ? Math.min(c.n, n) : 0; if (x) { n -= x; if (c.ant) ant += x; const i2 = c.ant ? c.i : bom(c.i); N.push({ n: x, i: i2, u: d, d: c.ant ? G.c.p + 1 : d + i2 }); } if (c.n > x) N.push({ ...c, n: c.n - x }); } G.R = N; }); const m = Math.max(1, mi(nr, REV)); L.push(it(dono.id, 'rev', [...M0], nr, m, ant ? { ant } : {})); U -= m; }
   if (f0 === 'vespera') { if (U >= 3) { L.push(it(dono.id, 'rev', dono.g.mods, 12, 3, { aq: 1 })); U -= 3; } }
-  const vagas = () => (util >= 100 ? 6 : util >= 70 ? 5 : 4) - L.length, mR = L.reduce((a, x) => a + x.min, 0);
+  const vagas = () => (util >= 100 || f0 === 'unico' ? 6 : util >= 70 ? 5 : 4) - L.length, mR = L.reduce((a, x) => a + x.min, 0);
   // matéria nova: quem mais precisa por dia que falta; dois assuntos só em dia comprido
+  const poe = A => { L.push(...A); U -= soma(A); return soma(A); };
   if (pend.length) {
     const nec = G => G.W.reduce((a, w) => a + falta(w), 0) / Math.max(1, G.jan - F.get(G).i), O = pend.map(G => [nec(G), G]).sort((a, b) => b[0] - a[0]); let q = Math.max(Math.min(U, 10), Math.min(U, util * r - mR - gasto));
-    if (f0 === 'unico' && O[0][1].W.reduce((a, w) => a + falta(w), 0) > U && !usou.sim) treina(O[0][1], 10, 'sim');
-    if (O.length > 1 && q >= 44 && vagas() >= 2 && O[1][0] > O[0][0] * .15) { const a = clamp(q * O[0][0] / (O[0][0] + O[1][0]), 20, q - 20), A = aprende(O[0][1], a, a * 1.15, Math.ceil(vagas() / 2), usou), ga = A.reduce((s, x) => s + x.min, 0); L.push(...A); U -= ga; const C = aprende(O[1][1], q - ga, U, vagas(), usou); L.push(...C); U -= C.reduce((s, x) => s + x.min, 0); }
-    else for (const [, G] of O) { const A = aprende(G, Math.min(q, U), U, vagas(), usou), ga = A.reduce((s, x) => s + x.min, 0); L.push(...A); U -= ga; q -= ga; if (q < 10 || vagas() < 1) break; }
+    if (f0 === 'unico' && O[0][1].W.some(w => w.curta) && !usou.sim) { treina(O[0][1], 10, 'sim'); q = Math.min(q, U); }
+    if (O.length > 1 && q >= 44 && vagas() >= 2 && O[1][0] > O[0][0] * .15) { const a = clamp(q * O[0][0] / (O[0][0] + O[1][0]), 20, q - 20), ga = poe(aprende(O[0][1], a, a * 1.15, Math.ceil(vagas() / 2), usou, d)); poe(aprende(O[1][1], q - ga, U, vagas(), usou, d)); }
+    else for (const [, G] of O) { q -= poe(aprende(G, Math.min(q, U), U, vagas(), usou, d, f0 === 'unico')); if (q < 10 || vagas() < 1) break; }
   }
-  function treina(G, max, prefere) {
-    const p = G.g.tipo, W = G.W.filter(w => w.visto || w.leve || !w.ler || f0 === 'unico'), Q = W.reduce((a, w) => a + w.q, 0), E = W.reduce((a, w) => a + w.lab, 0), tenta = k => { if (usou[k] || !vagas()) return false; const s = k === 'sim' ? QUEST : EST, n = Math.min(max, k === 'sim' ? Q >> 1 : E, cabeEm(U, s)); if (n < 5) return false; const m = mi(n, s); L.push(it(G.id, k, W.filter(w => k === 'sim' ? w.q : w.lab).map(w => w.id), n, m)); usou[k] = 1; U -= m; return true; };
-    const O = p === 'p' ? ['prat', 'sim'] : p === 't' ? ['sim', 'prat'] : F.get(G).i % 2 ? ['sim', 'prat'] : ['prat', 'sim']; if (prefere && p !== 'p') O.sort(a => a === prefere ? -1 : 1); return tenta(O[0]) || (p !== 't' || Q < 10) && tenta(O[1]);
+  // treino no formato da prova, com o que já foi visto. As questões do prazo inteiro dão até três voltas no banco: a conta reparte o que falta pelos dias
+  function treina(G, max, prefere, foco) {
+    const p = G.g.tipo, f = F.get(G); let W = G.W.filter(w => w.visto || w.leve || !w.ler || f0 === 'unico'); if (!W.length) return false;
+    const tenta = k => {
+      if (usou[k] || !vagas()) return false; const c = k === 'sim' ? 'q' : 'lab', s = k === 'sim' ? QUEST : EST; let V = W.filter(w => w[c]), tot = V.reduce((a, w) => a + w[c], 0), teto = tot;
+      if (k === 'sim') { teto = Math.max(10, Math.ceil((tot * 3 - G.qs) / Math.max(1, f.resta - 1))); if (foco) { const Z = V.filter(w => w.q >= 14 && (w.q * .7 * QUEST / 60 >= U * .55 || w.q >= 40)).sort((a, b) => (G.uq.get(a.id) || 0) - (G.uq.get(b.id) || 0)); if (Z.length > 1) { V = [Z[0]]; tot = Z[0].q; } } tot = Math.max(Math.floor(tot * .7), Math.min(tot, 10)); }
+      const n = Math.min(max, tot, teto, cabeEm(U, s)); if (n < 5) return false; poe([it(G.id, k, V.map(w => w.id), n, mi(n, s))]); usou[k] = 1; if (k === 'sim') { G.qs += n; for (const w of V) G.uq.set(w.id, V.length > 1 ? G.uq.get(w.id) || 0 : d); } return true;
+    };
+    const Q = W.reduce((a, w) => a + w.q, 0), O = p === 'p' ? ['prat', 'sim'] : p === 't' ? ['sim', 'prat'] : f.i % 2 ? ['sim', 'prat'] : ['prat', 'sim']; if (prefere && p !== 'p') O.sort(a => a === prefere ? -1 : 1); return tenta(O[0]) || (p !== 't' || Q < 10) && tenta(O[1]);
   }
-  // treino no formato da prova: sempre no ensaio, dia sim, dia não na consolidação, e quando o dia ficaria com um passo só
-  for (const G of vivos) { const f = F.get(G); if (f.fase === 'ensaio') { treina(G, 40); if (G.g.tipo === 'tp' && U >= 12) treina(G, 15); } else if (f.fase === 'consolidar' && (f.i % 2 === 0 || !L.length)) treina(G, 20); }
-  if (f0 === 'unico' && U >= 7) treina(dono, 20); else if (f0 !== 'vespera' && !prova.length && L.length < 2 && U >= 7) for (const G of vivos) if (G.W.some(w => w.visto || !w.ler) && treina(G, 10)) break;
+  // cartões que ficaram para trás nos cortes e, quando não há mais nada, as fotos na prova teórica. Nunca nos últimos dias
+  function restantes(G, max) {
+    if (F.get(G).resta <= 3 || !vagas() || U < 5) return false;
+    for (const so of G.g.tipo === 'p' ? ['P', 'T'] : ['T', 'P']) for (const w of G.W) { const c = 'x' + so; if (w.ler || w.T || w.P || w[c] < 8 || w.adia === d || L.some(x => x.tipo === 'novos' && x.mods[0] === w.id && x.so === so)) continue; const x = passoNovos(G, w, so, w[c], Math.min(max, U), Math.min(max * 1.3, U), 1e4); if (x) { w[c] -= x.n; poe([x]); return true; } } return false;
+  }
+  if (f0 === 'unico') { if (U >= 7) treina(dono, 20); }
+  else if (f0 === 'vespera') { if (soma(L) < 15 && U >= 13) treina(dono, 10); } // pouco a rever: umas questões, nada de matéria nova
+  else if (!prova.length) for (const G of vivos) {
+    const f = F.get(G), pr = G.g.tipo !== 't'; if (f.fase === 'vespera') continue;
+    if (f.fase === 'ensaio') { treina(G, pr && G.g.tipo === 'tp' && U >= 24 ? cabeEm(U / 2, QUEST) : 40); if (U >= 7 && pr) treina(G, 40); continue; }
+    if (f.fase === 'aprender' && G.W.some(w => w.adia !== d && falta(w) >= PASSO) && !L.some(x => x.g === G.id)) continue; // o dia é de outra prova
+    const cons = !G.W.some(w => falta(w) >= PASSO), par = f.i % 2 === 0; if (cons && !par) restantes(G, 12);
+    if (U >= 7) treina(G, cons ? util >= 60 ? 36 : 24 : 12, 0, cons && !par); if (U >= 10 && pr) treina(G, cons ? 20 : 10); if (cons && U >= util * .3) restantes(G, 15);
+  }
   // cartões novos voltam no dia seguinte
   for (const G of vivos) { if (G.novos) G.R.push({ n: G.novos, i: 1, u: d, d: d + 1 }); G.novos = 0; if (G.R.length > 12) G.R = junto(G); for (const w of G.W) if (L.some(x => x.mods.includes(w.id) && x.tipo === 'ler')) w.visto = true; }
   const ordemT = { rev: 0, conf: 1 }; L.sort((a, b) => (ordemT[a.tipo] ?? 2) - (ordemT[b.tipo] ?? 2) || ((a.aq || 0) - (b.aq || 0)) * (prova.length ? -1 : 1));
@@ -241,10 +278,11 @@ function umDia(X, d, r, gasto = 0) {
 // assunto do dia: o módulo em que se passa mais tempo; sem matéria nova, nenhum
 const assuntoDe = L => { const o = {}; for (const x of L) if (/ler|novos|conf/.test(x.tipo) || x.tipo === 'sim' && x.mods.length === 1) o[x.mods[0]] = (o[x.mods[0]] || 0) + x.min + (x.tipo === 'ler' ? .5 : 0); return Object.entries(o).sort((a, b) => b[1] - a[1]).map(x => x[0])[0] || ''; };
 
+const qsDe = g => S.st.quizzes.reduce((a, q) => a + (g.id && (q.cfg || {}).guia === g.id ? num(q.n) : 0), 0);
 // anda o calendário inteiro. hojeFeito: itens congelados de hoje
 function simula(cs, hj, ate, passo, r, R, ops) {
   const base = (k, c, mods) => (ops.cx[k] ||= junto({ c, R: revisoes(mods).map(([d, i, u, n]) => ({ d: Math.max(hj, d), i, u, n })) })).map(x => ({ ...x }));
-  const X = cs.map((g, k) => { const c = calendario(g, hj); return { id: g.id || 'novo', g, c, jan: janela(c, passo[k][0]), W: trabalho(g, passo[k][1], R, ops.fora && ops.fora[k], ops.leve && ops.leve[k]), R: base(k, c, g.mods), novos: 0 }; });
+  const X = cs.map((g, k) => { const c = calendario(g, hj); return { id: g.id || 'novo', g, c, jan: janela(c, ops.todo && ops.todo[k] ? 1 : passo[k][0]), rv: passo[k][3], W: trabalho(g, passo[k], R, ops.fora && ops.fora[k], ops.leve && ops.leve[k]), R: base(k, c, g.mods), novos: 0, qs: qsDe(g), uq: new Map() }; });
   // módulo em dois guias: as revisões contam no da prova mais próxima
   for (let k = 1; k < X.length; k++) { const ant = new Set(cs.slice(0, k).flatMap(g => g.mods)); if (cs[k].mods.some(m => ant.has(m))) { const so = cs[k].mods.filter(m => !ant.has(m)); X[k].R = base('so' + k, X[k].c, so); X[k].W = X[k].W.filter(w => !ant.has(w.id)); } }
   const dias = [];
@@ -261,8 +299,8 @@ function simula(cs, hj, ate, passo, r, R, ops) {
 function aplica(X, x, d) {
   const G = X.find(y => y.id === x.g); if (x.tipo === 'rev') { if (x.aq) return; let n = Math.max(0, x.n - Math.round(x.n * (x.feito || 0))); for (const Y of X) { const N = []; for (const c of Y.R) { const q = c.d <= d ? Math.min(n, c.n) : 0; if (q) { n -= q; N.push({ n: q, i: bom(c.i), u: d, d: d + bom(c.i) }); } if (c.n > q) N.push({ ...c, n: c.n - q }); } Y.R = N; } return; }
   if (!G) return; const w = G.W.find(y => y.id === x.mods[0]); if (!w) return;
-  if (x.tipo === 'ler' && w.ler) { if (x.ate >= 100) { w.ler = 0; w.de = 100; } else if (x.ate > w.de) { w.ler = Math.max(1, Math.round(w.min * (100 - x.ate) / 100)); w.de = x.ate; } w.visto = true; }
-  if (x.tipo === 'conf' && !num((linha(`${x.g}:s:${w.id}`) || {}).nao)) { w.ler = 0; w.conf = false; } if (x.tipo === 'novos') { const n = Math.min(w.nv, Math.round(x.n * (1 - (x.feito || 0)))); w.nv -= n; if (w.nv < 8) w.nv = 0; G.novos += n; } if (x.tipo === 'sim' && x.mods.length === 1) w.qz = Math.max(0, w.qz - x.n);
+  if (x.tipo === 'ler' && w.ler) { if (x.leve || x.ate >= 100) { w.ler = 0; w.de = 100; } else if (x.ate > w.de) { w.ler = Math.max(1, Math.round(w.min * (100 - x.ate) / 100)); w.de = x.ate; } w.visto = true; }
+  if (x.tipo === 'conf' && !num((linha(`${x.g}:s:${w.id}`) || {}).nao)) { w.ler = 0; w.conf = false; } if (x.tipo === 'novos') { let n = Math.round(x.n * (1 - (x.feito || 0))); G.novos += n; for (const c of x.so === 'P' ? ['P', 'xP'] : x.so === 'T' ? ['T', 'xT'] : ['T', 'P']) { const k = Math.min(w[c], n); w[c] -= k; n -= k; if (w[c] < 8) w[c] = 0; } } if (x.tipo === 'sim') { G.qs += Math.round(x.n * (1 - (x.feito || 0))); if (x.mods.length === 1) { w.qz = Math.max(0, w.qz - x.n); G.uq.set(w.id, d); } }
 }
 
 const vazio = (estado, x = {}) => ({ estado, faltaMin: 0, fora: [], leves: [], corte: 1, dias: [], conta: { materia: 0, revisao: 0 }, ...x });
@@ -273,26 +311,36 @@ export function plano(cfgs, { now = Date.now(), ate, hoje: cong } = {}) {
   const C = cs.map(g => calendario(g, hj)), fim = Math.max(...C.map((c, k) => c.livre ? c.p - 1 : c.p)), lim = Math.min(fim, ate ? di(ate) : fim, hj + 400), R = resumo();
   const cx = {}, roda = (passo, r, ops = {}) => simula(cs, hj, fim > hj + 400 ? hj + 400 : fim, passo, r, R, { ...ops, cx, ...(cong || {}) });
   const semT = C.every((c, k) => c.resta === 0 && c.p > hj); if (semT) return vazio('sem-tempo', { dias: roda(cs.map(() => PASSOS[0]), 1).dias, fora: cs.flatMap(g => g.mods) });
-  const N = cs.length, passo = cs.map(() => 0), P = () => passo.map(i => PASSOS[i]); let s = roda(P(), 1), ops = { fora: cs.map(() => []), leve: cs.map(() => 0) };
-  // cada guia desce os degraus até caber; se nem assim, saem módulos do fim da lista de importância
-  const mede = () => { s = roda(P(), 1, ops); };
-  for (let v = 0; v < PASSOS.length * N; v++) { const k = s.sobra.findIndex((x, i) => x.length && passo[i] < PASSOS.length - 1); if (k < 0) break; passo[k]++; mede(); }
-  const faltaMin = Math.round(s.sobra.flat().reduce((a, w) => a + falta(w), 0) / 5) * 5, unico = D0 === 1 && C[0].resta === 1;
-  let nao = D0 !== 0 && s.sobra.some(x => x.length);
-  if (nao && !unico) for (let v = 0; v < 80 && s.sobra.some(x => x.length); v++) {
-    const k = s.sobra.findIndex(x => x.length), L = cs[k].mods.filter(m => !ops.fora[k].includes(m) && !((cs[k].corte || {}).fora || []).includes(m) && s.X[k].W.some(w => w.id === m)); if (L.length > 1) { const pior = [...L].reverse().find(m => s.sobra[k].some(w => w.id === m)) || L[L.length - 1]; ops.fora[k].push(pior); } else if (!ops.leve[k]) ops.leve[k] = 1; else break; mede();
+  const N = cs.length, passo = cs.map(() => 0), P = () => passo.map(i => PASSOS[i]), ops = { fora: cs.map(() => []), leve: cs.map(() => 0), todo: cs.map(() => 0) }; let s = roda(P(), 1, ops);
+  // cada guia desce os degraus até caber, um corte de cada vez; o menor número de leituras curtas e de módulos fora sai de uma busca por metades
+  const mede = () => { s = roda(P(), 1, ops); return s; }, sobra = k => s.sobra[k].length > 0, unico = D0 === 1 && C[0].resta === 1, tp = g => g.tipo === 'tp';
+  const menor = (max, poe, k) => { let lo = 1, hi = max; poe(hi); mede(); if (sobra(k)) return false; while (lo < hi) { const m = lo + hi >> 1; poe(m); mede(); sobra(k) ? lo = m + 1 : hi = m; } poe(hi); mede(); return true; };
+  let nao = false, faltaMin = 0; if (D0) for (let v = 0; v < 2; v++) for (let k = 0; k < N; k++) {
+    if (!sobra(k)) continue; const g = cs[k], ja = new Set((g.corte || {}).fora || []);
+    while (sobra(k) && passo[k] < PASSOS.length - 1) { passo[k]++; if (!tp(g) && (passo[k] === 1 || passo[k] === 2)) continue; mede(); }
+    const longos = g.mods.filter(m => !ja.has(m) && R[m].ler > CURTA + 4).length; if (sobra(k) && longos && !(g.corte || {}).leve && !ops.leve[k]) menor(longos, n => { ops.leve[k] = n; }, k);
+    // com as leituras curtas pode voltar a caber mais cartão
+    const sobe = () => { while (!sobra(k) && passo[k] > 4) { passo[k]--; mede(); if (sobra(k)) { passo[k]++; mede(); break; } } }; if (ops.leve[k]) sobe();
+    if (sobra(k) && !ops.todo[k]) { ops.todo[k] = 1; mede(); }
+    if (!sobra(k) || unico) continue; faltaMin += Math.round(s.sobra[k].reduce((a, w) => a + falta(w), 0) / 5) * 5; nao = true;
+    // saem primeiro os que ainda têm trabalho, do fim da lista de importância; sempre fica pelo menos um
+    const tira = g.mods.filter(m => !ja.has(m)).filter(m => s.X[k].W.some(w => w.id === m)).reverse(), pesa = new Set(roda(P(), 1, { ...ops, leve: cs.map(() => 0) }).X[k].W.filter(w => R[w.id].ler || falta(w) >= PASSO).map(w => w.id)), Z = tira.filter(m => pesa.has(m)); if (Z.length > 1 || tira.length > Z.length) menor(Math.max(1, tira.length > Z.length ? Z.length : Z.length - 1), n => { ops.fora[k] = Z.slice(0, n); ops.leve[k] = Math.min(ops.leve[k], longos); }, k);
+    // com menos matéria, talvez não precise mais de leitura curta nem de tão poucos cartões
+    if (!sobra(k)) { for (const n of [0, ops.leve[k] >> 1]) { const era = ops.leve[k]; if (n >= era) break; ops.leve[k] = n; mede(); if (!sobra(k)) break; ops.leve[k] = era; mede(); } sobe(); }
   }
-  let r = 1; if (!s.sobra.some(x => x.length)) if (!unico) for (const x of [.9, .8, .7]) { const t = roda(P(), x, ops); if (t.sobra.some(y => y.length)) break; r = x; s = t; }
+  if (unico) nao = sobra(0);
+  let r = 1; if (!unico && !s.sobra.some(x => x.length)) for (const x of [.92, .85]) { const t = roda(P(), x, ops); if (t.sobra.some(y => y.length)) break; r = x; s = t; }
   // no dia único só vale o que tem passo próprio
+  const curtas = {}; for (const d of s.dias) for (const x of d.itens) if (x.leve) curtas[x.mods[0]] = 1;
   let fora = ops.fora.flat(); if (unico && nao) { const tem = new Set(s.dias.flatMap(d => d.itens).filter(x => /ler|novos|conf/.test(x.tipo)).flatMap(x => x.mods)); fora = cs[0].mods.filter(m => !tem.has(m) && s.X[0].W.some(w => w.id === m && falta(w) >= PASSO)); }
   fora = [...new Set([...cs.flatMap(g => (g.corte || {}).fora || []), ...fora])];
-  const leves = cs.flatMap((g, k) => (g.corte || {}).leve || ops.leve[k] ? g.mods.filter(m => !fora.includes(m)) : []), corte = Math.min(...P().map(p => p[1]));
+  const leves = [...new Set(s.X.flatMap(G => (G.g.corte || {}).leve ? mods(G) : G.g.mods.filter(m => curtas[m])))].filter(m => !fora.includes(m)), corte = Math.min(...P().map(p => p[1])), fotos = Math.min(1, ...P().filter((_, k) => tp(cs[k])).map(p => p[2]));
   const est = s.dias.filter(d => d.itens.length && !['prova', 'folga'].includes(d.fase)), materia = est.filter(d => d.fase === 'aprender').length;
-  const estado = D0 === 0 ? 'prova' : unico ? 'unico' : nao ? 'nao-cabe' : !g0.prova ? 'livre' : D0 === 1 ? 'vespera' : corte < 1 || r > .85 ? 'justo' : 'folgado';
+  const estado = D0 === 0 ? 'prova' : unico ? 'unico' : nao ? 'nao-cabe' : !g0.prova ? 'livre' : D0 === 1 ? 'vespera' : corte < 1 || fotos < 1 || leves.length || ops.todo.some(Boolean) || r > .85 ? 'justo' : 'folgado';
   s.dias.forEach((d, i) => d.itens.forEach(x => { x.id ||= idDe(x, d.dia); }));
-  return { estado, faltaMin: nao ? Math.max(5, faltaMin) : 0, fora, leves, corte, ritmo: r, dias: s.dias.slice(0, lim - hj + 1), conta: { materia, revisao: est.length - materia } };
+  return { estado, faltaMin: nao && !unico ? Math.max(5, faltaMin) : 0, fora, leves, corte, fotos, ritmo: r, dias: s.dias.slice(0, lim - hj + 1), conta: { materia, revisao: est.length - materia } };
 }
-const idDe = (x, dia) => [x.g, dia, x.tipo + (x.aq ? '-aq' : ''), x.tipo === 'rev' ? '' : x.mods.length === 1 ? x.mods[0] : ''].join('|');
+const idDe = (x, dia) => [x.g, dia, x.tipo + (x.aq ? '-aq' : x.so === 'P' ? '-f' : ''), x.tipo === 'rev' ? '' : x.mods.length === 1 ? x.mods[0] : ''].join('|');
 
 // ---------- hoje ----------
 const doDia = now => lembra('log:' + diaDe(now), () => { const h = diaDe(now), o = { nw: new Set(), rv: new Set(), lab: 0 }; for (const l of S.st.log) { if (diaDe(l.t) !== h) { if (l.t < now - 2 * 864e5) break; continue; } if (l.k === 'card') (l.nw ? o.nw : o.rv).add(l.id); else if (l.k === 'lab') o.lab++; } for (const i of o.nw) o.rv.delete(i); return o; });
@@ -300,24 +348,25 @@ const quizHoje = (now, f) => S.st.quizzes.filter(q => diaDe(q.t) === diaDe(now) 
 const conferiu = (m, now) => quizHoje(now, q => q.cfg.conf === m || q.cfg.mods.length === 1 && q.cfg.mods[0] === m && q.n === 5)[0];
 function feitoDe(x, now) {
   const g = linha(x.g), hj = dk(diaDe(now)), m = x.mods[0], fx = linha(`${x.g}:x:${x.aq ? 'aq' : x.tipo}`); if (x.aq || fx && fx.dia === hj) return fx && fx.dia === hj ? 1 : 0; if (!g) return 0;
+  if (x.tipo === 'ler' && x.leve) { const s = linha(`${x.g}:s:${m}`), p = pct(m); return p >= 90 || s && !s.nao ? 1 : clamp((p - num(x.p0)) / Math.max(4, (x.ate - x.de) * .8), 0, 1); }
   if (x.tipo === 'ler') { const s = linha(`${x.g}:s:${m}`), p = pct(m); return p >= 90 || s && !s.nao || p >= x.ate - 5 ? 1 : clamp((p - x.de) / Math.max(1, x.ate - x.de), 0, .99); }
   if (x.tipo === 'conf') return conferiu(m, now) ? 1 : 0;
   if (x.tipo === 'sim') { const n = quizHoje(now, q => !q.cfg.conf && q.cfg.mods.some(y => x.mods.includes(y))).reduce((a, q) => a + num(q.n), 0); return Math.min(1, n / x.n); }
   if (x.tipo === 'prat') return Math.min(1, doDia(now).lab / x.n);
   // cartões: só o banco diz de que módulo são; sem ele, vale o anotado
   if (!B) return num(nota().h[idDe(x, hj)]); const L = doDia(now), st = S.st.srs; let n = 0, resta = 0;
-  if (x.tipo === 'novos') { const q = quais(m, g.tipo), c = B.X.get(m); for (const i of L.nw) if (q(i)) n++; if (n < x.n) for (const i of [...c.T, ...c.P]) if (!st[i] && q(i)) { resta = 1; break; } }
+  if (x.tipo === 'novos') { const q = doPasso(x, g.tipo), c = B.X.get(m); for (const i of L.nw) if (q(i)) n++; if (n < x.n) for (const i of [...c.T, ...c.P]) if (!st[i] && q(i)) { resta = 1; break; } }
   else { const S0 = new Set(x.mods), f = venceHoje(x, now); for (const i of L.rv) if (doGuia(i, S0)) n++; if (n < x.n) for (const i in st) if (B.I.has(i) && doGuia(i, S0) && f(i, st[i])) { resta = 1; break; } }
   const v = n >= x.n || !resta ? 1 : n / x.n; guarda('h', idDe(x, hj), +v.toFixed(2)); return v;
 }
 // revisão de hoje: vencida ou, na reta final, cartão que só venceria depois da prova e ainda não foi visto nela
 function venceHoje(x, now) {
   const h = diaDe(now), gs = x.ant ? guias(now).filter(g => g.prova).map(g => [g, calendario(g, h)]).filter(([, c]) => c.n >= 3) : [], fin = gs.map(([g, c]) => ({ m: new Set(g.mods), p: c.p, ini: c.E[Math.max(0, c.n - c.V - c.En)], resta: Math.max(1, c.E.filter(d => d >= h).length) }));
-  return (i, s) => s.s !== 'rev' || diaDe(s.d) <= h || fin.some(f => diaDe(s.d) >= f.p && diaDe(s.last) < f.ini && h >= f.ini && doGuia(i, f.m) && hsh(i + h) % f.resta === 0);
+  return (i, s) => s.s !== 'rev' || diaDe(s.d) <= h || fin.some(f => diaDe(s.d) >= f.p && diaDe(s.last) < f.ini - 2 && h >= f.ini && doGuia(i, f.m) && hsh(i + h) % f.resta === 0);
 }
 export function daTarefa(x, now = Date.now()) {
   if (!B) return () => false; const st = S.st.srs, h = diaDe(now), S0 = new Set(x.mods), g = linha(x.g) || {};
-  if (x.tipo === 'novos') { const q = quais(x.mods[0], g.tipo), nw = doDia(now).nw; return c => q(c.id) && (!st[c.id] || nw.has(c.id) || st[c.id].s === 'learn'); }
+  if (x.tipo === 'novos') { const q = doPasso(x, g.tipo), nw = doDia(now).nw; return c => q(c.id) && (!st[c.id] || nw.has(c.id) || st[c.id].s === 'learn'); }
   if (x.aq) return c => !!st[c.id] && doGuia(c.id, S0);
   if (x.tipo === 'rev') { const f = venceHoje(x, now); return c => !!st[c.id] && doGuia(c.id, S0) && f(c.id, st[c.id]); }
   return c => modsDe(c).some(m => S0.has(m));
@@ -325,6 +374,7 @@ export function daTarefa(x, now = Date.now()) {
 // 'já sei' e módulo que ficou lido: anotados com o dia
 function confere(cs, now) {
   let novo = false; const h = dk(diaDe(now));
+  for (const g of cs) { const d = linha(g.id + ':d'); if (d) for (const x of d.itens) if (x.leve && d.dia === h && !linha(`${g.id}:s:${x.mods[0]}`) && feitoDe({ ...x, g: g.id }, now) >= .95) { poe(`${g.id}:s:${x.mods[0]}`, { dia: h, leve: 1 }); novo = true; } }
   for (const g of cs) for (const m of g.mods) { if (pct(m) >= 90 && !linha(`${g.id}:l:${m}`) && g.ini <= h) { const t = num((S.st.theory[m] || {}).t); poe(`${g.id}:l:${m}`, { dia: t && t < now ? dk(diaDe(t)) : h }); novo = true; } if (!linha(`${g.id}:s:${m}`)) { const q = conferiu(m, now); if (q) { poe(`${g.id}:s:${m}`, { dia: h, ...(q.ok >= 4 ? {} : { nao: 1 }) }); novo = true; } } }
   return novo;
 }
@@ -332,7 +382,7 @@ function congelado(cs, now) {
   const h = dk(diaDe(now)), L = cs.map(g => linha(g.id + ':d')); if (!L.some(d => d && d.dia === h) || L.some(d => d && d.dia === h && d.re) || L.some(d => !d || d.dia !== h)) return null;
   const itens = L.flatMap((d, k) => d.itens.map(x => ({ ...x, g: cs[k].id, id: idDe({ ...x, g: cs[k].id }, h) }))).map(x => ({ ...x, feito: feitoDe(x, now) })).sort((a, b) => num(a.o) - num(b.o)); return { hoje: { fase: L[0].fase, util: num(L[0].util), itens } };
 }
-const cru = ({ tipo, mods, n, min, de, ate, aq, ant }, o) => ({ tipo, mods, n, min, ...(tipo === 'ler' ? { de, ate } : {}), ...(aq ? { aq } : {}), ...(ant ? { ant } : {}), o });
+const cru = ({ tipo, mods, n, min, de, ate, aq, ant, so, top, nf, tf, leve, p0 }, o) => ({ tipo, mods, n, min, ...(tipo === 'ler' ? { de, ate } : {}), ...(so ? { so, top, ...(nf ? { nf, tf } : {}) } : {}), ...(leve ? { leve, p0 } : {}), ...(aq ? { aq } : {}), ...(ant ? { ant } : {}), o });
 const rota = x => x.tipo === 'ler' ? '#teoria-' + x.mods[0] : x.tipo === 'novos' ? '#flashcards-guia-novos:' + x.mods[0] : x.tipo === 'sim' ? '#simulados-guia' : x.tipo === 'conf' ? '#simulados-guia:' + x.mods[0] : x.tipo === 'prat' ? '#laboratorio-guia' : '#flashcards-guia-' + (x.aq ? 'aquece' : 'rev');
 export function hoje(now = Date.now()) {
   const cs = guias(now), h = dk(diaDe(now)); if (!cs.length) return null;
@@ -379,22 +429,25 @@ export function vertebra(g, now = Date.now()) {
 // ---------- preparo ----------
 export function preparo(g) {
   const p = g.prova ? di(g.prova) : 0, R = resumo(), st = S.st.srs, fora = new Set((g.corte || {}).fora || []);
-  const L = g.mods.filter(TEM).map(id => { const m = M.get(id), r = R[id], s = linha(`${g.id}:s:${id}`), total = soma2(m, m, g.tipo, 'nt', 'np'); let vis = soma2(r, m, g.tipo, 'vt', 'vp'), fi = soma2(r, m, g.tipo, 'ft', 'fp'); if (B && p) { const q = quais(id, g.tipo), x = B.X.get(id); fi = 0; for (const i of [...x.T, ...x.P]) if (st[i] && q(i) && firme(st[i], p)) fi++; } return { id, firme: fi, rever: vis - fi, nao: total - vis, total, lido: r.lido || !!(s && !s.nao), p: r.p, fora: fora.has(id) }; });
+  const L = g.mods.filter(TEM).map(id => { const m = M.get(id), r = R[id], s = linha(`${g.id}:s:${id}`), total = soma2(m, m, g.tipo, 'nt', 'np'); let vis = soma2(r, m, g.tipo, 'vt', 'vp'), fi = soma2(r, m, g.tipo, 'ft', 'fp'); if (B && p) { const q = quais(id, g.tipo), x = B.X.get(id); fi = 0; for (const i of [...x.T, ...x.P]) if (st[i] && q(i) && firme(st[i], p)) fi++; } return { id, firme: fi, rever: vis - fi, nao: total - vis, total, lido: r.lido || !!(s && !s.nao && !s.leve), curta: !!(s && s.leve), p: r.p, fora: fora.has(id) }; });
   const C = L.filter(x => x.total), sim = S.st.quizzes.filter(q => q.t >= di(g.ini) * 864e5 && ((q.cfg || {}).mods || []).some(m => g.mods.includes(m))).reduce((a, q) => ({ ok: a.ok + num(q.ok), n: a.n + num(q.n) }), { ok: 0, n: 0 });
   return { mods: L, pronto: C.length ? C.reduce((a, x) => a + x.firme / x.total, 0) / C.length : 0, sim };
 }
 
 // ---------- quando não cabe ----------
 const NS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], junta = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' e ' + L[L.length - 1], dias = n => n === 1 ? '1 dia' : n + ' dias';
-export function opcoes(cfg, now = Date.now()) {
+function* escolhas(cfg, now) {
   const outros = guias(now).filter(g => g.id !== cfg.id), roda = patch => { const p = plano([{ ...cfg, ...patch }, ...outros], { now, hoje: null }); return { p, cabe: !['nao-cabe', 'sem-tempo'].includes(p.estado) && !(p.estado === 'unico' && p.fora.length > ((cfg.corte || {}).fora || []).length + ((patch.corte || {}).fora || []).length) }; };
   const ja = new Set((cfg.corte || {}).fora || []), base = roda({}); if (base.cabe) return []; const O = [], diz = ({ p, cabe }) => cabe ? p.conta.revisao ? `Cabe tudo, com ${dias(p.conta.revisao)} de revisão` : 'Cabe tudo, sem sobra para revisar' : (f => f.length === 1 ? `Ainda fica de fora: ${nomeMod(f[0])}` : `Ainda ficam ${f.length} resumos de fora`)(p.fora.filter(m => !ja.has(m)));
   const lig = cfg.min.filter(x => x > 0), alto = Math.max(...cfg.min, 0), igual = lig.length && lig.every(x => x === lig[0]);
   // tempo: o menor aumento, de 5 em 5 minutos, até 3 horas por dia
-  if (lig.length) { const com = a => ({ min: cfg.min.map(x => x ? x + a : 0) }); let lo = 1, hi = Math.floor((180 - alto) / 5); if (hi >= 1 && roda(com(hi * 5)).cabe) { while (lo < hi) { const m = lo + hi >> 1; roda(com(m * 5)).cabe ? hi = m : lo = m + 1; } const patch = com(lo * 5), r = roda(patch); O.push({ id: 'tempo', patch, t: igual ? `Estudar ${lig[0] + lo * 5} minutos por dia` : `Estudar mais ${lo * 5} minutos por dia`, s: diz(r), cabe: r.cabe }); } }
-  const off = [1, 2, 3, 4, 5, 6, 0].filter(i => !cfg.min[i]); if (off.length) { const v = lig.length ? Math.round(lig.reduce((a, b) => a + b, 0) / lig.length / 5) * 5 : 40, patch = { min: cfg.min.map(x => x || v) }, r = roda(patch); if (r.cabe || r.p.fora.length < base.p.fora.length) O.push({ id: 'dias', patch, t: off.length === 1 ? `Usar também ${[0, 6].includes(off[0]) ? 'os' : 'as'} ${NS[off[0]]}s` : off.length < 4 ? `Usar também ${junta(off.map(i => NS[i]))}` : 'Estudar todos os dias', s: diz(r), cabe: r.cabe }); }
-  if (!(cfg.corte || {}).leve) { const patch = { corte: { ...(cfg.corte || {}), leve: 1 } }, r = roda(patch); if (r.cabe || r.p.fora.length < base.p.fora.length) O.push({ id: 'leve', patch, t: 'Trocar a leitura por cartões e questões', s: r.cabe ? 'Os resumos ficam só para consulta' : diz(r), cabe: r.cabe }); }
+  if (lig.length) { const com = a => ({ min: cfg.min.map(x => x ? x + a : 0) }); let lo = 1, hi = Math.floor((180 - alto) / 5); if (hi >= 1 && (yield, roda(com(hi * 5))).cabe) { while (lo < hi) { const m = lo + hi >> 1; (yield, roda(com(m * 5))).cabe ? hi = m : lo = m + 1; } const patch = com(lo * 5), r = (yield, roda(patch)); O.push({ id: 'tempo', patch, t: igual ? `Estudar ${lig[0] + lo * 5} minutos por dia` : `Estudar mais ${lo * 5} minutos por dia`, s: diz(r), cabe: r.cabe }); } }
+  const off = [1, 2, 3, 4, 5, 6, 0].filter(i => !cfg.min[i]); if (off.length) { const v = lig.length ? Math.round(lig.reduce((a, b) => a + b, 0) / lig.length / 5) * 5 : 40, patch = { min: cfg.min.map(x => x || v) }, r = (yield, roda(patch)); if (r.cabe || r.p.fora.length < base.p.fora.length) O.push({ id: 'dias', patch, t: off.length === 1 ? `Usar também ${[0, 6].includes(off[0]) ? 'os' : 'as'} ${NS[off[0]]}s` : off.length < 4 ? `Usar também ${junta(off.map(i => NS[i]))}` : 'Estudar todos os dias', s: diz(r), cabe: r.cabe }); }
+  if (!(cfg.corte || {}).leve) { const patch = { corte: { ...(cfg.corte || {}), leve: 1 } }, r = (yield, roda(patch)); if (r.cabe || r.p.fora.length < base.p.fora.length) O.push({ id: 'leve', patch, t: 'Trocar a leitura por cartões e questões', s: r.cabe ? 'Os resumos ficam só para consulta' : diz(r), cabe: r.cabe }); }
   // o que sai é sempre nomeado
-  { let F = [...new Set(base.p.fora)].filter(m => !ja.has(m)); const L = cfg.mods.filter(m => !ja.has(m)); if (!F.length) F = [L[L.length - 1]]; let r = null, patch; for (; F.length < L.length;) { patch = { corte: { ...(cfg.corte || {}), fora: [...ja, ...F] } }; r = roda(patch); if (r.cabe) break; const p = [...L].reverse().find(m => !F.includes(m)); if (!p || F.length + 1 >= L.length) break; F = [...F, p]; } F = cfg.mods.filter(m => F.includes(m)); if (r) O.push({ id: 'fora', patch, t: F.length === 1 ? 'Deixar um resumo de fora' : `Deixar ${F.length} resumos de fora`, s: junta(F.map(nomeMod)), fora: F, cabe: r.cabe }); }
+  { let F = [...new Set(base.p.fora)].filter(m => !ja.has(m)); const L = cfg.mods.filter(m => !ja.has(m)); if (!F.length) F = [L[L.length - 1]]; let r = null, patch; for (; F.length < L.length;) { patch = { corte: { ...(cfg.corte || {}), fora: [...ja, ...F] } }; r = (yield, roda(patch)); if (r.cabe) break; const p = [...L].reverse().find(m => !F.includes(m)); if (!p || F.length + 1 >= L.length) break; F = [...F, p]; } F = cfg.mods.filter(m => F.includes(m)); if (r) O.push({ id: 'fora', patch, t: F.length === 1 ? 'Deixar um resumo de fora' : `Deixar ${F.length} resumos de fora`, s: junta(F.map(nomeMod)), fora: F, cabe: r.cabe }); }
   return O;
 }
+export function opcoes(cfg, now = Date.now()) { const g = escolhas(cfg, now); for (;;) { const x = g.next(); if (x.done) return x.value; } }
+// as mesmas saídas, com uma pausa (respiro() de core.js) entre uma conta e outra: para não prender a tela com muitos módulos
+export async function opcoesAos(cfg, pausa, now = Date.now()) { const g = escolhas(cfg, now); for (;;) { const x = g.next(); if (x.done) return x.value; await pausa(); } }
