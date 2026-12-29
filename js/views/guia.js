@@ -19,6 +19,11 @@ const local = (k, x) => { try { return x === undefined ? localStorage.getItem(k)
 const fala = (p, t) => `<div class="pv-f"><div class="pv-e">${estribo(p)}<p class="fala" aria-live="polite">${esc(t)}</p></div></div>`;
 const lin = (a, b, c, { cl = '', href = '', d = '' } = {}) => `<${href ? `a href="${href}"` : 'div'} class="lin ${cl}"${d}><span>${a}</span><b>${b}</b><span class="num">${c}</span></${href ? 'a' : 'div'}>`;
 
+// guia aberto na virada das 4 h: o dia que está escrito aqui já é ontem
+const vira = (v, fim) => {
+  if (!fim) return fim; const h = hojeK(), f = () => { if (!document.hidden && v.isConnected && hojeK() !== h && !document.querySelector('.modal')) { solta(); dispatchEvent(new HashChangeEvent('hashchange')); } }, r = setInterval(f, 30000), solta = () => { clearInterval(r); document.removeEventListener('visibilitychange', f); }; document.addEventListener('visibilitychange', f);
+  return () => { solta(); fim(); };
+};
 export async function render(v, arg = '') {
   const M = await modulos(); if (arg === 'novo:materias') await CATP; if (!v.isConnected) return null; let m;
   if (arg === 'novo' || arg.startsWith('novo:')) return criacao(v, M, arg.slice(5));
@@ -27,9 +32,9 @@ export async function render(v, arg = '') {
   if (arg === 'fim' || arg.startsWith('fim:')) { const g = fim.find(x => x.id === arg.slice(4)) || fim[0]; return g ? depois(v, M, g) : vai('guia'); }
   if (!arg && fim.length) return depois(v, M, fim[0]);
   if (!L.length) return arg ? vai('guia') : criacao(v, M, 'data', true);
-  if ((m = /^\d{4}-\d\d-\d\d$/.exec(arg))) return dia(v, M, arg, L);
-  if (!arg) { const r = remontou(); if (r) return mudou(v, M, L, r); }
-  const g = arg ? acha(arg) : L[0]; return g ? caminho(v, M, g, L) : vai('guia');
+  if ((m = /^\d{4}-\d\d-\d\d$/.exec(arg))) return vira(v, dia(v, M, arg, L));
+  if (!arg) { const r = remontou(); if (r) return vira(v, mudou(v, M, L, r)); }
+  const g = arg ? acha(arg) : L[0]; return g ? vira(v, caminho(v, M, g, L)) : vai('guia');
 }
 
 // o guia que já existe vira rascunho: só muda ao salvar
