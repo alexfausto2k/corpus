@@ -1,5 +1,5 @@
 // Laboratório Prático: fotografias de peças reais com alfinetes, modos de estudo e envio de novas peças.
-import { $, $$, esc, ic, load, norm, shuffle, toast, modal, uid, abas, fatias, respiro } from '../core.js';
+import { $, $$, esc, ic, load, norm, shuffle, toast, modal, uid, abas, centra, fatias, respiro } from '../core.js';
 import { S, save, log, master, setLast } from '../store.js';
 import { frase } from '../frase.js';
 import { layout, pinHTML, movePin, margem } from '../pins.js';
@@ -150,7 +150,7 @@ function library(v, all, D = decks()) {
   $('#irf', v).onclick = () => $('#cfo', v).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   let tq; $('#lq', v).oninput = e => { clearTimeout(tq); const x = e.target.value; tq = setTimeout(() => { LISTA.fq = x; paint(); }, 120); };
   $$('.assu button', v).forEach(b => b.onclick = () => { LISTA.fs = b.dataset.a; $$('.assu button', v).forEach(x => x.setAttribute('aria-pressed', x === b)); paint(); });
-  $('.assu [aria-pressed=true]', v)?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  centra($('.assu [aria-pressed=true]', v)); // só a fileira anda; a página fica onde está
   const fim = vida(v, paint); return () => { clearTimeout(tq); fim(); };
 }
 const ORD = ['cardiovascular', 'respiratorio', 'nervoso', 'esqueletico', 'digestorio', 'urinario', 'genital-masc', 'genital-fem', 'outro'];

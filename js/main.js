@@ -1,5 +1,5 @@
 // Casca do aplicativo: navegação, rotas, busca global, tema e assistente.
-import { $, $$, esc, ic, toast, peca } from './core.js';
+import { $, $$, esc, ic, toast, peca, centra } from './core.js';
 import { indice, procura, figura, recentes, lembra } from './busca.js';
 import { aplicar as aplicarTema, abrirPop, seletor } from './tema.js';
 import { S, initLocal, connect, on } from './store.js';
@@ -175,7 +175,7 @@ async function pinta(r, my, ev) {
     if (ev) window.scrollTo(0, 0);
     const fim = (await mod.render(v, r.arg)) || null;
     if (my !== token) { fim && fim(); return; }
-    cleanup = fim; if (y) window.scrollTo(0, y);
+    cleanup = fim; centra($('.abas .on', v)); if (y) window.scrollTo(0, y);
     if (ev && document.activeElement === document.body && bus.hidden) v.focus({ preventScroll: true }); // teclado e leitor de tela seguem na tela nova
   } catch (e) { if (my !== token || off && off.recarrega()) return; console.error(e); v.innerHTML = `<h1>Esta tela não abriu</h1><p class="mut" style="margin:12px 0 20px">${esc(e.message)}</p><button class="btn p" onclick="location.reload()">Tentar de novo</button>`; }
 }
