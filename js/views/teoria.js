@@ -73,6 +73,8 @@ async function fatoDe(k) {
   const s = (st && st.s[k]) || {}, p = ne && ne.p.find(p => p.id === (s.ref || k)), x = vi && vi.v.find(x => (x.k3 || x.id) === k); const f = s.fun || (p && p.f) || (x && x.fun), n = s.n || (p && p.n) || (x && x.n); return n ? f ? { n, t: 'Função', x: corta(f) } : { n, t: 'Onde fica', x: corta(s.loc || (x && x.loc) || '') } : null;
 }
 let ESP = null; // o que está aberto
+// no celular a folha tem a própria entrada no histórico: quem segue dela para o Atlas ocupa essa entrada, senão o Voltar precisaria de um toque a mais, sem efeito
+const segueLink = h => { if (ESP && ESP.hist) location.replace(h); else location.hash = h; };
 export const fechaEspia = () => ESP && ESP.fecha();
 async function espia(a, k, pausaTela) {
   const cel = matchMedia('(max-width:759px)').matches, tres = !calmo.matches && giro.capaz(), [D, P, f] = await Promise.all([tres ? load('data/giro.json').catch(() => null) : null, load('data/pecas.json').catch(() => null), fatoDe(k)]);
@@ -84,7 +86,7 @@ async function espia(a, k, pausaTela) {
       if (E.hist && volta !== 'pop' && location.hash === E.hash && history.state?.espia) history.back(); if (volta === true && E.a && E.a.isConnected) E.a.focus({ preventScroll: true });
     } };
     E.pausa = pausaTela; const pop = () => E.fecha('pop'), sai = () => { if (location.hash !== E.hash) E.fecha('pop'); }, tecla = e => { if (e.key === 'Escape' && !document.querySelector('.modal-bg,.zoom')) E.fecha(true); };
-    addEventListener('hashchange', sai); addEventListener('keydown', tecla); el.querySelector('button').onclick = () => E.fecha(true);
+    addEventListener('hashchange', sai); addEventListener('keydown', tecla); el.querySelector('button').onclick = () => E.fecha(true); el.querySelector('footer a').onclick = e => { if (!E.hist || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); segueLink(e.currentTarget.getAttribute('href')); };
     if (cel) { history.pushState({ ...history.state, espia: 1 }, ''); E.hist = true; addEventListener('popstate', pop);
       // puxar para baixo fecha; a peça tem o próprio gesto de girar
       const h = el.querySelector('header'); let y0 = null; h.onpointerdown = e => { if (e.target.closest('button')) return; y0 = e.clientY; h.setPointerCapture(e.pointerId); el.style.transition = 'none'; }; h.onpointermove = e => { if (y0 !== null) el.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`; };
@@ -304,7 +306,7 @@ async function reader(v, m, M) {
   const espiando = on => { if (on) { pl && pl.pausa(true); return; } posta = null; if (doc.isConnected && !foi) { para(); acompanha(); } };
   doc.addEventListener('click', e => {
     const a = e.composedPath().find(x => x.matches && x.matches('a[href^="#atlas-"]')); if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || a.closest('.abre-p,.g3')) return;
-    const k = decodeURIComponent(a.getAttribute('href').slice(7)); if (/^(corte|sulco|tronco):|^encefalo$/.test(k)) return; e.preventDefault(); espia(a, k, espiando).then(ok => { if (!ok) location.hash = '#atlas-' + k; }, () => { location.hash = '#atlas-' + k; });
+    const k = decodeURIComponent(a.getAttribute('href').slice(7)); if (/^(corte|sulco|tronco):|^encefalo$/.test(k)) return; e.preventDefault(); const vai = () => { if (doc.isConnected) segueLink('#atlas-' + k); }; espia(a, k, espiando).then(ok => { if (!ok) vai(); }, vai);
   });
 
   // ---------- progresso e ponto de parada ----------
