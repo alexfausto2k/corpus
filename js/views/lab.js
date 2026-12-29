@@ -69,6 +69,7 @@ export async function render(v, arg) {
   preparaIX(all);
   if (arg === 'prova') return prova(v, all);
   if (arg === 'agora') { const g = retoma(all); if (g) return stations(v, g.items, g.secs, g.title, g); history.replaceState(null, '', '#laboratorio-prova'); return prova(v, all); }
+  if (arg === 'fim') { if (ULT) { ULT(v); return () => fimEst && fimEst(); } history.replaceState(null, '', '#laboratorio'); }
   if (arg === 'revisao') return revisao(v, all);
   if (arg === 'enviar') return enviar(v);
   const p = all.find(x => x.id === arg);
@@ -306,7 +307,7 @@ function reviewList(all) {
   const out = []; for (const [n, l] of Object.entries(last)) if (!l.ok) { const p = all.find(x => x.id === l.peca) || all.find(x => x.m.some(m => m.n === n)); if (p) out.push({ p, i: p.m.findIndex(m => m.n === n) }); }
   return out.filter(x => x.i >= 0);
 }
-let fimEst = null;
+let fimEst = null, ULT = null; // ULT: o resultado da última prova, para quem abre uma peça e volta (endereço próprio: Voltar e Montar prova saem dele)
 function prova(v, all) {
   const sysList = [...new Set(all.map(p => p.sys))], cfg = PCFG;
   v.innerHTML = `<a class="volta" href="#laboratorio">Prova prática</a>${continua(all)}<div id="fr"></div><div class="mesa mt" id="mt" aria-hidden="true"></div>`; ligaContinua(v);
@@ -372,11 +373,11 @@ function stations(v, items, secs, title, g) {
     const nx = items[k + 1]; if (nx) new Image().src = nx.p.img;
   };
   const finish = () => {
-    if (acabou) return; limpa(); if (salva) { PROVA.apaga(); history.replaceState(null, '', '#laboratorio-prova'); if (S.st.last && S.st.last.route === 'laboratorio-agora') S.st.last.route = 'laboratorio-prova'; }
+    if (acabou) return; limpa(); if (salva) { PROVA.apaga(); history.replaceState(null, '', '#laboratorio-fim'); if (S.st.last && S.st.last.route === 'laboratorio-agora') S.st.last.route = 'laboratorio-prova'; }
     const run = { t: Date.now(), title, n: res.length, ok: 0, score: 0, dur: Math.round(dur) }; const soma = () => { run.ok = res.filter(r => r.ok).length; run.score = res.length ? Math.round(100 * run.ok / res.length) : 0; };
     soma(); if (res.length) S.st.labRuns.unshift(run); S.st.labRuns.length = Math.min(S.st.labRuns.length, 60); save(); scrollTo(0, 0); let rv = null;
-    const idc = r => `${r.p.src2 === 'pratica' ? 'prc' : 'lab'}:${r.p.id}:${r.i}`; erraNaProva(res.filter(r => !r.ok).map(idc)).then(x => { rv = x; avisoRevi($('#rvi', v), rv); }).catch(() => { });
-    const pinta = () => {
+    const idc = r => `${r.p.src2 === 'pratica' ? 'prc' : 'lab'}:${r.p.id}:${r.i}`; erraNaProva(res.filter(r => !r.ok).map(idc)).then(x => { rv = x; avisoRevi($('#view #rvi'), rv); }).catch(() => { });
+    const pinta = v => {
       const ok = run.ok, er = res.length - ok, L = res.map((r, j) => [r, j]);
       v.innerHTML = `<div class="cheio res"><div class="res-a"><section><a class="volta" href="#laboratorio">Prova prática</a>${res.length ? placar(ok, res.length) : '<h1>Prova encerrada</h1>'}<p class="mut">${res.length ? `${title}, ${Math.max(1, Math.round(dur / 60))} min` : 'Nenhuma estação respondida.'}</p>${res.length ? regua(res.map(r => ({ ok: r.ok, vazio: !r.ok && !r.val }))) : ''}
       <div class="row">${er ? `<button class="btn p lg" id="rfz">Refazer ${er === 1 ? 'a errada' : `as ${er} erradas`}</button>` : ''}<a class="btn ${er ? 'g' : 'p lg'}" href="#laboratorio${er ? '' : '-prova'}">${er ? 'Voltar às peças' : 'Montar prova'}</a></div><div id="rvi"></div></section></div>
@@ -387,9 +388,9 @@ function stations(v, items, secs, title, g) {
       const io = new IntersectionObserver(E => E.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); e.target.style.backgroundImage = `url("${e.target.dataset.bg}")`; }), { rootMargin: '600px 0px' }); $$('.rec', v).forEach(e => io.observe(e));
       const rf = $('#rfz', v); if (rf) rf.onclick = () => stations(v, shuffle(res.filter(r => !r.ok).map(({ p, i }) => ({ p, i }))), 0, 'Revisão');
       // o corretor não conhece todos os sinônimos: o estudante pode validar a própria resposta
-      $$('[data-v]', v).forEach(b => b.onclick = () => { const r = res[+b.dataset.v], m = r.p.m[r.i]; r.ok = true; r.nota = ''; soma(); master(norm(m.n), true, { name: m.n, sys: r.p.sys, reg: 'gu', src: 'lab' }); const l = S.st.log.find(l => l.k === 'lab' && l.name === m.n); if (l) l.ok = true; save(); const id = idc(r); if (rv && rv.ids.includes(id)) { rv.tira([id]); rv.ids = rv.ids.filter(x => x !== id); } pinta(); }); avisoRevi($('#rvi', v), rv);
+      $$('[data-v]', v).forEach(b => b.onclick = () => { const r = res[+b.dataset.v], m = r.p.m[r.i]; r.ok = true; r.nota = ''; soma(); master(norm(m.n), true, { name: m.n, sys: r.p.sys, reg: 'gu', src: 'lab' }); const l = S.st.log.find(l => l.k === 'lab' && l.name === m.n); if (l) l.ok = true; save(); const id = idc(r); if (rv && rv.ids.includes(id)) { rv.tira([id]); rv.ids = rv.ids.filter(x => x !== id); } pinta(v); }); avisoRevi($('#rvi', v), rv);
     };
-    pinta();
+    ULT = pinta; pinta(v);
   };
   show(); return () => fimEst && fimEst();
 }
