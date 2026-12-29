@@ -4,7 +4,7 @@ import { S, save, weekStats } from '../store.js';
 import { buildBank, allCards, novosHoje, queue, isDue, ASSUNTOS, focoAtual, sistemasDoFoco, foraDoGuia, ofensiva } from '../srs.js';
 import { estribo, muda } from '../estribo.js';
 import { vitrine } from '../vitrine.js';
-import { guias, hoje as diaDoGuia, plano, passados, remontou, folgas } from '../guia.js';
+import { guias, hoje as diaDoGuia, plano, passados, remontou, modsDe, folgas } from '../guia.js';
 import { oQueVem, passos, poe as poeColuna, completa, molde, colunaDe, donoDoDia, soRevisao, porExtenso, dataDe, entre, tempo, pl, SEMANA } from '../guia_ui.js';
 
 // O banco de cartões vem de uns 15 arquivos. Para a tela abrir sem esperar por ele, a conta de hoje sai do próprio progresso
@@ -113,7 +113,8 @@ async function tela(v) {
   let gs = guias(), H = gs.length ? diaDoGuia() : null; const mG = H && M.mods.find(x => x.id === (donoDoDia(H) || gs[0].mods[0]));
   // vitrine: primeiro as peças que estão nos cartões de hoje, depois a do sistema em leitura, depois as outras
   const Z = F._vitrine || {}, doDia = () => new Set(queue(cs, { foco: true }).slice(0, Math.max(c.n, 1)).map(x => x.k)); let hoje = cs ? doDia() : new Set(nota().hoje || []);
-  const ordem = () => { const peso = i => mG ? Z[i].sis === mG.cat ? 0 : hoje.has(Z[i].k) ? 1 : 2 : hoje.has(Z[i].k) ? 0 : Z[i].sis === m.cat ? 1 : 2; return Object.keys(Z).sort((a, b) => peso(a) - peso(b)); };
+  const doAssunto = k => !!cs && cs.some(x => x.k === k && modsDe(x).includes(mG.id)); // a mandíbula é osso, mas não é do membro superior
+  const ordem = () => { const peso = i => mG ? doAssunto(Z[i].k) ? 0 : Z[i].sis === mG.cat ? 1 : hoje.has(Z[i].k) ? 2 : 3 : hoje.has(Z[i].k) ? 0 : Z[i].sis === m.cat ? 1 : 2; return Object.keys(Z).sort((a, b) => peso(a) - peso(b)); };
   const wk = weekStats(); let of = le();
   let abre = false; try { abre = !sessionStorage.getItem('corpus-abriu'); sessionStorage.setItem('corpus-abriu', 1); } catch { }
   para(); document.body.classList.remove('visita');
@@ -143,7 +144,7 @@ async function tela(v) {
   liga($('#entrar', v));
   // o 3D (pesado) espera o banco: primeiro o que serve para estudar
   const banco = falta ? buildBank().catch(() => null) : null;
-  const vt = await vitrine($('#pc', v), ordem(), q => mG && q.sis === mG.cat && donoDoDia(H) ? 'Assunto de hoje' : hoje.has(q.k) ? 'Está nos cartões de hoje' : 'Ver no Atlas', banco);
+  const vt = await vitrine($('#pc', v), ordem(), q => mG && donoDoDia(H) && doAssunto(q.k) ? 'Assunto de hoje' : hoje.has(q.k) ? 'Está nos cartões de hoje' : 'Ver no Atlas', banco);
   const anota = () => { const ids = new Set(cs.map(x => x.id)); try { localStorage.setItem(NOTA, JSON.stringify({ total: cs.length - S.st.custom.cards.length, orf: Object.keys(S.st.srs).filter(i => !ids.has(i)), hoje: Object.values(Z).map(z => z.k).filter(k => hoje.has(k)) })); } catch { } };
   if (banco) banco.then(b => {
     if (!b || !v.isConnected) return; cs = allCards(); const era = c.n; c = conta(cs); hoje = doDia(); anota(); if (H) conferGuia(); else if (c.n !== era || !c.n) { const h = chamada(c), x = $('#hj', v); if (x.dataset.h !== h) { x.dataset.h = h; x.innerHTML = h; } }
