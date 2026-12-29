@@ -5,7 +5,7 @@
 //   quadro(host, d) → deitada, enquadra de quatro vértebras antes de hoje até o sacro e liga os nomes;  painel(host, d) → em pé, com as matérias ao lado
 import { load, esc, todayKey } from './core.js';
 import { ASSUNTOS } from './srs.js';
-import { vertebra, REGIOES } from './guia.js';
+import { vertebra, proximoDia, REGIOES } from './guia.js';
 
 export const dados = m => load(`data/coluna-${m}.json`);
 const calmo = matchMedia('(prefers-reduced-motion: reduce)'); let seq = 0;
@@ -108,11 +108,8 @@ export const resumoDoDia = d => {
   const m = donoDoDia(d); if (!m) return ''; const meu = i => i.mods[0] === m && ['ler', 'novos', 'conf'].includes(i.tipo), O = d.itens.filter(i => !meu(i)), n = O.filter(i => ['rev', 'novos'].includes(i.tipo)).reduce((a, i) => a + i.n, 0), l = O.find(i => i.tipo === 'ler');
   const nv = d.itens.some(i => meu(i) && i.tipo === 'novos'); return Maius([...d.itens.filter(meu).map(i => i.tipo === 'novos' ? novosT({ ...i, nf: 0 }) : min1(passoT(i))), l ? l.leve ? 'revisão final de outro resumo' : l.de > 0 ? 'terminar outro resumo' : 'começar outro resumo' : '', n ? `${nv ? n : pl(n, 'cartão', 'cartões')} de antes` : '', ...O.map(i => i.tipo === 'sim' ? pl(i.n, 'questão', 'questões') : i.tipo === 'prat' ? `${pl(i.n, 'peça', 'peças')} nas fotos` : '')].filter(Boolean).join(', '));
 };
-// o próximo dia com o que fazer: "Amanhã: Grandes vasos, aorta e sistema porta, 34 minutos"
-export function oQueVem(M, dias, h = hojeK()) {
-  const d = dias.find(x => x.dia > h && (x.itens.length || x.fase === 'prova')); if (!d) return ''; const n = entre(h, d.dia), q = n === 1 ? 'Amanhã' : n < 7 ? Maius(SEMANA[dataDe(d.dia).getDay()]) : Maius(porExtenso(d.dia));
-  return d.fase === 'prova' ? `${q} é a prova.` : `${q}: ${d.fase === 'vespera' ? 'revisão leve' : tituloDoDia(M, d)}, ${tempo(d.itens.reduce((a, i) => a + i.min, 0))}.`;
-}
+// o próximo dia com o que fazer: "Amanhã: Grandes vasos, aorta e sistema porta, 34 minutos."
+export const oQueVem = () => { const d = proximoDia(); return !d ? '' : d.fase === 'prova' ? d.t + '.' : `${d.quando}: ${d.fase === 'vespera' ? 'revisão leve' : d.o}, ${tempo(d.min)}.`; };
 // lista longa de resumos: dois e "e mais N", que abre o resto no lugar
 export const nomesDe = (M, F) => { const n = F.map(i => (M.find(m => m.id === i) || {}).t || i); return n.length < 4 ? esc(n.join('; ')) : `${esc(n.slice(0, 2).join('; '))}<span hidden>; ${esc(n.slice(2).join('; '))}</span> <button class="emn" aria-expanded="false">e mais ${n.length - 2}</button>`; };
 addEventListener('click', e => { const b = e.target.closest?.('.emn'); if (!b) return; const s = b.previousElementSibling; s.hidden = false; s.tabIndex = -1; b.remove(); s.focus({ preventScroll: true }); });
