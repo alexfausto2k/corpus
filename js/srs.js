@@ -274,9 +274,9 @@ export async function erraNaProva(ids, max = 30) {
 }
 // repetir os erros no fim da sessão: mesma forma de sessao(), mas não muda a agenda; o errado volta para o fim da fila
 export function treino(cards) {
-  let fila = [...cards], n = 0; const certos = new Set();
-  return { treino: true, get atual() { return fila[0] || null; }, get resta() { return fila.length; }, get passos() { return fila.length; }, get andou() { return certos.size; }, get feitos() { return 0; }, get hist() { return []; }, certos, espia: () => fila[1] || null, desfaz: () => false,
-    pula() { fila.push(fila.shift()); if (++n > cards.length) fila = []; }, nota(g) { const c = fila.shift(); if (g) certos.add(c.id); else fila.push(c); } };
+  let fila = [...cards], n = 0; const certos = new Set(), erros = new Set();
+  return { treino: true, get atual() { return fila[0] || null; }, get resta() { return fila.length; }, get passos() { return fila.length; }, get andou() { return certos.size; }, get feitos() { return 0; }, get hist() { return cards.filter(c => certos.has(c.id)).map(c => ({ c, g: erros.has(c.id) ? 0 : 3 })); }, certos, espia: () => fila[1] || null, desfaz: () => false,
+    pula() { fila.push(fila.shift()); if (++n > cards.length) fila = []; }, nota(g) { const c = fila.shift(); if (g) certos.add(c.id); else { erros.add(c.id); fila.push(c); } } };
 }
 
 // Sessão: decide o próximo cartão. O que está em aprendizagem volta quando chega a hora (ou no fim, se só faltar ele);

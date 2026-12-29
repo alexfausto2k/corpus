@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { $, $$, esc, ic, load, norm, shuffle, toast, modal, baixaB64, fatias, respiro } from '../core.js';
 import { S, save, log, master, setLast } from '../store.js';
+import { isDue } from '../srs.js';
 import { makeCorte } from './atlas_corte.js';
 import { makeNeuro } from './atlas_neuro.js';
 import { makeTronco } from './atlas_tronco.js';
@@ -536,10 +537,21 @@ export async function render(v, arg) {
   function select(m, focus, todo = false, parte = false) {
     if (acOsso) setAcid(acOsso.antes); sel = m; selTodo = todo; selParte = parte; highlight(); if (!m) return closeFx();
     if (ghost.size && ghost.has(m.uuid)) { ghost.clear(); const g = new Set(group(m)); for (const x of meshes) if (!g.has(x)) ghost.add(x.uuid); applyVis(); } // com o resto translúcido, a vez passa para a nova estrutura
-    showFx(ficha(m.userData)); fx.querySelector('[data-x]').onclick = () => { ghost.clear(); select(null); applyVis(); }; hooks.fichaWire && hooks.fichaWire(fx, m.userData);
+    showFx(ficha(m.userData)); estuda(m.userData); fx.querySelector('[data-x]').onclick = () => { ghost.clear(); select(null); applyVis(); }; hooks.fichaWire && hooks.fichaWire(fx, m.userData);
     fx.querySelectorAll('[data-acid]').forEach(b => b.onclick = () => goAcid(b.dataset.acid));
     const ai = fx.querySelector('[data-ai]'); if (ai) ai.onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Explique a estrutura "${m.userData.n}" (${SYS[m.userData.s][0]}): localização, relações, irrigação, inervação e correlação clínica.`); };
     if (focus) frame(boxOf(group(m)), null, 1.25);
+  }
+  // da peça para o estudo: os cartões dela e o trecho do resumo (só aparece o que existe). Os ids saem dos dados, sem montar o banco
+  const visc = load('data/visceras.json').catch(() => ({ v: [] })), fc = import('./flashcards.js').catch(() => null); let vis_ = { v: [] }; visc.then(x => { vis_ = x; }); fc.then(f => f && f.noResumo({ name: '' })).catch(() => { });
+  const idsDe = (d, s, M) => {
+    if (M) return ['o', 'i', 'n', 'a'].map(x => `m:${M.id}:${x}`); const p = ne.p.find(p => p.id === (s.ref || d.k)), n = p ? [p.e && `n:${p.id}:e`, p.f && `n:${p.id}:f`].filter(Boolean) : [];
+    const x = vis_.v.filter(x => (x.k3 || x.id) === d.k).flatMap(x => ['loc', 'mor', 'irr', 'inv', 'fun', 'cl'].filter(c => x[c]).map(c => `vi:${x.id}:${c}`)); return [...n, ...x, ...(sel && d.s === 'esq' ? acidentesDe(sel).map(a => 'l:' + a.l.id) : [])];
+  };
+  function estuda(d) {
+    const el = fx.querySelector('.est-f'); if (!el) return; const M = mu.m.find(x => x.id === d.k), s = (selTodo && st.s[d.k]) || porNome[d.n] || st.s[d.k] || {}, n = M ? M.n : s.n || d.n, ids = idsDe(d, s, M), hoje = ids.filter(i => isDue(S.st.srs[i])).length;
+    if (ids.length) { const b = document.createElement('a'); b.className = 'lin'; b.href = '#flashcards-peca'; b.innerHTML = `<b>Treinar</b><span class="num">${ids.length} ${ids.length === 1 ? 'cartão' : 'cartões'}${hoje ? `, ${hoje} para hoje` : ''}</span>`; b.onclick = () => sessionStorage.setItem('corpus-peca', JSON.stringify({ n, ids, volta: '#atlas-' + d.k })); el.append(b); }
+    fc.then(f => f && f.noResumo({ name: n })).then(async r => { if (!r || !el.isConnected) return; const m = (await load('data/modules.json')).mods.find(m => m.id === r[0]); if (!m || !el.isConnected) return; const a = document.createElement('a'); a.className = 'lin'; a.href = '#teoria-' + r[0]; a.innerHTML = `<b>Ler no resumo</b><span>${esc(m.t)}</span>`; a.onclick = () => sessionStorage.setItem('corpus-achar', '=' + r[1]); el.append(a); }).catch(() => { });
   }
   // fichas próprias de malhas que dividem a mesma chave (ex.: cada osso do carpo dentro de 'carpo'): campo nm em structures.json
   const porNome = Object.fromEntries(Object.values(st.s).filter(x => x.nm).map(x => [x.nm, x]));
@@ -557,7 +569,7 @@ export async function render(v, arg) {
     const ac = (a, n) => `<button data-a="${a}">${ICO[a]}<span>${n}</span></button>`, fato = (t, x) => x ? `<div><dt>${t}</dt><dd>${esc(x)}</dd></div>` : '';
     const func = M ? M.a : s.fun || (r && r.f) || s.loc || (EN && EN.giros[d.k] || {}).d, nerv = M ? M.nv + (M.rz ? ` (${M.rz})` : '') : s.inv;
     const nAc = sel ? acidentesDe(sel).length : 0;
-    return `<button class="btn g s fx-x" data-x>Fechar</button><div><h2 class="nome">${esc(M ? M.n : (s.n || d.n))}</h2><p class="mut" style="font-size:15px;margin-top:4px">${!M && !selTodo && s.n && s.n !== d.n && (selParte || /^(esq|art)$/.test(d.s)) || M && selParte && M.n !== d.n ? esc(d.n) + '. ' : ''}${esc(SYS[d.s][0])}${side ? ', lado ' + side : ''}</p></div>${func ? `<dl class="fatos">${fato(M ? 'Ação' : s.fun || (r && r.f) ? 'Função' : 'Localização', func)}${M ? fato('Inervação', nerv) : ''}</dl>` : ''}
+    return `<button class="btn g s fx-x" data-x>Fechar</button><div><h2 class="nome">${esc(M ? M.n : (s.n || d.n))}</h2><p class="mut" style="font-size:15px;margin-top:4px">${!M && !selTodo && s.n && s.n !== d.n && (selParte || /^(esq|art)$/.test(d.s)) || M && selParte && M.n !== d.n ? esc(d.n) + '. ' : ''}${esc(SYS[d.s][0])}${side ? ', lado ' + side : ''}</p></div>${func ? `<dl class="fatos">${fato(M ? 'Ação' : s.fun || (r && r.f) ? 'Função' : 'Localização', func)}${M ? fato('Inervação', nerv) : ''}</dl>` : ''}<div class="est-f"></div>
     <div class="ac">${ac('iso', iso ? 'Ver o resto' : 'Isolar')}${ac('hide', 'Ocultar')}${ac('tr', transp.has((byId[d.id] || {}).uuid) ? 'Opaco' : 'Translúcido')}${ac('focus', 'Aproximar')}${nAc ? `<button data-a="acid" class="lac">${ICO.acid}<span>Acidentes ósseos</span><i class="num">${nAc}</i></button>` : ''}</div>
     <details><summary>Ficha completa</summary><div class="kv">${body}</div><button class="btn g s" data-ai style="margin-top:14px">Explicar com o assistente</button></details>`;
   }

@@ -11,6 +11,7 @@ import { palco, ligaLista, seletor } from '../palco.js';
 export async function render(v, arg) {
   await buildBank();
   if (arg === 'dez') return study(v, { id: 'dez', n: 'Sessão de 10 minutos', cards: allCards(), min: 10 });
+  if (arg === 'peca') { let p; try { p = JSON.parse(sessionStorage.getItem('corpus-peca')); } catch { } const ids = new Set(p && p.ids), cs = allCards().filter(c => ids.has(c.id)); if (cs.length) return study(v, { id: 'peca', n: p.n, cards: cs, peca: true }, p.volta); history.replaceState(null, '', '#flashcards'); return home(v); } // uma estrutura só (vem da ficha do Atlas)
   if (arg === 'tudo') return study(v, { id: 'tudo', n: 'Todos os pendentes', cards: allCards() });
   if (arg && arg.startsWith('g-')) { const g = arg.slice(2), M = await load('data/muscles.json'), ks = new Set(M.m.filter(m => m.g === g).map(m => m.id)); if (ks.size) return study(v, { id: arg, n: M.grupos[g].split(' · ').pop(), cards: allCards().filter(c => /^m:/.test(c.id) && ks.has(c.k)) }); } // um grupo de músculos (vem do Progresso)
   if (arg) { const d = decks().find(x => x.id === arg); if (d) return study(v, d); }
@@ -166,15 +167,15 @@ function resposta(c) {
 
 // onde a estrutura é explicada nos resumos (campo `onde` de data/modules.json) e no Atlas
 let ONDE = null; const sac = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|^m\. /g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-async function noResumo(c) { if (!ONDE) { ONDE = new Map(); for (const [m, L] of Object.entries((await load('data/modules.json')).onde || {})) for (const n of L) ONDE.set(n, m); } const n = sac(c.cat === 'nc' ? 'Nervo ' + (c.f.match(/^Nervo (.+?) \(/) || ['', ''])[1] : c.name || c.b); return ONDE.has(n) ? [ONDE.get(n), n] : null; }
+export async function noResumo(c) { if (!ONDE) { ONDE = new Map(); for (const [m, L] of Object.entries((await load('data/modules.json')).onde || {})) for (const n of L) ONDE.set(n, m); } const n = sac(c.cat === 'nc' ? 'Nervo ' + (c.f.match(/^Nervo (.+?) \(/) || ['', ''])[1] : c.name || c.b); const x = [n, n.replace(/^osso /, '')].find(n => ONDE.has(n)); return x ? [ONDE.get(x), x] : null; }
 const noAtlas = c => c.go || (/^m:/.test(c.id) ? '#atlas-' + c.k : '');
 // quem sai do fim da sessão para ler o resumo ou ver o Atlas volta para o mesmo lugar
 let FIM = null;
 
 export async function study(v, d, volta = '#flashcards') {
   const all = d.id === 'tudo' || d.id === 'dez' ? allCards() : d.cards; await ligaPecas(all);
-  let F = null, q = sessao(all, { min: d.min }), total = q.resta;
-  setLast(volta.slice(1) + '-' + d.id.replace(/^cv-/, volta === '#cadaver' ? '' : 'cv-'), d.n, volta === '#cadaver' ? 'Cadáver' : 'Flashcards');
+  let F = null, q = sessao(all, { min: d.min, cram: d.peca ? 99 : 0 }), total = q.resta; if (d.peca && !total) q = treino(all); // nada vencido: treina sem mexer na agenda
+  if (!d.peca) setLast(volta.slice(1) + '-' + d.id.replace(/^cv-/, volta === '#cadaver' ? '' : 'cv-'), d.n, volta === '#cadaver' ? 'Cadáver' : 'Flashcards');
   let flip = false, ro = null, res = null, typed = '', tmr = null, left = 0, tv = 0, and = 0, solta = null;
   // modo prova prática: responder digitando e, se quiser, com tempo por estação (como na prova)
   const prova = () => (S.st.settings.prova ||= { typed: false, timer: false, secs: 60 }); // lido sempre: a sincronização troca o objeto
@@ -191,14 +192,15 @@ export async function study(v, d, volta = '#flashcards') {
   // sem erro (ou depois de acertar todos), o corpo acende com o que foi visto
   const fimSessao = () => {
     document.body.classList.remove('sess');
-    if (q.treino) { for (const id of q.certos) F.certos.add(id); q = F.q; } else if (!F || F.q !== q) F = { q, d: d.id, certos: new Set(), aberto: 0 };
+    if (q.treino && !F) F = { q, d: d.id, certos: new Set(), aberto: 0 };
+    if (q.treino) { for (const id of q.certos) F.certos.add(id); if (F.q !== q) q = F.q; } else if (!F || F.q !== q) F = { q, d: d.id, certos: new Set(), aberto: 0 };
     const c = counts(all), am = amanha(all), H = q.hist, vis = [...new Map(H.map(h => [h.c.id, h.c])).values()], n = vis.length, er = new Map(); for (const h of H) if (h.g === 0) er.set(h.c.id, (er.get(h.c.id) || 0) + 1);
     const nome = x => { const p = vozes(x); return p.n ? [mai(p.n), p.q] : x.img ? [mai(x.b), ''] : [x.f, '']; };
     const err = vis.filter(x => er.has(x.id)).sort((a, b) => er.get(b.id) - er.get(a.id)), G = new Map(); for (const x of err) { const [a, b] = nome(x), g = G.get(a) || G.set(a, { a, L: [] }).get(a); g.L.push([x, b]); }
-    const E = [...G.values()], falta = err.filter(x => !F.certos.has(x.id)), feito = g => g.L.every(([x]) => F.certos.has(x.id)), hoje = c.due, mais = Math.min(20, Math.max(0, c.nw)), volt = am ? `Amanhã ${am === 1 ? 'volta 1' : `voltam ${am}`}.` : '';
+    const E = [...G.values()], falta = err.filter(x => !F.certos.has(x.id)), feito = g => g.L.every(([x]) => F.certos.has(x.id)), hoje = c.due, mais = Math.min(20, Math.max(0, c.nw)), volt = am && !d.peca ? `Amanhã ${am === 1 ? 'volta 1' : `voltam ${am}`}.` : '';
     const curta = d.min && hoje > 0, tit = falta.length ? `${falta.length} para acertar` : n ? err.length ? 'Agora você acertou todos' : `<b>${n}</b> de ${n}` : !all.length ? 'Baralho vazio' : c.nw ? 'Tudo em dia por hoje' : 'Baralho em dia';
     const sub = n ? `${err.length ? `${n - err.length} de ${n} sem erro.` : 'Nenhum erro.'} ${curta ? `${hoje === 1 ? 'Ficou 1' : `Ficaram ${hoje}`} para outra hora.` : volt}` : !all.length ? 'Nenhum cartão combina com as categorias e regiões escolhidas.' : `${c.nw ? `${c.nw} ${c.nw === 1 ? 'cartão ainda não visto' : 'cartões ainda não vistos'} neste baralho. ` : 'Nada para revisar agora. '}${volt}`;
-    const sai = `<a class="btn ${falta.length || (!n && mais) ? 'g' : 'p lg'}" href="${volta}">${falta.length ? 'Encerrar' : 'Voltar aos baralhos'}</a>`, outro = falta.length ? '' : curta ? '<button class="btn g" id="dez">Mais 10 minutos</button>' : mais ? `<button class="btn ${n ? 'g' : 'p lg'}" id="cram">${n ? 'Mais' : 'Estudar'} ${mais} ${mais === 1 ? 'novo' : 'novos'}</button>` : '';
+    const sai = `<a class="btn ${falta.length || (!n && mais) ? 'g' : 'p lg'}" href="${volta}">${falta.length ? 'Encerrar' : d.peca ? 'Voltar ao Atlas' : 'Voltar aos baralhos'}</a>`, outro = falta.length ? '' : curta ? '<button class="btn g" id="dez">Mais 10 minutos</button>' : mais ? `<button class="btn ${n ? 'g' : 'p lg'}" id="cram">${n ? 'Mais' : 'Estudar'} ${mais} ${mais === 1 ? 'novo' : 'novos'}</button>` : '';
     v.innerHTML = `<div class="fse"><div class="fse-f" id="fimf"></div><div class="fse-t"><h1 class="${n && !err.length ? 'pl' : ''}">${tit}</h1><p>${sub}</p>
       ${E.length ? `<div class="ferr">${E.map((g, i) => `<section class="${feito(g) ? 'ok' : ''}"><button data-e="${i}" aria-expanded="false"><b>${esc(g.a)}</b><span>${feito(g) ? ic('check') + '<span class="sr">Certo agora</span>' : esc(g.L.map(x => x[1]).filter(Boolean).join(', ').toLowerCase())}</span></button><div class="fd"><div><div class="fd-i"></div></div></div></section>`).join('')}</div>` : ''}
       <footer>${falta.length ? `<button class="btn p lg" id="tenta">Tentar ${falta.length === 1 ? 'de novo' : `os ${falta.length} de novo`}</button>` : ''}${n || !mais ? sai + outro : outro + sai}</footer></div></div>`;
@@ -224,7 +226,7 @@ export async function study(v, d, volta = '#flashcards') {
     };
     $$('[data-e]', v).forEach(b => b.onclick = () => abre(F.aberto === +b.dataset.e && innerWidth < 760 ? -1 : +b.dataset.e));
     if (falta.length) { let i = E.findIndex((g, j) => j >= Math.max(0, F.aberto) && !feito(g)); if (i < 0) i = E.findIndex(g => !feito(g)); abre(i); } else { F.aberto = -1; corpoTodo(); }
-    FIM = { hash: location.hash, F, t: Date.now() };
+    FIM = d.peca ? null : { hash: location.hash, F, t: Date.now() };
   };
   const foco = matchMedia('(pointer:fine)').matches;
   // frente do cartão

@@ -23,6 +23,9 @@ for x in ne['p']: add(x['n'], 'neuroanatomia', 'nervoso')
 for x in ne['nc']: add('Nervo ' + x['nome'], 'neuroanatomia')
 for p in ne['plexos']:
     for r in p['ramos']: add(r[0], 'nervoso')
+for x in J('structures.json')['s'].values():
+    if x.get('n'): add(x['n'])
+    if re.match('Osso ', x.get('n') or ''): add(x['n'][5:])
 for f in ['lab.json', 'lab2.json', 'lab3.json']:
     L = J(f)
     for p in L['pecas']:

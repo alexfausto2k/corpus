@@ -62,6 +62,46 @@ function imagens(host, { vistas = null, perto = false, nomes = true } = {}) {
   return { mostra, limpa() { vez++; qAtual = undefined; tira(cur); cur = null; }, solta() { vez++; cur && cur.solta && cur.solta(); } };
 }
 
+// ---------- espiar a peça sem sair da leitura ----------
+// Link do Atlas no texto: a peça abre por cima (folha no celular, painel no canto nas outras telas), com um fato e "Abrir no Atlas".
+// Estrutura sem peça própria (cortes, sulcos, vistas) segue o link, como antes.
+const cenaDe = (k, D) => { if (!D) return null; const tem = i => D[i].p.some(x => x.k === k); const area = Math.max(0, ...D.m.p.filter(x => x.k === k && !x.o).map(x => x.a)); return area > 10 ? { r: 'm:' + k } : area ? null /* músculo profundo: o modelo é uma casca, então fica a imagem dele */ : tem('o') ? { r: 'o:' + k } : tem('v') ? { c: ['v', null, k, 'eu'] } : tem('n') ? { c: ['n', null, k, null] } : null; };
+async function fatoDe(k) {
+  const J = f => load('data/' + f + '.json').catch(() => null), corta = t => { t = String(t || '').split(/\n|(?<=[^.]{40}\.) /)[0]; return t.length > 130 ? t.slice(0, 127).replace(/[\s,;]+\S*$/, '') + '…' : t; };
+  if (k.startsWith('acid:')) { const l = (await J('landmarks')).l.find(l => l.id === k.slice(5)); return l && { n: l.n, t: { passa: 'O que passa', fixa: 'O que se fixa' }[l.t] || l.osso, x: corta(l.c) }; }
+  const [mu, vi, st, ne] = await Promise.all(['muscles', 'visceras', 'structures', 'neuro'].map(J)), m = mu && mu.m.find(m => m.id === k); if (m) return { n: m.n, t: 'Inervação', x: m.nv + (m.rz ? ` (${m.rz})` : '') };
+  const s = (st && st.s[k]) || {}, p = ne && ne.p.find(p => p.id === (s.ref || k)), x = vi && vi.v.find(x => (x.k3 || x.id) === k); const f = s.fun || (p && p.f) || (x && x.fun), n = s.n || (p && p.n) || (x && x.n); return n ? f ? { n, t: 'Função', x: corta(f) } : { n, t: 'Onde fica', x: corta(s.loc || (x && x.loc) || '') } : null;
+}
+let ESP = null; // o que está aberto
+export const fechaEspia = () => ESP && ESP.fecha();
+async function espia(a, k, pausaTela) {
+  const cel = matchMedia('(max-width:759px)').matches, tres = !calmo.matches && giro.capaz(), [D, P, f] = await Promise.all([tres ? load('data/giro.json').catch(() => null) : null, load('data/pecas.json').catch(() => null), fatoDe(k)]);
+  const ac = k.startsWith('acid:'), img = P && (ac ? P.l[k.slice(5)] : P.m[k] || P.v[k] || P.n[k]) || null, cena = ac ? null : cenaDe(k, D); if (!f || !cena && !img) return false; if (!a.isConnected) return true;
+  if (!ESP) {
+    const el = document.createElement('div'); el.className = 'esp'; el.setAttribute('role', 'dialog'); el.innerHTML = '<div class="esp-p"></div><header><h2></h2><button class="btn g s">Fechar</button></header><footer><p><span></span><b></b></p><a class="btn g s">Abrir no Atlas</a></footer>'; document.body.append(el);
+    const E = ESP = { el, pl: null, vez: 0, a: null, hist: false, hash: location.hash, fecha(volta) {
+      if (ESP !== E) return; ESP = null; E.vez++; E.a && E.a.classList.remove('esp-a'); E.pl && E.pl.solta(); removeEventListener('popstate', pop); removeEventListener('hashchange', sai); removeEventListener('keydown', tecla); document.body.classList.remove('espiando'); el.classList.add('vai'); setTimeout(() => el.remove(), 260); E.pausa(false);
+      if (E.hist && volta !== 'pop' && location.hash === E.hash && history.state?.espia) history.back(); if (volta === true && E.a && E.a.isConnected) E.a.focus({ preventScroll: true });
+    } };
+    E.pausa = pausaTela; const pop = () => E.fecha('pop'), sai = () => { if (location.hash !== E.hash) E.fecha('pop'); }, tecla = e => { if (e.key === 'Escape' && !document.querySelector('.modal-bg,.zoom')) E.fecha(true); };
+    addEventListener('hashchange', sai); addEventListener('keydown', tecla); el.querySelector('button').onclick = () => E.fecha(true);
+    if (cel) { history.pushState({ ...history.state, espia: 1 }, ''); E.hist = true; addEventListener('popstate', pop);
+      // puxar para baixo fecha; a peça tem o próprio gesto de girar
+      const h = el.querySelector('header'); let y0 = null; h.onpointerdown = e => { if (e.target.closest('button')) return; y0 = e.clientY; h.setPointerCapture(e.pointerId); el.style.transition = 'none'; }; h.onpointermove = e => { if (y0 !== null) el.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`; };
+      h.onpointerup = h.onpointercancel = e => { if (y0 === null) return; const d = e.clientY - y0; y0 = null; el.style.transition = ''; if (d > 70 && e.type === 'pointerup') E.fecha(true); else el.style.transform = ''; };
+    }
+    document.body.classList.add('espiando'); el.offsetWidth; el.classList.add('on'); pausaTela(true);
+  }
+  const E = ESP, n = ++E.vez, el = E.el, q = s => el.querySelector(s); E.a && E.a.classList.remove('esp-a'); E.a = a; a.classList.add('esp-a');
+  el.setAttribute('aria-label', f.n); q('h2').textContent = f.n; q('footer span').textContent = f.x ? f.t : ''; q('footer b').textContent = f.x; q('footer a').href = '#atlas-' + k;
+  const r = a.getBoundingClientRect(), livre = cel ? innerHeight - el.offsetHeight - 24 : innerHeight; if (r.bottom > livre) scrollBy({ top: r.bottom - livre + 40, behavior: calmo.matches ? 'auto' : 'smooth' }); // a linha tocada continua à vista
+  const h = q('.esp-p'), poeImg = async () => { if (!img) return; const im = new Image(); im.alt = ''; im.src = await fonte(img.img); await im.decode().catch(() => { }); if (E.vez !== n || h.classList.contains('com3d')) return; h.querySelectorAll('.esp-i').forEach(x => x.remove()); const w = document.createElement('div'); w.className = 'esp-i'; w.append(im); if (ac && img.pt) w.insertAdjacentHTML('beforeend', `<i style="left:${img.pt[0] * 100}%;top:${img.pt[1] * 100}%"></i>`); h.append(w); };
+  poeImg(); if (!cena) { if (E.pl) { E.pl.solta(); E.pl = null; h.querySelectorAll('.g3').forEach(x => x.remove()); h.classList.remove('com3d'); } return true; }
+  E.pl ||= giro(h, { botao: false, nomes: false, topo: cel ? 52 : 60, fundo: cel ? 74 : 84, ritmo: 9 }); h.style.setProperty('--n', 0);
+  E.pl.mostra(cena).then(ok => { if (ok && E.vez === n) setTimeout(() => E.vez === n && h.querySelectorAll('.esp-i').forEach(x => x.remove()), 400); }).catch(() => { });
+  return true;
+}
+
 function catalog(v, M) {
   const th = id => S.st.theory[id] || {}, p = id => Math.min(100, th(id).p || 0);
   const cats = M.cats.filter(c => M.mods.some(m => m.cat === c.id)), noMeio = m => m && p(m.id) < 90 && (p(m.id) > 0 || th(m.id).s !== undefined);
@@ -157,7 +197,7 @@ async function reader(v, m, M) {
   const pecas = PECAS[m.id], larga = matchMedia('(min-width:1001px)'), cel = matchMedia('(max-width:759px)'); let pl = null, plOnde = null, posta = null, rolando = false, sai = false;
   // sem 3D e sem imagem desta peça, o módulo abre direto no título
   const abre = `<header class="abre${m.t.length > 45 ? ' longo' : ''}">${pecas && pecas._ && (pecas._.q || !calmo.matches && giro.capaz()) ? '<div class="abre-p" id="ap" data-peca></div>' : ''}<h1>${esc(m.t)}</h1><p class="mut">${esc(m.aula || cat.n)}<span class="num" id="anda"></span></p></header>`, lado = pecas ? '<aside class="faixa" id="lado" data-peca="faixa" aria-label="Peça desta seção"></aside>' : '';
-  const para = () => pl && pl.pausa(rolando || sai && larga.matches); // 'sai' só vale para a peça ao lado do texto
+  const para = () => pl && pl.pausa(!!ESP || rolando || sai && larga.matches); // 'sai' só vale para a peça ao lado do texto
   const armaPeca = () => {
     const onde = larga.matches ? $('#lado', v) : cel.matches ? $('#ap', v) : null; if (plOnde === onde) return;
     pl && pl.solta(); if (plOnde) { plOnde.innerHTML = ''; plOnde.classList.remove('com3d'); } plOnde = onde; pl = posta = null; if (!onde) return;
@@ -245,7 +285,7 @@ async function reader(v, m, M) {
   let tPeca = 0, tRola = 0, montado = false;
   const pecaDe = i => i < 0 ? pecas._ || null : itens[i] && itens[i][2] ? pecaDaSecao(m.id, itens[i][0].querySelector('h2').dataset.t) : null;
   const poePeca = () => {
-    if (!pecas || foi || !doc.isConnected) return; armaPeca(); if (!plOnde || plOnde.getBoundingClientRect().bottom <= 0) return;
+    if (!pecas || foi || ESP || !doc.isConnected) return; armaPeca(); if (!plOnde || plOnde.getBoundingClientRect().bottom <= 0) return;
     const c = larga.matches ? pecaDe(atual) : pecas._ || null, tres = !calmo.matches && (montado || !!c && pl.quente(c)); if (posta && posta.c === c && (posta.tres || !tres)) return; posta = { c, tres }; pl.mostra(c, tres);
   };
   const acompanha = () => { if (rolando) return; clearTimeout(tPeca); tPeca = setTimeout(poePeca, 60); };
@@ -259,6 +299,13 @@ async function reader(v, m, M) {
   const olha = [vigia('sai', '-12% 0px -14%', x => { sai = x; para(); }), vigia('cede', '0px')];
   if (pecas && sr) new Set([...sr.querySelectorAll('figure.fig .sx:not(.es)')].map(x => x.closest('figure.fig'))).forEach(f => olha.forEach(o => o.observe(f))); // sem :has(), que o iOS 15.0 a 15.3 recusa com erro
   const tabs = $('#s-tabelas', v); if (pecas && tabs) olha.forEach(o => o.observe(tabs));
+
+  // links do Atlas no texto abrem a peça por cima da leitura
+  const espiando = on => { if (on) { pl && pl.pausa(true); return; } posta = null; if (doc.isConnected && !foi) { para(); acompanha(); } };
+  doc.addEventListener('click', e => {
+    const a = e.composedPath().find(x => x.matches && x.matches('a[href^="#atlas-"]')); if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || a.closest('.abre-p,.g3')) return;
+    const k = decodeURIComponent(a.getAttribute('href').slice(7)); if (/^(corte|sulco|tronco):|^encefalo$/.test(k)) return; e.preventDefault(); espia(a, k, espiando).then(ok => { if (!ok) location.hash = '#atlas-' + k; }, () => { location.hash = '#atlas-' + k; });
+  });
 
   // ---------- progresso e ponto de parada ----------
   // theory[id] = { p: % lida, t: quando, s: ponto de parada (opcional) = seção + fração dela, que vale em qualquer largura de tela }
