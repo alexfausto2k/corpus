@@ -1,7 +1,7 @@
 // Início: uma ação (os cartões de hoje), onde a leitura parou e uma figura do Atlas ligada ao estudo.
 import { $, $$, esc, load, fmtMin, toast, todayKey, dayLabel, modal, suave } from '../core.js';
 import { S, save, weekStats } from '../store.js';
-import { buildBank, allCards, newToday, queue, isDue, ASSUNTOS, focoAtual, sistemasDoFoco, ofensiva } from '../srs.js';
+import { buildBank, allCards, novosHoje, queue, isDue, ASSUNTOS, focoAtual, sistemasDoFoco, ofensiva } from '../srs.js';
 import { estribo, muda } from '../estribo.js';
 import { vitrine } from '../vitrine.js';
 import { guias, hoje as diaDoGuia, plano, passados, remontou, modsDe, folgas } from '../guia.js';
@@ -16,7 +16,7 @@ function conta(cs) {
   const st = S.st, now = Date.now(); let rv = 0, nw = 0;
   if (cs) for (const c of cs) { const s = st.srs[c.id]; if (!s) nw++; else if (isDue(s, now)) rv++; }
   if (!cs) { const A = nota(), orf = new Set(A.orf || []); let vistos = 0; for (const id in st.srs) if (!orf.has(id)) { vistos++; if (isDue(st.srs[id], now)) rv++; } nw = A.total ? Math.max(0, A.total + st.custom.cards.length - vistos) : Infinity; }
-  const novos = Math.min(nw, Math.max(0, st.settings.newPerDay - newToday()));
+  const novos = Math.min(nw, novosHoje());
   return { n: rv + novos, min: Math.max(1, Math.round((rv * 11 + novos * 25) / 60)) };
 }
 // dia vencido: o que já está marcado para os próximos sete dias, numa linha (o dia de estudo vira às 4 h)

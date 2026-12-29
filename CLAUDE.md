@@ -119,3 +119,9 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
 ## Grifos e nota por gesto (29/12/2026, aprovados)
 - `js/grifo.js`: seleção no resumo → "Grifar" / "Criar cartão" (embaixo da seleção no toque, porque em cima fica o menu do aparelho). `S.st.grifos[id] = {m, s, x, a, t}`; apagado = `{t, off: 1}`; guarda texto e contexto, não posição. Mesclado em `merge.js` por carimbo. O cartão é por lacuna (toca-se nas palavras a esconder) e vai para "Meus cartões", na frente dos novos.
 - Nota por gesto (`gesto()` em `flashcards.js`): só toque, depois da resposta; direita Bom, esquerda Errei; `corpus-gesto` no aparelho conta as vezes em que o cartão se mexe sozinho para ensinar (2). No artifact, `manifest.json` saiu para caber `js/grifo.js`.
+
+## Guia de estudos: telas (29/12/2026)
+- Sexta aba `#guia` (`js/views/guia.js`). Rotas: `#guia-novo[:data|materias|tipo|tempo|ajuste|ordem|conferir]` (rascunho em `sessionStorage['corpus-guia-novo']`, só grava ao terminar), `#guia-mudar[:id]`, `#guia-ajustar[:id]`, `#guia-AAAA-MM-DD` (um dia), `#guia-g…` (outra prova), `#guia-fim[:id]`. O plano vem todo de `js/guia.js`; as telas não calculam nada.
+- `js/guia_ui.js`: textos, datas, passos do dia e a coluna, iguais no Início e no Guia. Matéria inteira aparece pelo nome dela, região inteira também (`partesDe()`).
+- Coluna: um dia por vértebra (`vertebra()`), o sacro é a prova; nunca desenhar vértebra a mais. `data/coluna-h.json` (deitada) e `data/coluna-v.json` (em pé) têm duas imagens e o contorno de cada vértebra, feitos por `oficina/coluna.py`; ao refazer a deitada, atualize `COMECO` em `guia_ui.js`. Ao fechar o dia a vértebra completa o coral uma vez (`corpus-guia-fez` no aparelho).
+- Com guia ativo o Início é o dia do guia (`tituloGuia()`, `corpoGuia()` em `dashboard.js`). Testes: `python3 oficina/testes/guia_telas.py`.

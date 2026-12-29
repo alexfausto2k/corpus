@@ -642,3 +642,11 @@ body[data-v^=guia] .view{padding:0;max-width:none}
 /* letra grande: a data sobe para cima do assunto e os botões quebram */
 .dias .lin,.fxa p{flex-wrap:wrap}.dias .lin b{flex:1 1 8em;min-width:min-content}.cri footer .btn,.gui-b .btn{white-space:normal}.pas .lin b{min-width:min-content;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.cx-c .col,.gui-f.on>*{animation-name:surge!important;animation-duration:var(--t2)!important}}
+/* tarefas do guia (js/andamento.js aSeguir, fim da sessão de cartões, resultado de simulado e de prova prática, fim do resumo, telas sem conteúdo) */
+.gsg{margin-top:26px;color:var(--mut);max-width:46ch}
+.gsg b{display:block;margin-top:2px;color:var(--ink);font-weight:600;font-size:1.0625rem;line-height:1.35;text-wrap:balance}
+.gsg b a{color:inherit;text-decoration:underline;text-decoration-color:var(--dot);text-underline-offset:4px;display:inline-block;padding:6px 0}
+.gsg+.row{margin-top:14px}
+.gfim{flex-basis:100%;border-top:1px solid var(--line);margin-top:8px}
+.gvz{max-width:560px;margin:18vh 0 0}
+.gvz .mut{margin:12px 0 26px;max-width:46ch}
