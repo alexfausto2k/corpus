@@ -35,6 +35,7 @@ function ambiente(renderer) {
 }
 
 export async function render(v, arg) {
+  if (history.state?.peca) arg = history.state.peca;
   const [man, mu, st, ne, la, ac3, EN] = await Promise.all([load('atlas/manifest.json'), load('data/muscles.json'), load('data/structures.json'), load('data/neuro.json'), load('data/landmarks.json'), load('data/acidentes3d.json'), load('data/encefalo.json').catch(() => null)]);
   const TR = await load('data/tronco.json').catch(() => null);
   S.st.acid3d ||= {}; // marcações feitas pelo próprio estudante (valem mais que as calculadas)
@@ -548,10 +549,12 @@ export async function render(v, arg) {
     if (M) return ['o', 'i', 'n', 'a'].map(x => `m:${M.id}:${x}`); const p = ne.p.find(p => p.id === (s.ref || d.k)), n = p ? [p.e && `n:${p.id}:e`, p.f && `n:${p.id}:f`].filter(Boolean) : [];
     const x = vis_.v.filter(x => (x.k3 || x.id) === d.k).flatMap(x => ['loc', 'mor', 'irr', 'inv', 'fun', 'cl'].filter(c => x[c]).map(c => `vi:${x.id}:${c}`)); return [...n, ...x, ...(sel && d.s === 'esq' ? acidentesDe(sel).map(a => 'l:' + a.l.id) : [])];
   };
+  // quem sai daqui para treinar ou ler e usa o Voltar do aparelho reencontra esta peça, mesmo que tenha entrado no Atlas por outra
+  const lugarDaPeca = d => { if (d.tronco) return; try { history.replaceState({ ...history.state, peca: selTodo ? d.k : `malha:${d.k}:${d.n}` }, ''); } catch { } };
   function estuda(d) {
     const el = fx.querySelector('.est-f'); if (!el) return; const M = mu.m.find(x => x.id === d.k), s = (selTodo && st.s[d.k]) || porNome[d.n] || st.s[d.k] || {}, n = M ? M.n : s.n || d.n, ids = idsDe(d, s, M), hoje = ids.filter(i => isDue(S.st.srs[i])).length;
-    if (ids.length) { const b = document.createElement('a'); b.className = 'lin'; b.href = '#flashcards-peca'; b.innerHTML = `<b>Treinar</b><span class="num">${ids.length} ${ids.length === 1 ? 'cartão' : 'cartões'}${hoje ? `, ${hoje} para hoje` : ''}</span>`; b.onclick = () => sessionStorage.setItem('corpus-peca', JSON.stringify({ n, ids, volta: '#atlas-' + d.k })); el.append(b); }
-    fc.then(f => f && f.noResumo({ name: n })).then(async r => { if (!r || !el.isConnected) return; const m = (await load('data/modules.json')).mods.find(m => m.id === r[0]); if (!m || !el.isConnected) return; const a = document.createElement('a'); a.className = 'lin'; a.href = '#teoria-' + r[0]; a.innerHTML = `<b>Ler no resumo</b><span>${esc(m.t)}</span>`; a.onclick = () => sessionStorage.setItem('corpus-achar', '=' + r[1]); el.append(a); }).catch(() => { });
+    if (ids.length) { const b = document.createElement('a'); b.className = 'lin'; b.href = '#flashcards-peca'; b.innerHTML = `<b>Treinar</b><span class="num">${ids.length} ${ids.length === 1 ? 'cartão' : 'cartões'}${hoje ? `, ${hoje} para hoje` : ''}</span>`; b.onclick = () => { lugarDaPeca(d); sessionStorage.setItem('corpus-peca', JSON.stringify({ n, ids, volta: '#atlas-' + d.k })); }; el.append(b); }
+    fc.then(f => f && f.noResumo({ name: n })).then(async r => { if (!r || !el.isConnected) return; const m = (await load('data/modules.json')).mods.find(m => m.id === r[0]); if (!m || !el.isConnected) return; const a = document.createElement('a'); a.className = 'lin'; a.href = '#teoria-' + r[0]; a.innerHTML = `<b>Ler no resumo</b><span>${esc(m.t)}</span>`; a.onclick = () => { lugarDaPeca(d); sessionStorage.setItem('corpus-achar', '=' + r[1]); }; el.append(a); }).catch(() => { });
   }
   // fichas próprias de malhas que dividem a mesma chave (ex.: cada osso do carpo dentro de 'carpo'): campo nm em structures.json
   const porNome = Object.fromEntries(Object.values(st.s).filter(x => x.nm).map(x => [x.nm, x]));
@@ -1122,7 +1125,7 @@ export async function render(v, arg) {
   };
 
   // ---------- fim da tela ----------
-  function fim() { if (acabou) return; acabou = true; morto = true; clearTimeout(espera); chal = null; neuro && neuro.parar(); mqA.removeEventListener('change', lugar); cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', voltou); labHost.remove(); clearInterval(ctimer); ro.disconnect(); rf.disconnect(); ab.abort(); removeEventListener('popstate', aoVoltar); document.removeEventListener('keydown', aoTeclar); removeEventListener('pointerup', solto); removeEventListener('pointercancel', solto); ctr.dispose(); occRT.dispose(); scene.environment?.dispose(); renderer.dispose(); for (const m of [...meshes, ...provas, corpo, veus[0]]) m.geometry.dispose(); for (const m of provas) m.material.dispose(); for (const m of cacheMat.values()) m.dispose(); veuM.dispose(); estT.dispose(); perdeu = true; renderer.forceContextLoss(); }
+  function fim() { if (acabou) return; acabou = true; morto = true; clearTimeout(espera); chal = null; neuro && neuro.parar(); mqA.removeEventListener('change', lugar); cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', voltou); labHost.remove(); clearInterval(ctimer); ro.disconnect(); rf.disconnect(); ab.abort(); removeEventListener('popstate', aoVoltar); document.removeEventListener('keydown', aoTeclar); removeEventListener('pointerup', solto); removeEventListener('pointercancel', solto); ctr.dispose(); occRT.dispose(); scene.environment?.dispose(); renderer.dispose(); for (const m of [...meshes, ...provas, corpo, veus[0]]) m.geometry.dispose(); for (const m of provas) m.material.dispose(); for (const m of cacheMat.values()) m.dispose(); veuM.dispose(); estT.dispose(); perdeu = true; renderer.forceContextLoss(); if (window.__atlas?.ctx === ctx) window.__atlas = window.__corpusCapture = null; /* senão as malhas ficavam na memória com o Atlas fechado */ }
   // ---------- início ----------
   // abre perto, do crânio às coxas, de três quartos; o corpo inteiro está em Vistas
   const entrada = () => frame(new THREE.Box3(new THREE.Vector3(-190, 890, 20), new THREE.Vector3(190, 1735, 120)), new THREE.Vector3(-.34, .03, 1).normalize(), .97);
