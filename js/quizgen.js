@@ -254,7 +254,7 @@ export async function generate(cfg) {
     fotos(lab, 'gu'); if (lab2) fotos(lab2); if (lab3) fotos(lab3, 'cadernos');
     if (pra) for (const c of pra.cards) if (okS(c.sys) && okR('pratica')) poe('img', c.sys, () => pratQ(pra, c, dif, B));
   }
-  if (tem('assoc') && okS('muscular') && (!regs.length || regs.some(r => ['ms', 'mi', 'tr', 'cb', 'pc'].includes(r)))) for (let i = 0; i < 12; i++) poe('assoc', 'muscular', () => assocQ(mu, regs.filter(r => ['ms', 'mi', 'tr', 'cb', 'pc'].includes(r))));
+  if (tem('assoc') && okS('muscular') && (!regs.length || regs.some(r => ['ms', 'mi', 'tr', 'cb', 'pc'].includes(r)))) for (let i = 0; i < Math.max(12, Math.min(100, cfg.n * 2)); i++) poe('assoc', 'muscular', () => assocQ(mu, regs.filter(r => ['ms', 'mi', 'tr', 'cb', 'pc'].includes(r))));
   // questões escritas; as nossas têm a ordem das alternativas sorteada (a certa ficava em A ou B em 70% delas)
   let fixed = [];
   const mistura = q => { if (q.tipo !== 'mc') return q; const ix = shuffle(q.o.map((_, i) => i)); return { ...q, o: ix.map(i => q.o[i]), a: ix.indexOf(q.a), w: q.w && ix.map(i => q.w[i]) }; };
@@ -264,7 +264,7 @@ export async function generate(cfg) {
   const out = [], seen = new Set(), vistos = {}; const teto = Math.max(1, Math.ceil(cfg.n / 25));
   // o mesmo fato não volta em outro formato, e a mesma estrutura ou foto não se repete enquanto houver outras
   const chave = q => q.img ? [q.img, q.img + q.o[q.a]] : q.tipo === 'assoc' ? q.pares.map(p => fold(p[0])) : [q.id.replace(/^g:v?vf:/, 'g:m:').split(':').slice(0, 3).join(':').replace('g:vi:', 'g:m:')];
-  const aceita = (q, folga) => { if (!q || seen.has(q.id) || !okT(q.tema)) return false; if (q.id.startsWith('g:')) { const K = chave(q); if (K.some(k => (vistos[k] || 0) >= (folga ? 4 : teto))) return false; K.forEach(k => vistos[k] = (vistos[k] || 0) + 1); } out.push(q); seen.add(q.id); return true; };
+  const aceita = (q, folga = 0) => { if (!q || seen.has(q.id) || !okT(q.tema)) return false; if (q.id.startsWith('g:')) { const K = chave(q); if (K.some(k => (vistos[k] || 0) >= (folga || teto))) return false; K.forEach(k => vistos[k] = (vistos[k] || 0) + 1); } out.push(q); seen.add(q.id); return true; };
   const nFixed = Math.min(fixed.length, Math.round(cfg.n * (types.length === 1 && types[0] === 'clin' ? 1 : .35)));
   for (const q of fixed.slice(0, nFixed)) aceita(q);
   const PESO = { mc: 5, img: 3, vf: [0, 3, 2, 1][dif], assoc: [0, .3, .6, 1][dif] };
@@ -276,7 +276,7 @@ export async function generate(cfg) {
     const F = Object.keys(G).filter(f => Object.values(G[f]).some(a => a.length)); if (!F.length) break;
     const f = sorteia(F, x => PESO[x]), S = Object.keys(G[f]).filter(s => G[f][s].length), s = sorteia(S, x => Math.sqrt(G[f][x].length)), faz = G[f][s].pop(); if (!aceita(faz())) sobra.push(faz);
   }
-  for (const faz of sobra) { if (out.length >= cfg.n) break; await pausa(); aceita(faz(), true); }
+  for (const folga of [4, 99]) for (const faz of sobra) { if (out.length >= cfg.n) break; await pausa(); aceita(faz(), folga); } // com poucas fotos, a mesma volta com outra estrutura: vêm todas as que a tela prometeu
   for (const q of fixed) { if (out.length >= cfg.n) break; aceita(q); }
   return shuffle(out).slice(0, cfg.n);
 }
