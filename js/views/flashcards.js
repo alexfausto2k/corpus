@@ -315,12 +315,13 @@ function cardForm(done) {
   <label class="f">Baralho<select class="in" id="cd"><option value="">Meus cartões</option>${decksN.map(n => `<option>${esc(n)}</option>`).join('')}</select></label></div>
   <label class="f">Imagem (opcional)<input type="file" class="in" id="ci" accept="image/*"></label></div>
   <div class="row"><span class="sp"></span><button class="btn" data-close>Cancelar</button><button class="btn p" id="cs">Salvar cartão</button></div>`);
-  m.el.querySelector('#cs').onclick = async () => {
-    const f = m.el.querySelector('#cf').value.trim(), b = m.el.querySelector('#cb').value.trim();
+  let indo = false; m.el.querySelector('#cs').onclick = async () => {
+    if (indo) return; const f = m.el.querySelector('#cf').value.trim(), b = m.el.querySelector('#cb').value.trim();
     if (!f || !b) return toast('Preencha frente e verso');
     const card = { id: 'u:' + uid(), f, b, x: '', k: f.toLowerCase().slice(0, 40), name: f.slice(0, 60), deck: m.el.querySelector('#cd').value || 'Meus cartões', catLabel: m.el.querySelector('#cc').value };
     const file = m.el.querySelector('#ci').files[0];
-    if (file) card.img = await shrink(file);
+    indo = true; if (file) try { card.img = await shrink(file); } catch { indo = false; return toast('Não foi possível abrir essa imagem. Tente JPG ou PNG.'); }
+    if (!m.el.isConnected) return; // cancelou enquanto a foto era preparada
     S.st.custom.cards.push(card); save(); m.close(); toast('Cartão criado'); done();
   };
 }
