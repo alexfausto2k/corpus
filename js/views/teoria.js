@@ -190,6 +190,8 @@ function empilha(t, minimo) {
 // altura de cada seção já medida neste aparelho: ao reabrir no meio do resumo, o que ficou para trás ocupa o lugar certo sem ser montado de uma vez
 const ALT = 'corpus-alturas', alturas = () => { try { return JSON.parse(localStorage.getItem(ALT)) || {}; } catch { return {}; } };
 
+let IDA = null; // de onde se foi ao Atlas nesta visita: o Voltar cai no mesmo ponto, mesmo no começo ou no fim do resumo, que não ficam guardados no progresso
+
 async function reader(v, m, M) {
   const cat = M.cats.find(c => c.id === m.cat);
   setLast('teoria-' + m.id, m.t, `${cat.n} · ${m.aula}`);
@@ -337,7 +339,7 @@ async function reader(v, m, M) {
   const cme = $('.cme', v); let de = 0; const mostraCme = x => { $$('.cme', v).forEach(b => b.hidden = !x); v.querySelector('.barl').classList.toggle('volt', x); };
   $$('.cme', v).forEach(b => b.onclick = () => { mostraCme(false); scrollTo({ top: 0, behavior: 'auto' }); });
   const volta = () => {
-    const c = S.st.theory[m.id]; if (!c) return; const alt = innerHeight, dH = () => doc.getBoundingClientRect().height;
+    const ida = IDA && IDA.id === m.id && Date.now() - IDA.t < 36e5 ? IDA : null; IDA = null; const c = ida ? { p: 0, ...S.st.theory[m.id], s: ida.s } : S.st.theory[m.id]; if (!c) return; const alt = innerHeight, dH = () => doc.getBoundingClientRect().height;
     if (c.s !== undefined) { const i = Math.floor(c.s); if (i >= itens.length) return; const k = i < 0 ? 0 : adiadas.indexOf(itens[i][0]) + 2; if (i >= 0 && !(medidas && itens[i][2])) solta(itens[i][2] ? k : undefined); irAo(c.s); if (i >= 0 && !itens[i][2]) cheio.then(() => { if (doc.isConnected && !tocou) irAo(c.s); }); }
     else if (c.p > 8 && c.p < 90) { solta(); scrollTo(0, doc.getBoundingClientRect().top + scrollY + c.p / 100 * dH() - alt); } // progresso antigo: só a porcentagem
     if (scrollY < alt * .5) return; de = scrollY; mostraCme(true); const y = scrollY; document.fonts?.ready.then(() => { if (doc.isConnected && !tocou && c.s !== undefined && Math.abs(scrollY - y) < 3) { irAo(c.s); de = scrollY; } });
@@ -353,7 +355,8 @@ async function reader(v, m, M) {
     solta(); leva(e); e.animate?.([{ background: 'color-mix(in srgb,var(--dot) 34%,transparent)' }, { background: 'transparent' }], { duration: 2600, easing: 'ease-out' }); return true;
   };
   // ao sair, guarda antes que o navegador mude a rolagem (fechar uma figura ampliada não conta como sair)
-  const saindo = () => { if (decodeURIComponent(location.hash) !== '#teoria-' + m.id) { guarda(); foi = true; } };
+  const saindo = () => { if (decodeURIComponent(location.hash) !== '#teoria-' + m.id) { lembra(); guarda(); foi = true; } };
+  const lembra = () => { if (!foi && doc.isConnected && /^#atlas(-|$)/.test(location.hash)) IDA = { id: m.id, s: ponto(), t: Date.now() }; };
   let tocou = false; const toque = () => { tocou = true; };
   const escondeu = () => { if (document.hidden) guarda(); };
   // impressão: tudo medido e todas as figuras carregadas
@@ -372,5 +375,5 @@ async function reader(v, m, M) {
     };
     paint();
   })().catch(e => { console.warn(e); const b = $('#fixq', v); if (b) b.innerHTML = '<p class="mut">As questões não carregaram. Abra o módulo de novo com internet.</p>'; });
-  return () => { if (!foi) guarda(); foi = true; removeEventListener('popstate', saindo); clearTimeout(tGuarda); cancelAnimationFrame(quadro); clearTimeout(tPeca); clearTimeout(tRola); olha.forEach(o => o.disconnect()); larga.removeEventListener('change', acompanha); cel.removeEventListener('change', acompanha); removeEventListener('scroll', rolou); removeEventListener('resize', vira); pl && pl.solta(); removeEventListener('scroll', rola); removeEventListener('beforeprint', imprime); document.removeEventListener('visibilitychange', escondeu); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) removeEventListener(t, toque); };
+  return () => { if (!foi) { lembra(); guarda(); } foi = true; removeEventListener('popstate', saindo); clearTimeout(tGuarda); cancelAnimationFrame(quadro); clearTimeout(tPeca); clearTimeout(tRola); olha.forEach(o => o.disconnect()); larga.removeEventListener('change', acompanha); cel.removeEventListener('change', acompanha); removeEventListener('scroll', rolou); removeEventListener('resize', vira); pl && pl.solta(); removeEventListener('scroll', rola); removeEventListener('beforeprint', imprime); document.removeEventListener('visibilitychange', escondeu); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) removeEventListener(t, toque); };
 }
