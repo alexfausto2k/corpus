@@ -69,12 +69,13 @@ export async function render(v, arg) {
   preparaIX(all);
   if (arg === 'prova') return prova(v, all);
   if (arg === 'agora') { const g = retoma(all); if (g) return stations(v, g.items, g.secs, g.title, g); history.replaceState(null, '', '#laboratorio-prova'); return prova(v, all); }
-  if (arg === 'fim') { if (ULT) { ULT(v); return () => fimEst && fimEst(); } history.replaceState(null, '', '#laboratorio'); }
+  if (arg === 'fim') { if (ULT) { ULT(v); return () => fimEst && fimEst(); } }
   if (arg === 'revisao') return revisao(v, all);
   if (arg === 'enviar') return enviar(v);
   const p = all.find(x => x.id === arg);
   if (p) return viewer(v, p, all);
   if (/^r-/.test(arg)) { const ps = all.filter(x => regiao(x) === arg.slice(2)); if (ps.length) return assunto(v, ps); }
+  if (arg) { history.replaceState(null, '', '#laboratorio'); document.body.dataset.v = 'laboratorio'; await buildBank(); } // resultado que já não existe (página recarregada) ou peça excluída: a lista, com os baralhos
   const D = decks(); await respiro(); if (v.isConnected) return library(v, all, D);
 }
 
@@ -373,7 +374,7 @@ function stations(v, items, secs, title, g) {
     const nx = items[k + 1]; if (nx) new Image().src = nx.p.img;
   };
   const finish = () => {
-    if (acabou) return; limpa(); if (salva) { PROVA.apaga(); history.replaceState(null, '', '#laboratorio-fim'); if (S.st.last && S.st.last.route === 'laboratorio-agora') S.st.last.route = 'laboratorio-prova'; }
+    if (acabou) return; limpa(); history.replaceState(null, '', '#laboratorio-fim'); if (salva) { PROVA.apaga(); if (S.st.last && S.st.last.route === 'laboratorio-agora') S.st.last.route = 'laboratorio-prova'; }
     const run = { t: Date.now(), title, n: res.length, ok: 0, score: 0, dur: Math.round(dur) }; const soma = () => { run.ok = res.filter(r => r.ok).length; run.score = res.length ? Math.round(100 * run.ok / res.length) : 0; };
     soma(); if (res.length) S.st.labRuns.unshift(run); S.st.labRuns.length = Math.min(S.st.labRuns.length, 60); save(); scrollTo(0, 0); let rv = null;
     const idc = r => `${r.p.src2 === 'pratica' ? 'prc' : 'lab'}:${r.p.id}:${r.i}`; erraNaProva(res.filter(r => !r.ok).map(idc)).then(x => { rv = x; avisoRevi($('#view #rvi'), rv); }).catch(() => { });
