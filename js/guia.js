@@ -390,6 +390,11 @@ export function daTarefa(x, now = Date.now()) {
   if (x.tipo === 'rev') { const f = venceHoje(x, now); return c => !!st[c.id] && doGuia(c.id, S0) && f(c.id, st[c.id]); }
   return c => modsDe(c).some(m => S0.has(m));
 }
+// leitura curta de um dia que ainda vem, aberta por "Adiantar amanhã": o leitor a trata como a de hoje e, percorrida, ela sai do plano
+const AD = 'corpus-guia-adianta';
+export const vaiAdiantar = x => { try { sessionStorage.setItem(AD, JSON.stringify({ g: x.g, id: x.id, tipo: x.tipo, mods: x.mods, n: x.n, min: x.min, de: x.de, ate: x.ate, leve: 1, p0: x.p0, dia: dk(diaDe(Date.now())) })); } catch { } };
+export const adiantada = (mod, now = Date.now()) => { let x = null; try { x = JSON.parse(sessionStorage.getItem(AD)); } catch { } return x && x.mods[0] === mod && x.dia === dk(diaDe(now)) && linha(x.g) ? { ...x, feito: feitoDe(x, now), ok: feitoDe(x, now) >= .95 } : null; };
+export const leuAdiantada = (mod, now = Date.now()) => { const x = adiantada(mod, now); if (x && x.ok && !linha(`${x.g}:s:${mod}`)) { poe(`${x.g}:s:${mod}`, { dia: x.dia, leve: 1 }); save(); } };
 // 'já sei' e módulo que ficou lido: anotados com o dia
 function confere(cs, now) {
   let novo = false; const h = dk(diaDe(now));

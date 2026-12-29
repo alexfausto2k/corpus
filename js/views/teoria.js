@@ -9,7 +9,7 @@ import { corpo as figCorpo } from '../corpo.js';
 import { palco } from '../palco.js';
 import { acha } from '../achar.js';
 import { giro } from '../giro.js';
-import { guia, hoje } from '../guia.js';
+import { guia, hoje, adiantada, leuAdiantada } from '../guia.js';
 import { voltaGuia } from '../srs.js';
 import { aSeguir } from '../andamento.js';
 import { PECAS, pecaDaSecao, cenaDoIndice } from './teoria_pecas.js';
@@ -229,7 +229,7 @@ async function reader(v, m, M) {
     for (const [k, t] of SECS) if (m.doc ? fica.has(k) && (m[k] || (k === 'tabelas' && dirs)) : m[k]) partes.push([k, String(m[k]).includes('[[cortes]]') || (k === 'tabelas' && dirs.includes('[[cortes]]')) ? 'Cortes para explorar' : t, k === 'fix' ? null : k === 'resumo' ? () => `<ul class="resumo">${m.resumo.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : async () => `<div class="${k === 'intro' ? 'lede' : 'prose'}">${await expand((k === 'tabelas' && dirs ? dirs + '\n' : '') + (m[k] || ''))}</div>`]);
   }
   // leitura de hoje do guia de estudos: onde começa e até onde vai (de e ate em % do resumo). Sem guia, ou em outro módulo, nada muda
-  const parte = (guia() && hoje()?.itens.find(x => x.tipo === 'ler' && x.mods[0] === m.id)) || null, sobe = parte ? voltaGuia() : '#teoria';
+  const parte = (guia() && hoje()?.itens.find(x => x.tipo === 'ler' && x.mods[0] === m.id) || guia() && adiantada(m.id)) || null, sobe = parte ? voltaGuia() : '#teoria';
   const prox = seguinte(M, m), lido = () => ((S.st.theory[m.id] || {}).p || 0) >= 90;
   v.innerHTML = `${pecas ? GESSO : ''}<div class="barl"><a class="volta" href="${sobe}">${ic('arrowl')}Voltar</a><button class="cme" hidden>Ir ao começo</button><button id="tocfab" aria-haspopup="dialog"><span>Seções</span>${ic('chev')}</button></div><div class="reader${pecas ? ' peca3' : ''}"><nav class="toc" id="toc" aria-label="Seções"></nav><article class="doc" id="doc">${abre}${url ? '<section id="s-doc"></section>' : ''}${partes.map(([k, t, f]) => `<section id="s-${k}"><h2>${esc(t)}</h2>${f ? '<div data-pt></div>' : questoes}</section>`).join('')}
     <footer class="fim"><a class="btn p" href="#flashcards${deck(m) ? '-' + deck(m) : ''}">Praticar</a><button class="btn g" id="done"></button><button class="btn g" id="askai" data-ai>Perguntar ao assistente</button>${parte ? '<div class="gfim" id="gfim"></div>' : prox ? `<a class="lin" href="#teoria-${prox.id}"><span>A seguir</span><b>${esc(prox.t)}</b><span class="num">${prox.min} min</span></a>` : ''}</footer></article>${lado}</div>`;
@@ -293,7 +293,7 @@ async function reader(v, m, M) {
   // o fim da parte de hoje: um traço no próprio texto, com o passo seguinte. Fica em shadow DOM para não entrar no texto dos grifos nem da busca
   let marco = null, ateOnde = '', salto = false;
   const pintaPasso = () => {
-    if (!parte) return; const p = aSeguir(parte.id, !lido()), f = $('#gfim', v); if (f) f.innerHTML = p.t + `<div class="row">${p.b}</div>`;
+    if (!parte) return; leuAdiantada(m.id); const p = aSeguir(parte.id, !lido()), f = $('#gfim', v); if (f) f.innerHTML = p.t + `<div class="row">${p.b}</div>`;
     if (marco) marco.shadowRoot.innerHTML = `<style>:host{display:block;margin:36px 0;padding:18px 0 22px;border-top:2px solid var(--dot);border-bottom:1px solid var(--line);font:450 .9375rem/1.5 var(--fu);color:var(--mut)}p{margin:0}b{display:block;margin-top:14px;color:var(--ink);font-weight:600;font-size:1.0625rem}div{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:6px}a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--dot);text-underline-offset:4px;padding:10px 0}@media print{:host{display:none}}</style><p>Por hoje, a leitura vai até aqui.</p>${p.t}<div>${p.b}</div>`;
   };
   // leitura curta: a porcentagem do plano foi medida no celular; em outra largura vale onde o título está de fato

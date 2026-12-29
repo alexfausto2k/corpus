@@ -6,7 +6,7 @@ import { buildBank, ASSUNTOS } from '../srs.js';
 import { estribo, muda as pose } from '../estribo.js';
 import { palco } from '../palco.js';
 import { cenaDoIndice } from './teoria_pecas.js';
-import { cria, muda, encerra, apaga, adia, plano, hoje, opcoesAos, temBanco, remontou, vistoAviso, estudou, preparo, resumo, jaSei, guias, passados, REGIOES } from '../guia.js';
+import { cria, muda, encerra, vaiAdiantar, apaga, adia, plano, hoje, opcoesAos, temBanco, remontou, vistoAviso, estudou, preparo, resumo, jaSei, guias, passados, REGIOES } from '../guia.js';
 import { MESES, SEM, SEMANA, MATERIAS, modulos, modsDaMateria, partesDe, nomeDe, hojeK, dataDe, soma, entre, porExtenso, comSemana, curta, Maius, diaCurto, lista, pl, tempo, minu, CHECK, passos, tituloDoDia, resumoDoDia, donoDoDia, soRevisao, colunaDe, indiceDo, quadro, painel, poe, novosT, oQueVem, nomesDe } from '../guia_ui.js';
 
 const RASC = 'corpus-guia-novo', FEZ = 'corpus-guia-fez', PASSOS = ['data', 'materias', 'tipo', 'tempo', 'conferir'];
@@ -250,7 +250,7 @@ function dia(v, M, k, L) {
   const A = hj ? acoes(M, L, H) : { html: '' };
   v.innerHTML = `<div class="gui dia"><section class="gui-a"><a class="volta" href="#guia">${ic('arrowl')}Guia</a><h1${dono ? ' class="nome"' : ''}>${esc(t)}</h1><p>${hj ? H.pronto ? 'Hoje. Tudo feito.' : `Hoje, ${tempo(min)}.${itens.some(i => i.feito) ? ` ${H.faltam < 2 ? 'Falta' : 'Faltam'} ${tempo(Math.max(1, H.faltam))}.` : ''}` : `${Maius(comSemana(k))}. ${Maius(tempo(min))}.`}</p>${prox ? `<div class="gui-b"><a class="btn p lg" href="${esc(prox.rota)}">${esc(verbo(prox))}</a></div>` : ''}${passos(M, itens, { nomes: varios })}${A.html}</section><div class="gui-f" id="gf"></div></div>`;
   let solta = () => { }; const refaz = () => suave(() => { solta(); solta = dia(v, M, k, guias()) || (() => { }); });
-  if (A.html) A.liga(v, refaz);
+  if (A.html) A.liga(v, refaz); if (!hj) itens.filter(i => i.tipo === 'ler' && i.leve).forEach(i => $$(`a[href="${i.rota}"]`, v).forEach(a => a.addEventListener('click', () => vaiAdiantar(i))));
   solta = dono ? peca3d($('#gf', v), M, dono) : figura($('#gf', v), M, guias()[0], H, P); let vivo = true; const sig = H && JSON.stringify(H);
   // o banco de cartões chega depois e diz o que já foi feito
   if (H) buildBank().then(() => { if (vivo && v.isConnected && !document.querySelector('.modal') && JSON.stringify(hoje()) !== sig) refaz(); }).catch(() => { });
