@@ -37,13 +37,15 @@ function escolhe(raiz, sel, ao) {
   raiz.querySelectorAll('.ass button').forEach(b => b.onclick = () => { const k = b.dataset.k, on = !sel.has(k); on ? sel.add(k) : sel.delete(k); b.setAttribute('aria-pressed', on); ao(on && ASSUNTOS.find(a => a[0] === k)); if (on && bx) { muda(bx, 'festa'); clearTimeout(t); t = setTimeout(() => bx.isConnected && muda(bx, 'oi'), 1500); } });
 }
 const grava = sel => { S.st.settings.foco = ASSUNTOS.map(a => a[0]).filter(k => sel.has(k)); save(); };
+const liga = e => { if (e) e.onclick = async () => { e.disabled = true; try { const { signIn } = await import('../cloud.js'); await signIn(); } catch (x) { toast('Não foi possível entrar: ' + (x.code || x.message || x)); } e.disabled = false; }; };
 let pulou = false; const estreia = () => !pulou && !S.st.settings.foco && !Object.keys(S.st.srs).length && !Object.values(S.st.theory).some(t => t.p) && !S.st.quizzes.length && !S.st.labRuns.length;
 function visita(v) {
   const sel = new Set(); document.body.classList.add('visita');
-  v.innerHTML = `<div class="pv"><div class="pv-f"><div class="pv-e">${estribo('oi')}<p class="fala" aria-live="polite">Oi, eu sou o Estribo.</p></div></div><div class="pv-t"><h1>O que você está vendo na faculdade?</h1><p class="mut">Os cartões novos saem daqui. Dá para trocar quando quiser.</p>${lista(sel)}<footer><button class="btn p lg" disabled>Escolha um assunto</button><button class="btn g" id="tudo">Quero ver de tudo</button></footer></div></div>`;
+  v.innerHTML = `<div class="pv"><div class="pv-f"><div class="pv-e">${estribo('oi')}<p class="fala" aria-live="polite">Oi, eu sou o Estribo.</p></div></div><div class="pv-t"><h1>O que você está vendo na faculdade?</h1><p class="mut">Os cartões novos saem daqui. Dá para trocar quando quiser.</p>${lista(sel)}<footer><button class="btn p lg" disabled>Escolha um assunto</button><div><button class="btn g" id="tudo">Quero ver de tudo</button>${S.cloud && !S.uid && !S.conta ? '<button class="btn g" id="entrar">Já tenho conta</button>' : ''}</div></footer></div></div>`;
   const b = $('footer .btn.p', v), f = $('.fala', v), fim = () => { pulou = true; document.body.classList.remove('visita'); suave(() => render(v)); };
   escolhe(v, sel, a => { const n = sel.size; b.disabled = !n; b.textContent = !n ? 'Escolha um assunto' : n === 1 ? 'Começar com este' : `Começar com estes ${n}`; f.textContent = a ? n === 1 ? `${a[1]}? Boa!` : n === 2 ? 'Esses dois, então.' : 'Você está animado!' : n ? 'Sem problema.' : 'Escolha pelo menos um.'; f.classList.remove('nova'); f.offsetWidth; f.classList.add('nova'); });
   b.onclick = () => { grava(sel); fim(); }; $('#tudo', v).onclick = () => { grava(new Set()); fim(); };
+  liga($('#entrar', v));
   return () => document.body.classList.remove('visita');
 }
 // trocar depois: a mesma lista, numa folha; o Estribo confirma o que mudou
@@ -74,7 +76,7 @@ export async function render(v) {
       ${S.cloud && !S.uid && !S.conta ? '<button class="ini-c" id="entrar">Entrar com Google</button>' : ''}
     </nav></section><div class="peca" id="pc"></div></div>`;
   $('#foc', v).onclick = () => troca(v);
-  const e = $('#entrar', v); if (e) e.onclick = async () => { e.disabled = true; try { const { signIn } = await import('../cloud.js'); await signIn(); } catch (x) { toast('Não foi possível entrar: ' + (x.code || x.message || x)); } e.disabled = false; };
+  liga($('#entrar', v));
   // o 3D (pesado) espera o banco: primeiro o que serve para estudar
   const banco = falta ? buildBank().catch(() => null) : null;
   const vt = await vitrine($('#pc', v), ordem(), q => hoje.has(q.k) ? 'Está nos cartões de hoje' : 'Ver no Atlas', banco);

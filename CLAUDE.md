@@ -34,7 +34,7 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
 - `img/lab/`, `img/gu/`, `docs/`: fotos das peças, figuras e PDFs dos resumos.
 - `vendor/three/three.module.min.js`: Three.js 0.160.0 local (o app funciona offline).
 - Conteúdo novo de sistemas e módulos: `oficina/sistemas_novos.py` (vísceras e músculos do olho) e `oficina/modulos_novos.py` (módulos de endócrino, linfático, sentidos e topografia); podem rodar de novo.
-- Logo (aprovada em 22/12/2026): coluna vertebral em C com o sistema nervoso em coral. `oficina/logo/gerar.py` gera os ícones PNG, o favicon e a marca do menu no `index.html`. Ícone do app e da aba: preto com coral; menu: preto com branco, em qualquer cor do app. Nome "Corpus" em Source Serif 4.
+- Logo: coluna vertebral em C com o sistema nervoso em coral (aprovada em 22/12/2026) no topo do site, na aba do navegador e na capa de link. O ícone do app instalado é o rosto do Estribo (aprovado em 28/12/2026; o estudante quer o Estribo só aí): `cab()` em `oficina/logo/projetos.py`, nunca em negativo (crânio preto). `oficina/logo/gerar.py` gera tudo. Nome "Corpus" em Source Serif 4.
 - `sw.js` e `data/inicio.json`: gerados. Depois de QUALQUER mudança rode `python3 oficina/construir_pwa.py` antes do commit: o site serve do cache primeiro e, sem isso, ninguém recebe a versão nova. Níveis: 0 essencial (instalação), 1 leitura (aos poucos), 2 pesado (ao abrir, no Wi-Fi/computador ou pelo menu da conta). Chave do cache `caminho?v=hash`.
 
 ## Materiais da turma (dez/2026)
@@ -89,6 +89,9 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
 - Progresso no corpo: critério em `dominio()` (`insights.js`): cartão fixado = intervalo de 6 dias ou mais; estrutura dominada = mais da metade dos cartões fixados. Rota `#flashcards-g-<grupo>` treina um grupo de músculos.
 - Troca de telas: a figura marcada com `data-peca` (ou a figura da tela) viaja para a tela nova; toques seguidos cortam a animação.
 - Letra em rem: depois de mexer em tamanho no `app.css`, rode `python3 oficina/ux/rem.py`.
+
+- Estribo (28/12/2026, aprovado): `js/estribo.js` (`estribo(pose)`, `muda(el, pose)`) e bloco "Estribo" em `app.css`; estudos em `oficina/estribo/`.
+- Primeira visita e assunto em estudo (28/12/2026, aprovado): `visita()` e `troca()` em `dashboard.js`. `settings.foco` = lista de ids de `ASSUNTOS` (`srs.js`); `queue(..., {foco: true})` põe na frente os cartões novos do assunto (só em `tudo` e `dez`); revisões não mudam. `[]` = de tudo; ausente = nunca escolheu. No artifact, `icone-192.png` e `icone-512.png` saíram para caber `js/estribo.js` (limite de 512 arquivos).
 
 ## Login fora do Claude
 - `js/cloud.js` + `js/firebase-config.js`: no GitHub Pages, "Entrar com Google" (Firebase Auth) e progresso em `users/{uid}/estado/{estado|srs|log|quiz}` no Firestore, mesclado por `js/merge.js` (mesma lógica da conta Claude). Sem `firebaseConfig` (null) o login some. Regras de segurança em `firestore.rules`. Dentro do Claude o login não aparece (a conta Claude já sincroniza).
