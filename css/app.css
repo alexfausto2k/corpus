@@ -642,6 +642,8 @@ body[data-v^=guia] .view{padding:0;max-width:none}
 /* letra grande: a data sobe para cima do assunto e os botões quebram */
 .dias .lin,.fxa p{flex-wrap:wrap}.dias .lin b{flex:1 1 8em;min-width:min-content}.cri footer .btn,.gui-b .btn{white-space:normal}.pas .lin b{min-width:min-content;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.cx-c .col,.gui-f.on>*{animation-name:surge!important;animation-duration:var(--t2)!important}}
+@media (pointer:coarse){.cri .chip,.cri footer .btn.g,.av .btn{min-height:44px}}.cri .fala{text-wrap:balance}.gui .volta{display:inline-flex;align-items:center;gap:8px}.gui .volta svg{width:18px;height:18px}
+@media (max-width:759px){.cps{padding:0 9px}.dsem button{font-size:min(.875rem,4.1vw)}.g-cri .pv.cri footer{margin-inline:-2px;padding-inline:2px}}
 /* tarefas do guia (js/andamento.js aSeguir, fim da sessão de cartões, resultado de simulado e de prova prática, fim do resumo, telas sem conteúdo) */
 .gsg{margin-top:26px;color:var(--mut);max-width:46ch}
 .gsg b{display:block;margin-top:2px;color:var(--ink);font-weight:600;font-size:1.0625rem;line-height:1.35;text-wrap:balance}

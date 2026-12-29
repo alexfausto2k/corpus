@@ -91,7 +91,7 @@ export function tituloDoDia(M, d) {
   const tem = k => d.itens.some(i => i.tipo === k), S1 = tem('sim'), P1 = tem('prat'); return S1 && P1 ? 'Simulado e prova prática' : S1 ? 'Simulado' : P1 ? 'Prova prática' : d.itens.length ? 'Revisão' : 'Dia livre';
 }
 export function passos(M, itens, { nomes = true, links = true } = {}) {
-  const prox = itens.findIndex(i => !i.ok && i.rota); return `<ol class="pas">${itens.map((i, n) => { const m = nomes && temMod(i) && M.find(x => x.id === i.mods[0]), r = links && i.rota, t = r ? 'a' : 'div', meio = !i.ok && i.feito > 0 && i.feito < 1; return `<li><${t} class="lin${i.ok ? ' ok' : ''}${n === prox && links ? ' prx' : ''}"${r ? ` href="${esc(i.rota)}"` : ''}>${CHECK}<b>${esc(passoT(i))}${m ? `<small>${esc(m.t)}</small>` : ''}${i.ok ? '<span class="sr">, feito</span>' : ''}</b><span class="num">${meio ? `${Math.round(i.feito * 100)}%` : minu(i.min)}</span></${t}></li>`; }).join('')}</ol>`;
+  const prox = itens.findIndex(i => !i.ok && i.rota); return `<ol class="pas" aria-label="Passos do dia">${itens.map((i, n) => { const m = nomes && temMod(i) && M.find(x => x.id === i.mods[0]), r = links && i.rota, t = r ? 'a' : 'div', meio = !i.ok && i.feito > 0 && i.feito < 1; return `<li><${t} class="lin${i.ok ? ' ok' : ''}${n === prox && links ? ' prx' : ''}"${r ? ` href="${esc(i.rota)}"` : ''}>${CHECK}<b>${esc(passoT(i))}${m ? `<small>${esc(m.t)}</small>` : ''}${i.ok ? '<span class="sr">, feito</span>' : ''}</b><span class="num">${meio ? `${Math.round(i.feito * 100)}%` : minu(i.min)}</span></${t}></li>`; }).join('')}</ol>`;
 }
 
 // ---------- a coluna de um guia ----------
