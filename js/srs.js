@@ -1,7 +1,7 @@
 // Banco de flashcards gerado a partir dos dados anatômicos + agendamento SM-2 (com etapas de aprendizagem).
 import { load, norm, fatias, todayKey } from './core.js';
 import { S, save, log, master } from './store.js';
-import { guia, plano, hoje as diaGuia, cotaHoje, daTarefa, ligaBanco, folgas, cumpriu } from './guia.js';
+import { guia, guias, modsDe, plano, hoje as diaGuia, cotaHoje, daTarefa, ligaBanco, folgas, cumpriu } from './guia.js';
 
 export const CATS = {
   oi: 'Origem e inserção', nv: 'Inervação', fn: 'Função', ac: 'Acidentes ósseos', id: 'Identificação de estruturas',
@@ -350,6 +350,8 @@ export function tarefaCartoes(tipo, mod = '', dia = '') {
   const cards = allCards().filter(daTarefa(item)), falta = Math.max(0, Math.round(item.n * (1 - Math.min(1, item.feito || 0))));
   return { item, cards, op: { guia: tipo === 'novos' ? { novos: falta } : { revs: falta, ant: !!item.ant } } };
 }
+// vencidos que não são de nenhuma prova marcada: a linha "Outras matérias" e as revisões da folga
+export function foraDoGuia(cards = allCards()) { const M = new Set(guias().flatMap(g => g.mods)), now = Date.now(); return cards.filter(c => isDue(S.st.srs[c.id], now) && !modsDe(c).some(m => M.has(m))); }
 // véspera e dia da prova: os que mais erraram; faltando, os menos firmes e, por fim, os que não foram vistos. Quem usa é treino(): a agenda não muda
 export function maisErrados() {
   const g = guia(), h = g && diaGuia(); if (!h) return null; const item = h.itens.find(x => x.aq) || { g: g.id, tipo: 'rev', mods: g.mods, n: 12, aq: 1 }, st = S.st.srs, er = new Map(), M = new Set(item.mods), n = Math.max(10, Math.min(15, item.n));

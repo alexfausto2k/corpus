@@ -1,10 +1,10 @@
 // Início: uma ação (os cartões de hoje), onde a leitura parou e uma figura do Atlas ligada ao estudo.
 import { $, $$, esc, load, fmtMin, toast, todayKey, dayLabel, modal, suave } from '../core.js';
 import { S, save, weekStats } from '../store.js';
-import { buildBank, allCards, novosHoje, queue, isDue, ASSUNTOS, focoAtual, sistemasDoFoco, ofensiva } from '../srs.js';
+import { buildBank, allCards, novosHoje, queue, isDue, ASSUNTOS, focoAtual, sistemasDoFoco, foraDoGuia, ofensiva } from '../srs.js';
 import { estribo, muda } from '../estribo.js';
 import { vitrine } from '../vitrine.js';
-import { guias, hoje as diaDoGuia, plano, passados, remontou, modsDe, folgas } from '../guia.js';
+import { guias, hoje as diaDoGuia, plano, passados, remontou, folgas } from '../guia.js';
 import { oQueVem, passos, poe as poeColuna, completa, molde, colunaDe, donoDoDia, porExtenso, dataDe, entre, tempo, pl, SEMANA } from '../guia_ui.js';
 
 // O banco de cartões vem de uns 15 arquivos. Para a tela abrir sem esperar por ele, a conta de hoje sai do próprio progresso
@@ -46,7 +46,7 @@ function tituloGuia(M, g, H, resto) {
   const f = g.prova ? entre(H.dia, g.prova) : 99, prox = H.itens.find(i => !i.ok), foi = H.itens.some(i => i.feito > 0), bt = (r, t) => `<a class="btn p lg" href="${r}">${t}</a>`;
   let h, b = prox ? bt(prox.rota, f === 0 ? 'Aquecer' : f === 1 ? 'Revisão leve' : foi ? 'Continuar o dia' : 'Começar o dia') : '', s = prox ? foi ? `${H.faltam === 1 ? 'falta' : 'faltam'} ${tempo(H.faltam)}` : f < 2 ? tempo(H.min) : H.itens.length < 2 ? '' : `${H.itens.length} passos` : '';
   h = f === 0 ? 'Boa prova' : f === 1 ? 'Amanhã é <br>a prova' : H.folga || !H.itens.length ? 'Hoje é folga' : H.pronto ? 'Dia feito' : `${tempo(H.min)} <br>para hoje`;
-  if (!prox && f > 1) { const d = plano().dias.find(x => x.dia > H.dia && x.itens.length && x.fase === 'aprender'); if (resto && H.folga) { b = bt('#flashcards-tudo', 'Só as revisões'); s = pl(resto, 'cartão', 'cartões'); } else if (d) { b = bt('#guia-' + d.dia, entre(H.dia, d.dia) === 1 ? 'Adiantar amanhã' : `Adiantar ${SEMANA[dataDe(d.dia).getDay()]}`); s = ''; } }
+  if (!prox && f > 1) { const d = plano().dias.find(x => x.dia > H.dia && x.itens.length && x.fase === 'aprender'); if (resto && H.folga) { b = bt('#flashcards-guia-resto', 'Só as revisões'); s = pl(resto, 'cartão', 'cartões'); } else if (d) { b = bt('#guia-' + d.dia, entre(H.dia, d.dia) === 1 ? 'Adiantar amanhã' : `Adiantar ${SEMANA[dataDe(d.dia).getDay()]}`); s = ''; } }
   const vem = !prox && f > 1 ? oQueVem() : '';
   return `<h1>${h}</h1>${vem ? `<p class="vem">${esc(vem)}</p>` : ''}${b ? `<div class="ini-b">${b}${s ? `<span class="mut">${s}</span>` : ''}</div>` : ''}`;
 }
@@ -133,7 +133,7 @@ async function tela(v) {
   // a coluna entra depois do texto, no lugar já reservado; com o dia feito, a vértebra de hoje completa o coral uma vez
   const coluna = () => { const cx = $('.fxa .cx-c', v), d = H && colunaDe(gs[0], Date.now(), H); if (!cx || !d) return; d.nome = ''; const festa = H.pronto && !H.folga && d.faltam > 0 && !fezJa(H.dia); if (festa) d.parte = .92; poeColuna(cx, d).then(x => { if (x && festa) setTimeout(() => { if (!cx.isConnected) return; completa(cx); try { localStorage.setItem(FEZ, H.dia); } catch { } }, 700); }); }; coluna();
   // revisões de fora da prova: à parte, numa linha
-  let resto = 0; const conferGuia = () => { gs = guias(); if (!gs.length) return refaz(v); const A = JSON.stringify([H.itens, H.fase]), S0 = new Set(gs.flatMap(g => g.mods)), now = Date.now(); resto = cs.filter(x => { const s = S.st.srs[x.id]; return s && isDue(s, now) && !modsDe(x).some(k => S0.has(k)); }).length; H = diaDoGuia(); if (JSON.stringify([H.itens, H.fase]) !== A) { $('#gd', v).innerHTML = corpoGuia(M.mods, gs, H); coluna(); } const t = tituloGuia(M.mods, gs[0], H, resto), hj = $('#hj', v); if (hj.dataset.h !== t) { hj.dataset.h = t; hj.innerHTML = t; } $('#ls .ot', v)?.remove(); if (resto && !H.folga) $('#ls', v).insertAdjacentHTML('afterbegin', `<a class="lin ot" href="#flashcards-tudo"><span>Outras matérias</span><b>${pl(resto, 'cartão vencido', 'cartões vencidos')}</b><span class="num">Revisar</span></a>`); }; bO.onclick = () => verOfensiva(le(), fecha);
+  let resto = 0; const conferGuia = () => { gs = guias(); if (!gs.length) return refaz(v); const A = JSON.stringify([H.itens, H.fase]); resto = foraDoGuia(cs).length; H = diaDoGuia(); if (JSON.stringify([H.itens, H.fase]) !== A) { $('#gd', v).innerHTML = corpoGuia(M.mods, gs, H); coluna(); } const t = tituloGuia(M.mods, gs[0], H, resto), hj = $('#hj', v); if (hj.dataset.h !== t) { hj.dataset.h = t; hj.innerHTML = t; } $('#ls .ot', v)?.remove(); if (resto && !H.folga) $('#ls', v).insertAdjacentHTML('afterbegin', `<a class="lin ot" href="#flashcards-guia-resto"><span>Outras matérias</span><b>${pl(resto, 'cartão vencido', 'cartões vencidos')}</b><span class="num">Revisar</span></a>`); }; bO.onclick = () => verOfensiva(le(), fecha);
   let ja; try { ja = localStorage.getItem('corpus-ofe'); if (!of.aceso && ja === of.hoje) localStorage.removeItem('corpus-ofe'); } catch { ja = of.hoje; } if (of.aceso && ja !== of.hoje) acende(bO, of);
   // app aberto por horas: às 18 h, às 21 h e na virada das 4 h o que está escrito aqui muda
   const cara = o => [o.n, o.feitos, poseDe(o)].join(); let vista = cara(of);

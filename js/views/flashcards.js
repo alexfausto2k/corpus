@@ -2,11 +2,11 @@
 import { $, $$, esc, ic, toast, modal, uid, abas, fonte, load, fatias, respiro } from '../core.js';
 import { corpo } from '../corpo.js';
 import { S, save, setLast } from '../store.js';
-import { buildBank, decks, counts, sessao, treino, preview, fmtIvl, isDue, amanha, CATS, allCards, novosHoje, tarefaCartoes, maisErrados, voltaGuia } from '../srs.js';
+import { buildBank, decks, counts, sessao, treino, preview, fmtIvl, isDue, amanha, CATS, allCards, novosHoje, tarefaCartoes, maisErrados, foraDoGuia, voltaGuia } from '../srs.js';
 import { pinPct } from '../pins.js';
 import { judge, indice, aquece as aqueceNomes } from '../answer.js';
-import { relogio, mmss, aSeguir } from '../andamento.js';
-import { nomeMod, fezTarefa } from '../guia.js';
+import { relogio, mmss, aSeguir, nomeVolta } from '../andamento.js';
+import { guia, nomeMod, fezTarefa } from '../guia.js';
 import { palco, ligaLista, seletor } from '../palco.js';
 
 export async function render(v, arg) {
@@ -24,6 +24,7 @@ export async function render(v, arg) {
 function doGuia(v, arg) {
   const [, tipo, mod = '', dia = ''] = arg.match(/^guia-(\w+):?([^:]*):?(.*)$/) || [], volta = voltaGuia();
   if (tipo === 'aquece') { const t = maisErrados(); if (t && t.cards.length) return study(v, { id: arg, n: 'Aquecimento', cards: t.cards, guia: t.item, op: null }, volta); }
+  else if (tipo === 'resto' && guia()) { const cards = foraDoGuia(); if (cards.length) return study(v, { id: arg, n: 'Outras matérias', cards, resto: true }, volta); }
   else if (tipo === 'rev' || tipo === 'novos' && mod) { const t = tarefaCartoes(tipo, mod, dia); if (t) return study(v, { id: arg, n: mod ? nomeMod(mod) : 'Revisão da prova', cards: t.cards, guia: t.item, op: t.op }, volta); }
   return semRota(v);
 }
@@ -189,7 +190,7 @@ let FIM = null;
 export async function study(v, d, volta = '#flashcards') {
   const all = d.id === 'tudo' || d.id === 'dez' ? allCards() : d.cards; await ligaPecas(all);
   let F = null, q = d.guia ? d.op ? sessao(all, d.op) : treino(all) : sessao(all, { min: d.min, cram: d.peca ? 99 : 0, foco: d.id === 'tudo' || d.id === 'dez' }), total = q.resta; if (d.peca && !total) q = treino(all); // nada vencido: treina sem mexer na agenda
-  if (!d.peca && !d.guia) setLast(volta.slice(1) + '-' + d.id.replace(/^cv-/, volta === '#cadaver' ? '' : 'cv-'), d.n, volta === '#cadaver' ? 'Cadáver' : 'Flashcards');
+  if (!d.peca && !d.guia && !d.resto) setLast(volta.slice(1) + '-' + d.id.replace(/^cv-/, volta === '#cadaver' ? '' : 'cv-'), d.n, volta === '#cadaver' ? 'Cadáver' : 'Flashcards');
   let flip = false, ro = null, res = null, typed = '', tmr = null, left = 0, tv = 0, tn = -1e3, and = 0, solta = null;
   // modo prova prática: responder digitando e, se quiser, com tempo por estação (como na prova)
   const prova = () => (S.st.settings.prova ||= { typed: false, timer: false, secs: 60 }); // lido sempre: a sincronização troca o objeto
@@ -214,7 +215,7 @@ export async function study(v, d, volta = '#flashcards') {
     const E = [...G.values()], falta = err.filter(x => !F.certos.has(x.id)), feito = g => g.L.every(([x]) => F.certos.has(x.id)), hoje = c.due, mais = d.guia && d.guia.tipo !== 'novos' ? 0 : Math.min(20, Math.max(0, c.nw)), volt = am && !d.peca ? `Amanhã ${am === 1 ? 'volta 1' : `voltam ${am}`}.` : '';
     const curta = d.min && hoje > 0, tit = falta.length ? `${falta.length} para acertar` : n ? err.length ? 'Agora você acertou todos' : `<b>${n}</b> de ${n}` : d.guia ? 'Nada por aqui agora' : !vivos.length ? 'Baralho vazio' : c.nw ? 'Tudo em dia por hoje' : 'Baralho em dia';
     const sub = n ? `${err.length ? `${n - err.length} de ${n} sem erro.` : 'Nenhum erro.'} ${curta ? `${hoje === 1 ? 'Ficou 1' : `Ficaram ${hoje}`} para outra hora.` : volt}` : d.guia ? `${d.guia.tipo === 'novos' ? `Os cartões novos de hoje de ${esc(d.n)} já foram vistos.` : 'As revisões de hoje desta prova já foram feitas.'} ${volt}` : !vivos.length ? 'Nenhum cartão combina com as categorias e regiões escolhidas.' : `${c.nw ? `${c.nw} ${c.nw === 1 ? 'cartão ainda não visto' : 'cartões ainda não vistos'} neste baralho. ` : 'Nada para revisar agora. '}${volt}`;
-    const sai = `<a class="btn ${falta.length || (!n && mais) ? 'g' : 'p lg'}" href="${volta}">${falta.length ? 'Encerrar' : d.peca ? 'Voltar ao Atlas' : 'Voltar aos baralhos'}</a>`, outro = falta.length ? '' : curta ? '<button class="btn g" id="dez">Mais 10 minutos</button>' : mais ? `<button class="btn ${n || d.guia ? 'g' : 'p lg'}" id="cram">${n ? 'Mais' : 'Estudar'} ${mais} ${mais === 1 ? 'novo' : 'novos'}</button>` : '';
+    const sai = `<a class="btn ${falta.length || (!n && mais) ? 'g' : 'p lg'}" href="${volta}">${falta.length ? 'Encerrar' : d.peca ? 'Voltar ao Atlas' : d.resto ? nomeVolta() : 'Voltar aos baralhos'}</a>`, outro = falta.length ? '' : curta ? '<button class="btn g" id="dez">Mais 10 minutos</button>' : mais ? `<button class="btn ${n || d.guia ? 'g' : 'p lg'}" id="cram">${n ? 'Mais' : 'Estudar'} ${mais} ${mais === 1 ? 'novo' : 'novos'}</button>` : '';
     // no guia, o que ficou feito e o passo seguinte do dia
     if (d.guia && !d.op && n) fezTarefa(d.guia);
     const passo = d.guia ? aSeguir(d.guia.id, !!falta.length) : { t: '', b: '' };
