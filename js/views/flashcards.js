@@ -11,12 +11,15 @@ import { palco, ligaLista, seletor } from '../palco.js';
 export async function render(v, arg) {
   await buildBank();
   if (arg === 'dez') return study(v, { id: 'dez', n: 'Sessão de 10 minutos', cards: allCards(), min: 10 });
-  if (arg === 'peca') { let p; try { p = JSON.parse(sessionStorage.getItem('corpus-peca')); } catch { } const ids = new Set(p && p.ids), cs = allCards().filter(c => ids.has(c.id)); if (cs.length) return study(v, { id: 'peca', n: p.n, cards: cs, peca: true }, p.volta); history.replaceState(null, '', '#flashcards'); return home(v); } // uma estrutura só (vem da ficha do Atlas)
+  if (arg === 'peca') { let p; try { p = JSON.parse(sessionStorage.getItem('corpus-peca')); } catch { } const ids = new Set(p && p.ids), cs = allCards().filter(c => ids.has(c.id)); if (cs.length) return study(v, { id: 'peca', n: p.n, cards: cs, peca: true }, p.volta); return semRota(v); } // uma estrutura só (vem da ficha do Atlas)
   if (arg === 'tudo') return study(v, { id: 'tudo', n: 'Todos os pendentes', cards: allCards() });
   if (arg && arg.startsWith('g-')) { const g = arg.slice(2), M = await load('data/muscles.json'), ks = new Set(M.m.filter(m => m.g === g).map(m => m.id)); if (ks.size) return study(v, { id: arg, n: M.grupos[g].split(' · ').pop(), cards: allCards().filter(c => /^m:/.test(c.id) && ks.has(c.k)) }); } // um grupo de músculos (vem do Progresso)
-  if (arg) { const d = decks().find(x => x.id === arg); if (d) return study(v, d); }
+  if (arg) { const d = decks().find(x => x.id === arg); if (d) return study(v, d); return semRota(v); }
   const D = decks(); await respiro(); if (v.isConnected) return home(v, D); // separar os baralhos e montar a tela em duas tarefas
 }
+
+// baralho que não existe mais (excluído aqui ou em outro aparelho): a tela de Praticar, com o endereço e a barra dela
+const semRota = v => { history.replaceState(null, '', '#flashcards'); document.body.classList.remove('focus'); document.body.dataset.v = 'flashcards'; return home(v); };
 
 // assuntos da tela: [título, baralhos]; os de fotos ficam na aba Prova prática (js/views/lab.js)
 const GRUPOS = [['Músculos', ['ms-mus', 'mi-mus', 'tr-mus', 'cp-mus', 'inerv']], ['Ossos', ['acid-ms', 'acid-mi', 'acid-cr', 'acid-tr', 'acid', 'osteo']], ['Sistema nervoso', ['tronco', 'nervos', 'neurofn', 'embrio', 'gincana']], ['Vísceras e regiões', ['cardio', 'resp', 'diges', 'endo', 'linf', 'sent', 'irrig', 'topo']]];

@@ -22,6 +22,7 @@ export async function render(v, arg) {
   const D = decks().filter(d => d.aba === 'cadaver'), todos = mistura(allCards().filter(c => c.reg === 'cadaver'));
   if (arg === 'tudo') return study(v, { id: 'cv-tudo', n: 'Cadáver · tudo', cards: todos }, '#cadaver');
   const d = arg && D.find(x => x.id === 'cv-' + arg); if (d) return study(v, { ...d, n: d.n }, '#cadaver');
+  if (arg) { history.replaceState(null, '', '#cadaver'); document.body.classList.remove('focus'); document.body.dataset.v = 'cadaver'; }
   const T = tres(todos), due = T.rv + T.ap, sem = n => n.replace(/^Peças · /, '');
   const grupos = [...new Set(CADAVER.map(x => x[3]))], G = PARTE.map(p => [...p, []]); for (const g of grupos) G.find(p => p[2](g))[3].push([g, D.filter(d => d.grupo === g)]);
   const L = G.filter(p => p[3].some(g => g[1].length)), doP = p => p[3].flatMap(g => g[1]), cheio = ds => ds.reduce((a, d) => { const t = tres(d.cards), n = t.rv + t.ap; return n > a[0] ? [n, d] : a; }, [0, ds[0]])[1];
