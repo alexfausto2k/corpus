@@ -1,14 +1,15 @@
 // Laboratório Prático: fotografias de peças reais com alfinetes, modos de estudo e envio de novas peças.
-import { $, $$, esc, ic, load, norm, shuffle, toast, modal, uid, abas, centra, fatias, respiro } from '../core.js';
+import { $, $$, esc, ic, load, norm, shuffle, toast, modal, uid, abas, centra, fatias, respiro, fonte } from '../core.js';
 import { S, save, log, master, setLast } from '../store.js';
 import { frase } from '../frase.js';
 import { layout, pinHTML, movePin, margem } from '../pins.js';
-import { buildBank, decks, erraNaProva } from '../srs.js';
+import { buildBank, decks, erraNaProva, allCards, voltaGuia } from '../srs.js';
+import { guia, guias, hoje, modsDe, camada, nomeMod } from '../guia.js';
 import { FOTOS, linha, hojeEm, pendentes } from './flashcards.js';
 import { seletor } from '../palco.js';
 import { judge, indice, aquece } from '../answer.js';
 import { parecidos, explica } from '../quizgen.js';
-import { andamento, relogio, mmss } from '../andamento.js';
+import { andamento, relogio, mmss, aSeguir, nomeVolta } from '../andamento.js';
 import { regua, placar, avisoRevi } from '../qview.js';
 
 let LAB = null, EXTRA = [], MESA = { wh: {}, capa: {}, rec: {} }; // medidas e capas de data/mesa.json (oficina/mesa.py)
@@ -67,8 +68,9 @@ export async function render(v, arg) {
   if (!arg) await buildBank(); // só a lista mostra os baralhos
   const all = ordena(await loadAll(arg));
   preparaIX(all);
+  if (arg === 'guia') return doGuia(v, all);
   if (arg === 'prova') return prova(v, all);
-  if (arg === 'agora') { const g = retoma(all); if (g) return stations(v, g.items, g.secs, g.title, g); history.replaceState(null, '', '#laboratorio-prova'); return prova(v, all); }
+  if (arg === 'agora') { if (((PROVA.le() || {}).itens || []).some(x => /^cad\//.test(x[0]))) await buildBank(); const g = retoma(all); if (g) await poeFonte(g.items); if (g) return stations(v, g.items, g.secs, g.title, g); history.replaceState(null, '', '#laboratorio-prova'); return prova(v, all); }
   if (arg === 'fim') { if (ULT) { ULT(v); return () => fimEst && fimEst(); } }
   if (arg === 'revisao') return revisao(v, all);
   if (arg === 'enviar') return enviar(v);
@@ -81,9 +83,14 @@ export async function render(v, arg) {
 
 const PROVA = andamento('pratica');
 function retoma(all) {
-  const g = PROVA.le(); if (!g || !Array.isArray(g.itens)) return null; const acha = ([id, i]) => { const p = all.find(x => x.id === id); return p && p.m[i] ? { p, i } : null; };
+  const g = PROVA.le(); if (!g || !Array.isArray(g.itens)) return null; const acha = ([id, i]) => { const p = /^cad\//.test(id) ? doCadaver(id) : all.find(x => x.id === id); return p && p.m[i] ? { p, i } : null; };
   const items = g.itens.map(acha); if (items.some(x => !x) || g.res.length >= items.length) return null; return { ...g, items, res: g.res.map((r, k) => ({ ...items[k], ...r })) };
 }
+// imagem de identificação do Cadáver (só as do nosso Atlas) como estação, para os módulos sem foto da turma
+const CAD = new Map(), pecaCad = c => ({ id: 'cad/' + c.id, cad: 1, t: 'Atlas do Corpus', v: '', img: c.img, sys: c.sys, rn: c.grp, m: [{ n: c.b, ...(c.pt ? { x: c.pt[0] * 100, y: c.pt[1] * 100 } : {}) }] });
+const doCadaver = id => { if (!CAD.size) for (const c of allCards()) if (c.img && camada(c) === 'a') CAD.set('cad/' + c.id, c); const c = CAD.get(id); return c && pecaCad(c); };
+const poeFonte = L => Promise.all(L.map(async x => { if (x.p.cad) x.p.img = await fonte(x.p.img).catch(() => x.p.img); }));
+const idc = r => r.p.cad ? r.p.id.slice(4) : `${r.p.src2 === 'pratica' ? 'prc' : 'lab'}:${r.p.id}:${r.i}`; // o cartão que cobra a mesma estação
 const continua = all => { const g = retoma(all); return g ? `<div class="cont"><a class="lin" href="#laboratorio-agora"><b>Continuar a prova</b><span class="num">${g.res.length} de ${g.items.length}</span></a><button class="btn g s" data-larga>Descartar</button></div>` : ''; };
 const ligaContinua = v => { const b = $('[data-larga]', v); if (b) b.onclick = () => { PROVA.apaga(); b.parentElement.remove(); }; };
 
@@ -308,6 +315,27 @@ function reviewList(all) {
   const out = []; for (const [n, l] of Object.entries(last)) if (!l.ok) { const p = all.find(x => x.id === l.peca) || all.find(x => x.m.some(m => m.n === n)); if (p) out.push({ p, i: p.m.findIndex(m => m.n === n) }); }
   return out.filter(x => x.i >= 0);
 }
+// tarefa de hoje do guia: estações só dos módulos dela, divididas entre eles
+export function estacoes(all, mods, n) {
+  const C = new Map(allCards().map(c => [c.id, c])), P = Object.fromEntries(mods.map(m => [m, []])), ult = {}; for (const l of S.st.log) if (l.k === 'lab' && !(l.name in ult)) ult[l.name] = l.ok;
+  for (const p of all) p.m.forEach((_, i) => { const c = C.get(idc({ p, i })); if (c) for (const m of modsDe(c)) P[m] && P[m].push({ p, i }); });
+  const sem = mods.filter(m => !P[m].length), K = Object.fromEntries(sem.map(m => [m, []])); if (sem.length) for (const c of C.values()) if (c.img && camada(c) === 'a') { const m = modsDe(c)[0]; K[m] && K[m].push({ p: pecaCad(c), i: 0 }); }
+  const nota = x => { const o = ult[x.p.m[x.i].n]; return o === false ? 0 : o === undefined ? 1 : 2; }, filas = mods.map(m => { const L = P[m].length ? P[m] : K[m]; return shuffle(L).sort((a, b) => nota(a) - nota(b)); }); // primeiro o que errou, depois o que nunca caiu
+  const out = [], nomes = new Set(), fotos = new Set();
+  for (const rep of [0, 1]) { const F = filas.map(f => [...f]); while (out.length < n && F.some(f => f.length)) for (const f of F) { if (out.length >= n) break; let x; while (x = f.shift()) { const k = norm(x.p.m[x.i].n); if (nomes.has(k) || !rep && fotos.has(x.p.img)) continue; nomes.add(k); fotos.add(x.p.img); out.push(x); break; } } }
+  return { items: shuffle(out), sem: mods.filter(m => !P[m].length && !(K[m] || []).length) };
+}
+async function doGuia(v, all) {
+  await buildBank(); const g = guia(), h = g && hoje(); if (!h) { history.replaceState(null, '', '#laboratorio-prova'); return prova(v, all); }
+  const L = h.itens.filter(x => x.tipo === 'prat'), x = L.find(x => !x.ok) || L[0] || { g: g.id, tipo: 'prat', mods: g.mods, n: 10, feito: 0 }, dono = guias().find(y => y.id === x.g) || g, velha = PROVA.le(), res = velha && velha.res ? velha.res.length : 0;
+  const vai = () => { history.replaceState(null, '', voltaGuia()); location.hash = 'laboratorio-agora'; };
+  if (velha && velha.guia && velha.guia.g === x.g && velha.guia.passo === x.id && retoma(all)) return vai(); // a mesma tarefa pela metade continua
+  const { items, sem } = estacoes(all, x.mods, Math.max(5, Math.round(x.n * (1 - (x.ok ? 0 : x.feito || 0))))), nomes = L => L.map(nomeMod).join(', ');
+  if (!items.length) { v.innerHTML = `<div class="gvz"><h1>Ainda não há fotos</h1><p class="mut">O site não tem foto nem imagem para treinar ${esc(nomes(x.mods))}. Peça ao professor ou à monitoria para ver estas peças no laboratório.</p><div class="row"><a class="btn p lg" href="${voltaGuia()}">${nomeVolta()}</a></div></div>`; return; }
+  if (res >= 3 && !await new Promise(ok => { let r = false; const m = modal(`<h2>Trocar de prova?</h2><p class="mut">A prova prática em andamento está com ${res} de ${velha.itens.length} respondidas e será descartada.</p><div class="row"><span class="sp"></span><button class="btn" data-close>Cancelar</button><button class="btn p" id="ok">Começar outra</button></div>`, { onClose: () => ok(r) }); m.el.querySelector('#ok').onclick = () => { r = true; m.close(); }; })) { if (v.isConnected) { history.replaceState(null, '', voltaGuia()); dispatchEvent(new HashChangeEvent('hashchange')); } return; }
+  if (!v.isConnected) return; if (sem.length) toast('Ainda não há fotos de ' + nomes(sem));
+  const title = `Prova prática${dono.nome ? ': ' + dono.nome : ''}`; PROVA.grava({ title, secs: 60, left: 60, dur: 0, itens: items.map(x => [x.p.id, x.i]), res: [], guia: { g: x.g, passo: x.id } }); setLast('laboratorio-agora', title, `${items.length} estações`); vai();
+}
 let fimEst = null, ULT = null; // ULT: o resultado da última prova, para quem abre uma peça e volta (endereço próprio: Voltar e Montar prova saem dele)
 function prova(v, all) {
   const sysList = [...new Set(all.map(p => p.sys))], cfg = PCFG;
@@ -338,8 +366,8 @@ function revisao(v, all) {
 }
 // g: prova retomada de onde parou. A revisão de erros não precisa ser guardada: o que falta acertar já está no registro.
 function stations(v, items, secs, title, g) {
-  fimEst && fimEst(); const res = g ? g.res : [], salva = !!g; let k = res.length, k0 = k, left = g && g.left > 0 ? g.left : secs, dur = g ? g.dur || 0 : 0, S2 = null, jan = null, acabou = false, n = 0;
-  const guarda = () => { if (salva && !acabou && res.length < items.length) PROVA.grava({ title, secs, left, dur, itens: items.map(x => [x.p.id, x.i]), res: res.map(({ val, ok, nota }) => ({ val, ok, nota })) }); };
+  fimEst && fimEst(); const res = g ? g.res : [], salva = !!g, dg = g && g.guia && guias().some(x => x.id === g.guia.g) ? g.guia : null; let k = res.length, k0 = k, left = g && g.left > 0 ? g.left : secs, dur = g ? g.dur || 0 : 0, S2 = null, jan = null, acabou = false, n = 0;
+  const guarda = () => { if (salva && !acabou && res.length < items.length) PROVA.grava({ title, secs, left, dur, itens: items.map(x => [x.p.id, x.i]), res: res.map(({ val, ok, nota }) => ({ val, ok, nota })), ...(dg ? { guia: dg } : {}) }); };
   let go = () => { };
   const pausa = relogio(d => {
     if (jan || acabou) return; dur += d; if (++n % 10 === 0) guarda(); if (!secs) return; left -= d;
@@ -359,7 +387,7 @@ function stations(v, items, secs, title, g) {
     if (k >= items.length) return finish();
     const { p, i } = items[k]; document.body.classList.add('sess'); S2 && S2.destroy();
     v.innerHTML = `<div class="sess-g est"><div class="sess-f fo" id="stg"></div><div class="sess-t"><header><span class="num">${k + 1} de ${items.length}</span><span class="trs" aria-hidden="true">${items.map((_, j) => `<i class="${j < k ? 'a' : j === k ? 'aq' : ''}"></i>`).join('')}</span>${secs ? `<span class="rel num ${left <= 10 ? 'low' : ''}" id="tm" role="timer">${mmss(left)}</span>` : ''}<button class="btn g s" id="quit">Encerrar</button></header>
-      <form class="ansf"><h1>Que estrutura está marcada?</h1><input id="ain" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Nome da estrutura" aria-label="Sua resposta"><button class="btn lg" id="aok">Pular</button></form></div></div>`;
+      <form class="ansf"><h1>Que estrutura está ${p.m[i].x === undefined && !p.m[i].box ? 'em destaque' : 'marcada'}?</h1><input id="ain" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Nome da estrutura" aria-label="Sua resposta"><button class="btn lg" id="aok">Pular</button></form></div></div>`;
     S2 = stage($('#stg', v), p, { labels: false, only: i });
     const inp = $('#ain', v), bt = $('#aok', v); if (matchMedia('(pointer:fine)').matches || k > k0) inp.focus({ preventScroll: true });
     inp.onblur = () => setTimeout(teclado, 60); teclado();
@@ -369,21 +397,21 @@ function stations(v, items, secs, title, g) {
     const t0 = performance.now(); $('.ansf', v).onsubmit = e => { e.preventDefault(); if (inp.value.trim() || performance.now() - t0 > 450) go(); }; // o segundo toque de um toque duplo em Responder não pula a estação seguinte
     $('#quit', v).onclick = () => {
       const f = items.length - res.length, m = jan = modal(`<h2>Encerrar?</h2><p class="mut">${f === 1 ? 'Falta 1 estação' : `Faltam ${f} estações`}.${salva ? ' Se preferir, saia e continue depois de onde parou.' : ''}</p><div class="row">${salva ? '<button class="btn g" id="sai">Continuar depois</button>' : ''}<span class="sp"></span><button class="btn" data-close>Voltar</button><button class="btn p" id="ok">Encerrar</button></div>`, { onClose: () => { if (jan === m) jan = null; } });
-      m.el.querySelector('#ok').onclick = () => { m.close(); finish(); }; const s = m.el.querySelector('#sai'); if (s) s.onclick = () => { location.hash = 'laboratorio'; };
+      m.el.querySelector('#ok').onclick = () => { m.close(); finish(); }; const s = m.el.querySelector('#sai'); if (s) s.onclick = () => { location.hash = dg ? voltaGuia().slice(1) : 'laboratorio'; };
     };
     const nx = items[k + 1]; if (nx) new Image().src = nx.p.img;
   };
   const finish = () => {
     if (acabou) return; limpa(); history.replaceState(null, '', '#laboratorio-fim'); if (salva) { PROVA.apaga(); if (S.st.last && S.st.last.route === 'laboratorio-agora') S.st.last.route = 'laboratorio-prova'; }
-    const run = { t: Date.now(), title, n: res.length, ok: 0, score: 0, dur: Math.round(dur) }; const soma = () => { run.ok = res.filter(r => r.ok).length; run.score = res.length ? Math.round(100 * run.ok / res.length) : 0; };
+    const run = { t: Date.now(), title, n: res.length, ok: 0, score: 0, dur: Math.round(dur), ...(dg ? { guia: dg.g } : {}) }; const soma = () => { run.ok = res.filter(r => r.ok).length; run.score = res.length ? Math.round(100 * run.ok / res.length) : 0; };
     soma(); if (res.length) S.st.labRuns.unshift(run); S.st.labRuns.length = Math.min(S.st.labRuns.length, 60); save(); scrollTo(0, 0); let rv = null;
-    const idc = r => `${r.p.src2 === 'pratica' ? 'prc' : 'lab'}:${r.p.id}:${r.i}`; erraNaProva(res.filter(r => !r.ok).map(idc)).then(x => { rv = x; avisoRevi($('#view #rvi'), rv); }).catch(() => { });
+    erraNaProva(res.filter(r => !r.ok).map(idc)).then(x => { rv = x; avisoRevi($('#view #rvi'), rv); }).catch(() => { });
     const pinta = v => {
-      const ok = run.ok, er = res.length - ok, L = res.map((r, j) => [r, j]);
-      v.innerHTML = `<div class="cheio res"><div class="res-a"><section><a class="volta" href="#laboratorio">Prova prática</a>${res.length ? placar(ok, res.length) : '<h1>Prova encerrada</h1>'}<p class="mut">${res.length ? `${title}, ${Math.max(1, Math.round(dur / 60))} min` : 'Nenhuma estação respondida.'}</p>${res.length ? regua(res.map(r => ({ ok: r.ok, vazio: !r.ok && !r.val }))) : ''}
-      <div class="row">${er ? `<button class="btn p lg" id="rfz">Refazer ${er === 1 ? 'a errada' : `as ${er} erradas`}</button>` : ''}<a class="btn ${er ? 'g' : 'p lg'}" href="#laboratorio${er ? '' : '-prova'}">${er ? 'Voltar às peças' : 'Montar prova'}</a></div><div id="rvi"></div></section></div>
-      ${res.length ? `<div class="res-b">${er ? `<h2>${er === 1 ? 'A errada' : 'Erradas'}</h2><div class="erros">${L.filter(([r]) => !r.ok).map(([r, j]) => { const m = r.p.m[r.i], nt = note(r.p, m.n) || hint(m.n); return `<article data-q="${j}" tabindex="-1"><span class="n num">${j + 1}</span><div>${r.val ? `<p class="sua"><span class="sr">Você escreveu: </span><s>${esc(r.val)}</s></p>` : '<p class="sua">Sem resposta</p>'}<p class="cta ${m.n.length > 44 ? 'lo' : ''}"><span class="sr">Resposta certa: </span>${esc(m.n)}</p>${nt ? `<p class="pq-t">${esc(nt)}</p>` : ''}${r.val ? `<button class="btn g s" data-v="${j}">Contar como certa</button>` : ''}</div><a class="rec" href="#laboratorio-${esc(r.p.id)}" aria-label="Abrir a peça" data-bg="${esc(r.p.img)}" style="background-position:${m.x}% ${m.y}%"><i style="left:${m.x}%;top:${m.y}%"></i></a></article>`; }).join('')}</div>` : ''}
-      ${ok ? `<h2>Certas</h2><div class="certas">${L.filter(([r]) => r.ok).map(([r, j]) => `<a class="lin" data-q="${j}" href="#laboratorio-${esc(r.p.id)}"><span class="n num">${j + 1}</span><b>${esc(r.p.m[r.i].n)}</b>${r.nota ? `<span>${esc(r.nota)}</span>` : ''}</a>`).join('')}</div>` : ''}</div>` : ''}</div>`;
+      const ok = run.ok, er = res.length - ok, L = res.map((r, j) => [r, j]), passo = dg && aSeguir(dg.passo, er > 0);
+      v.innerHTML = `<div class="cheio res"><div class="res-a"><section><a class="volta" href="${dg ? voltaGuia() : '#laboratorio'}">${dg ? nomeVolta().replace('Voltar ao ', '').replace(/^g/, 'G') : 'Prova prática'}</a>${res.length ? placar(ok, res.length) : '<h1>Prova encerrada</h1>'}<p class="mut">${res.length ? `${title}, ${Math.max(1, Math.round(dur / 60))} min` : 'Nenhuma estação respondida.'}</p>${res.length ? regua(res.map(r => ({ ok: r.ok, vazio: !r.ok && !r.val }))) : ''}
+      <div class="row">${er ? `<button class="btn p lg" id="rfz">Refazer ${er === 1 ? 'a errada' : `as ${er} erradas`}</button>` : ''}${dg ? '' : `<a class="btn ${er ? 'g' : 'p lg'}" href="#laboratorio${er ? '' : '-prova'}">${er ? 'Voltar às peças' : 'Montar prova'}</a>`}</div>${passo ? `${passo.t}<div class="row">${passo.b}</div>` : ''}<div id="rvi"></div></section></div>
+      ${res.length ? `<div class="res-b">${er ? `<h2>${er === 1 ? 'A errada' : 'Erradas'}</h2><div class="erros">${L.filter(([r]) => !r.ok).map(([r, j]) => { const m = r.p.m[r.i], nt = note(r.p, m.n) || hint(m.n); return `<article data-q="${j}" tabindex="-1"><span class="n num">${j + 1}</span><div>${r.val ? `<p class="sua"><span class="sr">Você escreveu: </span><s>${esc(r.val)}</s></p>` : '<p class="sua">Sem resposta</p>'}<p class="cta ${m.n.length > 44 ? 'lo' : ''}"><span class="sr">Resposta certa: </span>${esc(m.n)}</p>${nt ? `<p class="pq-t">${esc(nt)}</p>` : ''}${r.val ? `<button class="btn g s" data-v="${j}">Contar como certa</button>` : ''}</div>${r.p.cad ? '<span' : `<a href="#laboratorio-${esc(r.p.id)}" aria-label="Abrir a peça"`} class="rec" data-bg="${esc(r.p.img)}" style="background-position:${m.x ?? 50}% ${m.y ?? 50}%">${m.x === undefined ? '' : `<i style="left:${m.x}%;top:${m.y}%"></i>`}${r.p.cad ? '</span>' : '</a>'}</article>`; }).join('')}</div>` : ''}
+      ${ok ? `<h2>Certas</h2><div class="certas">${L.filter(([r]) => r.ok).map(([r, j]) => `<${r.p.cad ? 'div' : 'a'} class="lin" data-q="${j}" ${r.p.cad ? 'tabindex="-1"' : `href="#laboratorio-${esc(r.p.id)}"`}><span class="n num">${j + 1}</span><b>${esc(r.p.m[r.i].n)}</b>${r.nota ? `<span>${esc(r.nota)}</span>` : ''}</${r.p.cad ? 'div' : 'a'}>`).join('')}</div>` : ''}</div>` : ''}</div>`;
       $$('.regua [data-r]', v).forEach(b => b.onclick = () => { const d = $(`.res-b [data-q="${b.dataset.r}"]`, v); d.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); d.focus({ preventScroll: true }); });
       // as fotos das erradas só baixam ao chegar perto da tela
       const io = new IntersectionObserver(E => E.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); e.target.style.backgroundImage = `url("${e.target.dataset.bg}")`; }), { rootMargin: '600px 0px' }); $$('.rec', v).forEach(e => io.observe(e));

@@ -1,9 +1,11 @@
 // Início: uma ação (os cartões de hoje), onde a leitura parou e uma figura do Atlas ligada ao estudo.
 import { $, $$, esc, load, fmtMin, toast, todayKey, dayLabel, modal, suave } from '../core.js';
 import { S, save, weekStats } from '../store.js';
-import { buildBank, allCards, newToday, queue, isDue, ASSUNTOS, focoAtual, sistemasDoFoco, ofensiva } from '../srs.js';
+import { buildBank, allCards, novosHoje, queue, isDue, ASSUNTOS, focoAtual, sistemasDoFoco, foraDoGuia, ofensiva } from '../srs.js';
 import { estribo, muda } from '../estribo.js';
 import { vitrine } from '../vitrine.js';
+import { guias, hoje as diaDoGuia, plano, passados, remontou, modsDe, folgas } from '../guia.js';
+import { oQueVem, passos, poe as poeColuna, completa, molde, colunaDe, donoDoDia, soRevisao, porExtenso, dataDe, entre, tempo, pl, SEMANA } from '../guia_ui.js';
 
 // O banco de cartões vem de uns 15 arquivos. Para a tela abrir sem esperar por ele, a conta de hoje sai do próprio progresso
 // e do que foi anotado da última vez (total de cartões, respostas de cartões que não existem mais e peças do dia); quando o banco chega, confere.
@@ -14,7 +16,7 @@ function conta(cs) {
   const st = S.st, now = Date.now(); let rv = 0, nw = 0;
   if (cs) for (const c of cs) { const s = st.srs[c.id]; if (!s) nw++; else if (isDue(s, now)) rv++; }
   if (!cs) { const A = nota(), orf = new Set(A.orf || []); let vistos = 0; for (const id in st.srs) if (!orf.has(id)) { vistos++; if (isDue(st.srs[id], now)) rv++; } nw = A.total ? Math.max(0, A.total + st.custom.cards.length - vistos) : Infinity; }
-  const novos = Math.min(nw, Math.max(0, st.settings.newPerDay - newToday()));
+  const novos = Math.min(nw, novosHoje());
   return { n: rv + novos, min: Math.max(1, Math.round((rv * 11 + novos * 25) / 60)) };
 }
 // dia vencido: o que já está marcado para os próximos sete dias, numa linha (o dia de estudo vira às 4 h)
@@ -38,26 +40,38 @@ function escolhe(raiz, sel, ao) {
 }
 const grava = sel => { S.st.settings.foco = ASSUNTOS.map(a => a[0]).filter(k => sel.has(k)); save(); };
 const liga = e => { if (e) e.onclick = async () => { e.disabled = true; try { const { signIn } = await import('../cloud.js'); await signIn(); } catch (x) { toast('Não foi possível entrar: ' + (x.code || x.message || x)); } e.disabled = false; }; };
+// ---------- com prova marcada, o Início é o dia do guia ----------
+const FEZ = 'corpus-guia-fez', fezJa = d => { try { return localStorage.getItem(FEZ) === d; } catch { return true; } };
+function tituloGuia(M, g, H, resto) {
+  const f = g.prova ? entre(H.dia, g.prova) : 99, prox = H.itens.find(i => !i.ok), foi = H.itens.some(i => i.feito > 0), bt = (r, t) => `<a class="btn p lg" href="${r}">${t}</a>`;
+  let h, b = prox ? bt(prox.rota, f === 0 ? 'Aquecer' : f === 1 && soRevisao(H) ? 'Revisão leve' : foi ? 'Continuar o dia' : 'Começar o dia') : '', s = prox ? foi ? `${H.faltam === 1 ? 'falta' : 'faltam'} ${tempo(H.faltam)}` : f < 2 ? tempo(H.min) : H.itens.length < 2 ? '' : `${H.itens.length} passos` : '';
+  h = f === 0 ? 'Boa prova' : f === 1 ? 'Amanhã é <br>a prova' : H.folga || !H.itens.length ? 'Hoje é folga' : H.pronto ? 'Dia feito' : `${tempo(H.min)} <br>para hoje`;
+  if (!prox && f > 1) { const d = plano().dias.find(x => x.dia > H.dia && x.itens.length && x.fase === 'aprender'); if (resto && H.folga) { b = bt('#flashcards-guia-resto', 'Só as revisões'); s = pl(resto, 'cartão', 'cartões'); } else if (d) { b = bt('#guia-' + d.dia, entre(H.dia, d.dia) === 1 ? 'Adiantar amanhã' : `Adiantar ${SEMANA[dataDe(d.dia).getDay()]}`); s = ''; } }
+  const vem = !prox && f > 1 ? oQueVem() : '';
+  return `<h1>${h}</h1>${vem ? `<p class="vem">${esc(vem)}</p>` : ''}${b ? `<div class="ini-b">${b}${s ? `<span class="mut">${s}</span>` : ''}</div>` : ''}`;
+}
+const faixaGuia = (g, H, n) => { const f = g.prova ? entre(H.dia, g.prova) : -1; return `<a class="fxa" href="#guia">${g.prova ? `<div class="cx-c" ${molde(colunaDe(g, Date.now(), H))}></div>` : ''}<p><b>${f < 0 ? 'Prova sem data' : f === 0 ? 'É hoje' : f === 1 ? 'Falta 1 dia para a prova' : `${f} dias para a prova`}</b><span>${f < 0 ? 'Ver o guia' : n > 1 ? `e mais ${pl(n - 1, 'prova', 'provas')}` : porExtenso(g.prova)}</span></p></a>`; };
+const corpoGuia = (M, gs, H) => `${faixaGuia(gs[0], H, gs.length)}${remontou() ? '<a class="lin foc" href="#guia"><span>Guia</span><b>Remontei o que ficou para trás</b><span class="num">Ver</span></a>' : ''}${H.itens.length ? passos(M, H.itens) : ''}`;
 // ---------- ofensiva ----------
-const poseDe = (o, h = new Date().getHours()) => o.parou > 1 ? 'desmonta' : !o.aceso && o.n && (h >= 18 || h < 4) ? 'aflito' : o.aceso && (h >= 21 || h < 4) ? 'dorme' : 'oi'; // o dia vira às 4 h: de madrugada ainda dá tempo
+const poseDe = (o, h = new Date().getHours()) => o.livre && !o.aceso ? 'dorme' : o.parou > 1 ? 'desmonta' : !o.aceso && o.n && (h >= 18 || h < 4) ? 'aflito' : o.aceso && (h >= 21 || h < 4) ? 'dorme' : 'oi'; // o dia vira às 4 h: de madrugada ainda dá tempo
 const cart = n => n === 1 ? '1 cartão' : n + ' cartões';
 const titulo = o => o.n ? `<b class="ofe-n num">${o.n}</b> ${o.n === 1 ? 'dia aceso' : 'dias seguidos'}` : o.parou > 1 ? 'Desmontou, mas tem conserto' : 'Comece sua sequência';
-const frase = o => o.aceso ? o.voltou ? 'Remontado. Um dia de cada vez.' : 'Hoje já está aceso' : o.parou > 1 ? `${cart(o.falta)} ${o.falta === 1 ? 'remonta' : 'remontam'} o Estribo` : `${cart(o.falta)} ${o.falta === 1 ? 'acende' : 'acendem'} ${o.n ? 'hoje' : 'o primeiro dia'}`;
+const frase = o => o.livre && !o.aceso ? 'Folga do guia não quebra a sequência' : o.aceso ? o.voltou ? 'Remontado. Um dia de cada vez.' : 'Hoje já está aceso' : o.parou > 1 ? `${cart(o.falta)} ${o.falta === 1 ? 'remonta' : 'remontam'} o Estribo` : `${cart(o.falta)} ${o.falta === 1 ? 'acende' : 'acendem'} ${o.n ? 'hoje' : 'o primeiro dia'}`;
 const semana = o => `<span class="sem" role="img" aria-label="Últimos sete dias: ${o.sem.filter(d => d.e === 's').length} dias acesos">${o.sem.map(d => `<span class="${d.e}${d.h ? ' h' : ''}">${CHECK}${d.l}</span>`).join('')}</span>`;
 const antes = o => ({ ...o, aceso: false, n: o.voltou ? 0 : o.n - 1, parou: o.voltou ? 2 : 0, voltou: false, falta: 1, sem: o.sem.map(d => d.h ? { ...d, e: '' } : d) });
 const bloco = o => `${estribo(poseDe(o))}<span class="ofe-t"><strong>${titulo(o)}</strong><span class="mut">${frase(o)}</span></span>${semana(o)}`;
 // o botão inteiro é lido pelo nome: sem os números aqui, o leitor de tela só diria "Ofensiva"
 const poeBloco = (b, o, mostra = o) => { b.innerHTML = bloco(mostra); b.setAttribute('aria-label', `Ofensiva: ${titulo(o).replace(/<[^>]+>/g, '')}. ${frase(o)}. Ver detalhes`); };
-const le = () => { const o = ofensiva(); if (o.novo) save(); return o; };
+const le = () => { const o = ofensiva(); if (o.novo) save(); o.livre = o.n > 0 && folgas()(o.hoje); return o; };
 // ao voltar com a meta feita, o dia acende uma vez na frente do estudante
 function acende(b, o) {
   poeBloco(b, o, antes(o));
   setTimeout(() => { if (!b.isConnected) return; try { localStorage.setItem('corpus-ofe', o.hoje); } catch { } const e = b.querySelector('.etb'), d = b.querySelector('.sem .h'), t = b.querySelector('.ofe-t'); t.innerHTML = `<strong>${titulo(o)}</strong><span class="mut">${frase(o)}</span>`; t.classList.add('sobe'); d.classList.add('s', 'agora'); muda(e, 'festa'); setTimeout(() => b.isConnected && muda(b.querySelector('.etb'), poseDe(o)), 3400); }, 900);
 }
 function verOfensiva(o, onClose) {
-  modal(`<div class="ofe-m">${estribo(o.aceso ? 'festa' : poseDe(o))}<h2>${titulo(o)}</h2>${semana(o)}<p>5 cartões acendem o dia. Toda semana tem uma folga: se você faltar um dia, a sequência continua.</p><dl><div><dt>Recorde</dt><dd class="num">${o.rec} ${o.rec === 1 ? 'dia' : 'dias'}</dd></div><div><dt>Folga desta semana</dt><dd>${o.folga ? 'Usada' : 'Disponível'}</dd></div></dl></div><div class="row"><button class="btn g" data-close>Fechar</button><span class="sp"></span>${o.aceso ? '' : `<a class="btn p" href="#flashcards-tudo">${o.falta === 1 ? 'Fazer 1 cartão' : `Fazer ${o.falta} cartões`}</a>`}</div>`, { onClose });
+  modal(`<div class="ofe-m">${estribo(o.aceso ? 'festa' : poseDe(o))}<h2>${titulo(o)}</h2>${semana(o)}<p>${guias().length ? 'Terminar o dia do guia ou fazer 5 cartões acende o dia. As folgas do guia não quebram a sequência, e toda semana tem mais uma.' : '5 cartões acendem o dia. Toda semana tem uma folga: se você faltar um dia, a sequência continua.'}</p><dl><div><dt>Recorde</dt><dd class="num">${o.rec} ${o.rec === 1 ? 'dia' : 'dias'}</dd></div><div><dt>Folga desta semana</dt><dd>${o.folga ? 'Usada' : 'Disponível'}</dd></div></dl></div><div class="row"><button class="btn g" data-close>Fechar</button><span class="sp"></span>${o.aceso ? '' : `<a class="btn p" href="#flashcards-tudo">${o.falta === 1 ? 'Fazer 1 cartão' : `Fazer ${o.falta} cartões`}</a>`}</div>`, { onClose });
 }
-const estreia = () => !S.st.settings.foco && !Object.keys(S.st.srs).length && !Object.values(S.st.theory).some(t => t.p) && !S.st.quizzes.length && !S.st.labRuns.length;
+const estreia = () => !S.st.settings.foco && !guias().length && !Object.keys(S.st.srs).length && !Object.values(S.st.theory).some(t => t.p) && !S.st.quizzes.length && !S.st.labRuns.length;
 const marcados = new Set(); // a tela pode ser refeita no meio (sincronização, volta ao app): o que foi marcado fica
 function visita(v) {
   const sel = marcados; document.body.classList.add('visita');
@@ -96,23 +110,31 @@ async function tela(v) {
   const p = id => (st.theory[id] || {}).p || 0, ult = st.last && String(st.last.route).startsWith('teoria-') ? M.mods.find(m => 'teoria-' + m.id === st.last.route) : null;
   const sF = sistemasDoFoco(), and = M.mods.filter(m => p(m.id) > 0 && p(m.id) < 90).sort((a, b) => st.theory[b.id].t - st.theory[a.id].t), emAnd = and.find(m => sF.has(m.cat)) || and[0]; // com assunto escolhido, o que já foi começado dele
   const m = (ult && p(ult.id) < 90 && (!sF.size || sF.has(ult.cat)) && ult) || (!emAnd || !sF.size || sF.has(emAnd.cat) ? emAnd : null) || M.mods.find(m => sF.has(m.cat) && p(m.id) < 90) || M.mods.find(m => p(m.id) < 90) || M.mods[0], fA = focoAtual();
+  let gs = guias(), H = gs.length ? diaDoGuia() : null; const mG = H && M.mods.find(x => x.id === (donoDoDia(H) || gs[0].mods[0]));
   // vitrine: primeiro as peças que estão nos cartões de hoje, depois a do sistema em leitura, depois as outras
   const Z = F._vitrine || {}, doDia = () => new Set(queue(cs, { foco: true }).slice(0, Math.max(c.n, 1)).map(x => x.k)); let hoje = cs ? doDia() : new Set(nota().hoje || []);
-  const ordem = () => { const peso = i => hoje.has(Z[i].k) ? 0 : Z[i].sis === m.cat ? 1 : 2; return Object.keys(Z).sort((a, b) => peso(a) - peso(b)); };
+  const doAssunto = k => !!cs && cs.some(x => x.k === k && modsDe(x).includes(mG.id)); // a mandíbula é osso, mas não é do membro superior
+  const ordem = () => { const peso = i => mG ? doAssunto(Z[i].k) ? 0 : Z[i].sis === mG.cat ? 1 : hoje.has(Z[i].k) ? 2 : 3 : hoje.has(Z[i].k) ? 0 : Z[i].sis === m.cat ? 1 : 2; return Object.keys(Z).sort((a, b) => peso(a) - peso(b)); };
   const wk = weekStats(); let of = le();
   let abre = false; try { abre = !sessionStorage.getItem('corpus-abriu'); sessionStorage.setItem('corpus-abriu', 1); } catch { }
   para(); document.body.classList.remove('visita');
-  v.innerHTML = `<div class="ini${abre ? ' chega' : ''}"><section class="ini-a"><div id="hj">${chamada(c)}</div>
-    <button class="ofe" id="ofe"></button>
-    <nav class="lista" aria-label="Seguir estudando">
+  const entrar = S.cloud && !S.uid && !S.conta ? '<button class="ini-c" id="entrar">Entrar com Google</button>' : '', prova = passados()[0];
+  v.innerHTML = `<div class="ini${abre ? ' chega' : ''}${H ? ' ini-g' : ''}"><section class="ini-a"><div id="hj">${H ? tituloGuia(M.mods, gs[0], H, 0) : chamada(c)}</div>
+    ${H ? `<div class="gdia" id="gd">${corpoGuia(M.mods, gs, H)}</div>` : ''}<button class="ofe" id="ofe"></button>
+    ${H ? `<nav class="lista" id="ls" aria-label="Seguir estudando">${entrar}</nav>` : `<nav class="lista" aria-label="Seguir estudando">
       <a class="lin seg-l" href="#teoria-${m.id}"${p(m.id) ? ` style="--p:${p(m.id)}%"` : ''}><span>${p(m.id) ? 'Continuar' : 'Ler'}</span><b>${esc(m.t)}</b><span class="num">${p(m.id) ? p(m.id) + '%' : m.min + ' min'}</span></a>
       <button class="lin foc" id="foc"><span>Vendo agora</span><b>${fA.length ? esc(nomes(fA)) : 'De tudo um pouco'}</b><span class="num">Trocar</span></button>
+      <a class="lin foc" href="#guia"><span>Prova</span><b>${prova ? 'Como foi?' : 'Montar um guia até o dia'}</b><span class="num">${prova ? 'Contar' : 'Marcar'}</span></a>
       ${wk.sec > 59 ? `<a class="lin" href="#progresso"><span>Esta semana</span><b>${fmtMin(wk.sec)} de estudo</b><span class="num"></span></a>` : ''}
-      ${S.cloud && !S.uid && !S.conta ? '<button class="ini-c" id="entrar">Entrar com Google</button>' : ''}
-    </nav></section><div class="peca" id="pc"></div></div>`;
+      ${entrar}
+    </nav>`}</section><div class="peca" id="pc"></div></div>`;
   // com uma folha aberta a casca não refaz a tela quando a sincronização chega: fica para quando a folha fechar
   let adiado = false; const sinc = () => { adiado = !!document.querySelector('.modal'); }, fecha = () => { if (adiado && v.isConnected && /^#?(inicio)?$/.test(location.hash)) { adiado = false; refaz(v); } }; addEventListener('corpus-sync', sinc);
-  const bO = $('#ofe', v); poeBloco(bO, of); $('#foc', v).onclick = () => troca(v, fecha); bO.onclick = () => verOfensiva(le(), fecha);
+  const bO = $('#ofe', v); poeBloco(bO, of); if (!H) $('#foc', v).onclick = () => troca(v, fecha);
+  // a coluna entra depois do texto, no lugar já reservado; com o dia feito, a vértebra de hoje completa o coral uma vez
+  const coluna = () => { const cx = $('.fxa .cx-c', v), d = H && colunaDe(gs[0], Date.now(), H); if (!cx || !d) return; d.nome = ''; const festa = H.pronto && !H.folga && d.faltam > 0 && !fezJa(H.dia); if (festa) d.parte = .92; poeColuna(cx, d).then(x => { if (x && festa) setTimeout(() => { if (!cx.isConnected) return; completa(cx); try { localStorage.setItem(FEZ, H.dia); } catch { } }, 700); }); }; coluna();
+  // revisões de fora da prova: à parte, numa linha
+  let resto = 0; const conferGuia = () => { gs = guias(); if (!gs.length) return refaz(v); const A = JSON.stringify([H.itens, H.fase]); resto = foraDoGuia(cs).length; H = diaDoGuia(); if (JSON.stringify([H.itens, H.fase]) !== A) { $('#gd', v).innerHTML = corpoGuia(M.mods, gs, H); coluna(); } const t = tituloGuia(M.mods, gs[0], H, resto), hj = $('#hj', v); if (hj.dataset.h !== t) { hj.dataset.h = t; hj.innerHTML = t; } $('#ls .ot', v)?.remove(); if (resto && !H.folga) $('#ls', v).insertAdjacentHTML('afterbegin', `<a class="lin ot" href="#flashcards-guia-resto"><span>Outras matérias</span><b>${pl(resto, 'cartão vencido', 'cartões vencidos')}</b><span class="num">Revisar</span></a>`); }; bO.onclick = () => verOfensiva(le(), fecha);
   let ja; try { ja = localStorage.getItem('corpus-ofe'); if (!of.aceso && ja === of.hoje) localStorage.removeItem('corpus-ofe'); } catch { ja = of.hoje; } if (of.aceso && ja !== of.hoje) acende(bO, of);
   // app aberto por horas: às 18 h, às 21 h e na virada das 4 h o que está escrito aqui muda
   const cara = o => [o.n, o.feitos, poseDe(o)].join(); let vista = cara(of);
@@ -122,12 +144,12 @@ async function tela(v) {
   liga($('#entrar', v));
   // o 3D (pesado) espera o banco: primeiro o que serve para estudar
   const banco = falta ? buildBank().catch(() => null) : null;
-  const vt = await vitrine($('#pc', v), ordem(), q => hoje.has(q.k) ? 'Está nos cartões de hoje' : 'Ver no Atlas', banco);
+  const vt = await vitrine($('#pc', v), ordem(), q => mG && donoDoDia(H) && doAssunto(q.k) ? 'Assunto de hoje' : hoje.has(q.k) ? 'Está nos cartões de hoje' : 'Ver no Atlas', banco);
   const anota = () => { const ids = new Set(cs.map(x => x.id)); try { localStorage.setItem(NOTA, JSON.stringify({ total: cs.length - S.st.custom.cards.length, orf: Object.keys(S.st.srs).filter(i => !ids.has(i)), hoje: Object.values(Z).map(z => z.k).filter(k => hoje.has(k)) })); } catch { } };
   if (banco) banco.then(b => {
-    if (!b || !v.isConnected) return; cs = allCards(); const era = c.n; c = conta(cs); hoje = doDia(); anota(); if (c.n !== era || !c.n) { const h = chamada(c), x = $('#hj', v); if (x.dataset.h !== h) { x.dataset.h = h; x.innerHTML = h; } }
+    if (!b || !v.isConnected) return; cs = allCards(); const era = c.n; c = conta(cs); hoje = doDia(); anota(); if (H) conferGuia(); else if (c.n !== era || !c.n) { const h = chamada(c), x = $('#hj', v); if (x.dataset.h !== h) { x.dataset.h = h; x.innerHTML = h; } }
     vt.ordena(ordem());
   });
-  else (window.requestIdleCallback || setTimeout)(anota);
+  else { if (H) conferGuia(); (window.requestIdleCallback || setTimeout)(anota); }
   return () => { fimT(); vt(); };
 }

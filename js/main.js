@@ -6,11 +6,11 @@ import { S, initLocal, connect, on } from './store.js';
 import { buildBank, separa } from './srs.js';
 import { preparaLogin } from './cloud.js';
 
-const NAV = [['inicio', 'Início', 'home'], ['teoria', 'Teoria', 'book'], ['praticar', 'Praticar', 'cards'], ['atlas', 'Atlas', 'cranio'], ['progresso', 'Progresso', 'chart']];
+const NAV = [['inicio', 'Início', 'home'], ['guia', 'Guia', 'coluna'], ['teoria', 'Teoria', 'book'], ['praticar', 'Praticar', 'cards'], ['atlas', 'Atlas', 'cranio'], ['progresso', 'Progresso', 'chart']];
 const PRATICA = ['flashcards', 'laboratorio', 'cadaver', 'simulados'];
-const TIT = { inicio: 'Início', teoria: 'Teoria', flashcards: 'Flashcards', laboratorio: 'Prova prática', cadaver: 'Cadáver', simulados: 'Simulados', atlas: 'Atlas', progresso: 'Progresso', biblioteca: 'Biblioteca', configuracoes: 'Configurações' };
+const TIT = { inicio: 'Início', guia: 'Guia de estudos', teoria: 'Teoria', flashcards: 'Flashcards', laboratorio: 'Prova prática', cadaver: 'Cadáver', simulados: 'Simulados', atlas: 'Atlas', progresso: 'Progresso', biblioteca: 'Biblioteca', configuracoes: 'Configurações' };
 const VIEWS = {
-  inicio: () => import('./views/dashboard.js'), teoria: () => import('./views/teoria.js'), laboratorio: () => import('./views/lab.js'),
+  inicio: () => import('./views/dashboard.js'), guia: () => import('./views/guia.js'), teoria: () => import('./views/teoria.js'), laboratorio: () => import('./views/lab.js'),
   atlas: () => import('./views/atlas.js'), flashcards: () => import('./views/flashcards.js'), cadaver: () => import('./views/cadaver.js'), simulados: () => import('./views/simulados.js'),
   progresso: () => import('./views/progresso.js'), biblioteca: () => import('./views/biblioteca.js'), configuracoes: () => import('./views/config.js')
 };
@@ -114,7 +114,7 @@ export function route() {
   return { name, arg: h.length > name.length ? h.slice(name.length + 1) : '' };
 }
 let cleanup = null, token = 0, antes = null, indo = -1, emCurso = null;
-const ORDEM = ['inicio', 'teoria', 'flashcards', 'laboratorio', 'cadaver', 'simulados', 'atlas', 'progresso'];
+const ORDEM = ['inicio', 'guia', 'teoria', 'flashcards', 'laboratorio', 'cadaver', 'simulados', 'atlas', 'progresso'];
 // telas já baixadas: a troca para elas começa no mesmo instante, sem ceder um quadro (com o 3D do Início girando, cada espera custa um quadro inteiro)
 const baixadas = {}, baixa = async n => baixadas[n] ||= await VIEWS[n]();
 const espere = ms => new Promise(ok => setTimeout(ok, ms));
@@ -225,17 +225,17 @@ $('.skip').onclick = e => { e.preventDefault(); const x = $('#view'); x.focus();
 $('#aiBtn').onclick = async () => (await import('./ai.js')).toggleAI();
 
 // outro aparelho trouxe progresso novo: atualiza as telas de resumo (nunca no meio de uma sessão de cartões ou de uma prova)
-const refaz = () => { const r = route(); if (['inicio', 'progresso', 'teoria', 'flashcards', 'cadaver', 'simulados', 'configuracoes'].includes(r.name) && !r.arg && !document.body.matches('.quiz,.sess') && !document.activeElement?.matches('#view input,#view textarea') && !document.querySelector('.modal')) render(); };
+const refaz = () => { const r = route(); if (['inicio', 'guia', 'progresso', 'teoria', 'flashcards', 'cadaver', 'simulados', 'configuracoes'].includes(r.name) && !r.arg && !document.body.matches('.quiz,.sess') && !document.activeElement?.matches('#view input,#view textarea') && !document.querySelector('.modal')) render(); };
 on(letra); addEventListener('corpus-sync', refaz);
 // de volta depois de um tempo: a conta de cartões do Início já mudou
-let saiu = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) saiu = Date.now(); else if (saiu && Date.now() - saiu > 10 * 60000 && route().name === 'inicio') render(); });
+let saiu = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) saiu = Date.now(); else if (saiu && Date.now() - saiu > 10 * 60000 && (route().name === 'inicio' || location.hash === '#guia')) render(); });
 
 const ocioso = (f, ms = 0) => setTimeout(() => (window.requestIdleCallback || (g => g()))(f, { timeout: 5000 }), ms);
 render().then(() => {
   // com a primeira tela pronta: o banco de cartões, as outras telas (para a troca ser imediata), a conta e o uso sem internet
   ocioso(async () => {
     await buildBank().then(separa).catch(() => { });
-    for (const k of ['flashcards', 'teoria', 'laboratorio', 'cadaver', 'simulados', 'progresso', 'biblioteca', 'configuracoes']) try { await baixa(k); } catch { }
+    for (const k of ['guia', 'flashcards', 'teoria', 'laboratorio', 'cadaver', 'simulados', 'progresso', 'biblioteca', 'configuracoes']) try { await baixa(k); } catch { }
     ocioso(() => { for (const u of ['css/gu_base.css', 'data/gu/gu.css', 'data/teoria/teoria.css']) fetch(u).catch(() => { }); });
   }, 100);
   // a conta Claude ou Google: quem já entrou neste aparelho sincroniza logo; quem nunca entrou não gasta dados com isso na abertura

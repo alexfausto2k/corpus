@@ -2,7 +2,7 @@
 // Rode de novo quando mudar o banco ou js/quizgen.js: node oficina/contagem.mjs (leva uns 10 s; fazer isso no aparelho travaria a tela).
 import fs from 'fs';
 process.chdir(new URL('..', import.meta.url).pathname);
-globalThis.fetch = async p => ({ ok: fs.existsSync(p), status: 404, json: async () => JSON.parse(fs.readFileSync(p)), text: async () => fs.readFileSync(p, 'utf8') }); globalThis.document = { querySelector: () => null };
+globalThis.fetch = async p => ({ ok: fs.existsSync(p), status: 404, json: async () => JSON.parse(fs.readFileSync(p)), text: async () => fs.readFileSync(p, 'utf8') }); globalThis.document = { querySelector: () => null, addEventListener() { } }; globalThis.addEventListener = () => { }; // quizgen.js usa as regras de js/guia.js, que lê o estado do estudante
 let s = 7; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; // mesmo resultado a cada vez
 const { generate, REGIONS } = await import('../js/quizgen.js');
 const C = {}, regs = {}, formato = q => q.id.startsWith('g:') ? (q.img ? 'img' : q.tipo) : q.tipo === 'mc' ? 'clin' : q.tipo;

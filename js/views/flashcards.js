@@ -2,10 +2,11 @@
 import { $, $$, esc, ic, toast, modal, uid, abas, fonte, load, fatias, respiro } from '../core.js';
 import { corpo } from '../corpo.js';
 import { S, save, setLast } from '../store.js';
-import { buildBank, decks, counts, sessao, treino, preview, fmtIvl, isDue, amanha, CATS, allCards, newToday } from '../srs.js';
+import { buildBank, decks, counts, sessao, treino, preview, fmtIvl, isDue, amanha, CATS, allCards, novosHoje, tarefaCartoes, maisErrados, foraDoGuia, voltaGuia } from '../srs.js';
 import { pinPct } from '../pins.js';
 import { judge, indice, aquece as aqueceNomes } from '../answer.js';
-import { relogio, mmss } from '../andamento.js';
+import { relogio, mmss, aSeguir, nomeVolta } from '../andamento.js';
+import { guia, nomeMod, fezTarefa } from '../guia.js';
 import { palco, ligaLista, seletor } from '../palco.js';
 
 export async function render(v, arg) {
@@ -14,8 +15,18 @@ export async function render(v, arg) {
   if (arg === 'peca') { let p; try { p = JSON.parse(sessionStorage.getItem('corpus-peca')); } catch { } const ids = new Set(p && p.ids), cs = allCards().filter(c => ids.has(c.id)); if (cs.length) return study(v, { id: 'peca', n: p.n, cards: cs, peca: true }, p.volta); return semRota(v); } // uma estrutura só (vem da ficha do Atlas)
   if (arg === 'tudo') return study(v, { id: 'tudo', n: 'Todos os pendentes', cards: allCards() });
   if (arg && arg.startsWith('g-')) { const g = arg.slice(2), M = await load('data/muscles.json'), ks = new Set(M.m.filter(m => m.g === g).map(m => m.id)); if (ks.size) return study(v, { id: arg, n: M.grupos[g].split(' · ').pop(), cards: allCards().filter(c => /^m:/.test(c.id) && ks.has(c.k)) }); } // um grupo de músculos (vem do Progresso)
+  if (/^guia-/.test(arg)) return doGuia(v, arg);
   if (arg) { const d = decks().find(x => x.id === arg); if (d) return study(v, d); return semRota(v); }
   const D = decks(); await respiro(); if (v.isConnected) return home(v, D); // separar os baralhos e montar a tela em duas tarefas
+}
+
+// tarefa de hoje do guia de estudos: só os cartões dela. Sem guia ativo, a tela de Praticar
+function doGuia(v, arg) {
+  const [, tipo, mod = '', dia = ''] = arg.match(/^guia-(\w+):?([^:]*):?(.*)$/) || [], volta = voltaGuia();
+  if (tipo === 'aquece') { const t = maisErrados(); if (t && t.cards.length) return study(v, { id: arg, n: 'Aquecimento', cards: t.cards, guia: t.item, op: null }, volta); }
+  else if (tipo === 'resto' && guia()) { const cards = foraDoGuia(); if (cards.length) return study(v, { id: arg, n: 'Outras matérias', cards, resto: true }, volta); }
+  else if (tipo === 'rev' || tipo === 'novos' && mod) { const t = tarefaCartoes(tipo, mod, dia); if (t) return study(v, { id: arg, n: mod ? nomeMod(mod) : 'Revisão da prova', cards: t.cards, guia: t.item, op: t.op }, volta); }
+  return semRota(v);
 }
 
 // baralho que não existe mais (excluído aqui ou em outro aparelho): a tela de Praticar, com o endereço e a barra dela
@@ -42,7 +53,7 @@ const DO_CORPO = { m: { ms: 'ms-mus', mi: 'mi-mus', tr: 'tr-mus', pc: 'cp-mus', 
 let assunto = ''; // assunto aberto na tela estreita: voltar de um baralho devolve o mesmo
 
 function home(v, todosD = decks()) {
-  const D = todosD.filter(d => !d.aba), T = tres(allCards()), nwHoje = Math.min(T.nw, Math.max(0, S.st.settings.newPerDay - newToday())), tot = T.rv + T.ap + nwHoje;
+  const D = todosD.filter(d => !d.aba), T = tres(allCards()), nwHoje = Math.min(T.nw, novosHoje()), tot = T.rv + T.ap + nwHoje;
   const focus = sessionStorage.getItem('corpus-focus'); sessionStorage.removeItem('corpus-focus');
   const usados = new Set([...GRUPOS.flatMap(g => g[1]), ...FOTOS]), meus = D.filter(d => !usados.has(d.id));
   const G = GRUPOS.map(([n, ids]) => [n, ids.map(id => D.find(d => d.id === id)).filter(Boolean)]); if (meus.length) G.push(['Meus baralhos', meus]);
@@ -178,8 +189,8 @@ let FIM = null;
 
 export async function study(v, d, volta = '#flashcards') {
   const all = d.id === 'tudo' || d.id === 'dez' ? allCards() : d.cards; await ligaPecas(all);
-  let F = null, q = sessao(all, { min: d.min, cram: d.peca ? 99 : 0, foco: d.id === 'tudo' || d.id === 'dez' }), total = q.resta; if (d.peca && !total) q = treino(all); // nada vencido: treina sem mexer na agenda
-  if (!d.peca) setLast(volta.slice(1) + '-' + d.id.replace(/^cv-/, volta === '#cadaver' ? '' : 'cv-'), d.n, volta === '#cadaver' ? 'Cadáver' : 'Flashcards');
+  let F = null, q = d.guia ? d.op ? sessao(all, d.op) : treino(all) : sessao(all, { min: d.min, cram: d.peca ? 99 : 0, foco: d.id === 'tudo' || d.id === 'dez' }), total = q.resta; if (d.peca && !total) q = treino(all); // nada vencido: treina sem mexer na agenda
+  if (!d.peca && !d.guia && !d.resto) setLast(volta.slice(1) + '-' + d.id.replace(/^cv-/, volta === '#cadaver' ? '' : 'cv-'), d.n, volta === '#cadaver' ? 'Cadáver' : 'Flashcards');
   let flip = false, ro = null, res = null, typed = '', tmr = null, left = 0, tv = 0, tn = -1e3, and = 0, solta = null;
   // modo prova prática: responder digitando e, se quiser, com tempo por estação (como na prova)
   const prova = () => (S.st.settings.prova ||= { typed: false, timer: false, secs: 60 }); // lido sempre: a sincronização troca o objeto
@@ -201,14 +212,17 @@ export async function study(v, d, volta = '#flashcards') {
     const vivos = all.filter(x => x.cat !== 'cu' || S.st.custom.cards.some(y => y.id === x.id)), c = counts(vivos), am = amanha(vivos), H = q.hist, vis = [...new Map(H.map(h => [h.c.id, h.c])).values()], n = vis.length, er = new Map(); for (const h of H) if (h.g === 0) er.set(h.c.id, (er.get(h.c.id) || 0) + 1);
     const nome = x => { const p = vozes(x); return p.n ? [mai(p.n), p.q] : x.img ? [mai(x.b), ''] : [x.f, '']; };
     const err = vis.filter(x => er.has(x.id)).sort((a, b) => er.get(b.id) - er.get(a.id)), G = new Map(); for (const x of err) { const [a, b] = nome(x), g = G.get(a) || G.set(a, { a, L: [] }).get(a); g.L.push([x, b]); }
-    const E = [...G.values()], falta = err.filter(x => !F.certos.has(x.id)), feito = g => g.L.every(([x]) => F.certos.has(x.id)), hoje = c.due, mais = Math.min(20, Math.max(0, c.nw)), volt = am && !d.peca ? `Amanhã ${am === 1 ? 'volta 1' : `voltam ${am}`}.` : '';
-    const curta = d.min && hoje > 0, tit = falta.length ? `${falta.length} para acertar` : n ? err.length ? 'Agora você acertou todos' : `<b>${n}</b> de ${n}` : !vivos.length ? 'Baralho vazio' : c.nw ? 'Tudo em dia por hoje' : 'Baralho em dia';
-    const sub = n ? `${err.length ? `${n - err.length} de ${n} sem erro.` : 'Nenhum erro.'} ${curta ? `${hoje === 1 ? 'Ficou 1' : `Ficaram ${hoje}`} para outra hora.` : volt}` : !vivos.length ? 'Nenhum cartão combina com as categorias e regiões escolhidas.' : `${c.nw ? `${c.nw} ${c.nw === 1 ? 'cartão ainda não visto' : 'cartões ainda não vistos'} neste baralho. ` : 'Nada para revisar agora. '}${volt}`;
-    const sai = `<a class="btn ${falta.length || (!n && mais) ? 'g' : 'p lg'}" href="${volta}">${falta.length ? 'Encerrar' : d.peca ? 'Voltar ao Atlas' : 'Voltar aos baralhos'}</a>`, outro = falta.length ? '' : curta ? '<button class="btn g" id="dez">Mais 10 minutos</button>' : mais ? `<button class="btn ${n ? 'g' : 'p lg'}" id="cram">${n ? 'Mais' : 'Estudar'} ${mais} ${mais === 1 ? 'novo' : 'novos'}</button>` : '';
-    v.innerHTML = `<div class="fse"><div class="fse-f" id="fimf"></div><div class="fse-t"><h1 class="${n && !err.length ? 'pl' : ''}">${tit}</h1><p>${sub}</p>
+    const E = [...G.values()], falta = err.filter(x => !F.certos.has(x.id)), feito = g => g.L.every(([x]) => F.certos.has(x.id)), hoje = c.due, mais = d.guia && d.guia.tipo !== 'novos' ? 0 : Math.min(20, Math.max(0, c.nw)), volt = am && !d.peca ? `Amanhã ${am === 1 ? 'volta 1' : `voltam ${am}`}.` : '';
+    const curta = d.min && hoje > 0, tit = falta.length ? `${falta.length} para acertar` : n ? err.length ? 'Agora você acertou todos' : `<b>${n}</b> de ${n}` : d.guia ? 'Nada por aqui agora' : !vivos.length ? 'Baralho vazio' : c.nw ? 'Tudo em dia por hoje' : 'Baralho em dia';
+    const sub = n ? `${err.length ? `${n - err.length} de ${n} sem erro.` : 'Nenhum erro.'} ${curta ? `${hoje === 1 ? 'Ficou 1' : `Ficaram ${hoje}`} para outra hora.` : volt}` : d.guia ? `${d.guia.tipo === 'novos' ? `Os cartões novos de hoje de ${esc(d.n)} já foram vistos.` : 'As revisões de hoje desta prova já foram feitas.'} ${volt}` : !vivos.length ? 'Nenhum cartão combina com as categorias e regiões escolhidas.' : `${c.nw ? `${c.nw} ${c.nw === 1 ? 'cartão ainda não visto' : 'cartões ainda não vistos'} neste baralho. ` : 'Nada para revisar agora. '}${volt}`;
+    const sai = `<a class="btn ${falta.length || (!n && mais) ? 'g' : 'p lg'}" href="${volta}">${falta.length ? 'Encerrar' : d.peca ? 'Voltar ao Atlas' : d.resto ? nomeVolta() : 'Voltar aos baralhos'}</a>`, outro = falta.length ? '' : curta ? '<button class="btn g" id="dez">Mais 10 minutos</button>' : mais ? `<button class="btn ${n || d.guia ? 'g' : 'p lg'}" id="cram">${n ? 'Mais' : 'Estudar'} ${mais} ${mais === 1 ? 'novo' : 'novos'}</button>` : '';
+    // no guia, o que ficou feito e o passo seguinte do dia
+    if (d.guia && !d.op && n) fezTarefa(d.guia);
+    const passo = d.guia ? aSeguir(d.guia.id, !!falta.length) : { t: '', b: '' };
+    v.innerHTML = `<div class="fse"><div class="fse-f" id="fimf"></div><div class="fse-t"><h1 class="${n && !err.length ? 'pl' : ''}">${tit}</h1><p>${sub}</p>${passo.t}
       ${E.length ? `<div class="ferr">${E.map((g, i) => `<section class="${feito(g) ? 'ok' : ''}"><button data-e="${i}" aria-expanded="false"><b>${esc(g.a)}</b><span>${feito(g) ? ic('check') + '<span class="sr">Certo agora</span>' : esc(g.L.map(x => x[1]).filter(Boolean).join(', ').toLowerCase())}</span></button><div class="fd"><div><div class="fd-i"></div></div></div></section>`).join('')}</div>` : ''}
-      <footer>${falta.length ? `<button class="btn p lg" id="tenta">Tentar ${falta.length === 1 ? 'de novo' : `os ${falta.length} de novo`}</button>` : ''}${n || !mais ? sai + outro : outro + sai}</footer></div></div>`;
-    const on = (id, f) => { const b = $(id, v); if (b) b.onclick = f; }; on('#cram', () => nova({ cram: mais, foco: d.id === 'tudo' || d.id === 'dez' })); on('#dez', () => nova({ min: d.min, foco: true })); on('#tenta', () => { q = treino(falta); total = 0; flip = false; res = null; and = 0; startT(); paint(); scrollTo(0, 0); });
+      <footer>${falta.length ? `<button class="btn p lg" id="tenta">Tentar ${falta.length === 1 ? 'de novo' : `os ${falta.length} de novo`}</button>` : ''}${d.guia ? passo.b + (passo.item ? '' : outro) : n || !mais ? sai + outro : outro + sai}</footer></div></div>`;
+    const on = (id, f) => { const b = $(id, v); if (b) b.onclick = f; }; on('#cram', () => nova(d.guia ? { guia: { novos: mais } } : { cram: mais, foco: d.id === 'tudo' || d.id === 'dez' })); on('#dez', () => nova({ min: d.min, foco: true })); on('#tenta', () => { q = treino(falta); total = 0; flip = false; res = null; and = 0; startT(); paint(); scrollTo(0, 0); });
     const f = $('#fimf', v), tira = () => { solta && solta(); solta = null; };
     const corpoTodo = () => {
       const M = {}; for (const x of vis) { const g = x.sys === 'muscular' && GRUPO.get(x.k); if (g) { const y = M[g] ||= [0, 0]; y[0]++; if (!er.has(x.id) || F.certos.has(x.id)) y[1]++; } } const tem = Object.keys(M).length, foto = tem ? null : vis.find(x => arte(x).t === 'peca');
@@ -268,7 +282,7 @@ export async function study(v, d, volta = '#flashcards') {
     cx.insertAdjacentHTML('beforeend', `<div class="rs">${res ? `<p class="jul ${res}">${{ ok: 'Certo', quase: 'Quase: confira o nome completo', tempo: 'Tempo esgotado', erro: typed ? 'Não é isso' : 'A resposta é' }[res]}${typed ? `<span>Você escreveu “${esc(typed)}”</span>` : ''}</p>` : ''}${resposta(c)}</div>`);
     const b = $('.sess-f', v), a = arte(c); b.classList.remove('oculta'); b.classList.add('rev'); const nm = $('.nm:not(.leg)', b); if (nm) nm.textContent = c.name || c.b;
     if (a.t === 'foto') { const w = $('.iw', b); if (w) { const t = document.createElement('div'); t.innerHTML = foto(c, true); [...w.children].forEach(x => x.tagName !== 'IMG' && x.remove()); w.append(...$('.iw', t).childNodes); if (c.img2) poeImg(b, c.img2, { depois: im => cabe(b, im) }); } }
-    $('footer', v).innerHTML = q.treino ? '<div class="notas dois"><button data-g="0">Errei</button><div><button data-g="2" class="sug">Acertei</button></div></div>' : (k => `<div class="notas">${k('Errei', 0)}<div>${k('Difícil', 1)}${k('Bom', 2)}${k('Fácil', 3)}</div></div>`)((n, k) => `<button data-g="${k}" class="${k === sug ? 'sug' : ''}">${n}<span>${fmtIvl(preview(c.id, k))}</span></button>`);
+    $('footer', v).innerHTML = q.treino || q.antes ? '<div class="notas dois"><button data-g="0">Errei</button><div><button data-g="2" class="sug">Acertei</button></div></div>' : (k => `<div class="notas">${k('Errei', 0)}<div>${k('Difícil', 1)}${k('Bom', 2)}${k('Fácil', 3)}</div></div>`)((n, k) => `<button data-g="${k}" class="${k === sug ? 'sug' : ''}">${n}<span>${fmtIvl(preview(c.id, k))}</span></button>`);
     const nt = $('.notas', v); nt.addEventListener('pointermove', () => nt.classList.add('mv'), { once: true });
     $$('[data-g]', v).forEach(b => b.onclick = () => grade(+b.dataset.g)); teclado(); gesto(g);
     const t = $('.sess-t', v); if (t.scrollHeight > t.clientHeight + 1) g.classList.add('justo'); // resposta longa: a letra aperta, a pergunta não sai do lugar
@@ -276,7 +290,7 @@ export async function study(v, d, volta = '#flashcards') {
   // nota por gesto, só no toque e depois da resposta: arrastar para a direita é Bom, para a esquerda é Errei; soltar perto desiste
   const gesto = g => {
     if (!matchMedia('(pointer:coarse)').matches) return; const n = document.createElement('div'); n.className = 'gst'; n.setAttribute('aria-hidden', 'true');
-    n.innerHTML = `<div class="bom"><svg viewBox="0 0 24 24"><path d="m5 12.500 4.800 4.800L19 7.500"/></svg>${q.treino ? 'Acertei' : 'Bom'}</div><div class="err"><svg viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg>Errei</div>`; g.before(n);
+    n.innerHTML = `<div class="bom"><svg viewBox="0 0 24 24"><path d="m5 12.500 4.800 4.800L19 7.500"/></svg>${q.treino || q.antes ? 'Acertei' : 'Bom'}</div><div class="err"><svg viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg>Errei</div>`; g.before(n);
     let id = null, x0 = 0, y0 = 0, dx = 0, on = false, vx = 0, ux = 0, ut = 0; const W = () => g.clientWidth || 1, LIM = () => Math.min(110, W() * .28);
     const poe = d => { dx = d; g.style.transform = d ? `translate3d(${d}px,0,0) rotate(${(d / W() * 5).toFixed(2)}deg)` : ''; n.className = `gst ${d > 0 ? 'd' : d < 0 ? 'e' : ''}${Math.abs(d) >= LIM() ? ' ja' : ''}`; n.style.setProperty('--k', Math.min(1, Math.abs(d) / LIM()).toFixed(3)); };
     const volta = () => { g.classList.remove('pega'); g.classList.add('solta'); poe(0); setTimeout(() => g.classList.remove('solta', 'vai'), 320); };
@@ -317,7 +331,7 @@ export async function study(v, d, volta = '#flashcards') {
     if (e.key.toLowerCase() === 'z' && q.feitos) { e.preventDefault(); return desfaz(); }
     if (e.ctrlKey || e.metaKey || !q.atual) return;
     const vai = e.code === 'Space' || e.key === 'Enter'; if (vai && a.closest('button,a')) return;
-    if (vai) { e.preventDefault(); if (flip) grade(+($('.notas .sug', v)?.dataset.g ?? 2)); else if (!digita(q.atual) && $('#show', v)) vira(); } else if (flip && (q.treino ? '12' : '1234').includes(e.key)) grade(q.treino ? (+e.key - 1) * 2 : +e.key - 1);
+    if (vai) { e.preventDefault(); if (flip) grade(+($('.notas .sug', v)?.dataset.g ?? 2)); else if (!digita(q.atual) && $('#show', v)) vira(); } else if (flip && (q.treino || q.antes ? '12' : '1234').includes(e.key)) grade(q.treino || q.antes ? (+e.key - 1) * 2 : +e.key - 1);
   };
   addEventListener('keydown', key);
   if (FIM && FIM.hash === location.hash && Date.now() - FIM.t < 36e5 && FIM.saiu) { F = FIM.F; q = F.q; FIM.saiu = false; fimSessao(); } else { startT(); paint(); } if (prova().typed) aprontaNomes();

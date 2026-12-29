@@ -1,0 +1,146 @@
+{
+"esqueleto-geral": [
+73,
+81
+],
+"ossos-ms": [
+46,
+52
+],
+"ossos-mi": [
+57,
+66
+],
+"coluna-torax": [
+58,
+67
+],
+"cranio": [
+56,
+64
+],
+"articulacoes": [
+72,
+82
+],
+"musculos-ms": [
+57,
+63
+],
+"musculos-mi": [
+54,
+60
+],
+"musculos-tronco": [
+59,
+66
+],
+"musculos-cabeca": [
+51,
+60
+],
+"sn-organizacao": [
+64,
+75
+],
+"medula": [
+73,
+82
+],
+"snp": [
+62,
+71
+],
+"nervos-mi": [
+68,
+79
+],
+"meninges-vasc": [
+70,
+81
+],
+"tronco-cerebelo": [
+74,
+82
+],
+"diencefalo-telencefalo": [
+50,
+58
+],
+"gu-urinario": [
+65,
+76
+],
+"gu-masc": [
+64,
+75
+],
+"gu-fem": [
+63,
+75
+],
+"cardio-coracao": [
+68,
+78
+],
+"cardio-vasos": [
+66,
+75
+],
+"respiratorio": [
+71,
+79
+],
+"digestorio-tubo": [
+70,
+78
+],
+"digestorio-anexos": [
+67,
+76
+],
+"dg-parede": [
+69,
+78
+],
+"dg-boca": [
+70,
+80
+],
+"dg-embrio": [
+70,
+81
+],
+"endocrino": [
+58,
+67
+],
+"linfatico": [
+56,
+68
+],
+"sentidos-olho": [
+65,
+75
+],
+"sentidos-orelha": [
+60,
+71
+],
+"topo-cabeca-pescoco": [
+52,
+59
+],
+"topo-membros": [
+66,
+75
+],
+"topo-tronco": [
+67,
+77
+],
+"seccional": [
+69,
+82
+]
+}

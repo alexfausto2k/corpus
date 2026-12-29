@@ -1,6 +1,7 @@
 // Banco de flashcards gerado a partir dos dados anatômicos + agendamento SM-2 (com etapas de aprendizagem).
 import { load, norm, fatias, todayKey } from './core.js';
 import { S, save, log, master } from './store.js';
+import { guia, guias, modsDe, plano, hoje as diaGuia, cotaHoje, daTarefa, ligaBanco, folgas, cumpriu } from './guia.js';
 
 export const CATS = {
   oi: 'Origem e inserção', nv: 'Inervação', fn: 'Função', ac: 'Acidentes ósseos', id: 'Identificação de estruturas',
@@ -99,6 +100,7 @@ async function montaBanco() {
     const base = { reg: 'cadaver', dk: c.dk, grp: c.g, sys: c.sys || 'topografica', k: c.k || c.id, name: c.n || c.b.slice(0, 60), x: c.x || '' };
     add({ ...base, id: c.id, cat: c.img ? 'id' : 'cv', f: cvFrente(c.f), b: c.b, ...(c.img ? { img: c.img, pt: c.pt || null, img2: c.img2 || '', cr: (CV.creditos || {})[c.cr] || null } : {}), go: c.go || '' });
   }
+  await ligaBanco(cards, pausa); // o Guia precisa saber de que módulo é cada cartão
   bank = cards;
   return cards;
 }
@@ -208,6 +210,8 @@ export function counts(cards, now = Date.now()) {
 }
 // novos vistos hoje, em qualquer baralho (cada cartão conta uma vez, mesmo que a sincronização traga o registro de volta)
 export function newToday() { const ini = dia(Date.now()); return new Set(S.st.log.filter(l => l.k === 'card' && l.nw && l.t >= ini).map(l => l.id)).size; }
+// novos que ainda cabem hoje: com um guia de estudos ativo, a cota vem do plano; sem ele, do limite de Configurações, que o guia nunca muda
+export const novosHoje = () => Math.max(0, (cotaHoje() ?? S.st.settings.newPerDay) - newToday());
 // quantos cartões deste conjunto vencem amanhã
 export function amanha(cards) { const a = dia(Date.now(), 1), b = dia(Date.now(), 2); return cards.filter(c => { const s = S.st.srs[c.id]; return s && s.d < b && (s.d >= a || s.s === 'learn'); }).length; }
 
@@ -234,10 +238,13 @@ export function next(prev, g, id = '') {
   s.r++; s.last = now;
   return s;
 }
+// passada antes da prova num cartão que só venceria depois dela: o acerto anota que foi visto e não mexe no intervalo nem na data
+// (com next(), a revisão adiantada ganharia o crédito inteiro: um cartão de 20 dias revisto no 5º iria a 50). O erro segue a regra de sempre
+const antecipa = (s, g, id) => g ? { ...s, r: s.r + 1, last: Date.now() } : next(s, 0, id);
 export function preview(id, g) { const s = next(S.st.srs[id], g, id); return s.s === 'rev' ? s.i * DAY : s.d - Date.now(); }
-export function answer(card, g) {
+export function answer(card, g, antes = false) {
   const wasNew = !S.st.srs[card.id];
-  const s = S.st.srs[card.id] = next(S.st.srs[card.id], g, card.id);
+  const s = S.st.srs[card.id] = (antes ? antecipa : next)(S.st.srs[card.id], g, card.id);
   master(card.k, g >= 2, { name: card.name, sys: card.sys, reg: card.reg, src: 'card' });
   log('card', { id: card.id, g, nw: wasNew ? 1 : 0, cat: card.cat, reg: card.reg, name: card.name });
   return s;
@@ -250,13 +257,17 @@ export const ASSUNTOS = [['ossos', 'Ossos e articulações', ['esqueletico', 'ar
 export const focoAtual = () => ASSUNTOS.filter(a => (S.st.settings.foco || []).includes(a[0]));
 export const sistemasDoFoco = (extra = true) => new Set(focoAtual().flatMap(a => [...a[2], ...(extra && a[3] || [])]));
 
-export function queue(cards, { cram = 0, min = 0, foco = false } = {}) {
+// cartão em revisão que ainda não venceu e não foi respondido hoje
+const adiantado = (c, now) => { const s = S.st.srs[c.id]; return !!s && s.s === 'rev' && !vence(s, now) && (s.last || 0) < dia(now); };
+export function queue(cards, { cram = 0, min = 0, foco = false, guia: tg = null } = {}) {
   const now = Date.now(), hoje = dia(now), st = S.st.srs;
   const due = cards.filter(c => vence(st[c.id], now)).map(c => [dia(st[c.id].d), hsh(c.id + hoje), c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+  // tarefa do guia: até tg.revs revisões (as vencidas e, na reta final, as que só venceriam depois da prova)
+  if (tg) { if (tg.ant) due.push(...cards.filter(c => adiantado(c, now)).map(c => [st[c.id].i, hsh(c.id + hoje), c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2])); if (tg.revs < due.length) due.length = Math.max(0, tg.revs); }
   // novos: primeiro os dos assuntos que o estudante já começou, do mais recente para o mais antigo
   const visto = new Map(); for (const c of cards) { const s = st[c.id], k = c.reg + c.grp; if (s && (s.last || 0) > (visto.get(k) || 0)) visto.set(k, s.last); }
-  const v = c => visto.get(c.reg + c.grp) || 0, n = cram || Math.max(0, S.st.settings.newPerDay - newToday());
-  const sf = foco ? sistemasDoFoco(false) : new Set(), doF = c => !foco ? 0 : c.cat === 'cu' ? 2 : sf.has(c.sys) ? 1 : 0; // primeiro os que o estudante escreveu, depois os do assunto; quando ele acaba, volta a sair de tudo
+  const v = c => visto.get(c.reg + c.grp) || 0, n = tg ? tg.novos || 0 : cram || novosHoje();
+  const dg = foco && guia() ? diaGuia().itens.filter(x => x.tipo === 'novos').map(x => daTarefa(x)) : null, sf = foco && !dg ? sistemasDoFoco(false) : new Set(), doF = c => !foco ? 0 : c.cat === 'cu' ? 2 : (dg ? dg.some(f => f(c)) : sf.has(c.sys)) ? 1 : 0; // primeiro os que o estudante escreveu, depois os do assunto; quando ele acaba, volta a sair de tudo
   const fresh = n ? cards.filter(c => !st[c.id]).map((c, i) => [doF(c), v(c), i, c]).sort((a, b) => b[0] - a[0] || b[1] - a[1] || a[2] - b[2]).slice(0, n).map(x => x[3]) : [];
   const pos = l => l.map((c, i) => [(i + .5) / l.length, c]);
   const f = [...pos(due), ...pos(fresh)].sort((a, b) => a[0] - b[0]).map(x => x[1]); if (!min) return f;
@@ -287,18 +298,19 @@ export function treino(cards) {
     pula() { fila.push(fila.shift()); if (++n > cards.length) fila = []; }, nota(g) { const c = fila.shift(); if (g) certos.add(c.id); else { erros.add(c.id); fila.push(c); } } };
 }
 
+const irma = c => /^vi:/.test(c.id) ? c.id.split(':')[1] : c.k; // nas vísceras, k é a peça do Atlas: o coração inteiro teria um nome só
 // Sessão: decide o próximo cartão. O que está em aprendizagem volta quando chega a hora (ou no fim, se só faltar ele);
 // cartões da mesma estrutura ficam o mais longe possível um do outro, porque um entrega a resposta do outro.
 export function sessao(cards, op) {
   // quem saiu no meio e voltou reencontra os cartões que estavam em aprendizagem, mesmo antes do minuto marcado
   const agora = Date.now(), espera = cards.map(c => [c, S.st.srs[c.id]]).filter(([, s]) => s && s.s === 'learn' && s.d > agora && s.d - agora <= STEPS[1]).map(([c, s]) => ({ c, d: s.d }));
   let fila = queue(cards, op), volta = espera, atual = null, vistos = [], hist = [];
-  const irma = c => /^vi:/.test(c.id) ? c.id.split(':')[1] : c.k; // nas vísceras, k é a peça do Atlas: o coração inteiro teria um nome só
   const idade = c => { const i = vistos.lastIndexOf(irma(c)); return i < 0 ? 99 : vistos.length - 1 - i; };
   const escolhe = l => { let b = 0, bi = -1; for (let i = 0; i < Math.min(l.length, 40); i++) { const x = Math.min(6, idade(l[i].c || l[i])); if (x > bi) { b = i; bi = x; } } return b; };
+  const antes = c => !!(op && op.guia && op.guia.ant) && adiantado(c, Date.now());
   const existe = c => c.cat !== 'cu' || S.st.custom.cards.some(x => x.id === c.id); // cartão próprio excluído no meio da sessão
   const proximo = (tira = true) => {
-    const now = Date.now(); fila = fila.filter(c => (!S.st.srs[c.id] || vence(S.st.srs[c.id], now)) && existe(c)); volta = volta.filter(x => existe(x.c)); // o outro aparelho pode ter adiantado
+    const now = Date.now(); fila = fila.filter(c => (!S.st.srs[c.id] || vence(S.st.srs[c.id], now) || antes(c)) && existe(c)); volta = volta.filter(x => existe(x.c)); // o outro aparelho pode ter adiantado
     const prontos = volta.filter(x => x.d <= now && idade(x.c) > 1).sort((a, b) => a.d - b.d);
     const doAp = prontos.length ? prontos : fila.length ? null : [...volta].sort((a, b) => Math.min(2, idade(b.c)) - Math.min(2, idade(a.c)) || a.d - b.d);
     if (doAp) { const x = doAp[0]; if (x && tira) volta = volta.filter(y => y !== x); return x ? x.c : null; }
@@ -309,11 +321,11 @@ export function sessao(cards, op) {
   return {
     // respostas que ainda faltam: o cartão novo pede duas, então a barra anda a cada nota mesmo quando a conta de cartões não muda
     get passos() { const p = c => { const s = S.st.srs[c.id]; return !s || (s.s === 'learn' && !s.st) ? 2 : 1; }; return [...fila, ...volta.map(x => x.c), ...(atual ? [atual] : [])].reduce((t, c) => t + p(c), 0); }, get andou() { return hist.length; },
-    get atual() { return atual; }, get resta() { return fila.length + volta.length + (atual ? 1 : 0); }, get feitos() { return hist.length; }, get hist() { return hist; },
+    get atual() { return atual; }, get antes() { return !!atual && antes(atual); }, get resta() { return fila.length + volta.length + (atual ? 1 : 0); }, get feitos() { return hist.length; }, get hist() { return hist; },
     espia: () => atual && proximo(false), pula: anda, // imagem que não abriu: fica para depois, sem nota
     nota(g) {
       const c = atual, s0 = S.st.srs[c.id], m0 = S.st.mastery[c.k]; hist.push({ c, g, s: s0 && { ...s0 }, m: m0 && { ...m0 }, fila, volta, vistos: [...vistos] });
-      const s = answer(c, g), h = hist[hist.length - 1]; h.t = s.last; h.n = c.k ? S.st.mastery[c.k].last : 0; h.l = S.st.log[0].t; if (s.s === 'learn') volta = [...volta, { c, d: s.d }]; anda();
+      const s = answer(c, g, antes(c)), h = hist[hist.length - 1]; h.t = s.last; h.n = c.k ? S.st.mastery[c.k].last : 0; h.l = S.st.log[0].t; if (s.s === 'learn') volta = [...volta, { c, d: s.d }]; anda();
     },
     desfaz() {
       const h = hist.pop(); if (!h) return false; const { c } = h;
@@ -329,7 +341,33 @@ export function sessao(cards, op) {
   };
 }
 
+// ---------- tarefas do guia de estudos ----------
+// os cartões de uma tarefa de hoje e o que falta dela. Endereço aberto depois (tarefa de ontem, por exemplo): vale o que o guia tem agora
+// com `dia`, é o passo de um dia que ainda vem (Adiantar amanhã): vale a conta que o plano tem para ele
+export function tarefaCartoes(tipo, mod = '', dia = '') {
+  const g = guia(), h = g && diaGuia(); if (!h || mod && !g.mods.includes(mod) && !h.itens.some(x => x.mods.includes(mod))) return null;
+  const fut = dia > h.dia && plano().dias.find(d => d.dia === dia), L = ((fut || h).itens).filter(x => x.tipo === tipo && !x.aq && (!mod || x.mods[0] === mod)), item = L.find(x => !x.ok) || L[0] || { g: g.id, tipo, mods: mod ? [mod] : g.mods, n: tipo === 'novos' ? 15 : 30, feito: 0 };
+  const cards = allCards().filter(daTarefa(item)), falta = Math.max(0, Math.round(item.n * (1 - Math.min(1, item.feito || 0))));
+  return { item, cards, op: { guia: tipo === 'novos' ? { novos: falta } : { revs: falta, ant: !!item.ant } } };
+}
+// vencidos que não são de nenhuma prova marcada: a linha "Outras matérias" e as revisões da folga
+export function foraDoGuia(cards = allCards()) { const M = new Set(guias().flatMap(g => g.mods)), now = Date.now(); return cards.filter(c => isDue(S.st.srs[c.id], now) && !modsDe(c).some(m => M.has(m))); }
+// véspera e dia da prova: os que mais erraram; faltando, os menos firmes e, por fim, os que não foram vistos. Quem usa é treino(): a agenda não muda
+export function maisErrados() {
+  const g = guia(), h = g && diaGuia(); if (!h) return null; const item = h.itens.find(x => x.aq) || { g: g.id, tipo: 'rev', mods: g.mods, n: 12, aq: 1 }, st = S.st.srs, er = new Map(), M = new Set(item.mods), n = Math.max(10, Math.min(15, item.n));
+  for (const l of S.st.log) if (l.k === 'card' && l.g === 0) er.set(l.id, (er.get(l.id) || 0) + 1);
+  const peso = c => { const s = st[c.id]; return (s.l || 0) * 2 + (er.get(c.id) || 0) * 3; }, todos = allCards(), V = todos.filter(daTarefa(item)).map(c => [peso(c), st[c.id].i || 0, hsh(c.id + h.dia), c]).sort((a, b) => b[0] - a[0] || a[1] - b[1] || a[2] - b[2]).map(x => x[3]);
+  const cards = [], usa = new Set(); for (const c of V) { if (cards.length >= n) break; if (usa.has(irma(c))) continue; usa.add(irma(c)); cards.push(c); } // um por estrutura: dois da mesma se entregam
+  if (cards.length < n) for (const m of M) { for (const c of mistura(todos.filter(daTarefa({ ...item, aq: 0, tipo: 'novos', mods: [m] })))) { if (cards.length >= n) break; if (usa.has(irma(c)) || st[c.id]) continue; usa.add(irma(c)); cards.push(c); } }
+  return { item, cards };
+}
+// de onde a pessoa abriu a tarefa (Início ou Guia): é para lá que Encerrar e Voltar levam
+const VG = 'corpus-guia-volta';
+addEventListener('hashchange', e => { let h = ''; try { h = new URL(e.oldURL).hash; } catch { return; } const v = !h || h === '#inicio' ? '#inicio' : /^#guia/.test(h) ? '#guia' : ''; if (v) try { sessionStorage.setItem(VG, v); } catch { } });
+export const voltaGuia = () => { try { return sessionStorage.getItem(VG) || '#guia'; } catch { return '#guia'; } };
+
 // ---------- ofensiva: 5 cartões acendem o dia; uma falta por semana (segunda a domingo) é folga e não quebra a sequência ----------
+// Dia do Guia cumprido também acende (js/guia.js anota em `acesos` na hora).
 // `acesos` guarda os dias que já passaram, porque o histórico só tem as 900 últimas respostas; o dia de hoje sai sempre do histórico (o Desfazer vale)
 export const META = 5;
 export function ofensiva(agora = Date.now()) {
@@ -337,16 +375,17 @@ export function ofensiva(agora = Date.now()) {
   const por = {}; for (const l of S.st.log) if (l.k === 'card') { const d = k(l.t - H); por[d] = (por[d] || 0) + 1; }
   const kh = k(hoje), ac = S.st.acesos || (S.st.acesos = {}); let novo = false;
   for (const d in por) if (por[d] >= META && d < kh && !ac[d]) { ac[d] = 1; novo = true; }
-  const feitos = por[kh] || 0, aceso = feitos >= META, tem = d => d === kh ? aceso : !!ac[d], de = k(hoje.getTime() - 3650 * 864e5), todos = Object.keys(ac).filter(d => d < kh && d > de).sort(), estado = {};
+  const feitos = por[kh] || 0, aceso = feitos >= META || cumpriu(agora), tem = d => d === kh ? aceso : !!ac[d], de = k(hoje.getTime() - 3650 * 864e5), todos = Object.keys(ac).filter(d => d < kh && d > de).sort(), estado = {};
   // anda do primeiro dia aceso até hoje, contando as sequências
-  let n = 0, rec = 0, parou = 0, folga = '', pend = [], ini = todos[0] || (aceso ? kh : '');
+  let n = 0, rec = 0, parou = 0, folga = '', pend = [], livre = folgas(), ini = todos[0] || (aceso ? kh : '');
   if (ini) { const [y, m, d] = ini.split('-').map(Number), x = new Date(y, m - 1, d, 12);
     for (let i = 0; i < 4000; i++, x.setDate(x.getDate() + 1)) { const q = k(x); if (q > kh) break;
       if (tem(q)) { n++; rec = Math.max(rec, n); estado[q] = 's'; pend = []; continue; } if (q === kh) break; if (!n) continue;
+      if (livre(q)) { estado[q] = 'f'; pend.push(q); continue; } // folga marcada no Guia: não gasta a da semana
       const s = new Date(x); s.setDate(s.getDate() - (s.getDay() + 6) % 7); const w = k(s);
       if (folga !== w) { folga = w; estado[q] = 'f'; pend.push(q); } else { parou = n; n = 0; for (const p of pend) delete estado[p]; pend = []; } } }
   const s = new Date(hoje); s.setDate(s.getDate() - (s.getDay() + 6) % 7);
   // os últimos sete dias, com hoje no fim: na segunda-feira a semana do calendário pareceria vazia
   const sem = Array.from({ length: 7 }, (_, i) => { const d = new Date(hoje); d.setDate(d.getDate() - 6 + i); const q = k(d); return { l: 'DSTQQSS'[d.getDay()], d: q, e: estado[q] || '', h: q === kh }; });
-  return { n, rec, feitos, aceso, falta: Math.max(0, META - feitos), parou: n ? 0 : parou, voltou: aceso && n === 1 && parou > 1, sem, folga: folga === k(s), novo, hoje: kh };
+  return { n, rec, feitos, aceso, falta: aceso ? 0 : META - feitos, parou: n ? 0 : parou, voltou: aceso && n === 1 && parou > 1, sem, folga: folga === k(s), novo, hoje: kh };
 }

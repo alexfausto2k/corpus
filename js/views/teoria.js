@@ -9,6 +9,9 @@ import { corpo as figCorpo } from '../corpo.js';
 import { palco } from '../palco.js';
 import { acha } from '../achar.js';
 import { giro } from '../giro.js';
+import { guia, hoje, adiantada, leuAdiantada } from '../guia.js';
+import { voltaGuia } from '../srs.js';
+import { aSeguir } from '../andamento.js';
 import { PECAS, pecaDaSecao, cenaDoIndice } from './teoria_pecas.js';
 
 const SECS = SECS0;
@@ -225,9 +228,11 @@ async function reader(v, m, M) {
     const fica = new Set(['tabelas', 'imagens', 'fix']), dirs = m.doc ? SECS.filter(([k]) => m[k] && !fica.has(k) && k !== 'resumo').flatMap(([k]) => String(m[k]).match(/\[\[[^\]]+\]\]/g) || []).join('\n') : '';
     for (const [k, t] of SECS) if (m.doc ? fica.has(k) && (m[k] || (k === 'tabelas' && dirs)) : m[k]) partes.push([k, String(m[k]).includes('[[cortes]]') || (k === 'tabelas' && dirs.includes('[[cortes]]')) ? 'Cortes para explorar' : t, k === 'fix' ? null : k === 'resumo' ? () => `<ul class="resumo">${m.resumo.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : async () => `<div class="${k === 'intro' ? 'lede' : 'prose'}">${await expand((k === 'tabelas' && dirs ? dirs + '\n' : '') + (m[k] || ''))}</div>`]);
   }
+  // leitura de hoje do guia de estudos: onde começa e até onde vai (de e ate em % do resumo). Sem guia, ou em outro módulo, nada muda
+  const parte = (guia() && hoje()?.itens.find(x => x.tipo === 'ler' && x.mods[0] === m.id) || guia() && adiantada(m.id)) || null, sobe = parte ? voltaGuia() : '#teoria';
   const prox = seguinte(M, m), lido = () => ((S.st.theory[m.id] || {}).p || 0) >= 90;
-  v.innerHTML = `${pecas ? GESSO : ''}<div class="barl"><a class="volta" href="#teoria">${ic('arrowl')}Voltar</a><button class="cme" hidden>Ir ao começo</button><button id="tocfab" aria-haspopup="dialog"><span>Seções</span>${ic('chev')}</button></div><div class="reader${pecas ? ' peca3' : ''}"><nav class="toc" id="toc" aria-label="Seções"></nav><article class="doc" id="doc">${abre}${url ? '<section id="s-doc"></section>' : ''}${partes.map(([k, t, f]) => `<section id="s-${k}"><h2>${esc(t)}</h2>${f ? '<div data-pt></div>' : questoes}</section>`).join('')}
-    <footer class="fim"><a class="btn p" href="#flashcards${deck(m) ? '-' + deck(m) : ''}">Praticar</a><button class="btn g" id="done"></button><button class="btn g" id="askai" data-ai>Perguntar ao assistente</button>${prox ? `<a class="lin" href="#teoria-${prox.id}"><span>A seguir</span><b>${esc(prox.t)}</b><span class="num">${prox.min} min</span></a>` : ''}</footer></article>${lado}</div>`;
+  v.innerHTML = `${pecas ? GESSO : ''}<div class="barl"><a class="volta" href="${sobe}">${ic('arrowl')}Voltar</a><button class="cme" hidden>Ir ao começo</button><button id="tocfab" aria-haspopup="dialog"><span>Seções</span>${ic('chev')}</button></div><div class="reader${pecas ? ' peca3' : ''}"><nav class="toc" id="toc" aria-label="Seções"></nav><article class="doc" id="doc">${abre}${url ? '<section id="s-doc"></section>' : ''}${partes.map(([k, t, f]) => `<section id="s-${k}"><h2>${esc(t)}</h2>${f ? '<div data-pt></div>' : questoes}</section>`).join('')}
+    <footer class="fim"><a class="btn p" href="#flashcards${deck(m) ? '-' + deck(m) : ''}">Praticar</a><button class="btn g" id="done"></button><button class="btn g" id="askai" data-ai>Perguntar ao assistente</button>${parte ? '<div class="gfim" id="gfim"></div>' : prox ? `<a class="lin" href="#teoria-${prox.id}"><span>A seguir</span><b>${esc(prox.t)}</b><span class="num">${prox.min} min</span></a>` : ''}</footer></article>${lado}</div>`;
   if (plOnde) { $('#' + plOnde.id, v).replaceWith(plOnde); $('.abre', v).classList.add('ja'); } // a peça que já girava volta para o lugar dela
   let adiadas = [], medidas = false, chaveAlt = () => ''; const secs = [];
   if (url) {
@@ -264,7 +269,7 @@ async function reader(v, m, M) {
   itens.forEach(x => { if (itens.some(y => y !== x && y[1] === x[1])) x[4] = 1; }); itens.forEach(x => { if (x[4]) x[1] = x[3]; }); // duas seções do mesmo tema (Fígado: …, Fígado: …): o nome inteiro as distingue
   $$('#doc>section', v).forEach(x => { if (x.id !== 's-doc') itens.push([x, x.querySelector('h2').textContent.trim(), false]); });
   const lst = on => itens.map(([, t], i) => `<button data-i="${i}"${i === on ? ' class="on" aria-current="true"' : ''}>${esc(t)}</button>`).join('');
-  toc.innerHTML = `<a class="volta" href="#teoria">${ic('arrowl')}Voltar</a><b>${esc(m.t)}</b><button class="cme" hidden>Ir ao começo</button>${lst()}<button class="grf" hidden>Grifos <span class="num"></span></button>`;
+  toc.innerHTML = `<a class="volta" href="${sobe}">${ic('arrowl')}Voltar</a><b>${esc(m.t)}</b><button class="cme" hidden>Ir ao começo</button>${lst()}<button class="grf" hidden>Grifos <span class="num"></span></button>`;
   const topoDe = i => itens[i][0].getBoundingClientRect().top + scrollY;
   // tabelas, fotos e cortes, na ordem da página
   // grifos do estudante (js/grifo.js): os do resumo já entram pintados, os das tabelas quando elas chegam
@@ -285,7 +290,27 @@ async function reader(v, m, M) {
   toc.onclick = e => { const b = e.target.closest('[data-i]'); if (b) vai(+b.dataset.i); };
   let atual = -1;
   $('#tocfab', v).onclick = () => { const mm = modal(`<div class="row"><h2 style="flex:1">Seções</h2><button class="btn g" data-close>Fechar</button></div><nav class="tocsheet">${gf.quantos() ? `<button class="grf">Grifos <span class="num">${gf.quantos()}</span></button>` : ''}${lst(atual)}</nav>`); const bg = mm.el.querySelector('.grf'); if (bg) bg.onclick = () => { mm.close(); gf.lista(); }; mm.el.querySelector('.on')?.scrollIntoView({ block: 'center' }); mm.el.querySelector('.tocsheet').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { mm.close(); vai(+b.dataset.i); } }; };
-  const pintaFim = () => { const b = $('#done', v); b.textContent = lido() ? 'Lido' : 'Marcar como lido'; b.disabled = lido(); const q = Math.min(100, (S.st.theory[m.id] || {}).p || 0); $('#anda', v).textContent = q >= 90 ? 'Lido' : q ? q + '% lido' : m.min + ' min'; };
+  // o fim da parte de hoje: um traço no próprio texto, com o passo seguinte. Fica em shadow DOM para não entrar no texto dos grifos nem da busca
+  let marco = null, ateOnde = '', salto = false;
+  const pintaPasso = () => {
+    if (!parte) return; leuAdiantada(m.id); const p = aSeguir(parte.id, !lido()), f = $('#gfim', v); if (f) f.innerHTML = p.t + `<div class="row">${p.b}</div>`;
+    if (marco) marco.shadowRoot.innerHTML = `<style>:host{display:block;margin:36px 0;padding:18px 0 22px;border-top:2px solid var(--dot);border-bottom:1px solid var(--line);font:450 .9375rem/1.5 var(--fu);color:var(--mut)}p{margin:0}b{display:block;margin-top:14px;color:var(--ink);font-weight:600;font-size:1.0625rem}div{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:6px}a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--dot);text-underline-offset:4px;padding:10px 0}@media print{:host{display:none}}</style><p>Por hoje, a leitura vai até aqui.</p>${p.t}<div>${p.b}</div>`;
+  };
+  // leitura curta: a porcentagem do plano foi medida no celular; em outra largura vale onde o título está de fato
+  const largo0 = parte ? parte.ate - parte.de : 0; let passo = 1;
+  const mira = () => {
+    if (!parte || !parte.leve) return; const D = doc.getBoundingClientRect(), T = [...(sr ? sr.querySelectorAll('h1,h2,h3') : []), ...$$('#doc>section:not(#s-doc) h2', v)].filter(x => x.offsetHeight), i = T.findIndex(x => /revis[aã]o final|resumo final|pontos que mais caem|mapa-mestre/i.test(x.textContent)); if (i < 0) return;
+    const f = T.slice(i + 1).find(x => /quest(ão|ões)|respostas|gabarito/i.test(x.textContent)), y = x => 100 * (x.getBoundingClientRect().top - D.top) / D.height; parte.de = y(T[i]); parte.ate = f ? y(f) : 100; passo = Math.max(1, Math.min(3, largo0 / Math.max(1, parte.ate - parte.de)));
+  };
+  const vaiDe = () => { mira(); const D = doc.getBoundingClientRect(); scrollTo({ top: D.top + scrollY + parte.de / 100 * D.height - (parte.leve ? folga() : innerHeight), behavior: 'auto' }); if (parte.leve) { pAnt = Math.round(100 * (innerHeight - doc.getBoundingClientRect().top) / D.height); r0 = parte.de; c0 = (S.st.theory[m.id] || { p: 0 }).p; so = true; } }; // na leitura curta a revisão final abre no alto da tela, e só ela conta
+  const poeMarco = () => {
+    if (!parte || parte.ok || parte.ate >= 96 || marco || !doc.isConnected) return; mira(); const D = doc.getBoundingClientRect(), pct = y => 100 * (y - D.top) / D.height;
+    const B = [...(sr ? sr.querySelectorAll('section>*') : []), ...$$('#doc>section:not(#s-doc)>*', v)].filter(e => e.offsetHeight && !/^(STYLE|LINK)$/.test(e.tagName)); let e = null, k = 1e9;
+    for (const x of B) { const y = pct(x.getBoundingClientRect().bottom), d = y < parte.ate - 4 ? 1e6 + parte.ate - y : Math.abs(y - parte.ate); if (d < k && !/^H\d$/.test(x.tagName)) { k = d; e = x; } } // entre dois blocos, nunca no meio de um, nem entre o título e o texto dele
+    if (!e || e === B[B.length - 1]) return; marco = document.createElement('div'); marco.attachShadow({ mode: 'open' }); e.after(marco);
+    const s = e.closest('section'), i = itens.find(x => x[0] === s); ateOnde = i ? i[1] : ''; pintaFim();
+  };
+  const pintaFim = () => { const b = $('#done', v); b.textContent = lido() ? 'Lido' : 'Marcar como lido'; b.disabled = lido(); const q = Math.min(100, (S.st.theory[m.id] || {}).p || 0); $('#anda', v).textContent = q >= 90 ? 'Lido' : parte && parte.leve && !parte.ok ? `Hoje, ${parte.min} min, só a revisão final` : ateOnde ? `${q ? q + '% lido. ' : ''}Hoje, ${parte.min} min, até ${ateOnde}` : q ? q + '% lido' : m.min + ' min'; pintaPasso(); };
   pintaFim(); $('#done', v).onclick = () => { S.st.theory[m.id] = { p: 100, t: Date.now() }; save(); toast('Módulo marcado como lido'); pintaFim(); };
   $('#askai', v).onclick = async () => { const { openAI } = await import('../ai.js'); openAI(`Faça uma revisão objetiva do tema "${m.t}" para a prova de anatomia, destacando o que mais cai.`); };
 
@@ -328,12 +353,12 @@ async function reader(v, m, M) {
     const c = S.st.theory[m.id] || { p: 0 }, s = parada;
     if (c.s === s || (!c.p && s === undefined)) return; const { s: _, ...r } = c; S.st.theory[m.id] = s === undefined ? { ...r, t: Date.now() } : { ...r, s, t: Date.now() }; save();
   };
-  let pAnt = NaN, r0 = 0, c0 = 0; // salto (sumário, tecla End): o que foi pulado não conta como lido; dali em diante conta só o que passar pela tela
+  let pAnt = NaN, r0 = 0, c0 = 0, so = false; // salto (sumário, tecla End): o que foi pulado não conta como lido; dali em diante conta só o que passar pela tela
   const mede = () => {
     quadro = 0; if (foi || !doc.isConnected) return; const r = doc.getBoundingClientRect(), p = Math.max(0, Math.min(100, Math.round(100 * (innerHeight - r.top) / r.height)));
     const c = S.st.theory[m.id] || { p: 0 };
     if (pronto) parada = scrollY + innerHeight > document.documentElement.scrollHeight - innerHeight * .6 || scrollY < innerHeight * .8 ? undefined : +ponto().toFixed(3);
-    if (!(Math.abs(p - pAnt) <= 12)) { r0 = p; c0 = c.p; } pAnt = p; const q = r0 <= c.p + 12 ? p : c0 + p - r0;
+    if (!(Math.abs(p - pAnt) <= 12)) { r0 = p; c0 = c.p; so = false; } pAnt = p; const q = !so && r0 <= c.p + 12 ? p : c0 + Math.round((p - r0) * (so ? passo : 1));
     if (pronto && q > c.p + 4) { S.st.theory[m.id] = { ...c, p: q >= 96 ? 100 : q, t: Date.now() }; save(); pintaFim(); }
     let on = -1; itens.forEach(([el], i) => { if (el.getBoundingClientRect().top < 160) on = i; }); if (pronto && scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4) on = itens.length - 1;
     if (!cme.hidden && (scrollY < innerHeight || Math.abs(scrollY - de) > innerHeight * 3)) mostraCme(false);
@@ -345,10 +370,11 @@ async function reader(v, m, M) {
   const cme = $('.cme', v); let de = 0; const mostraCme = x => { $$('.cme', v).forEach(b => b.hidden = !x); v.querySelector('.barl').classList.toggle('volt', x); };
   $$('.cme', v).forEach(b => b.onclick = () => { mostraCme(false); scrollTo({ top: 0, behavior: 'auto' }); });
   const volta = () => {
-    const ida = IDA && IDA.id === m.id && Date.now() - IDA.t < 36e5 ? IDA : null; IDA = null; const c = ida ? { p: 0, ...S.st.theory[m.id], s: ida.s } : S.st.theory[m.id]; if (!c) return; const alt = innerHeight, dH = () => doc.getBoundingClientRect().height;
+    const ida = IDA && IDA.id === m.id && Date.now() - IDA.t < 36e5 ? IDA : null; IDA = null; const c = ida ? { p: 0, ...S.st.theory[m.id], s: ida.s } : S.st.theory[m.id] || (parte ? { p: 0 } : null); if (!c) return; const alt = innerHeight, dH = () => doc.getBoundingClientRect().height;
     if (c.s !== undefined) { const i = Math.floor(c.s); if (i >= itens.length) return; const k = i < 0 ? 0 : adiadas.indexOf(itens[i][0]) + 2; if (i >= 0 && !(medidas && itens[i][2])) solta(itens[i][2] ? k : undefined); irAo(c.s); if (i >= 0 && !itens[i][2]) cheio.then(() => { if (doc.isConnected && !tocou) irAo(c.s); }); }
     else if (c.p > 8 && c.p < 90) { solta(); scrollTo(0, doc.getBoundingClientRect().top + scrollY + c.p / 100 * dH() - alt); } // progresso antigo: só a porcentagem
-    if (scrollY < alt * .5) return; de = scrollY; mostraCme(true); const y = scrollY; document.fonts?.ready.then(() => { if (doc.isConnected && !tocou && c.s !== undefined && Math.abs(scrollY - y) < 3) { irAo(c.s); de = scrollY; } });
+    mira(); const aqui = 100 * (alt - doc.getBoundingClientRect().top) / dH(); if (parte && !parte.ok && !ida && parte.de > 8 && (parte.leve ? aqui < parte.de + 1 || aqui > parte.ate : aqui < parte.de - 6)) { solta(); salto = true; vaiDe(); } // parou antes do ponto em que a parte de hoje começa
+    if (scrollY < alt * .5) return; de = scrollY; mostraCme(true); const y = scrollY; document.fonts?.ready.then(() => { if (doc.isConnected && !tocou && !salto && c.s !== undefined && Math.abs(scrollY - y) < 3) { irAo(c.s); de = scrollY; } });
   };
   // veio da busca global atrás de um nome (ou '#corte'): abre onde ele aparece, primeiro em título, depois em negrito, depois no texto
   const vaiAoTermo = () => {
@@ -368,7 +394,7 @@ async function reader(v, m, M) {
   const imprime = () => { solta(); [...$$('img', v), ...(sr ? sr.querySelectorAll('img') : [])].forEach(i => i.loading = 'eager'); };
   addEventListener('scroll', rola, { passive: true }); addEventListener('beforeprint', imprime); document.addEventListener('visibilitychange', escondeu); addEventListener('popstate', saindo); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, toque, { passive: true });
   addEventListener('scroll', rolou, { passive: true }); addEventListener('resize', vira); vaiAoTermo() || volta(); requestAnimationFrame(() => setTimeout(() => { mede(); acompanha(); }));
-  (async () => { await new Promise(ok => setTimeout(ok, 450)); const vez = fatias(8); while (adiadas.length && doc.isConnected) { const x = adiadas[0]; solta(1); x.getBoundingClientRect(); await vez(); } montado = true; acompanha(); await cheio; pronto = true; rola(); await document.fonts?.ready; if (doc.isConnected && secs.length && !adiadas.length) { const A = alturas(), h = secs.map(x => +x.getBoundingClientRect().height.toFixed(1)); A[m.id] = { k: chaveAlt(), h }; try { localStorage.setItem(ALT, JSON.stringify(A)); } catch { } } })();
+  (async () => { await new Promise(ok => setTimeout(ok, 450)); const vez = fatias(8); while (adiadas.length && doc.isConnected) { const x = adiadas[0]; solta(1); x.getBoundingClientRect(); await vez(); } montado = true; acompanha(); await cheio; if (salto && !tocou && doc.isConnected) { vaiDe(); de = scrollY; } /* com as tabelas no lugar, a porcentagem é a definitiva */ poeMarco(); pronto = true; rola(); await document.fonts?.ready; if (doc.isConnected && secs.length && !adiadas.length) { const A = alturas(), h = secs.map(x => +x.getBoundingClientRect().height.toFixed(1)); A[m.id] = { k: chaveAlt(), h }; try { localStorage.setItem(ALT, JSON.stringify(A)); } catch { } } })();
 
   // ---------- questões ----------
   (async () => {

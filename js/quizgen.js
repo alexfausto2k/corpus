@@ -1,6 +1,8 @@
 // Gerador de questões a partir do banco anatômico + questões escritas (clínicas e das provas).
 import { load, shuffle, norm, fatias } from './core.js';
 import { sinonimos } from './answer.js';
+import { modsDe, escrita } from './guia.js';
+import { S } from './store.js';
 
 async function data() {
   const op = n => load(`data/${n}.json`).catch(() => null);
@@ -83,7 +85,10 @@ function mc(base, correct, cands, explain, igual = (a, b) => mesma(a, b)) {
   return { ...base, tipo: 'mc', o: opts.map(o => cap(limpa(o.t))), a: opts.findIndex(o => o.ok), w: opts.map(o => o.ok ? '' : o.w), c: explain };
 }
 // ordem dos candidatos conforme o nível: fácil foge do grupo, difícil começa por ele; nunca sai da região se der para evitar
+// JUNTO: simulado do guia. As alternativas não saem do sistema (ou da região) da pergunta; quando faltam, só de um sistema vizinho do mesmo lugar do corpo
+let JUNTO = false; const VIZINHO = { cardiovascular: ['respiratorio'], respiratorio: ['cardiovascular'], endocrino: ['linfatico'], linfatico: ['endocrino'] };
 function perto(arr, eu, grupo, regiao, dif) {
+  if (JUNTO) arr = arr.filter(y => regiao(y) === regiao(eu) || (VIZINHO[regiao(eu)] || []).includes(regiao(y)));
   const nota = y => regiao(y) !== regiao(eu) ? 3 : dif === 1 ? (grupo(y) === grupo(eu) ? 1 : 0) : dif === 3 ? (grupo(y) === grupo(eu) ? 0 : 1) : 0;
   return shuffle(arr.filter(y => y !== eu)).map(y => [nota(y), y]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 }
@@ -189,7 +194,7 @@ function pratQ(pra, c, dif, B) {
   const nomes = nomesParecidos(c.n, pra.cards.filter(x => x.r === c.r).map(x => x.n), pra.cards.filter(x => x.sys === c.sys).map(x => x.n), dif);
   return mc({ id: `g:prc:${c.id}`, sys: c.sys, reg: 'pratica', tema: 'identificacao', dif, src: 'Prática 2 da turma (rótulos cobertos)', img: c.img, masks: c.masks, hi: c.hi, q: 'Que nome está no rótulo destacado? Siga a linha até a estrutura.' }, c.n, nomes.map(n => ({ t: n, w: '' })), c.note || ficha(c.n, B), mesmoNome);
 }
-function assocQ(mu, regs) {
+function assocQ(mu, regs) { // mu.m pode vir já filtrado (cfg.mods)
   const M = shuffle(mu.m.filter(m => (!regs.length || regs.includes(regM(m))) && m.nv.length <= 70 && !entrega(m.n, m.nv))); if (!M.length) return null;
   const P = []; for (const m of M) if (GR(m) === GR(M[0]) && !P.some(x => mesmoNervo(x.nv, m.nv))) { P.push(m); if (P.length === 4) break; }
   if (P.length < 4) return null;
@@ -230,43 +235,56 @@ export const SYSTEMS = [['muscular', 'Muscular'], ['esqueletico', 'Esquelético'
 export const REGIONS = [['ms', 'Membro superior'], ['mi', 'Membro inferior'], ['tr', 'Tronco'], ['cp', 'Cabeça e pescoço'], ['visc', 'Vísceras, glândulas e sentidos'], ['topo', 'Regiões topográficas'], ['lab2', 'Fotos da turma (vasos e vísceras)'], ['pratica', 'Prática 2 (pranchas)'], ['cadernos', 'Fotos dos cadernos (peças da turma)'], ['osteo', 'Pranchas de osteologia'], ['neuro', 'Neuroanatomia'], ['gu', 'Pelve e períneo (GU)']];
 export const TYPES = [['mc', 'Múltipla escolha'], ['vf', 'Verdadeiro ou falso'], ['img', 'Identificação em imagem'], ['assoc', 'Associação'], ['clin', 'Clínicas e de prova']];
 
-// Monta um simulado. cfg = {n, sys:[], regs:[], types:[], dif, tema?}
+// de que módulos é uma questão escrita: as da gincana, pelo cartão delas; as outras, pela tabela de js/guia.js
+const modsEscrita = q => q.tema === 'gincana' ? modsDe({ cat: 'gt', id: 'gt:' + q.id }) : [escrita(q)];
+// última resposta de cada questão nos simulados guardados: 'erro', ou 'recente' se foi certa há menos de 4 dias
+function historico() { const M = new Map(), lim = Date.now() - 4 * 864e5; for (const q of [...S.st.quizzes].sort((a, b) => b.t - a.t)) for (const x of q.items || []) if (x.qid && !M.has(x.qid)) M.set(x.qid, !x.ok ? 'erro' : q.t > lim ? 'recente' : ''); return M; }
+// Monta um simulado. cfg = {n, sys:[], regs:[], types:[], dif, tema?, mods?}; mods: só questões destes módulos da Teoria, divididas entre eles
 export async function generate(cfg) {
   const { mu, la, ne, lab, qs, gu, vi, rg, lab2, lab3, pra } = await data(), B = { mu, la, vi, ne };
   const dif = cfg.dif || 2; const sys = cfg.sys || []; const types = cfg.types && cfg.types.length ? cfg.types : TYPES.map(t => t[0]);
   const regs = (cfg.regs || []).flatMap(r => REGSET[r] || [r]);
   const okS = s => !sys.length || sys.includes(s); const okR = r => !regs.length || regs.includes(r); const okT = t => !cfg.tema || cfg.tema === t; const tem = t => types.includes(t);
   // candidatos por formato e sistema: sem isso, os 178 músculos (4 perguntas cada) e as fotos tomavam o simulado inteiro
-  const G = {}; const poe = (fmt, s, f) => ((G[fmt] ||= {})[s] ||= []).push(f);
+  const quer = cfg.mods && new Set(cfg.mods), doMod = L => (L || []).find(m => quer.has(m));
+  // com módulos, cada candidato é testado pelo cartão que cobra a mesma coisa, e a divisão é por módulo em vez de por sistema
+  // no guia: o que a pessoa errou da última vez vem primeiro; o que acertou nos últimos 4 dias só volta se faltar questão
+  const H = quer ? historico() : null, erradas = [], depois = [];
+  const G = {}; const poe = (fmt, s, f, c, k) => { if (quer) { if (!(s = doMod(modsDe(c)))) return; const g = f; f = () => { JUNTO = true; try { return g(); } finally { JUNTO = false; } }; const h = H.get(k); if (h === 'erro') return erradas.push(f); if (h === 'recente') return depois.push(f); } ((G[fmt] ||= {})[s] ||= []).push(f); };
+  const cM = m => ({ id: `m:${m.id}:n`, cat: 'nv', reg: regM(m), grp: mu.grupos[m.g] }), cV = x => ({ id: `vi:${x.id}:loc`, cat: 'vi', grp: vi.grupos[x.g] });
   if (tem('mc')) {
-    for (const m of mu.m) if (okS('muscular') && okR(regM(m))) for (const k of ['nv', 'a', 'o', 'i']) poe('mc', 'muscular', () => muscleQ(mu, m, k, dif));
-    for (const l of la.l) if (okS('esqueletico') && okR(l.reg)) poe('mc', 'esqueletico', () => landmarkQ(la, l, dif));
-    for (const x of vi.v) if (okS(x.sys) && okR('visc')) for (const k of ['irr', 'fun', 'loc']) poe('mc', x.sys, () => viscQ(vi, x, k, dif));
-    if (okS('topografica') && okR('topo')) for (const x of rg.r) for (const k of ['lim', 'cont']) poe('mc', 'topografica', () => topoQ(rg, x, k, dif));
+    for (const m of mu.m) if (okS('muscular') && okR(regM(m))) for (const k of ['nv', 'a', 'o', 'i']) poe('mc', 'muscular', () => muscleQ(mu, m, k, dif), cM(m), `g:m:${m.id}:${k}`);
+    for (const l of la.l) if (okS('esqueletico') && okR(l.reg)) poe('mc', 'esqueletico', () => landmarkQ(la, l, dif), { id: `l:${l.id}`, cat: 'ac', reg: l.reg }, `g:l:${l.id}`);
+    for (const x of vi.v) if (okS(x.sys) && okR('visc')) for (const k of ['irr', 'fun', 'loc']) poe('mc', x.sys, () => viscQ(vi, x, k, dif), cV(x), `g:vi:${x.id}:${k}`);
+    if (okS('topografica') && okR('topo')) for (const x of rg.r) for (const k of ['lim', 'cont']) poe('mc', 'topografica', () => topoQ(rg, x, k, dif), { id: `tp:${x.id}:${k}`, cat: 'tp', grp: rg.grupos[x.g] }, `g:tp:${x.id}:${k}`);
     if (okS('nervoso') && okR('neuro')) {
       const cort = shuffle(ne.p.filter(p => p.e && p.grp === 'Córtex')).slice(2); // toda área do córtex vem do telencéfalo: no máximo duas dessas
-      for (const p of ne.p) { if (p.e && !cort.includes(p)) poe('mc', 'nervoso', () => embQ(ne, p, dif)); if (p.f) poe('mc', 'nervoso', () => fnQ(ne, p, dif)); } for (const n of ne.nc) poe('mc', 'nervoso', () => ncQ(ne, n, dif));
+      for (const p of ne.p) { if (p.e && !cort.includes(p)) poe('mc', 'nervoso', () => embQ(ne, p, dif), { id: `n:${p.id}:e`, cat: 'em', grp: p.grp }, `g:e:${p.id}`); if (p.f) poe('mc', 'nervoso', () => fnQ(ne, p, dif), { id: `n:${p.id}:f`, cat: 'ne', grp: p.grp }, `g:f:${p.id}`); } for (const n of ne.nc) poe('mc', 'nervoso', () => ncQ(ne, n, dif), { id: `nc:${n.n}:f`, cat: 'nc' }, `g:nc:${n.n}`);
     }
   }
-  if (tem('vf')) { for (const m of mu.m) if (okS('muscular') && okR(regM(m))) poe('vf', 'muscular', () => vfQ(mu, m, dif)); for (const x of vi.v) if (okS(x.sys) && okR('visc')) poe('vf', x.sys, () => viscVF(vi, x, dif)); }
+  if (tem('vf')) { for (const m of mu.m) if (okS('muscular') && okR(regM(m))) poe('vf', 'muscular', () => vfQ(mu, m, dif), cM(m), `g:vf:${m.id}`); for (const x of vi.v) if (okS(x.sys) && okR('visc')) poe('vf', x.sys, () => viscVF(vi, x, dif), cV(x), `g:vvf:${x.id}`); }
   if (tem('img')) {
-    const fotos = (L, reg) => { for (const pc of L.pecas) { const r = reg || (pc.src2 === 'osteo' ? 'osteo' : 'lab2'); if (pc.src2 !== 'pratica' && okS(L.regioes[pc.r].sys) && okR(r)) pc.m.forEach((_, i) => poe('img', L.regioes[pc.r].sys, () => imgQ(L, pc, i, r, dif, B))); } };
+    const fotos = (L, reg) => { for (const pc of L.pecas) { const r = reg || (pc.src2 === 'osteo' ? 'osteo' : 'lab2'); if (pc.src2 !== 'pratica' && okS(L.regioes[pc.r].sys) && okR(r)) pc.m.forEach((_, i) => poe('img', L.regioes[pc.r].sys, () => imgQ(L, pc, i, r, dif, B), { id: `lab:${pc.id}:${i}`, cat: 'id', sys: L.regioes[pc.r].sys, grp: L.regioes[pc.r].n }, `g:img:${pc.id}:${i}`)); } };
     fotos(lab, 'gu'); if (lab2) fotos(lab2); if (lab3) fotos(lab3, 'cadernos');
-    if (pra) for (const c of pra.cards) if (okS(c.sys) && okR('pratica')) poe('img', c.sys, () => pratQ(pra, c, dif, B));
+    if (pra) for (const c of pra.cards) if (okS(c.sys) && okR('pratica')) poe('img', c.sys, () => pratQ(pra, c, dif, B), { id: c.id, cat: 'id', reg: 'pratica', sys: c.sys, grp: 'Prática 2 · ' + c.grp }, `g:prc:${c.id}`);
   }
-  if (tem('assoc') && okS('muscular') && (!regs.length || regs.some(r => ['ms', 'mi', 'tr', 'cb', 'pc'].includes(r)))) for (let i = 0; i < Math.max(12, Math.min(100, cfg.n * 2)); i++) poe('assoc', 'muscular', () => assocQ(mu, regs.filter(r => ['ms', 'mi', 'tr', 'cb', 'pc'].includes(r))));
+  if (quer && tem('assoc')) { const D = {}; for (const m of mu.m) { const x = doMod(modsDe(cM(m))); if (x) (D[x] ||= []).push(m); } for (const x in D) if (D[x].length > 3) for (let i = 0; i < Math.min(30, cfg.n); i++) ((G.assoc ||= {})[x] ||= []).push(() => assocQ({ m: D[x] }, [])); }
+  else if (tem('assoc') && okS('muscular') && (!regs.length || regs.some(r => ['ms', 'mi', 'tr', 'cb', 'pc'].includes(r)))) for (let i = 0; i < Math.max(12, Math.min(100, cfg.n * 2)); i++) poe('assoc', 'muscular', () => assocQ(mu, regs.filter(r => ['ms', 'mi', 'tr', 'cb', 'pc'].includes(r))));
   // questões escritas; as nossas têm a ordem das alternativas sorteada (a certa ficava em A ou B em 70% delas)
   let fixed = [];
   const mistura = q => { if (q.tipo !== 'mc') return q; const ix = shuffle(q.o.map((_, i) => i)); return { ...q, o: ix.map(i => q.o[i]), a: ix.indexOf(q.a), w: q.w && ix.map(i => q.w[i]) }; };
   for (const q of qs) if (okS(q.sys) && okR(q.reg) && (q.tipo === 'mc' ? tem('clin') : tem(q.tipo))) fixed.push({ ...mistura(q), src: q.src || 'Questão comentada (clínica)' });
   if (tem('clin') && okR('gu')) for (const q of gu) if (okS(q.sys)) fixed.push({ ...q, reg: 'gu', tema: 'clinica', dif: 2 });
+  if (quer) fixed = fixed.filter(q => doMod(modsEscrita(q)));
   fixed = shuffle(fixed.filter(q => okT(q.tema))); if (dif !== 2) fixed.sort((a, b) => Math.abs((a.dif || 2) - dif) - Math.abs((b.dif || 2) - dif));
+  if (quer) { const v = {}, k = new Map(fixed.map(q => { const m = doMod(modsEscrita(q)); return [q, v[m] = (v[m] || 0) + 1]; })); const h = q => ({ erro: 0, recente: 2 })[H.get(q.id)] ?? 1; fixed.sort((a, b) => h(a) - h(b) || k.get(a) - k.get(b)); } // uma de cada módulo por vez, as erradas antes
   const out = [], seen = new Set(), vistos = {}; const teto = Math.max(1, Math.ceil(cfg.n / 25));
   // o mesmo fato não volta em outro formato, e a mesma estrutura ou foto não se repete enquanto houver outras
   const chave = q => q.img ? [q.img, q.img + q.o[q.a]] : q.tipo === 'assoc' ? q.pares.map(p => fold(p[0])) : [q.id.replace(/^g:v?vf:/, 'g:m:').split(':').slice(0, 3).join(':').replace('g:vi:', 'g:m:')];
   const aceita = (q, folga = 0) => { if (!q || seen.has(q.id) || !okT(q.tema)) return false; if (q.id.startsWith('g:')) { const K = chave(q); if (K.some(k => (vistos[k] || 0) >= (folga || teto))) return false; K.forEach(k => vistos[k] = (vistos[k] || 0) + 1); } out.push(q); seen.add(q.id); return true; };
-  const nFixed = Math.min(fixed.length, Math.round(cfg.n * (types.length === 1 && types[0] === 'clin' ? 1 : .35)));
+  const nFixed = Math.min(quer ? fixed.filter(q => H.get(q.id) !== 'recente').length : fixed.length, Math.round(cfg.n * (types.length === 1 && types[0] === 'clin' ? 1 : .35)));
   for (const q of fixed.slice(0, nFixed)) aceita(q);
+  if (quer) { let cota = Math.ceil(cfg.n / 2) - out.filter(q => H.get(q.id) === 'erro').length; for (const f of shuffle(erradas)) if (cota > 0 && out.length < cfg.n && aceita(f())) cota--; else depois.unshift(f); }
   const PESO = { mc: 5, img: 3, vf: [0, 3, 2, 1][dif], assoc: [0, .3, .6, 1][dif] };
   for (const f in G) for (const s in G[f]) G[f][s] = shuffle(G[f][s]);
   const sorteia = (L, p) => { let t = L.reduce((a, x) => a + p(x), 0) * Math.random(); for (const x of L) if ((t -= p(x)) <= 0) return x; return L[L.length - 1]; };
@@ -277,6 +295,7 @@ export async function generate(cfg) {
     const f = sorteia(F, x => PESO[x]), S = Object.keys(G[f]).filter(s => G[f][s].length), s = sorteia(S, x => Math.sqrt(G[f][x].length)), faz = G[f][s].pop(); if (!aceita(faz())) sobra.push(faz);
   }
   for (const folga of [4, 99]) for (const faz of sobra) { if (out.length >= cfg.n) break; await pausa(); aceita(faz(), folga); } // com poucas fotos, a mesma volta com outra estrutura: vêm todas as que a tela prometeu
+  if (quer) for (const folga of [0, 99]) for (const f of depois) { if (out.length >= cfg.n) break; await pausa(); aceita(f(), folga); }
   for (const q of fixed) { if (out.length >= cfg.n) break; aceita(q); }
   return shuffle(out).slice(0, cfg.n);
 }
