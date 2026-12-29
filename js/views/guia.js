@@ -43,7 +43,7 @@ const textoTempo = min => { const a = min.filter(Boolean), x = Math.min(...a), y
 const TIPO = { t: ['Teórica', 'Resumos, cartões de texto e questões'], p: ['Prática', 'Fotos das peças, com o tempo de cada estação'], tp: ['As duas', 'Texto e peças, no mesmo guia'] };
 
 function criacao(v, M, passo, aba = false) {
-  let r = le(); if (!r || (aba && r.id)) r = novo(M); const edita = !!r.id;
+  let r = le(); if (!r || (aba && r.id)) r = novo(M); const edita = !!r.id; if (passo && !aba && guias().length && !le()) return vai('guia'); // Voltar do aparelho depois de montar: o rascunho acabou, e uma criação vazia parecia guia perdido
   if (!passo) { if (guias().length && !edita) r = novo(M); passo = 'data'; } if (![...PASSOS, 'ajuste', 'ordem'].includes(passo)) return vai('guia-novo');
   // endereço aberto no meio: volta ao primeiro passo que falta
   const falta = !r.prova && !r.semData ? 'data' : !r.mods.length ? 'materias' : ''; if (falta && PASSOS.indexOf(passo) !== PASSOS.indexOf(falta) && (PASSOS.indexOf(passo) > PASSOS.indexOf(falta) || passo.length < 7 && !PASSOS.includes(passo))) return vai('guia-novo:' + falta);
