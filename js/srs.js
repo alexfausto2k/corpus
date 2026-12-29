@@ -185,7 +185,7 @@ export async function separa() { const pausa = fatias(8); for (const d of FIXOS)
 // as listas de cartões são compartilhadas entre as telas: não ordene nem altere no lugar
 export function decks() {
   const ex = meus(), cs = [...(bank || []), ...ex], D = [];
-  for (const d of S.st.custom.decks) D.push({ id: 'c:' + d.id, n: d.n, d: 'Baralho personalizado', custom: d, f: c => (d.cats || []).includes(c.cat) && (!d.regs || !d.regs.length || d.regs.includes(c.reg)) || (d.ids || []).includes(c.id) || (c.cat === 'cu' && c.deck === d.n) });
+  for (const d of S.st.custom.decks) D.push({ id: 'c:' + d.id, n: d.n, d: 'Baralho personalizado', custom: d, f: c => ((d.cats || []).length ? d.cats.includes(c.cat) : (d.regs || []).length > 0 && c.cat !== 'cu') && (!d.regs || !d.regs.length || d.regs.includes(c.reg)) || (d.ids || []).includes(c.id) || (c.cat === 'cu' && c.deck === d.n) });
   if (S.st.custom.cards.length) D.push({ id: 'meus', n: 'Meus cartões', d: 'Criados por você', f: c => c.cat === 'cu' });
   const F = FIXOS.map(d => { const l = doBanco(d), x = ex.filter(d.f); return { ...d, cards: x.length ? ordena(d, [...l, ...x]) : l }; });
   return [...F, ...D.map(d => ({ ...d, cards: cs.filter(d.f) }))].filter(d => d.cards.length || (d.id !== 'tronco' && d.aba !== 'cadaver'));
