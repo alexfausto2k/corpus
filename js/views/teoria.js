@@ -308,7 +308,7 @@ async function reader(v, m, M) {
   const espiando = on => { if (on) { pl && pl.pausa(true); return; } posta = null; if (doc.isConnected && !foi) { para(); acompanha(); } };
   doc.addEventListener('click', e => {
     const a = e.composedPath().find(x => x.matches && x.matches('a[href^="#atlas-"]')); if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || a.closest('.abre-p,.g3')) return;
-    const k = decodeURIComponent(a.getAttribute('href').slice(7)); if (/^(corte|sulco|tronco):|^encefalo$/.test(k)) return; e.preventDefault(); const vai = () => { if (doc.isConnected) segueLink('#atlas-' + k); }; espia(a, k, espiando).then(ok => { if (!ok) vai(); }, vai);
+    const k = decodeURIComponent(a.getAttribute('href').slice(7)); if (/^(corte|sulco|tronco):|^encefalo$/.test(k)) return; e.preventDefault(); const vai = () => { if (doc.isConnected) segueLink('#atlas-' + k); }; espia(a, k, espiando).then(ok => { if (!ok) vai(); else if (!e.detail && ESP) ESP.el.querySelector('button').focus({ preventScroll: true }); /* aberta pelo teclado: o foco entra nela */ }, vai);
   });
 
   // ---------- progresso e ponto de parada ----------
