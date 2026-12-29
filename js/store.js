@@ -38,7 +38,7 @@ export function initLocal() { S.cloud = cloudOn(); const l = readLocal(); troca(
 // outra aba do mesmo navegador salvou: junta aqui, para uma não desfazer a outra
 addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { rev = leRev(); const l = readLocal(); if (!l) return; troca(merge(fix(S.st), fix(l))); if (!igual(S.st, fix(l))) sujo = true; dispatchEvent(new Event('corpus-sync')); } catch { } }); // o que só esta aba tem vai para o disco ao esconder ou fechar
 export function mergeIn(remote) { const f = S.st.custom.fora; fix(remote); if (f) for (const x of [...remote.custom.cards, ...remote.custom.decks]) if (f[x.id] > 0) f[x.id] = -Math.max(Date.now(), f[x.id] + 1); troca(merge(fix(S.st), remote)); S.st.updatedAt = Date.now(); writeLocal(true); scheduleSave(300); emit(); }
-export function resetAll() { const { theme, cor } = S.st.settings; const b = blank(); Object.assign(b.settings, { theme, cor }); b.name = S.st.name; b.epoch = Math.max(Date.now(), (S.st.epoch || 0) + 1); b.updatedAt = Date.now(); b.settingsAt = S.st.settingsAt; troca(b); writeLocal(true); scheduleSave(300); emit(); }
+export function resetAll() { const { foco, ...pref } = S.st.settings, b = blank(); Object.assign(b.settings, pref); /* preferências não são progresso; só o assunto é perguntado de novo */ b.name = S.st.name; b.epoch = Math.max(Date.now(), (S.st.epoch || 0) + 1); b.updatedAt = Date.now(); b.settingsAt = S.st.settingsAt; troca(b); writeLocal(true); scheduleSave(300); emit(); }
 
 let refs = null, saveT = 0, saveEm = 0, saving = false, again = false;
 const lastSent = {}, visto = {}; // o último texto de cada documento e a forma em que ele está na conta (compactado ou não)
