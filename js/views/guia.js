@@ -10,7 +10,12 @@ import { cria, muda, encerra, vaiAdiantar, apaga, adia, plano, hoje, opcoesAos, 
 import { MESES, SEM, SEMANA, MATERIAS, modulos, modsDaMateria, partesDe, nomeDe, hojeK, dataDe, soma, entre, porExtenso, comSemana, curta, Maius, diaCurto, lista, pl, tempo, minu, CHECK, passos, tituloDoDia, resumoDoDia, donoDoDia, soRevisao, colunaDe, indiceDo, quadro, painel, poe, novosT, oQueVem, nomesDe } from '../guia_ui.js';
 
 const RASC = 'corpus-guia-novo', FEZ = 'corpus-guia-fez', PASSOS = ['data', 'materias', 'tipo', 'tempo', 'conferir'];
-const largo = matchMedia('(min-width:1001px) and (min-height:521px)'), vai = r => { location.replace('#' + r); return null; };
+const largo = matchMedia('(min-width:1001px) and (min-height:521px)'), vai = r => { TROCA = true; location.replace('#' + r); return null; };
+// quantas telas de criar (ou mudar) há no histórico até a que está aberta: ao terminar, volta-se tudo de uma vez, senão o Voltar passava uma vez por cada pergunta já respondida
+let VEIO = '', AQUI = '', ULT = 0, TROCA = false; addEventListener('hashchange', () => { if (!/^#guia/.test(location.hash)) AQUI = ''; });
+const anotaRota = arg => { const h = '#guia' + (arg && '-' + arg); if (h !== AQUI && !/^(mudar|ajustar)/.test(arg)) { VEIO = AQUI; AQUI = h; } };
+const fundo = aba => { const s = history.state || {}; let d = s.gd; if (aba) d = 0; else if (d === undefined) d = VEIO === '#guia' ? 1 : /^#guia-novo/.test(VEIO) ? ULT + (TROCA ? 0 : 1) : 0; TROCA = false; if (s.gd !== d) history.replaceState({ ...s, gd: d }, ''); return ULT = d; };
+const aoGuia = d => d ? history.go(-d) : location.replace('#guia');
 // o rascunho de um guia novo fica no aparelho por duas semanas, mesmo com o app fechado; o de mudar um guia vale só enquanto o app está aberto
 const caixa = f => { try { return f(); } catch { return null; } }, leDe = c => caixa(() => JSON.parse(c.getItem(RASC)));
 const le = () => { const e = leDe(sessionStorage); if (e) return e; const r = leDe(localStorage); if (!r || !Array.isArray(r.mods) || !Array.isArray(r.min) || Date.now() - r.t > 14 * 864e5) return null; if (r.prova && r.prova < hojeK()) r.prova = ''; return r; };
@@ -25,6 +30,7 @@ const vira = (v, fim) => {
   return () => { solta(); fim(); };
 };
 export async function render(v, arg = '') {
+  anotaRota(arg);
   const M = await modulos(); if (arg === 'novo:materias') await CATP; if (!v.isConnected) return null; let m;
   if (arg === 'novo' || arg.startsWith('novo:')) return criacao(v, M, arg.slice(5));
   const L = guias(), fim = passados(), acha = id => L.find(g => g.id === id);
@@ -59,10 +65,10 @@ function criacao(v, M, passo, aba = false) {
   // endereço aberto no meio: volta ao primeiro passo que falta
   const falta = !r.prova && !r.semData ? 'data' : !r.mods.length ? 'materias' : ''; if (falta && PASSOS.indexOf(passo) !== PASSOS.indexOf(falta) && (PASSOS.indexOf(passo) > PASSOS.indexOf(falta) || passo.length < 7 && !PASSOS.includes(passo))) return vai('guia-novo:' + falta);
   if (passo === 'ajuste' && !aperta(simula(r, M), r)) return vai('guia-novo:tempo'); // já resolvido (Voltar ou recarregar): não há o que escolher aqui
-  if (!aba) document.body.classList.add('visita', 'g-cri'); const T = TELA[passo](r, M);
+  const d = fundo(aba); if (!aba) document.body.classList.add('visita', 'g-cri'); const T = TELA[passo](r, M);
   v.innerHTML = `<div class="pv cri p-${passo}${aba ? ' aba' : ''}">${fala(T.pose || 'oi', T.fala)}<div class="pv-t">${T.h ? `<h1>${T.h}</h1>` : `<h1 class="sr">${T.sr}</h1>`}${T.sub ? `<p class="mut">${T.sub}</p>` : ''}${T.corpo}<footer><button class="btn p lg" id="vai">${esc(T.bt)}</button><div>${aba ? '' : '<button class="btn g" id="vta">Voltar</button>'}${T.extra || ''}</div></footer></div></div>`;
-  const f = $('.fala', v), diz = (t, p) => { if (t && f.textContent !== t) { f.textContent = t; f.classList.remove('nova'); f.offsetWidth; f.classList.add('nova'); } if (p) pose($('.pv-e .etb', v), p); }, X = { v, r, M, diz, bt: $('#vai', v), grava: () => guarda(r), segue: () => { guarda(r); location.hash = 'guia-novo:' + (edita && passo !== 'ajuste' ? aperta(simula(r, M), r) ? 'ajuste' : 'conferir' : T.prox()); } };
-  $('#vta', v)?.addEventListener('click', () => { if (history.length > 1 && !(edita && passo === 'conferir')) return history.back(); larga(); location.hash = 'guia'; }); // a edição entra com location.replace: antes dela pode haver qualquer tela
+  const f = $('.fala', v), diz = (t, p) => { if (t && f.textContent !== t) { f.textContent = t; f.classList.remove('nova'); f.offsetWidth; f.classList.add('nova'); } if (p) pose($('.pv-e .etb', v), p); }, X = { v, r, M, diz, bt: $('#vai', v), d, grava: () => guarda(r), segue: () => { guarda(r); location.hash = 'guia-novo:' + (edita && passo !== 'ajuste' ? aperta(simula(r, M), r) ? 'ajuste' : 'conferir' : T.prox()); } };
+  $('#vta', v)?.addEventListener('click', () => { if (history.length > 1 && !(edita && passo === 'conferir')) return history.back(); larga(); aoGuia(d); }); // a edição entra com location.replace: antes dela pode haver qualquer tela
   $('#vai', v).onclick = () => (T.fim || X.segue)(X); const s = T.liga && T.liga(X); if (edita && !['conferir', 'ajuste'].includes(passo)) $('#vai', v).textContent = 'Pronto';
   return () => { document.body.classList.remove('g-cri'); s && s(); };
 }
@@ -144,9 +150,9 @@ const TELA = {
       extra: r.mods.length > 1 ? '<a class="btn g" href="#guia-novo:ordem">Trocar a ordem</a>' : '',
       liga(X) {
         previa(X.v, r, M); if (P.estado === 'sem-tempo') X.bt.disabled = true;
-        const e = $('#enc', X.v); if (e) e.onclick = () => { const j = modal('<h2>Encerrar este guia?</h2><p class="mut">O plano sai do Início. Tudo o que você estudou continua nas revisões.</p><div class="row"><button class="btn g" data-close>Voltar</button><span class="sp"></span><button class="btn p" id="ok">Encerrar</button></div>'); $('#ok', j.el).onclick = () => { j.close(); apaga(r.id); larga(); toast('Guia encerrado'); location.hash = 'guia'; }; };
+        const e = $('#enc', X.v); if (e) e.onclick = () => { const j = modal('<h2>Encerrar este guia?</h2><p class="mut">O plano sai do Início. Tudo o que você estudou continua nas revisões.</p><div class="row"><button class="btn g" data-close>Voltar</button><span class="sp"></span><button class="btn p" id="ok">Encerrar</button></div>'); $('#ok', j.el).onclick = () => { j.close(); apaga(r.id); larga(); toast('Guia encerrado'); aoGuia(X.d); }; };
       },
-      fim(X) { const c = cfgDe(r, M); X.bt.disabled = true; if (ed) { muda(r.id, { ...c, corte: r.corte || undefined }); toast('Guia atualizado'); } else cria(c); larga(); location.replace('#guia'); }
+      fim(X) { const c = cfgDe(r, M); X.bt.disabled = true; if (ed) { muda(r.id, { ...c, corte: r.corte || undefined }); toast('Guia atualizado'); } else cria(c); larga(); aoGuia(X.d); }
     };
   }
 };
