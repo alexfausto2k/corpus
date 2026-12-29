@@ -42,7 +42,7 @@ const abreRasc = ({ id, nome, prova, mods, min, tipo, corte, ini }) => guarda({ 
 
 // ---------- criar e mudar ----------
 const novo = M => { const f = S.st.settings.foco || [], mods = MATERIAS.filter(a => f.includes(a[0])).flatMap(a => modsDaMateria(M, a)); return { prova: '', mods, min: Array(7).fill(40), tipo: 'tp' }; };
-const cfgDe = (r, M) => ({ nome: nomeDe(M, r), prova: r.prova, ini: r.ini && r.ini <= hojeK() ? r.ini : hojeK(), mods: r.mods, min: r.min, tipo: r.tipo, ...(r.corte ? { corte: r.corte } : {}) });
+const cfgDe = (r, M) => ({ nome: nomeDe(M, r), prova: r.prova, ini: r.ini && r.ini <= hojeK() ? r.ini : hojeK(), mods: r.mods, min: r.min, tipo: r.tipo, ...(r.id ? { re: hojeK() } : {}), ...(r.corte ? { corte: r.corte } : {}) }); // re: ao salvar, as fases contam de hoje (muda()); a prévia faz a mesma conta
 const outros = r => guias().filter(g => g.id !== r.id);
 let SIM = ['', null]; // a mesma conta é pedida por mais de uma parte da tela
 const simula = (r, M) => { const k = JSON.stringify([r.id, cfgDe(r, M), S.st.updatedAt, temBanco()]); return SIM[0] === k ? SIM[1] : (SIM = [k, conta0(r, M)])[1]; }, conta0 = (r, M) => plano([{ id: r.id || 'gnovo', ...cfgDe(r, M) }, ...outros(r)].sort((a, b) => (a.prova || 'z') < (b.prova || 'z') ? -1 : 1), { hoje: null });
