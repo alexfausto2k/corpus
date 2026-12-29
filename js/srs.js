@@ -1,5 +1,5 @@
 // Banco de flashcards gerado a partir dos dados anatômicos + agendamento SM-2 (com etapas de aprendizagem).
-import { load, norm, fatias } from './core.js';
+import { load, norm, fatias, todayKey } from './core.js';
 import { S, save, log, master } from './store.js';
 
 export const CATS = {
@@ -324,4 +324,26 @@ export function sessao(cards, op) {
       save(); ({ fila, volta, vistos } = h); atual = c; return true;
     }
   };
+}
+
+// ---------- ofensiva: 5 cartões acendem o dia; uma falta por semana (segunda a domingo) é folga e não quebra a sequência ----------
+// `acesos` guarda os dias que já passaram, porque o histórico só tem as 900 últimas respostas; o dia de hoje sai sempre do histórico (o Desfazer vale)
+export const META = 5;
+export function ofensiva(agora = Date.now()) {
+  const H = 4 * 36e5, k = t => todayKey(new Date(t)), hoje = new Date(agora - H); hoje.setHours(12, 0, 0, 0);
+  const por = {}; for (const l of S.st.log) if (l.k === 'card') { const d = k(l.t - H); por[d] = (por[d] || 0) + 1; }
+  const kh = k(hoje), ac = S.st.acesos || (S.st.acesos = {}); let novo = false;
+  for (const d in por) if (por[d] >= META && d < kh && !ac[d]) { ac[d] = 1; novo = true; }
+  const feitos = por[kh] || 0, aceso = feitos >= META, tem = d => d === kh ? aceso : !!ac[d], todos = Object.keys(ac).filter(d => d < kh).sort(), estado = {};
+  // anda do primeiro dia aceso até hoje, contando as sequências
+  let n = 0, rec = 0, parou = 0, folga = '', pend = [], ini = todos[0] || (aceso ? kh : '');
+  if (ini) { const [y, m, d] = ini.split('-').map(Number), x = new Date(y, m - 1, d, 12);
+    for (let i = 0; i < 4000; i++, x.setDate(x.getDate() + 1)) { const q = k(x); if (q > kh) break;
+      if (tem(q)) { n++; rec = Math.max(rec, n); estado[q] = 's'; pend = []; continue; } if (q === kh) break; if (!n) continue;
+      const s = new Date(x); s.setDate(s.getDate() - (s.getDay() + 6) % 7); const w = k(s);
+      if (folga !== w) { folga = w; estado[q] = 'f'; pend.push(q); } else { parou = n; n = 0; for (const p of pend) delete estado[p]; pend = []; } } }
+  const s = new Date(hoje); s.setDate(s.getDate() - (s.getDay() + 6) % 7);
+  // os últimos sete dias, com hoje no fim: na segunda-feira a semana do calendário pareceria vazia
+  const sem = Array.from({ length: 7 }, (_, i) => { const d = new Date(hoje); d.setDate(d.getDate() - 6 + i); const q = k(d); return { l: 'DSTQQSS'[d.getDay()], d: q, e: estado[q] || '', h: q === kh }; });
+  return { n, rec, feitos, aceso, falta: Math.max(0, META - feitos), parou: n ? 0 : parou, voltou: aceso && n === 1 && parou > 1, sem, folga: folga === k(s), novo, hoje: kh };
 }

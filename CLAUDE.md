@@ -106,3 +106,6 @@ Este repositório É o site (GitHub Pages, raiz) e também guarda a "oficina" (`
 - Não inventar dado anatômico; conferir com Moore/Machado/aulas. Divergência entre fontes: campo `var` ou bloco `<div class='var'>`.
 - Registrar correções em `CORRECOES.md`.
 - Teste: servir a raiz com `python3 -m http.server` e abrir as rotas `#inicio`, `#teoria-…`, `#laboratorio-…`, `#atlas-…`, `#flashcards`, `#simulados`.
+
+## Ofensiva (28/12/2026, no ramo `ofensiva`, à espera de aprovação)
+- `ofensiva()` em `srs.js`: 5 cartões acendem o dia (vira às 4 h), uma falta por semana é folga; `S.st.acesos` guarda os dias passados (o histórico só tem 900 respostas) e é unido em `merge.js`. Bloco `#ofe` no Início (`dashboard.js`): `acende()` comemora uma vez por dia (`corpus-ofe` no aparelho); `verOfensiva()` abre os detalhes. Testes: `node oficina/testes/ofensiva.mjs`.

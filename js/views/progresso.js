@@ -1,8 +1,8 @@
 // Progresso: o corpo acende com o que o estudante já fixou. Tocar numa região mostra o que falta nela. Erros, tempo e histórico vêm depois.
 // O critério de "fixado" está em insights.js (dominio). O lugar aberto (região ou grupo) fica em history.state.pg: Voltar e sincronização o preservam.
 import { $, $$, esc, load, fmtMin, lastDays, sisNome, ic, respiro } from '../core.js';
-import { S, totalTime, streak, weekStats } from '../store.js';
-import { buildBank, allCards, CATS } from '../srs.js';
+import { S, totalTime, weekStats } from '../store.js';
+import { buildBank, allCards, CATS, ofensiva } from '../srs.js';
 import { accByTopic, retencao, respondeu, dominio, soma } from './insights.js';
 import { corpo } from '../corpo.js';
 
@@ -76,7 +76,7 @@ async function detalhe(v, D) {
   const T = accByTopic(3), erros = T.map(t => ({ ...t, e: t.n_ - t.ok })).filter(t => t.e > 0).sort((a, b) => (b.e + 1) / (b.n_ + 2) - (a.e + 1) / (a.n_ + 2)).slice(0, 5), pior = erros[0]; await respiro();
   const lidos = MJ.cats.map(c => { const ms = MJ.mods.filter(m => m.cat === c.id); return { c, n: ms.length, ok: ms.filter(m => p(m) >= 90).length }; }).filter(x => x.n);
   const cs = allCards(), sis = {}; for (const c of cs) { const k = CATS[c.cat]; (sis[k] ||= [0, 0]); sis[k][1]++; if (st.srs[c.id]) sis[k][0]++; }
-  const vistos = Object.values(sis).reduce((a, x) => a + x[0], 0), sq = streak(), R = retencao();
+  const vistos = Object.values(sis).reduce((a, x) => a + x[0], 0), sq = ofensiva().n, R = retencao();
   const bloco = (t, h) => h ? `<details class="mais"><summary>${t}</summary>${h}</details>` : '', hoje = `hoje, ${fmtMin(seg[27])}`, num = (a, b) => `<div><dt>${b}</dt><dd class="num">${a}</dd></div>`;
   const sim = D.fora.filter(f => f.visto), nao = D.fora.filter(f => !f.visto);
   v.innerHTML = `<div class="duas"><section><h2>Onde você mais erra</h2>${pior ? erros.map(t => lin(t.n, `${t.e} ${t.e === 1 ? 'erro' : 'erros'} em ${t.n_}`, t.go)).join('') + `<a class="btn" href="${pior.go}">Treinar o primeiro</a>` : `<p class="mut">${T.length ? 'Nenhum erro nas últimas respostas.' : 'Aparece quando um assunto tiver três respostas.'}</p>`}</section>

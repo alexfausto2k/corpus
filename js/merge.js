@@ -13,6 +13,7 @@ function depois(st, ep) {
   const so = (o, t) => Object.fromEntries(Object.entries(o || {}).filter(([, x]) => num(x && x[t]) > ep)), li = l => (l || []).filter(x => num(x.t) > ep), d0 = new Date(ep), d = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}`;
   const nasceu = x => { const t = parseInt(String(x.id).replace(/^u:/, '').slice(0, 8), 36); return t > ep && t < ep + 3650 * DIA; }, c = st.custom || {};
   const o = { ...st, epoch: ep, srs: so(st.srs, 'last'), mastery: so(st.mastery, 'last'), theory: so(st.theory, 't'), log: li(st.log), quizzes: li(st.quizzes), challenges: li(st.challenges), labRuns: li(st.labRuns), custom: { ...c, cards: (c.cards || []).filter(nasceu), decks: (c.decks || []).filter(nasceu) }, last: num(st.last && st.last.t) > ep ? st.last : null };
+  if (st.acesos) o.acesos = Object.fromEntries(Object.entries(st.acesos).filter(([y]) => y > d));
   o.daysDev = Object.fromEntries(Object.entries(st.daysDev || {}).map(([k, x]) => [k, Object.fromEntries(Object.entries(x).filter(([y]) => y > d))]).filter(([, x]) => Object.keys(x).length));
   for (const k of ['acid3d', 'acidOff', 'acidRev']) o[k] = so(st[k], 't');
   return o;
@@ -89,6 +90,7 @@ export function merge(local, remote) {
   out.daysDev = {};
   for (const src of [B.daysDev, A.daysDev]) for (const [dev, d] of Object.entries(src)) { const o = out.daysDev[dev] || (out.daysDev[dev] = {}); for (const [k, v] of Object.entries(d)) o[k] = Math.max(o[k] || 0, v); }
   out.days = sumDays(out.daysDev);
+  if (A.acesos || B.acesos) out.acesos = { ...B.acesos, ...A.acesos }; // dias da ofensiva: união
   out.theory = { ...B.theory };
   // o ponto de parada é o mais recente; a porcentagem lida nunca volta atrás por causa de um aparelho atrasado
   for (const [id, t] of Object.entries(A.theory || {})) { const o = out.theory[id]; if (!o) { out.theory[id] = t; continue; } const n = num(t.t) === num(o.t) ? (empate({ ...t, p: 0 }, { ...o, p: 0 }).s === t.s ? t : o) : recente(t, o, 'p', 't'); out.theory[id] = { ...n, p: Math.max(num(t.p), num(o.p)) }; }

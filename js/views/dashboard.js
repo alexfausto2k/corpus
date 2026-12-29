@@ -1,7 +1,7 @@
 // Início: uma ação (os cartões de hoje), onde a leitura parou e uma figura do Atlas ligada ao estudo.
 import { $, $$, esc, load, fmtMin, toast, todayKey, dayLabel, modal, suave } from '../core.js';
 import { S, save, weekStats } from '../store.js';
-import { buildBank, allCards, newToday, queue, isDue, ASSUNTOS, focoAtual, sistemasDoFoco } from '../srs.js';
+import { buildBank, allCards, newToday, queue, isDue, ASSUNTOS, focoAtual, sistemasDoFoco, ofensiva } from '../srs.js';
 import { estribo, muda } from '../estribo.js';
 import { vitrine } from '../vitrine.js';
 
@@ -38,6 +38,23 @@ function escolhe(raiz, sel, ao) {
 }
 const grava = sel => { S.st.settings.foco = ASSUNTOS.map(a => a[0]).filter(k => sel.has(k)); save(); };
 const liga = e => { if (e) e.onclick = async () => { e.disabled = true; try { const { signIn } = await import('../cloud.js'); await signIn(); } catch (x) { toast('Não foi possível entrar: ' + (x.code || x.message || x)); } e.disabled = false; }; };
+// ---------- ofensiva ----------
+const poseDe = o => o.parou > 1 ? 'desmonta' : !o.aceso && o.n && new Date().getHours() >= 18 ? 'aflito' : o.aceso && (new Date().getHours() >= 21 || new Date().getHours() < 4) ? 'dorme' : 'oi';
+const cart = n => n === 1 ? '1 cartão' : n + ' cartões';
+const titulo = o => o.n ? `<b class="ofe-n num">${o.n}</b> ${o.n === 1 ? 'dia aceso' : 'dias seguidos'}` : o.parou > 1 ? 'Desmontou, mas tem conserto' : 'Comece sua sequência';
+const frase = o => o.aceso ? o.voltou ? 'Remontado. Um dia de cada vez.' : 'Hoje já está aceso' : o.parou > 1 ? `${cart(o.falta)} ${o.falta === 1 ? 'remonta' : 'remontam'} o Estribo` : `${cart(o.falta)} ${o.falta === 1 ? 'acende' : 'acendem'} ${o.n ? 'hoje' : 'o primeiro dia'}`;
+const semana = o => `<span class="sem" role="img" aria-label="Últimos sete dias: ${o.sem.filter(d => d.e === 's').length} dias acesos">${o.sem.map(d => `<span class="${d.e}${d.h ? ' h' : ''}">${CHECK}${d.l}</span>`).join('')}</span>`;
+const antes = o => ({ ...o, aceso: false, n: o.voltou ? 0 : o.n - 1, parou: o.voltou ? 2 : 0, voltou: false, falta: 1, sem: o.sem.map(d => d.h ? { ...d, e: '' } : d) });
+const bloco = o => `${estribo(poseDe(o))}<span class="ofe-t"><strong>${titulo(o)}</strong><span class="mut">${frase(o)}</span></span>${semana(o)}`;
+// ao voltar com a meta feita, o dia acende uma vez na frente do estudante
+function acende(b, o) {
+  b.innerHTML = bloco(antes(o));
+  setTimeout(() => { if (!b.isConnected) return; const e = b.querySelector('.etb'), d = b.querySelector('.sem .h'), t = b.querySelector('.ofe-t'); t.innerHTML = `<strong>${titulo(o)}</strong><span class="mut">${frase(o)}</span>`; t.classList.add('sobe'); d.classList.add('s', 'agora'); muda(e, 'festa'); setTimeout(() => b.isConnected && muda(b.querySelector('.etb'), poseDe(o)), 3400); }, 900);
+}
+function verOfensiva(o) {
+  const m = modal(`<div class="ofe-m">${estribo(o.aceso ? 'festa' : poseDe(o))}<h2>${titulo(o)}</h2>${semana(o)}<p>5 cartões acendem o dia. Toda semana tem uma folga: se você faltar um dia, a sequência continua.</p><dl><div><dt>Recorde</dt><dd class="num">${o.rec} ${o.rec === 1 ? 'dia' : 'dias'}</dd></div><div><dt>Folga desta semana</dt><dd>${o.folga ? 'Usada' : 'Disponível'}</dd></div></dl></div><div class="row"><button class="btn g" data-close>Fechar</button><span class="sp"></span>${o.aceso ? '' : `<a class="btn p" href="#flashcards-tudo">${o.falta === 1 ? 'Fazer 1 cartão' : `Fazer ${o.falta} cartões`}</a>`}</div>`);
+  return m;
+}
 let pulou = false; const estreia = () => !pulou && !S.st.settings.foco && !Object.keys(S.st.srs).length && !Object.values(S.st.theory).some(t => t.p) && !S.st.quizzes.length && !S.st.labRuns.length;
 function visita(v) {
   const sel = new Set(); document.body.classList.add('visita');
@@ -66,16 +83,18 @@ export async function render(v) {
   // vitrine: primeiro as peças que estão nos cartões de hoje, depois a do sistema em leitura, depois as outras
   const Z = F._vitrine || {}, doDia = () => new Set(queue(cs, { foco: true }).slice(0, Math.max(c.n, 1)).map(x => x.k)); let hoje = cs ? doDia() : new Set(nota().hoje || []);
   const ordem = () => { const peso = i => hoje.has(Z[i].k) ? 0 : Z[i].sis === m.cat ? 1 : 2; return Object.keys(Z).sort((a, b) => peso(a) - peso(b)); };
-  const wk = weekStats();
+  const wk = weekStats(), of = ofensiva(); if (of.novo) save();
   let abre = false; try { abre = !sessionStorage.getItem('corpus-abriu'); sessionStorage.setItem('corpus-abriu', 1); } catch { }
   v.innerHTML = `<div class="ini${abre ? ' chega' : ''}"><section class="ini-a"><div id="hj">${chamada(c)}</div>
+    <button class="ofe" id="ofe" aria-label="Ofensiva: ver detalhes">${bloco(of)}</button>
     <nav class="lista" aria-label="Seguir estudando">
       <a class="lin seg-l" href="#teoria-${m.id}"${p(m.id) ? ` style="--p:${p(m.id)}%"` : ''}><span>${p(m.id) ? 'Continuar' : 'Ler'}</span><b>${esc(m.t)}</b><span class="num">${p(m.id) ? p(m.id) + '%' : m.min + ' min'}</span></a>
       <button class="lin foc" id="foc"><span>Vendo agora</span><b>${fA.length ? esc(nomes(fA)) : 'De tudo um pouco'}</b><span class="num">Trocar</span></button>
       ${wk.sec > 59 ? `<a class="lin" href="#progresso"><span>Esta semana</span><b>${fmtMin(wk.sec)} de estudo</b><span class="num"></span></a>` : ''}
       ${S.cloud && !S.uid && !S.conta ? '<button class="ini-c" id="entrar">Entrar com Google</button>' : ''}
     </nav></section><div class="peca" id="pc"></div></div>`;
-  $('#foc', v).onclick = () => troca(v);
+  $('#foc', v).onclick = () => troca(v); $('#ofe', v).onclick = () => verOfensiva(of);
+  if (of.aceso) { let ja; try { ja = localStorage.getItem('corpus-ofe'); localStorage.setItem('corpus-ofe', of.hoje); } catch { ja = of.hoje; } if (ja !== of.hoje) acende($('#ofe', v), of); }
   liga($('#entrar', v));
   // o 3D (pesado) espera o banco: primeiro o que serve para estudar
   const banco = falta ? buildBank().catch(() => null) : null;
