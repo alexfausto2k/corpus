@@ -62,6 +62,13 @@ try:
         p = abre({}, hora='2027-01-04T10:00:00', rota='inicio'); p.click('.lista a[href="#guia"]'); p.wait_for_timeout(1000); p.click('[data-d="2027-01-20"]'); p.click('#vai'); p.wait_for_timeout(800); p.click('[data-k="aresp"]')
         for _ in range(3): p.click('#vai'); p.wait_for_timeout(1000)
         p.click('#vai'); p.wait_for_timeout(2500); ok('montado: está no guia', p.evaluate('location.hash') == '#guia' and '16 dias' in p.inner_text('h1'), p.evaluate('location.hash')); p.go_back(); p.wait_for_timeout(1500); ok('Voltar depois de montar sai do guia de uma vez', p.evaluate('location.hash') in ('', '#inicio'), p.evaluate('location.hash')); p.context.close()
+        # duas provas: o dia separa os passos por prova, cada página mostra o tempo da sua e a criação soma as duas
+        c = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, service_workers='block'); p = c.new_page(); p.on('pageerror', lambda e: er.append(str(e)[:200])); p.goto(f'http://localhost:{PT}/manifest.json')
+        p.evaluate("localStorage['corpus-v1']=JSON.stringify({v:1,srs:{},settings:{foco:[]}})"); p.goto(f'http://localhost:{PT}/#guia'); p.wait_for_timeout(3000)
+        p.evaluate("([a,b])=>import('./js/guia.js').then(m=>{m.cria({prova:a,mods:['cardio-coracao','cardio-vasos'],min:Array(7).fill(50),tipo:'t'});m.cria({prova:b,mods:['ossos-ms'],min:Array(7).fill(30),tipo:'t'});location.hash='inicio'})", [K(14), K(25)]); p.wait_for_timeout(3000)
+        ok('duas provas: o dia diz de qual é cada passo', p.locator('.pas .gpr').count() == 2, p.inner_text('.pas') if p.locator('.pas').count() else '')
+        p.evaluate("location.hash='guia'"); p.wait_for_timeout(1500); L = p.locator('nav[aria-label="Outras provas"] a'); ok('a outra prova está na lista', L.count() == 1); L.first.click(); p.wait_for_timeout(1500); ok('a página dela mostra só os dias e o tempo dela', '30 minutos por dia' in p.inner_text('.gui-a') and 'Coração' not in p.inner_text('.sems'), p.inner_text('.sems')[:200])
+        p.evaluate("k=>{localStorage.setItem('corpus-guia-novo',JSON.stringify({prova:k,mods:['cranio'],min:Array(7).fill(20),tipo:'t',escolheu:1,t:Date.now()}));location.hash='guia-novo:tempo'}", K(20)); p.wait_for_timeout(1500); ok('criar outra soma com as que já existem', p.inner_text('h1') == 'Quanto tempo para esta prova?' and '1 h 40' in p.inner_text('#sm').replace('\xa0', ' '), p.inner_text('#sm')); c.close()
         ok('sem erros', not er, er); b.close()
 finally: srv.terminate()
 print('tudo certo' if not ruim else f'{ruim} falhas')

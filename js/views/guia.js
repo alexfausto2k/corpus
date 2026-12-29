@@ -6,7 +6,7 @@ import { buildBank, ASSUNTOS } from '../srs.js';
 import { estribo, muda as pose } from '../estribo.js';
 import { palco } from '../palco.js';
 import { cenaDoIndice } from './teoria_pecas.js';
-import { cria, muda, encerra, vaiAdiantar, apaga, adia, plano, hoje, opcoesAos, temBanco, remontou, vistoAviso, estudou, preparo, resumo, jaSei, guias, passados, REGIOES } from '../guia.js';
+import { cria, muda, encerra, parteDe, vaiAdiantar, apaga, adia, plano, hoje, opcoesAos, temBanco, remontou, vistoAviso, estudou, preparo, resumo, jaSei, guias, passados, REGIOES } from '../guia.js';
 import { MESES, SEM, SEMANA, MATERIAS, modulos, modsDaMateria, partesDe, nomeDe, hojeK, dataDe, soma, entre, porExtenso, comSemana, curta, Maius, diaCurto, lista, pl, tempo, minu, CHECK, passos, tituloDoDia, resumoDoDia, donoDoDia, soRevisao, colunaDe, indiceDo, quadro, painel, poe, novosT, oQueVem, nomesDe } from '../guia_ui.js';
 
 const RASC = 'corpus-guia-novo', FEZ = 'corpus-guia-fez', PASSOS = ['data', 'materias', 'tipo', 'tempo', 'conferir'];
@@ -51,7 +51,7 @@ const novo = M => { const f = S.st.settings.foco || [], mods = MATERIAS.filter(a
 const cfgDe = (r, M) => ({ nome: nomeDe(M, r), prova: r.prova, ini: r.ini && r.ini <= hojeK() ? r.ini : hojeK(), mods: r.mods, min: r.min, tipo: r.tipo, ...(r.id ? { re: hojeK() } : {}), ...(r.corte ? { corte: r.corte } : {}) }); // re: ao salvar, as fases contam de hoje (muda()); a prévia faz a mesma conta
 const outros = r => guias().filter(g => g.id !== r.id);
 let SIM = ['', null]; // a mesma conta é pedida por mais de uma parte da tela
-const simula = (r, M) => { const k = JSON.stringify([r.id, cfgDe(r, M), S.st.updatedAt, temBanco()]); return SIM[0] === k ? SIM[1] : (SIM = [k, conta0(r, M)])[1]; }, conta0 = (r, M) => plano([{ id: r.id || 'gnovo', ...cfgDe(r, M) }, ...outros(r)].sort((a, b) => (a.prova || 'z') < (b.prova || 'z') ? -1 : 1), { hoje: null });
+const simula = (r, M) => { const k = JSON.stringify([r.id, cfgDe(r, M), S.st.updatedAt, temBanco()]); return SIM[0] === k ? SIM[1] : (SIM = [k, conta0(r, M)])[1]; }, conta0 = (r, M) => plano([{ id: r.id || 'gnovo', ...cfgDe(r, M) }, ...outros(r)].sort((a, b) => (a.prova || 'z') < (b.prova || 'z') ? -1 : 1), { hoje: null, so: r.id || 'gnovo' });
 const aperta = (P, r) => P.estado === 'nao-cabe' || P.estado === 'unico' && P.fora.length > ((r.corte || {}).fora || []).length;
 const livres = min => min.map((m, i) => m ? -1 : i).filter(i => i >= 0);
 const textoDias = min => { const L = livres(min), on = 7 - L.length; return !L.length ? 'todos os dias' : on <= 3 ? 'só ' + lista(min.map((m, i) => m ? SEMANA[i] : '').filter(Boolean)) : `${lista(L.map(i => SEMANA[i]))} ${L.length > 1 ? 'livres' : 'livre'}`; };
@@ -109,12 +109,12 @@ const TELA = {
     liga: X => ligaRadios(X.v, k => { X.r.tipo = k; delete X.r.corte; X.grava(); })
   }),
   tempo: (r, M) => {
-    const dif = r.porDia || new Set(r.min.filter(Boolean)).size > 1; return {
-      h: 'Quanto tempo você tem?', fala: '', bt: 'Continuar', extra: `<button class="btn g" id="dif">${dif ? 'O mesmo tempo todo dia' : 'Tempo diferente em cada dia'}</button>`, prox: () => aperta(simula(r, M), r) ? 'ajuste' : 'conferir',
-      corpo: `<div id="tp"></div><div class="prv0"><div class="cx-c"></div><p><b>Hoje</b><span class="mut" id="cta" aria-live="polite"></span></p></div>`,
+    const dif = r.porDia || new Set(r.min.filter(Boolean)).size > 1, O2 = outros(r); return {
+      h: O2.length ? 'Quanto tempo para esta prova?' : 'Quanto tempo você tem?', fala: '', bt: 'Continuar', extra: `<button class="btn g" id="dif">${dif ? 'O mesmo tempo todo dia' : 'Tempo diferente em cada dia'}</button>`, prox: () => aperta(simula(r, M), r) ? 'ajuste' : 'conferir',
+      corpo: `<div id="tp"></div>${O2.length ? '<p class="nota" id="sm" aria-live="polite"></p>' : ''}<div class="prv0"><div class="cx-c"></div><p><b>Hoje</b><span class="mut" id="cta" aria-live="polite"></span></p></div>`,
       liga(X) {
         const { v, r } = X, O = [1, 2, 3, 4, 5, 6, 0]; let tC = 0, base = Math.max(...r.min) || 40; const on = r.min.map(Boolean);
-        const conta = () => { const P = simula(r, M), b = X.bt; b.disabled = P.estado === 'sem-tempo'; $('#cta', v).textContent = P.estado === 'sem-tempo' ? '' : contaDias(P, r); X.diz(falaPlano(P, r), P.estado === 'nao-cabe' || P.estado === 'sem-tempo' ? 'aflito' : 'oi'); };
+        const soma2 = () => { if (O2.length) $('#sm', v).textContent = somaProvas(r, O2); }, conta = () => { soma2(); const P = simula(r, M), b = X.bt; b.disabled = P.estado === 'sem-tempo'; $('#cta', v).textContent = P.estado === 'sem-tempo' ? '' : contaDias(P, r); X.diz(falaPlano(P, r), P.estado === 'nao-cabe' || P.estado === 'sem-tempo' ? 'aflito' : 'oi'); };
         // a conta do plano espera o dedo assentar: a régua nunca trava
         const muda1 = () => { delete r.corte; $('.prv0', v).classList.add('esp'); clearTimeout(tC); tC = setTimeout(() => { X.grava(); conta(); $('.prv0', v)?.classList.remove('esp'); }, 220); };
         const pinta = foco => {
@@ -163,6 +163,8 @@ const semanas = (a, n) => { const L = [...Array(a).fill(0), ...Array.from({ leng
 const contaData = k => { const n = entre(hojeK(), k); return n <= 0 ? 'É hoje.' : n === 1 ? 'É amanhã. Vamos ao que mais importa.' : `Dá ${n} dias, contando hoje.`; };
 const contaMods = (r, M) => { if (!r.mods.length) return r.porResumo ? 'Marque os resumos que caem.' : 'Marque tudo o que cai.'; const n = r.mods.length, a = MATERIAS.filter(x => { const L = modsDaMateria(M, x); return L.some(i => r.mods.includes(i)); }).length; return `${pl(a, 'matéria', 'matérias')}, ${pl(n, 'resumo', 'resumos')}.`; };
 const contaDias = (P, r) => { const { materia: a, revisao: b } = P.conta; return !r.prova ? 'São quatro semanas. Quando souber a data, o guia se ajusta.' : [a ? `${pl(a, 'dia', 'dias')} de matéria` : '', b ? `${b}${a ? '' : b === 1 ? ' dia' : ' dias'} de revisão` : ''].filter(Boolean).join(', '); };
+// com outra prova marcada: quanto ela já ocupa e a quanto o dia chega com as duas
+const somaProvas = (r, L) => { const de = i => L.reduce((a, g) => a + (g.min[i] || 0), 0), S0 = r.min.map((m, i) => m && de(i) ? m + de(i) : 0), x = Math.max(...S0), y = Math.min(...S0.filter(Boolean)), um = L.length === 1, m0 = L[0].min; return `${um ? `A outra prova já usa ${textoTempo(m0)}${new Set(m0.filter(Boolean)).size > 1 ? '' : ' por dia'}, ${textoDias(m0)}` : `As outras provas já usam até ${tempo(Math.max(...m0.map((_, i) => de(i))))} por dia`}. ${x ? `${S0.some((s, i) => !s && (r.min[i] || de(i))) ? 'Nos dias em que se encontram, são' : 'Somando, são'} ${x === y ? tempo(x) : `até ${tempo(x)}`}.` : um ? 'Os dias das duas não se encontram.' : 'Os dias não se encontram.'}`; };
 const falaPlano = (P, r) => P.estado === 'sem-tempo' ? 'Escolha pelo menos um dia.' : P.estado === 'nao-cabe' || aperta(P, r) ? 'Assim não cabe tudo.' : P.estado === 'prova' ? 'É hoje. Só um aquecimento.' : P.estado === 'unico' || P.estado === 'vespera' ? 'Um dia só: vamos ao principal.' : P.corte < 1 || P.fotos < 1 || P.leves.length ? 'Cabe, com o que é mais importante.' : P.estado === 'justo' ? 'Cabe tudo, mas sem sobra.' : 'Cabe tudo, com folga para revisar.';
 let CATS = null; const nomeCat = c => (CATS || {})[c] || c, CATP = load('data/modules.json').then(m => { CATS = Object.fromEntries(m.cats.map(c => [c.id, c.n])); }).catch(() => { }); // nomes dos sistemas, para escolher por resumo
 const radios = (n, L, cur) => `<div class="op2" role="radiogroup" aria-labelledby="${n}">${L.map(([k, t, s]) => `<button class="lin" role="radio" data-r="${k}" aria-checked="${k === cur}" tabindex="${k === cur ? 0 : -1}"><b>${esc(t)}<small>${esc(s || '')}</small></b><i class="r"></i></button>`).join('')}</div>`;
@@ -174,14 +176,16 @@ function ligaRadios(v, ao) {
 function previa(v, r, M) { const c = $('.cx-c', v); if (!r.prova || entre(hojeK(), r.prova) < 1) { const p = $('.prv0', v); if (p) p.classList.add('vz'); return; } const d = colunaDe({ id: r.id || 'gnovo', ...cfgDe(r, M) }); if (d) poe(c, r.id ? d : { ...d, feitas: Array(24).fill(false), parte: 0, nome: 'O caminho de hoje até a prova' }); }
 
 // ---------- o caminho ----------
+// dia com matéria de duas provas: o título é o assunto da mais próxima; embaixo vai o da outra
+const tambem = (M, d, L) => { const m = donoDoDia(d), a = d.itens.find(i => i.mods[0] === m && ['ler', 'novos', 'conf'].includes(i.tipo)); if (!a) return ''; for (const g of L) if (g.id !== a.g) { const o = donoDoDia({ itens: parteDe(d.itens, g.id) }); if (o) return `E ${minus(nomeDe(M, { mods: [o] }))}, da ${g.prova ? `prova de ${porExtenso(g.prova)}` : 'prova sem data'}`; } return ''; };
 const RESTO = 16; // dias à vista; os outros ficam recolhidos por semana
 function caminho(v, M, g, L) {
   const faz = []; let sig = '';
   const monta = () => {
-    faz.splice(0).forEach(f => f()); const h = hojeK(), H = hoje(), P = plano(), n = g.prova ? entre(h, g.prova) : null, meu = d => d.itens.some(i => i.g === g.id) || !d.itens.length, D = P.dias.filter(d => !g.prova || d.dia <= g.prova), ds = L.length > 1; sig = JSON.stringify([P.dias, H]);
+    faz.splice(0).forEach(f => f()); const h = hojeK(), H = hoje(), P = plano(), n = g.prova ? entre(h, g.prova) : null, D = (g === L[0] ? P.dias : P.dias.map(d => { const u = P.por[g.id].dias.find(x => x.dia === d.dia), itens = parteDe(d.dia === h && H ? H.itens : d.itens, g.id); return { ...d, itens, fase: d.dia === h ? itens.length ? 'aprender' : 'folga' : u ? u.fase : 'folga', assunto: '' }; })).filter(d => !g.prova || d.dia <= g.prova), ds = L.length > 1; sig = JSON.stringify([P.dias, H]);
     const sobra = P.estado === 'nao-cabe' ? P.fora.filter(i => g.mods.includes(i) && !((g.corte || {}).fora || []).includes(i)) : [];
     const prim = g === L[0], pr = preparo(g), ja = [...estudou(g)].filter(d => d < h);
-    const linha = d => { const hj = d.dia === h, itens = hj && H ? H.itens : d.itens, prova = d.dia === g.prova, f = prova ? 'prova' : hj && H ? H.fase : d.fase, t = f === 'prova' ? 'Prova' : tituloDoDia(M, { ...d, fase: f, itens }), mi = itens.reduce((a, i) => a + i.min, 0); const sub = f === 'prova' ? '' : resumoDoDia({ ...d, itens, assunto: hj && H ? H.assunto : d.assunto }); return lin(diaCurto(d.dia), esc(t) + (sub ? `<small>${esc(sub)}</small>` : ''), hj && H && H.pronto ? 'feito' : f === 'prova' || !mi ? '' : minu(mi), { cl: hj ? 'ag' : f === 'folga' || !itens.length && !prova ? 'fo' : prova ? 'pr' : '', href: itens.length && !prova ? '#guia-' + d.dia : '', d: ` data-dia="${d.dia}"` }); };
+    const linha = d => { const hj = d.dia === h && prim, itens = hj && H ? H.itens : d.itens, prova = d.dia === g.prova, f = prova ? 'prova' : hj && H ? H.fase : d.fase, t = f === 'prova' ? 'Prova' : tituloDoDia(M, { ...d, fase: f, itens }), mi = itens.reduce((a, i) => a + i.min, 0); const dd = { ...d, itens, assunto: hj && H ? H.assunto : d.assunto }, sub = f === 'prova' ? '' : prim && ds && tambem(M, dd, L) || resumoDoDia(dd); return lin(diaCurto(d.dia), esc(t) + (sub ? `<small>${esc(sub)}</small>` : ''), hj && H && H.pronto ? 'feito' : f === 'prova' || !mi ? '' : minu(mi), { cl: hj ? 'ag' : f === 'folga' || !itens.length && !prova ? 'fo' : prova ? 'pr' : '', href: itens.length && !prova ? '#guia-' + d.dia : '', d: ` data-dia="${d.dia}"` }); };
     // semanas de segunda a domingo
     const seg = k => soma(k, -(dataDe(k).getDay() + 6) % 7), S0 = seg(h), G = []; for (const d of D) { if (prim && d.dia === h) continue; const s = seg(d.dia); let x = G.find(y => y.s === s); if (!x) G.push(x = { s, d: [] }); x.d.push(d); }
     const tit = s => s === S0 ? 'Esta semana' : s === soma(S0, 7) ? 'Semana que vem' : `${dataDe(s).getDate()}${dataDe(s).getMonth() === dataDe(soma(s, 6)).getMonth() ? '' : ' de ' + MESES[dataDe(s).getMonth()]} a ${porExtenso(soma(s, 6))}`;
@@ -222,7 +226,7 @@ const minus = t => /^[A-ZÀ-Ú]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.
 function blocos(M, g, P, d) {
   const mat = id => { const m = M.find(x => x.id === id), a = m && MATERIAS.find(z => z[2].includes(m.cat)); return a ? a[1] : ''; }, L = [], poeB = (i, n, k, foi) => { if (i < 0 || i > 23 || !n) return; const u = L[L.length - 1]; if (u && u.n === n && u.foi === foi) { u.ate = Math.max(u.ate, i); u.b = k; } else if (u && i <= u.ate) return; else L.push({ de: i, ate: i, n, a: k, b: k, foi }); };
   for (const [k, x] of Object.entries(S.st.guias || {}).filter(([k, x]) => k.startsWith(g.id + ':l:') && !x.off && x.dia < hojeK()).sort((a, b) => a[1].dia < b[1].dia ? -1 : 1)) poeB(indiceDo(g, x.dia, d.porV), mat(k.split(':')[2]), x.dia, true);
-  for (const x of P.dias) { if (x.dia >= g.prova || x.dia <= hojeK()) continue; const i = x.itens.length && x.fase === 'aprender' ? donoDoDia({ itens: x.itens.filter(y => y.g === g.id) }) : null; poeB(indiceDo(g, x.dia, d.porV), i ? mat(i) : ['consolidar', 'ensaio', 'vespera'].includes(x.fase) ? 'Reta final' : '', x.dia, false); }
+  for (const x of (P.por ? P.por[g.id] : P).dias) { if (x.dia >= g.prova || x.dia <= hojeK()) continue; const i = x.itens.length && x.fase === 'aprender' ? donoDoDia({ itens: x.itens.filter(y => y.g === g.id) }) : null; poeB(indiceDo(g, x.dia, d.porV), i ? mat(i) : ['consolidar', 'ensaio', 'vespera'].includes(x.fase) ? 'Reta final' : '', x.dia, false); }
   return L.slice(0, 9).map(b => ({ ...b, s: b.a === b.b ? curta(b.a) : `${dataDe(b.a).getMonth() === dataDe(b.b).getMonth() ? dataDe(b.a).getDate() : curta(b.a)} a ${curta(b.b)}` }));
 }
 // a peça do assunto, com a camada de imagem para enquanto o 3D não chega

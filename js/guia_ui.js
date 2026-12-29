@@ -5,7 +5,7 @@
 //   quadro(host, d) → deitada, enquadra de quatro vértebras antes de hoje até o sacro e liga os nomes;  painel(host, d) → em pé, com as matérias ao lado
 import { load, esc, todayKey } from './core.js';
 import { ASSUNTOS } from './srs.js';
-import { vertebra, proximoDia, REGIOES } from './guia.js';
+import { vertebra, proximoDia, guias, REGIOES } from './guia.js';
 
 export const dados = m => load(`data/coluna-${m}.json`);
 const calmo = matchMedia('(prefers-reduced-motion: reduce)'); let seq = 0;
@@ -91,11 +91,14 @@ export const donoDoDia = d => { if (d.assunto) return d.assunto; const i = d.ite
 // véspera de guia criado em cima da hora tem matéria: aí não é dia de revisão leve
 export const soRevisao = d => !d.itens.some(i => ['ler', 'novos', 'conf'].includes(i.tipo));
 export function tituloDoDia(M, d) {
-  if (d.fase === 'folga') return 'Folga'; if (d.fase === 'prova') return 'Prova'; if (d.fase === 'vespera' && d.itens.length) return 'Véspera: só revisão leve'; const m = donoDoDia(d), t = m && M.find(x => x.id === m); if (t) return t.t;
+  if (d.fase === 'folga') return 'Folga'; if (d.fase === 'prova') return 'Prova'; if (d.fase === 'vespera' && d.itens.length && soRevisao(d)) return 'Véspera: só revisão leve'; const m = donoDoDia(d), t = m && M.find(x => x.id === m); if (t) return t.t;
   const tem = k => d.itens.some(i => i.tipo === k), S1 = tem('sim'), P1 = tem('prat'); return S1 && P1 ? 'Simulado e prova prática' : S1 ? 'Simulado' : P1 ? 'Prova prática' : d.itens.length ? 'Revisão' : 'Dia livre';
 }
+// dia de várias provas: antes dos passos de cada uma, a data dela; as revisões, que são de todas, abrem o dia sem título
+const provasDo = itens => new Set(itens.flatMap(i => i.q ? Object.keys(i.q) : [i.g]));
+const cabProva = (i, a, L) => { const k = x => x ? x.q ? x.tipo === 'rev' ? '' : '*' : x.g : ''; if (!k(i) || k(i) === k(a)) return ''; const g = L.find(x => x.id === i.g), igual = g && L.filter(x => x.prova === g.prova).length > 1; return `<li class="gpr">${i.q ? Object.keys(i.q).length > 2 ? 'Para todas as provas' : 'Para as duas provas' : !g ? '' : igual ? esc(g.nome) : g.prova ? `Prova de ${porExtenso(g.prova)}` : 'Prova sem data'}</li>`; };
 export function passos(M, itens, { nomes = true, links = true } = {}) {
-  const prox = itens.findIndex(i => !i.ok && i.rota); return `<ol class="pas" aria-label="Passos do dia">${itens.map((i, n) => { const m = nomes && temMod(i) && M.find(x => x.id === i.mods[0]), r = links && i.rota, t = r ? 'a' : 'div', meio = !i.ok && i.feito > 0 && i.feito < 1; return `<li><${t} class="lin${i.ok ? ' ok' : ''}${n === prox && links ? ' prx' : ''}"${r ? ` href="${esc(i.rota)}"` : ''}>${CHECK}<b>${esc(passoT(i))}${m ? `<small>${esc(m.t)}</small>` : ''}${i.ok ? '<span class="sr">, feito</span>' : ''}</b><span class="num">${meio ? `${Math.round(i.feito * 100)}%` : minu(i.min)}</span></${t}></li>`; }).join('')}</ol>`;
+  const L = provasDo(itens).size > 1 ? guias() : null, prox = itens.findIndex(i => !i.ok && i.rota); return `<ol class="pas" aria-label="Passos do dia">${itens.map((i, n) => { const m = nomes && temMod(i) && M.find(x => x.id === i.mods[0]), r = links && i.rota, t = r ? 'a' : 'div', meio = !i.ok && i.feito > 0 && i.feito < 1; return `${L ? cabProva(i, itens[n - 1], L) : ''}<li><${t} class="lin${i.ok ? ' ok' : ''}${n === prox && links ? ' prx' : ''}"${r ? ` href="${esc(i.rota)}"` : ''}>${CHECK}<b>${esc(passoT(i))}${m ? `<small>${esc(m.t)}</small>` : ''}${i.ok ? '<span class="sr">, feito</span>' : ''}</b><span class="num">${meio ? `${Math.round(i.feito * 100)}%` : minu(i.min)}</span></${t}></li>`; }).join('')}</ol>`;
 }
 
 // ---------- a coluna de um guia ----------
