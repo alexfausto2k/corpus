@@ -174,7 +174,7 @@ let FIM = null;
 
 export async function study(v, d, volta = '#flashcards') {
   const all = d.id === 'tudo' || d.id === 'dez' ? allCards() : d.cards; await ligaPecas(all);
-  let F = null, q = sessao(all, { min: d.min, cram: d.peca ? 99 : 0 }), total = q.resta; if (d.peca && !total) q = treino(all); // nada vencido: treina sem mexer na agenda
+  let F = null, q = sessao(all, { min: d.min, cram: d.peca ? 99 : 0, foco: d.id === 'tudo' || d.id === 'dez' }), total = q.resta; if (d.peca && !total) q = treino(all); // nada vencido: treina sem mexer na agenda
   if (!d.peca) setLast(volta.slice(1) + '-' + d.id.replace(/^cv-/, volta === '#cadaver' ? '' : 'cv-'), d.n, volta === '#cadaver' ? 'Cadáver' : 'Flashcards');
   let flip = false, ro = null, res = null, typed = '', tmr = null, left = 0, tv = 0, and = 0, solta = null;
   // modo prova prática: responder digitando e, se quiser, com tempo por estação (como na prova)
@@ -204,7 +204,7 @@ export async function study(v, d, volta = '#flashcards') {
     v.innerHTML = `<div class="fse"><div class="fse-f" id="fimf"></div><div class="fse-t"><h1 class="${n && !err.length ? 'pl' : ''}">${tit}</h1><p>${sub}</p>
       ${E.length ? `<div class="ferr">${E.map((g, i) => `<section class="${feito(g) ? 'ok' : ''}"><button data-e="${i}" aria-expanded="false"><b>${esc(g.a)}</b><span>${feito(g) ? ic('check') + '<span class="sr">Certo agora</span>' : esc(g.L.map(x => x[1]).filter(Boolean).join(', ').toLowerCase())}</span></button><div class="fd"><div><div class="fd-i"></div></div></div></section>`).join('')}</div>` : ''}
       <footer>${falta.length ? `<button class="btn p lg" id="tenta">Tentar ${falta.length === 1 ? 'de novo' : `os ${falta.length} de novo`}</button>` : ''}${n || !mais ? sai + outro : outro + sai}</footer></div></div>`;
-    const on = (id, f) => { const b = $(id, v); if (b) b.onclick = f; }; on('#cram', () => nova({ cram: mais })); on('#dez', () => nova({ min: d.min })); on('#tenta', () => { q = treino(falta); total = 0; flip = false; res = null; and = 0; startT(); paint(); scrollTo(0, 0); });
+    const on = (id, f) => { const b = $(id, v); if (b) b.onclick = f; }; on('#cram', () => nova({ cram: mais, foco: d.id === 'tudo' || d.id === 'dez' })); on('#dez', () => nova({ min: d.min, foco: true })); on('#tenta', () => { q = treino(falta); total = 0; flip = false; res = null; and = 0; startT(); paint(); scrollTo(0, 0); });
     const f = $('#fimf', v), tira = () => { solta && solta(); solta = null; };
     const corpoTodo = () => {
       const M = {}; for (const x of vis) { const g = x.sys === 'muscular' && GRUPO.get(x.k); if (g) { const y = M[g] ||= [0, 0]; y[0]++; if (!er.has(x.id) || F.certos.has(x.id)) y[1]++; } } const tem = Object.keys(M).length, foto = tem ? null : vis.find(x => arte(x).t === 'peca');

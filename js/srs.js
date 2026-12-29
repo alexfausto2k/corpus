@@ -243,13 +243,19 @@ export function answer(card, g) {
 export function fmtIvl(ms) { if (ms < 3600e3) return `${Math.max(1, Math.round(ms / 60e3))} min`; if (ms < DAY) return `${Math.round(ms / 3600e3)} h`; const d = Math.round(ms / DAY), m = Math.round(d / 30); return d === 1 ? '1 dia' : d < 31 ? `${d} dias` : m === 1 ? '1 mês' : `${m} meses`; }
 
 // Fila do dia: revisões vencidas (as mais atrasadas primeiro) com os novos distribuídos entre elas, até o limite diário.
-export function queue(cards, { cram = 0, min = 0 } = {}) {
+// o que o estudante está vendo na faculdade (settings.foco): de onde saem os cartões novos do dia e a leitura sugerida. As revisões não mudam
+export const ASSUNTOS = [['ossos', 'Ossos e articulações', ['esqueletico', 'articular'], ['geral']], ['musculos', 'Músculos', ['muscular']], ['nervoso', 'Sistema nervoso', ['nervoso', 'neuroanatomia']], ['coracao', 'Coração e vasos', ['cardiovascular']], ['resp', 'Respiratório', ['respiratorio']], ['dig', 'Digestório', ['digestorio']], ['uro', 'Urinário e genital', ['urinario', 'genital-masc', 'genital-fem']], ['endo', 'Endócrino e linfático', ['endocrino', 'linfatico']], ['sent', 'Órgãos dos sentidos', ['sentidos']], ['topo', 'Regiões do corpo', ['topografica']]];
+export const focoAtual = () => ASSUNTOS.filter(a => (S.st.settings.foco || []).includes(a[0]));
+export const sistemasDoFoco = (extra = true) => new Set(focoAtual().flatMap(a => [...a[2], ...(extra && a[3] || [])]));
+
+export function queue(cards, { cram = 0, min = 0, foco = false } = {}) {
   const now = Date.now(), hoje = dia(now), st = S.st.srs;
   const due = cards.filter(c => isDue(st[c.id], now)).map(c => [dia(st[c.id].d), hsh(c.id + hoje), c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
   // novos: primeiro os dos assuntos que o estudante já começou, do mais recente para o mais antigo
   const visto = new Map(); for (const c of cards) { const s = st[c.id], k = c.reg + c.grp; if (s && (s.last || 0) > (visto.get(k) || 0)) visto.set(k, s.last); }
   const v = c => visto.get(c.reg + c.grp) || 0, n = cram || Math.max(0, S.st.settings.newPerDay - newToday());
-  const fresh = n ? cards.filter(c => !st[c.id]).map((c, i) => [v(c), i, c]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, n).map(x => x[2]) : [];
+  const sf = foco ? sistemasDoFoco(false) : new Set(), doF = c => sf.has(c.sys) ? 1 : 0; // primeiro os do assunto; quando ele acaba, volta a sair de tudo
+  const fresh = n ? cards.filter(c => !st[c.id]).map((c, i) => [doF(c), v(c), i, c]).sort((a, b) => b[0] - a[0] || b[1] - a[1] || a[2] - b[2]).slice(0, n).map(x => x[3]) : [];
   const pos = l => l.map((c, i) => [(i + .5) / l.length, c]);
   const f = [...pos(due), ...pos(fresh)].sort((a, b) => a[0] - b[0]).map(x => x[1]); if (!min) return f;
   let t = 0; return f.filter(c => (t += st[c.id] ? 11 : 25) <= min * 60); // sessão curta: as mais atrasadas que cabem no tempo, na mesma conta do Início
