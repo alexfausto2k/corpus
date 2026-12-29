@@ -531,7 +531,7 @@ export async function render(v, arg) {
   }
   let abriu = 0;
   function showFx(html) { fimMarca(); if (mqC.matches) painel(''); if (!fx.classList.contains('on')) abriu = performance.now(); atl.classList.remove('nofx'); fx.style.display = ''; fx.classList.add('on'); const ro = fx.firstElementChild; ro.innerHTML = html; ro.scrollTop = 0; guarda(); desloca(); return fx; }
-  function closeFx() { atl.classList.add('nofx'); fx.style.display = 'none'; fx.classList.remove('on'); desloca(); }
+  function closeFx() { const tecla = fx.contains(document.activeElement) && document.activeElement.matches(':focus-visible'); atl.classList.add('nofx'); fx.style.display = 'none'; fx.classList.remove('on'); desloca(); if (tecla) $('#a3bar button', v).focus({ preventScroll: true }); } // quem usa teclado não perde o lugar
   // fechar a ficha também desfaz o "ao redor translúcido" que a busca liga
   function fechaFicha() { const x = fx.querySelector('[data-x]'); x ? x.click() : closeFx(); }
   // ossos e discos em série (vértebras, costelas, falanges...): o toque escolhe um só; a busca pelo conjunto, todos
