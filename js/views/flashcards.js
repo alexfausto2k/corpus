@@ -176,7 +176,7 @@ export async function study(v, d, volta = '#flashcards') {
   const all = d.id === 'tudo' || d.id === 'dez' ? allCards() : d.cards; await ligaPecas(all);
   let F = null, q = sessao(all, { min: d.min, cram: d.peca ? 99 : 0, foco: d.id === 'tudo' || d.id === 'dez' }), total = q.resta; if (d.peca && !total) q = treino(all); // nada vencido: treina sem mexer na agenda
   if (!d.peca) setLast(volta.slice(1) + '-' + d.id.replace(/^cv-/, volta === '#cadaver' ? '' : 'cv-'), d.n, volta === '#cadaver' ? 'Cadáver' : 'Flashcards');
-  let flip = false, ro = null, res = null, typed = '', tmr = null, left = 0, tv = 0, and = 0, solta = null;
+  let flip = false, ro = null, res = null, typed = '', tmr = null, left = 0, tv = 0, tn = -1e3, and = 0, solta = null;
   // modo prova prática: responder digitando e, se quiser, com tempo por estação (como na prova)
   const prova = () => (S.st.settings.prova ||= { typed: false, timer: false, secs: 60 }); // lido sempre: a sincronização troca o objeto
   const digita = c => prova().typed && c.img && IDENT.test(c.f);
@@ -251,7 +251,7 @@ export async function study(v, d, volta = '#flashcards') {
     if (a.t === 'foto') { poeImg(b, c.img, { falha, depois: im => { im.className = ''; cabe(b, im); segue(() => { const x = $('img', b); x && cabe(b, x); }); } }); prepara(c.img2); }
     if (c.img) $('#zoom', v).onclick = () => { const m = modal(`<div class="row"><h2 style="flex:1">Imagem</h2><button class="btn g" data-close>Fechar</button></div><div class="amp">${foto(c, flip)}</div>`, { wide: true }); if (a.pt) $('.iw', m.el).insertAdjacentHTML('beforeend', pinPct(a.pt[0] * 100, a.pt[1] * 100, flip ? '' : '?')); poeImg(m.el, (flip && c.img2) || c.img, { clone: true, depois: im => { im.style.cssText = ''; im.className = ''; } }); };
     const f = $('#ansf', v); if (f) { const inp = $('#ans', v); inp.value = jaDig; if (foco) inp.focus({ preventScroll: true }); f.onsubmit = e => { e.preventDefault(); typed = inp.value.trim(); res = typed ? judge(typed, c.b, nomes()) : 'erro'; vira(); }; }
-    $('#show', v).onclick = () => { if (dig) { res = 'erro'; typed = ''; } vira(); };
+    $('#show', v).onclick = () => { if (performance.now() - tn < 350) return; if (dig) { res = 'erro'; typed = ''; } vira(); };
     $('#ops', v).onclick = opcoes; $('#desf', v).onclick = desfaz; teclado();
     const px = q.espia(); if (px) setTimeout(() => aquece(px), 60); // a do próximo já vem vindo
   };
@@ -271,7 +271,7 @@ export async function study(v, d, volta = '#flashcards') {
   };
   const grade = g => {
     if (!flip || performance.now() - tv < 350) return; // o clique duplo em Mostrar resposta não pode virar nota
-    q.nota(g); flip = false; res = null; typed = ''; startT(); paint();
+    tn = performance.now(); q.nota(g); flip = false; res = null; typed = ''; startT(); paint();
   };
   // o relógio da estação só anda com a tela à vista (js/andamento.js)
   function startT() {
