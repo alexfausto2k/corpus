@@ -3,10 +3,11 @@ import { $, $$, esc, toast, abas, modal, shuffle, load, respiro } from '../core.
 import { palco } from '../palco.js';
 import { frase } from '../frase.js';
 import { S, save, log, master, setLast } from '../store.js';
-import { erraNaProva, cartoesDe } from '../srs.js';
+import { erraNaProva, cartoesDe, voltaGuia } from '../srs.js';
+import { guia, guias, hoje, jaSei, nomeMod } from '../guia.js';
 import { generate, SYSTEMS, REGIONS, TYPES } from '../quizgen.js';
 import { qHTML, imgHTML, bindQ, isRight, isAnswered, answerText, correctText, pecaQ, acendePeca, regua, placar, avisoRevi } from '../qview.js';
-import { andamento, relogio, mmss } from '../andamento.js';
+import { andamento, relogio, mmss, aSeguir, nomeVolta } from '../andamento.js';
 
 const PRESETS = [
   { t: 'Inervação do membro superior', d: '15 questões · médio', cfg: { n: 15, sys: ['muscular'], regs: ['ms'], types: ['mc', 'vf', 'assoc'], dif: 2, tema: 'inervacao' } },
@@ -28,8 +29,30 @@ let parar = null; // desfaz a tela atual: relógio, teclado e caixas abertas
 export async function render(v, arg) { await tela(v, arg); return () => { parar && parar(); parar = null; }; }
 function tela(v, arg) {
   if (arg && arg.startsWith('h')) { const q = S.st.quizzes.find(x => x.id === arg.slice(1)); if (q) return review(v, q); }
+  if (/^guia(:|$)/.test(arg)) return doGuia(v, arg.slice(5));
   if (arg === 'agora') { const g = GUARDA.le(); if (g && g.qs && g.qs.length) return prova(v, g); history.replaceState(null, '', '#simulados'); }
   return builder(v);
+}
+// tarefa de hoje do guia de estudos: a prova já começa montada. O endereço dela vira o de quem a abriu antes de a prova entrar, para o Voltar não montar outra
+const FORMATO = { t: ['mc', 'vf', 'assoc', 'clin'], p: ['img'], tp: ['mc', 'vf', 'assoc', 'clin', 'img'] };
+export async function cfgGuia(mod) {
+  const h = guia() && hoje(); if (!h) return null; const g = guia(), L = h.itens.filter(x => mod ? x.tipo === 'conf' && x.mods[0] === mod : x.tipo === 'sim'), x = L.find(x => !x.ok) || L[0] || { g: g.id, tipo: mod ? 'conf' : 'sim', mods: mod ? [mod] : g.mods, n: mod ? 5 : 10, feito: 0 }, dono = guias().find(y => y.id === x.g) || g;
+  // conferência é sempre de teoria. Fora dela, o formato segue a prova; na reta final, alternativas mais parecidas
+  return { x, title: mod ? `Conferência: ${nomeMod(mod)}` : x.mods.length === 1 ? nomeMod(x.mods[0]) : `Questões${dono.nome ? ': ' + dono.nome : ' da prova'}`, cfg: { n: mod ? 5 : Math.max(5, Math.round(x.n * (1 - (x.ok ? 0 : x.feito || 0)))), mods: x.mods, types: mod ? FORMATO.t : FORMATO[dono.tipo] || FORMATO.t, dif: ['ensaio', 'vespera'].includes(h.fase) ? 3 : 2, guia: x.g, passo: x.id, ...(mod ? { conf: mod } : {}) } };
+}
+const aoGuia = () => { history.replaceState(null, '', voltaGuia()); dispatchEvent(new HashChangeEvent('hashchange')); }; // troca de tela sem mudar o histórico
+async function doGuia(v, mod) {
+  const t = await cfgGuia(mod); if (!t) { history.replaceState(null, '', '#simulados'); return builder(v); }
+  const g = GUARDA.le(); if (g && g.cfg && g.cfg.guia === t.cfg.guia && (g.cfg.conf || '') === (mod || '') && g.cfg.passo === t.cfg.passo) { history.replaceState(null, '', voltaGuia()); location.hash = 'simulados-agora'; return; } // a mesma tarefa pela metade continua de onde parou
+  const tenta = types => generate({ ...t.cfg, types }); v.innerHTML = '<p class="mut" style="margin-top:20vh;text-align:center">Montando as questões…</p>';
+  // módulo sem questão no formato da prova (músculos não têm foto de peça, por exemplo): completa com os outros formatos
+  let qs = []; try { qs = await tenta(t.cfg.types); if (qs.length < t.cfg.n) { const tem = new Set(qs.map(q => q.id)); qs = [...qs, ...(await tenta(FORMATO.tp)).filter(q => !tem.has(q.id))].slice(0, t.cfg.n); } } catch (e) { console.error(e); if (v.isConnected) semQuestoes(v, mod, true); return; }
+  if (!v.isConnected) return; if (!qs.length) return semQuestoes(v, mod);
+  history.replaceState(null, '', voltaGuia()); if (await start(v, t.cfg, 0, 'fim', t.title, qs) === false && v.isConnected) aoGuia();
+}
+function semQuestoes(v, mod, rede) {
+  v.innerHTML = `<div class="gvz"><h1>${rede ? 'As questões não carregaram' : 'Ainda não há questões'}</h1><p class="mut">${rede ? 'Abra de novo com internet.' : mod ? `O módulo ${esc(nomeMod(mod))} não tem questões para conferir. Você decide se pula a leitura.` : 'Os módulos desta tarefa ainda não têm questões no site.'}</p><div class="row">${mod && !rede ? `<button class="btn p lg" id="sei">Já sei, pular a leitura</button><a class="btn g" href="#teoria-${esc(mod)}">Ler o resumo</a>` : ''}<a class="btn g" href="${voltaGuia()}">${nomeVolta()}</a></div></div>`;
+  const b = $('#sei', v); if (b) b.onclick = () => { jaSei((hoje().itens.find(x => x.tipo === 'conf' && x.mods[0] === mod) || { g: guia().id }).g, mod); location.hash = voltaGuia().slice(1); };
 }
 const respondidas = g => g.qs.filter((q, j) => isAnswered(q, g.ans[j] ?? undefined)).length;
 
@@ -77,7 +100,7 @@ function builder(v, tudo) {
 // Monta (ou recebe prontas) as questões, guarda no aparelho e abre a prova na rota própria: recarregar volta à mesma questão.
 async function start(v, cfg, perQ, mode, title, prontas) {
   const velho = GUARDA.le(), n = velho ? respondidas(velho) : 0;
-  if (n >= 3 && !await new Promise(ok => { let r = false; const m = modal(`<h2>Trocar de simulado?</h2><p class="mut">“${esc(velho.title)}” está com ${n} de ${velho.qs.length} respondidas e será descartado.</p><div class="row"><span class="sp"></span><button class="btn" data-close>Cancelar</button><button class="btn p" id="ok">Começar outro</button></div>`, { onClose: () => ok(r) }); m.el.querySelector('#ok').onclick = () => { r = true; m.close(); }; })) return;
+  if (n >= 3 && !await new Promise(ok => { let r = false; const m = modal(`<h2>Trocar de simulado?</h2><p class="mut">“${esc(velho.title)}” está com ${n} de ${velho.qs.length} respondidas e será descartado.</p><div class="row"><span class="sp"></span><button class="btn" data-close>Cancelar</button><button class="btn p" id="ok">Começar outro</button></div>`, { onClose: () => ok(r) }); m.el.querySelector('#ok').onclick = () => { r = true; m.close(); }; })) return false;
   parar && parar(); let fora = false; parar = () => { fora = true; document.body.classList.remove('quiz'); };
   let qs = prontas;
   if (!qs) {
@@ -159,7 +182,7 @@ function prova(v, g) {
   const confirmEnd = () => {
     const miss = qs.filter((q, j) => !isAnswered(q, ans[j])).length; if (!miss) return finish();
     const m = caixa(`<h2>Encerrar o simulado?</h2><p class="mut">${miss > 1 ? `${miss} questões sem resposta contam` : '1 questão sem resposta conta'} como erro. Se preferir, saia e continue depois de onde parou.</p><div class="row"><button class="btn g" id="sai">Continuar depois</button><span class="sp"></span><button class="btn" data-close>Voltar</button><button class="btn p" id="ok">Encerrar</button></div>`);
-    m.el.querySelector('#sai').onclick = () => { location.hash = 'simulados'; };
+    m.el.querySelector('#sai').onclick = () => { location.hash = g.cfg && g.cfg.guia ? voltaGuia().slice(1) : 'simulados'; };
     m.el.querySelector('#ok').onclick = () => { m.close(); finish(); };
   };
   const fimTempo = () => {
@@ -183,6 +206,7 @@ function foto(root, q) {
   b.onclick = abre; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); abre(); } };
 }
 
+const semConf = c => { const { conf, ...r } = c || {}; return r; }; // refazer as erradas não é outra conferência
 let REVI = null; // o que o último simulado pôs na revisão (vale enquanto o app está aberto)
 const TN = { inervacao: 'Inervação', origem: 'Origem', insercao: 'Inserção', funcao: 'Função', acidentes: 'Acidentes ósseos', embriologia: 'Embriologia', identificacao: 'Identificação em imagem', clinica: 'Clínica e provas', relacoes: 'Relações', irrigacao: 'Irrigação', morfologia: 'Morfologia', gincana: 'Gincana', topografia: 'Topografia', localizacao: 'Localização', drenagem: 'Drenagem', geral: 'Geral' };
 // onde estão os erros no corpo: os grupos dos músculos errados ou, sem músculo errado, as regiões dos ossos errados
@@ -205,9 +229,11 @@ async function review(v, q) {
     const it = q.items[j], x = q.qs && q.qs[j], a = resp(j), en = x ? x.q : it.q || '';
     return `<article data-q="${j}" tabindex="-1"><span class="n num">${j + 1}</span><div><p class="en">${esc(en)}${!x && en.length >= 200 ? '…' : ''}</p>${x && x.tipo === 'assoc' ? x.pares.map((p, k) => a && a[k] === p[1] ? '' : `<div class="as"><b>${esc(p[0])}</b>${par(a && a[k], p[1])}</div>`).join('') : par(it.ans, it.cor)}${x && x.tipo !== 'assoc' && resto(x.c, it.cor) ? `<p class="pq-t">${esc(resto(x.c, it.cor))}</p>` : ''}${x && x.o ? '<details data-in><summary>Ver as alternativas</summary></details>' : ''}</div>${x && x.img ? imgHTML(x, true) : '<figure class="pq"></figure>'}</article>`;
   };
-  v.innerHTML = `<div class="cheio res"><div class="res-a ${onde ? 'com' : ''}"><section><a class="volta" href="#simulados">Simulados</a>${placar(q.ok, q.n)}<p class="mut">${esc(q.title)}, ${new Date(q.t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}, ${Math.max(1, Math.round(q.dur / 60))} min${branco ? `, ${branco} em branco` : ''}</p>
+  // prova feita hoje pelo guia: o resultado diz o que mudou no plano e leva ao passo seguinte
+  const dg = q.cfg && q.cfg.guia && guias().some(x => x.id === q.cfg.guia) && Date.now() - q.t < 12 * 36e5, passo = dg ? aSeguir(q.cfg.passo, !!(q.qs && erradas.length)) : null, cf = dg && q.cfg.conf;
+  v.innerHTML = `<div class="cheio res"><div class="res-a ${onde ? 'com' : ''}"><section><a class="volta" href="${dg ? voltaGuia() : '#simulados'}">${dg ? nomeVolta().replace('Voltar ao ', '').replace(/^g/, 'G') : 'Simulados'}</a>${placar(q.ok, q.n)}<p class="mut">${esc(q.title)}, ${new Date(q.t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}, ${Math.max(1, Math.round(q.dur / 60))} min${branco ? `, ${branco} em branco` : ''}</p>
   ${regua(q.items.map((it, j) => ({ ok: it.ok, vazio: !it.ok && texto && vazio(j) })))}
-  <div class="row">${q.qs && erradas.length ? `<button class="btn p lg" id="err">Refazer ${erradas.length === 1 ? 'a errada' : `as ${erradas.length} erradas`}</button>` : ''}${q.cfg ? `<button class="btn ${q.qs && erradas.length ? 'g' : 'p lg'}" id="redo">Fazer outro igual</button>` : ''}<button class="btn g" id="ai" data-ai>Explicar meus erros</button></div><div id="rvi"></div>
+  <div class="row">${q.qs && erradas.length ? `<button class="btn p lg" id="err">Refazer ${erradas.length === 1 ? 'a errada' : `as ${erradas.length} erradas`}</button>` : ''}${q.cfg && !cf ? `<button class="btn ${passo ? 'g' : q.qs && erradas.length ? 'g' : 'p lg'}" id="redo">Fazer outro igual</button>` : ''}<button class="btn g" id="ai" data-ai>Explicar meus erros</button></div>${cf ? `<p class="gsg">${q.ok >= 4 ? `Você já sabe ${esc(nomeMod(cf))}. A leitura saiu do plano e ficam as revisões.` : `Vale ler ${esc(nomeMod(cf))}. A leitura continua no plano.`}</p>` : ''}${passo ? `${passo.t}<div class="row">${passo.b}</div>` : ''}<div id="rvi"></div>
   ${T.length > 1 ? `<div class="temas-r">${T.map(([k, [a, b]]) => `<div class="lin"><b>${esc(TN[k] || k.replace(/^./, x => x.toUpperCase()))}</b><span class="num">${a} de ${b}</span></div>`).join('')}</div>` : ''}</section>${onde ? '<div class="pain"></div>' : ''}</div>
   ${!texto ? '<p class="mut res-b">As questões ficam guardadas só nos 12 simulados mais recentes.</p>' : `<div class="res-b">${erradas.length ? `<h2>${erradas.length === 1 ? 'A errada' : 'Erradas'}</h2><div class="erros">${erradas.map(errada).join('')}</div>` : ''}${certas.length ? `<h2>Certas</h2><div class="certas">${certas.map(j => { const it = q.items[j], x = q.qs && q.qs[j]; return `<details data-q="${j}" ${x ? 'data-in' : ''}><summary><span class="n num">${j + 1}</span><span>${esc(x && x.img ? it.cor : x ? x.q : it.q || '')}</span></summary>${x ? '' : `<p class="cta lo">${esc(it.cor || '')}</p>`}</details>`; }).join('')}</div>` : ''}</div>`}</div>`;
   const mostraRevi = () => { if (v.isConnected && REVI && REVI.id === q.id) avisoRevi($('#rvi', v), REVI); }; mostraRevi(); addEventListener('corpus-revi', mostraRevi, { once: true });
@@ -221,7 +247,7 @@ async function review(v, q) {
   $$('.erros .pq', v).forEach(f => { io.observe(f); }); let P = null, fora = false; parar = () => { fora = true; io.disconnect(); P && P.solta(); parar = null; };
   // o texto primeiro; o corpo só é montado quando o painel dele está chegando à tela (no celular ele fica depois da lista de temas)
   if (onde) { const pn = $('.res .pain', v), ip = new IntersectionObserver(E => { if (!E.some(e => e.isIntersecting)) return; ip.disconnect(); respiro().then(() => { if (fora || !v.isConnected) return; P = painel(pn); P.mostra({ t: onde.t, q: [] }).then(() => setTimeout(() => !fora && P.mostra(onde), 260)); }); }, { rootMargin: '0px 0px 160px' }); ip.observe(pn); const antes = parar; parar = () => { ip.disconnect(); antes(); }; }
-  const er = $('#err', v); if (er) er.onclick = () => start(v, q.cfg, 0, 'fim', q.title.startsWith('Erros: ') ? q.title : 'Erros: ' + q.title, shuffle(erradas.map(j => { const { _opts, ...x } = q.qs[j]; return x; })));
+  const er = $('#err', v); if (er) er.onclick = () => start(v, semConf(q.cfg), 0, 'fim', q.title.startsWith('Erros: ') ? q.title : 'Erros: ' + q.title, shuffle(erradas.map(j => { const { _opts, ...x } = q.qs[j]; return x; })));
   const rd = $('#redo', v); if (rd) rd.onclick = () => start(v, q.cfg, 0, 'fim', q.title.replace(/^Erros: /, ''));
   $('#ai', v).onclick = async () => { const { openAI } = await import('../ai.js'); const wrong = q.items.filter(x => !x.ok).slice(0, 8).map(x => `Questão: ${x.q}\nMarcada: ${x.ans || '—'}\nCorreta: ${x.cor}`).join('\n\n'); openAI(wrong ? `Explique o raciocínio correto destas questões que errei e o que devo revisar:\n\n${wrong}` : 'Acertei todas as questões deste simulado. O que devo estudar a seguir?'); };
 }

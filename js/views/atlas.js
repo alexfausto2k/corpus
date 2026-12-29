@@ -1136,7 +1136,7 @@ export async function render(v, arg) {
   if (!sysOn.esq) { sysOn.esq = sysOn.art = true; applyVis(); }
   const b = visBox(); center.copy(b.getCenter(new THREE.Vector3())); entrada(); pronto = true;
   setTimeout(() => { if (!saiu() && !perdeu) renderer.compile(veus[0], cam, scene); }, 1200); setTimeout(() => { if (!saiu()) indice(); }, 2200);
-  if (arg && arg.startsWith('tronco') && tronco) await tronco.entrar(arg.split(':')[1]); else if (arg === 'encefalo' && neuro) await neuro.entrar(); else if (arg && arg.startsWith('corte:') && neuro) { await neuro.entrar(); neuro.corteClassico(arg.slice(6)); } else if (arg === 'desafio') painel('desafio'); else if (arg && arg.startsWith('acid:')) await goAcid(arg.slice(5)); else if (arg) await goKey(arg);
+  if (arg && arg.startsWith('tronco') && tronco) await tronco.entrar(arg.split(':')[1]); else if (arg === 'encefalo' && neuro) await neuro.entrar(); else if (arg && arg.startsWith('corte:') && neuro) { await neuro.entrar(); neuro.corteClassico(arg.slice(6)); } else if (arg === 'desafio') painel('desafio'); else if (/^desafio:/.test(arg || '')) { const [, s, r = ''] = arg.split(':'); if (CONT.some(c => c[0] === s)) Object.assign(cfg, { s, r: REG.some(x => x[0] === r) ? r : '', o: '' }); painel('desafio'); } else if (arg && arg.startsWith('acid:')) await goAcid(arg.slice(5)); else if (arg) await goKey(arg);
   if (saiu()) fim(); return fim;
 }
 
