@@ -142,7 +142,7 @@ const limpaCfg = (c, now = Date.now()) => ({ nome: String(c.nome || '').slice(0,
 // guias que vêm num arquivo de cópia: só entra o que tem a forma certa; o anterior a "Apagar progresso" também volta
 export function limpaGuias(o, ep = 0) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null; const R = {}, D = /^20\d\d-\d\d-\d\d$/, n = (x, a, b) => clamp(Math.round(num(x)), a, b), t = x => clamp(num(x.t), ep + 1, Math.max(ep + 1, Date.now()));
-  const item = x => x && ['rev', 'ler', 'novos', 'sim', 'prat', 'conf'].includes(x.tipo) && Array.isArray(x.mods) && x.mods.some(TEM) ? { tipo: x.tipo, mods: x.mods.filter(TEM), n: n(x.n, 1, 999), min: n(x.min, 1, 600), ...(x.tipo === 'ler' ? { de: n(x.de, 0, 100), ate: n(x.ate, 0, 100) } : {}), ...(x.aq ? { aq: 1 } : {}), ...(x.ant ? { ant: n(x.ant, 1, 999) } : {}), ...(['T', 'P', 'TP'].includes(x.so) ? { so: x.so, top: n(x.top, 1, 9999), ...(x.so === 'TP' ? { nf: n(x.nf, 1, 999), tf: n(x.tf, 1, 9999) } : {}) } : {}), ...(x.leve ? { leve: 1, p0: n(x.p0, 0, 100) } : {}), o: n(x.o, 0, 99) } : null;
+  const item = x => x && ['rev', 'ler', 'novos', 'sim', 'prat', 'conf'].includes(x.tipo) && Array.isArray(x.mods) && x.mods.some(TEM) ? { tipo: x.tipo, mods: x.mods.filter(TEM), n: n(x.n, 1, 999), min: n(x.min, 1, 600), ...(x.tipo === 'ler' ? { de: n(x.de, 0, 100), ate: n(x.ate, 0, 100) } : {}), ...(x.aq ? { aq: 1 } : {}), ...(x.ant ? { ant: n(x.ant, 1, 999) } : {}), ...(['T', 'P', 'TP'].includes(x.so) ? { so: x.so, top: n(x.top, 1, 9999), ...(x.so === 'TP' ? { nf: n(x.nf, 1, 999), tf: n(x.tf, 1, 9999) } : {}) } : {}), ...(x.leve ? { leve: 1, p0: n(x.p0, 0, 100) } : {}), ...(x.cedo ? { cedo: 1 } : {}), o: n(x.o, 0, 99) } : null;
   for (const [k, x] of Object.entries(o)) {
     if (!/^g[a-z0-9]+(:[a-z](:[a-z0-9-]+)?)?$/.test(k) || !x || typeof x !== 'object') continue; if (x.off) { R[k] = { t: t(x), off: 1 }; continue; }
     const [, p, m] = k.split(':'); if (!p) { if (!D.test(x.ini) || !Array.isArray(x.mods) || !Array.isArray(x.min)) continue; const c = limpaCfg({ ...x, corte: x.corte && typeof x.corte === 'object' ? { leve: x.corte.leve ? 1 : 0, fora: [].concat(x.corte.fora || []).filter(TEM) } : 0, re: D.test(x.re) ? x.re : 0, fim: x.fim && typeof x.fim === 'object' ? { t: num(x.fim.t), como: ['bem', 'medio', 'mal'].includes(x.fim.como) ? x.fim.como : '' } : 0 }); if (c.mods.length) R[k] = { ...c, t: t(x) }; continue; }
@@ -246,6 +246,15 @@ function umDia(X, d, r, gasto = 0) {
     if (O.length > 1 && q >= 44 && vagas() >= 2 && O[1][0] > O[0][0] * .15) { const a = clamp(q * O[0][0] / (O[0][0] + O[1][0]), 20, q - 20), ga = poe(aprende(O[0][1], a, a * 1.15, Math.ceil(vagas() / 2), usou, d)); poe(aprende(O[1][1], q - ga, U, vagas(), usou, d)); }
     else for (const [, G] of O) { q -= poe(aprende(G, Math.min(q, U), U, vagas(), usou, d, f0 === 'unico')); if (q < 10 || vagas() < 1) break; }
   }
+  // todo dia tem pelo menos 5 cartões, se houver: revisões que já venceram, os do resumo que está sendo lido ou, sem isso, as próximas revisões
+  const cinco = () => {
+    if (f0 === 'vespera' || L.reduce((a, x) => a + (/rev|novos/.test(x.tipo) && !x.aq ? x.n : 0), 0) >= 5 || soma(L) + 3 > dono.g.min[sem(d)] - gasto) return;
+    const p3 = n => Math.max(PASSO, mi(n, REV)), tr = n => { let k = n; for (const G of vivos) { const N = []; for (const c of G.R) { const x = c.d <= d ? Math.min(c.n, k) : 0; if (x) { k -= x; N.push({ n: x, i: bom(c.i), u: d, d: d + bom(c.i) }); } if (c.n > x) N.push({ ...c, n: c.n - x }); } G.R = N; } }, M1 = [...new Set(vivos.flatMap(G => G.g.mods))];
+    if (tot >= 5) { const n = Math.min(tot, 13); tr(n); return poe([it(dono.id, 'rev', M1, n, p3(n))]); }
+    for (const G of vivos) for (const w of G.W) for (const so of ['T', 'P']) { const x = L.find(y => y.tipo === 'ler' && y.mods[0] === w.id); if (w[so] < 5 || w.ler && !x) continue; const n = w[so] <= 12 ? w[so] : w[so] < 16 ? 5 : 8; w[so] -= n; G.novos += n; return poe([it(G.id, 'novos', [w.id], n, Math.max(PASSO, mi(n, NOVO)), { so, top: so === 'T' ? w.aT : w.aP })]); }
+    const vis = vivos.reduce((a, G) => a + G.R.reduce((b, c) => b + c.n, 0), 0); if (vis >= 5) { const n = Math.min(vis, 14); poe([it(dono.id, 'rev', M1, n, PASSO, { ant: n, cedo: 1 })]); }
+  };
+  if (f0 !== 'unico') cinco();
   // treino no formato da prova, com o que já foi visto. As questões do prazo inteiro dão até três voltas no banco: a conta reparte o que falta pelos dias
   function treina(G, max, prefere, foco) {
     const p = G.g.tipo, f = F.get(G); let W = G.W.filter(w => w.visto || w.leve || !w.ler || f0 === 'unico'); if (!W.length) return false;
@@ -359,9 +368,11 @@ function feitoDe(x, now) {
   else { const S0 = new Set(x.mods), f = venceHoje(x, now); for (const i of L.rv) if (doGuia(i, S0)) n++; if (n < x.n) for (const i in st) if (B.I.has(i) && doGuia(i, S0) && f(i, st[i])) { resta = 1; break; } }
   const v = n >= x.n || !resta ? 1 : n / x.n; guarda('h', idDe(x, hj), +v.toFixed(2)); return v;
 }
+// dia sem nada vencido: os cartões da prova que voltariam primeiro, sem os já respondidos hoje
+function cedo(x, now) { const S0 = new Set(x.mods), h = diaDe(now), st = S.st.srs, L = []; for (const i in st) if (B.I.has(i) && doGuia(i, S0) && diaDe(st[i].last || 0) < h) L.push([st[i].d, i]); const Q = new Set(L.sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1)).slice(0, x.n).map(y => y[1])); return i => Q.has(i); }
 // revisão de hoje: vencida ou, na reta final, cartão que só venceria depois da prova e ainda não foi visto nela
 function venceHoje(x, now) {
-  const h = diaDe(now), gs = x.ant ? guias(now).filter(g => g.prova).map(g => [g, calendario(g, h)]).filter(([, c]) => c.n >= 3) : [], fin = gs.map(([g, c]) => ({ m: new Set(g.mods), p: c.p, ini: c.E[Math.max(0, c.n - c.V - c.En)], resta: Math.max(1, c.E.filter(d => d >= h).length) }));
+  if (x.cedo) return cedo(x, now); const h = diaDe(now), gs = x.ant ? guias(now).filter(g => g.prova).map(g => [g, calendario(g, h)]).filter(([, c]) => c.n >= 3) : [], fin = gs.map(([g, c]) => ({ m: new Set(g.mods), p: c.p, ini: c.E[Math.max(0, c.n - c.V - c.En)], resta: Math.max(1, c.E.filter(d => d >= h).length) }));
   return (i, s) => s.s !== 'rev' || diaDe(s.d) <= h || fin.some(f => diaDe(s.d) >= f.p && diaDe(s.last) < f.ini - 2 && h >= f.ini && doGuia(i, f.m) && hsh(i + h) % f.resta === 0);
 }
 export function daTarefa(x, now = Date.now()) {
@@ -382,8 +393,17 @@ function congelado(cs, now) {
   const h = dk(diaDe(now)), L = cs.map(g => linha(g.id + ':d')); if (!L.some(d => d && d.dia === h) || L.some(d => d && d.dia === h && d.re) || L.some(d => !d || d.dia !== h)) return null;
   const itens = L.flatMap((d, k) => d.itens.map(x => ({ ...x, g: cs[k].id, id: idDe({ ...x, g: cs[k].id }, h) }))).map(x => ({ ...x, feito: feitoDe(x, now) })).sort((a, b) => num(a.o) - num(b.o)); return { hoje: { fase: L[0].fase, util: num(L[0].util), itens } };
 }
-const cru = ({ tipo, mods, n, min, de, ate, aq, ant, so, top, nf, tf, leve, p0 }, o) => ({ tipo, mods, n, min, ...(tipo === 'ler' ? { de, ate } : {}), ...(so ? { so, top, ...(nf ? { nf, tf } : {}) } : {}), ...(leve ? { leve, p0 } : {}), ...(aq ? { aq } : {}), ...(ant ? { ant } : {}), o });
+const cru = ({ tipo, mods, n, min, de, ate, aq, ant, cedo, so, top, nf, tf, leve, p0 }, o) => ({ tipo, mods, n, min, ...(tipo === 'ler' ? { de, ate } : {}), ...(so ? { so, top, ...(nf ? { nf, tf } : {}) } : {}), ...(leve ? { leve, p0 } : {}), ...(cedo ? { cedo } : {}), ...(aq ? { aq } : {}), ...(ant ? { ant } : {}), o });
 const rota = x => x.tipo === 'ler' ? '#teoria-' + x.mods[0] : x.tipo === 'novos' ? '#flashcards-guia-novos:' + x.mods[0] : x.tipo === 'sim' ? '#simulados-guia' : x.tipo === 'conf' ? '#simulados-guia:' + x.mods[0] : x.tipo === 'prat' ? '#laboratorio-guia' : '#flashcards-guia-' + (x.aq ? 'aquece' : 'rev');
+const feitoTodo = c => !!c && c.hoje.itens.length > 0 && c.hoje.itens.every(x => x.feito >= .95);
+// o dia do guia já foi cumprido? Só olha o dia congelado: não cria nem grava nada (usado pela ofensiva)
+export function cumpriu(now = Date.now()) { const cs = guias(now); return cs.length > 0 && feitoTodo(congelado(cs, now)); }
+// o próximo dia com estudo, para a tela de dia feito: {dia, assunto, min, t: 'Amanhã, Grandes vasos, aorta e sistema porta, 43 minutos'}
+export function proximoDia(now = Date.now()) {
+  const h = diaDe(now), d = plano(null, { now }).dias.find(x => di(x.dia) > h && x.itens.length); if (!d) return null;
+  const n = di(d.dia) - h, quando = n === 1 ? 'Amanhã' : n < 7 ? NS[sem(di(d.dia))].replace(/^./, c => c.toUpperCase()) : `Dia ${+d.dia.slice(8)}`, T = t => d.itens.some(x => x.tipo === t && !x.aq), partes = [T('rev') && 'revisão', T('sim') && 'questões', T('prat') && 'estações', T('novos') && 'cartões novos'].filter(Boolean);
+  const o = d.fase === 'prova' ? 'é a prova' : d.assunto ? nomeMod(d.assunto) : junta(partes) || 'revisão'; return { dia: d.dia, fase: d.fase, assunto: d.assunto, min: d.usa, quando, o, t: d.fase === 'prova' ? `${quando} é a prova` : `${quando}, ${o}, ${d.usa} minutos` };
+}
 export function hoje(now = Date.now()) {
   const cs = guias(now), h = dk(diaDe(now)); if (!cs.length) return null;
   let novo = confere(cs, now), c = congelado(cs, now);
@@ -393,6 +413,8 @@ export function hoje(now = Date.now()) {
     let ord = 0; const itens = d.itens.map(x => ({ g: x.g, c: cru(x, ord++) }));
     cs.forEach((g, k) => poe(g.id + ':d', { dia: h, fase: d.fase, util: d.util, itens: itens.filter(x => x.g === g.id).map(x => x.c), ...(k ? {} : { px, ...(rm ? { rm } : rf && velhas[0] && velhas[0].rm ? { rm: velhas[0].rm } : {}) }) })); novo = true; c = congelado(cs, now) || { hoje: { ...d, itens: [] } };
   }
+  // dia do guia cumprido é dia aceso na ofensiva, mesmo que tenha sido só de leitura
+  if (feitoTodo(c) && !(S.st.acesos ||= {})[h]) { S.st.acesos[h] = 1; novo = true; }
   if (novo) save();
   const itens = c.hoje.itens.map(({ o, ...x }) => ({ ...x, ok: x.feito >= .95, rota: rota(x) })), min = itens.reduce((a, x) => a + x.min, 0);
   return { dia: h, fase: c.hoje.fase, util: c.hoje.util, assunto: assuntoDe(itens), itens, min, faltam: itens.reduce((a, x) => a + (x.ok ? 0 : Math.max(1, Math.round(x.min * (1 - x.feito)))), 0), pronto: itens.length > 0 && itens.every(x => x.ok), folga: c.hoje.fase === 'folga' };
@@ -437,15 +459,15 @@ export function preparo(g) {
 // ---------- quando não cabe ----------
 const NS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], junta = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' e ' + L[L.length - 1], dias = n => n === 1 ? '1 dia' : n + ' dias';
 function* escolhas(cfg, now) {
-  const outros = guias(now).filter(g => g.id !== cfg.id), roda = patch => { const p = plano([{ ...cfg, ...patch }, ...outros], { now, hoje: null }); return { p, cabe: !['nao-cabe', 'sem-tempo'].includes(p.estado) && !(p.estado === 'unico' && p.fora.length > ((cfg.corte || {}).fora || []).length + ((patch.corte || {}).fora || []).length) }; };
-  const ja = new Set((cfg.corte || {}).fora || []), base = roda({}); if (base.cabe) return []; const O = [], diz = ({ p, cabe }) => cabe ? p.conta.revisao ? `Cabe tudo, com ${dias(p.conta.revisao)} de revisão` : 'Cabe tudo, sem sobra para revisar' : (f => f.length === 1 ? `Ainda fica de fora: ${nomeMod(f[0])}` : `Ainda ficam ${f.length} resumos de fora`)(p.fora.filter(m => !ja.has(m)));
+  const outros = guias(now).filter(g => g.id !== cfg.id), roda = patch => { const p = plano([{ ...cfg, ...patch }, ...outros], { now, hoje: null }); p.semLer = !!((patch.corte || cfg.corte || {}).leve); return { p, cabe: !['nao-cabe', 'sem-tempo'].includes(p.estado) && !(p.estado === 'unico' && p.fora.length > ((cfg.corte || {}).fora || []).length + ((patch.corte || {}).fora || []).length) }; };
+  const ja = new Set((cfg.corte || {}).fora || []), base = roda({}); if (base.cabe) return []; const O = [], corta = p => { const L = p.leves.filter(m => !p.fora.includes(m)), v = []; if (L.length && !p.semLer) v.push(L.length === 1 ? 'leitura curta em 1 resumo' : `leitura curta em ${L.length} resumos`); if (p.corte < 1) v.push('só os cartões mais importantes'); else if (p.fotos < 1) v.push('menos fotos'); return junta(v); }, diz = ({ p, cabe }) => cabe && corta(p) ? `Cabe, com ${corta(p)}` : cabe ? p.conta.revisao ? `Cabe tudo, com ${dias(p.conta.revisao)} de revisão` : 'Cabe tudo, sem sobra para revisar' : (f => f.length === 1 ? `Ainda fica de fora: ${nomeMod(f[0])}` : `Ainda ficam ${f.length} resumos de fora`)(p.fora.filter(m => !ja.has(m)));
   const lig = cfg.min.filter(x => x > 0), alto = Math.max(...cfg.min, 0), igual = lig.length && lig.every(x => x === lig[0]);
   // tempo: o menor aumento, de 5 em 5 minutos, até 3 horas por dia
   if (lig.length) { const com = a => ({ min: cfg.min.map(x => x ? x + a : 0) }); let lo = 1, hi = Math.floor((180 - alto) / 5); if (hi >= 1 && (yield, roda(com(hi * 5))).cabe) { while (lo < hi) { const m = lo + hi >> 1; (yield, roda(com(m * 5))).cabe ? hi = m : lo = m + 1; } const patch = com(lo * 5), r = (yield, roda(patch)); O.push({ id: 'tempo', patch, t: igual ? `Estudar ${lig[0] + lo * 5} minutos por dia` : `Estudar mais ${lo * 5} minutos por dia`, s: diz(r), cabe: r.cabe }); } }
   const off = [1, 2, 3, 4, 5, 6, 0].filter(i => !cfg.min[i]); if (off.length) { const v = lig.length ? Math.round(lig.reduce((a, b) => a + b, 0) / lig.length / 5) * 5 : 40, patch = { min: cfg.min.map(x => x || v) }, r = (yield, roda(patch)); if (r.cabe || r.p.fora.length < base.p.fora.length) O.push({ id: 'dias', patch, t: off.length === 1 ? `Usar também ${[0, 6].includes(off[0]) ? 'os' : 'as'} ${NS[off[0]]}s` : off.length < 4 ? `Usar também ${junta(off.map(i => NS[i]))}` : 'Estudar todos os dias', s: diz(r), cabe: r.cabe }); }
-  if (!(cfg.corte || {}).leve) { const patch = { corte: { ...(cfg.corte || {}), leve: 1 } }, r = (yield, roda(patch)); if (r.cabe || r.p.fora.length < base.p.fora.length) O.push({ id: 'leve', patch, t: 'Trocar a leitura por cartões e questões', s: r.cabe ? 'Os resumos ficam só para consulta' : diz(r), cabe: r.cabe }); }
+  if (!(cfg.corte || {}).leve) { const patch = { corte: { ...(cfg.corte || {}), leve: 1 } }, r = (yield, roda(patch)); if (r.cabe || r.p.fora.length < base.p.fora.length) O.push({ id: 'leve', patch, t: 'Trocar a leitura por cartões e questões', s: r.cabe ? `Os resumos ficam só para consulta${corta(r.p) ? `. Entram ${corta(r.p)}` : ''}` : diz(r), cabe: r.cabe }); }
   // o que sai é sempre nomeado
-  { let F = [...new Set(base.p.fora)].filter(m => !ja.has(m)); const L = cfg.mods.filter(m => !ja.has(m)); if (!F.length) F = [L[L.length - 1]]; let r = null, patch; for (; F.length < L.length;) { patch = { corte: { ...(cfg.corte || {}), fora: [...ja, ...F] } }; r = (yield, roda(patch)); if (r.cabe) break; const p = [...L].reverse().find(m => !F.includes(m)); if (!p || F.length + 1 >= L.length) break; F = [...F, p]; } F = cfg.mods.filter(m => F.includes(m)); if (r) O.push({ id: 'fora', patch, t: F.length === 1 ? 'Deixar um resumo de fora' : `Deixar ${F.length} resumos de fora`, s: junta(F.map(nomeMod)), fora: F, cabe: r.cabe }); }
+  { let F = [...new Set(base.p.fora)].filter(m => !ja.has(m)); const L = cfg.mods.filter(m => !ja.has(m)); if (!F.length) F = [L[L.length - 1]]; let r = null, patch; for (; F.length < L.length;) { patch = { corte: { ...(cfg.corte || {}), fora: [...ja, ...F] } }; r = (yield, roda(patch)); if (r.cabe) break; const p = [...L].reverse().find(m => !F.includes(m)); if (!p || F.length + 1 >= L.length) break; F = [...F, p]; } F = cfg.mods.filter(m => F.includes(m)); if (r) O.push({ id: 'fora', patch, t: F.length === 1 ? 'Deixar um resumo de fora' : `Deixar ${F.length} resumos de fora`, s: junta(F.map(nomeMod)) + (r.cabe && corta(r.p) ? `. O resto cabe, com ${corta(r.p)}` : ''), fora: F, cabe: r.cabe }); }
   return O;
 }
 export function opcoes(cfg, now = Date.now()) { const g = escolhas(cfg, now); for (;;) { const x = g.next(); if (x.done) return x.value; } }
