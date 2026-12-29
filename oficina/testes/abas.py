@@ -9,6 +9,7 @@ try:
     with sync_playwright() as pw:
         b = pw.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         c = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, service_workers='block'); p = c.new_page(); er = []; p.on('pageerror', lambda e: er.append(str(e)[:200]))
+        c.add_init_script("if(!localStorage['corpus-v1'])localStorage['corpus-v1']=JSON.stringify({v:1,srs:{},settings:{foco:[]}})") # sem isto o Início é a primeira visita, que esconde a barra
         p.goto(f'http://localhost:{PT}/#inicio'); p.wait_for_timeout(6000); cd = c.new_cdp_session(p); W = p.wait_for_timeout; J = p.evaluate; X = [52, 124, 195, 266, 337]; Y = 806
         def T(t, *pt): cd.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, (x, y) in enumerate(pt)]})
         h = lambda: J('location.hash'); limpo = lambda: J("(c=>!c.classList.contains('pega')&&!c.style.transform&&!c.querySelector('.sob'))(document.querySelector('.cps'))")
