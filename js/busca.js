@@ -27,11 +27,13 @@ function dist(a, b, max) {
   for (let i = 1; i <= a.length; i++) { const c = [i]; let min = i; for (let j = 1; j <= b.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (p2 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], p2[j - 2] + 1); min = Math.min(min, c[j]); } if (min > max) return 9; p2 = p; p = c; }
   return p[b.length];
 }
+// duas letras vizinhas trocadas de lugar e mais nada ("bicpes", "ulan", "rmi")
+const trocada = (a, b) => { if (a.length !== b.length || a.length < 3) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; return i < a.length - 1 && a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2); };
 const comum = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
 // quanto custa casar uma palavra digitada com uma palavra do nome (0 = igual)
 function custo(q, w) {
   if (q === w.t) return 0; const s = som(q); if (s === w.s) return .4; if (w.t.startsWith(q)) return 1; if (s.length > 1 && w.s.startsWith(s)) return 1.2;
-  if (q.length > 3 && w.t.includes(q)) return 2.4; const n = Math.min(s.length, w.s.length); if (n < 4) return 9;
+  if (trocada(q, w.t) || trocada(s, w.s)) return 2.2; if (q.length > 3 && w.t.includes(q)) return 2.4; const n = Math.min(s.length, w.s.length); if (n < 4) return 9;
   const d = dist(s, w.s, n > 7 ? 2 : 1); if (d < 9) return 2 + d; if (s.length > 4 && s.length < w.s.length) { const k = dist(s, w.s.slice(0, s.length), 1); if (k < 9) return 3.4; }
   const c = comum(s, w.s); return c >= 4 && c >= n * .62 ? 3.6 : 9;
 }
