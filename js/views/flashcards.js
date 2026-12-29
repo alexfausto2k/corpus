@@ -11,12 +11,15 @@ import { palco, ligaLista, seletor } from '../palco.js';
 export async function render(v, arg) {
   await buildBank();
   if (arg === 'dez') return study(v, { id: 'dez', n: 'Sessão de 10 minutos', cards: allCards(), min: 10 });
-  if (arg === 'peca') { let p; try { p = JSON.parse(sessionStorage.getItem('corpus-peca')); } catch { } const ids = new Set(p && p.ids), cs = allCards().filter(c => ids.has(c.id)); if (cs.length) return study(v, { id: 'peca', n: p.n, cards: cs, peca: true }, p.volta); history.replaceState(null, '', '#flashcards'); return home(v); } // uma estrutura só (vem da ficha do Atlas)
+  if (arg === 'peca') { let p; try { p = JSON.parse(sessionStorage.getItem('corpus-peca')); } catch { } const ids = new Set(p && p.ids), cs = allCards().filter(c => ids.has(c.id)); if (cs.length) return study(v, { id: 'peca', n: p.n, cards: cs, peca: true }, p.volta); return semRota(v); } // uma estrutura só (vem da ficha do Atlas)
   if (arg === 'tudo') return study(v, { id: 'tudo', n: 'Todos os pendentes', cards: allCards() });
   if (arg && arg.startsWith('g-')) { const g = arg.slice(2), M = await load('data/muscles.json'), ks = new Set(M.m.filter(m => m.g === g).map(m => m.id)); if (ks.size) return study(v, { id: arg, n: M.grupos[g].split(' · ').pop(), cards: allCards().filter(c => /^m:/.test(c.id) && ks.has(c.k)) }); } // um grupo de músculos (vem do Progresso)
-  if (arg) { const d = decks().find(x => x.id === arg); if (d) return study(v, d); }
+  if (arg) { const d = decks().find(x => x.id === arg); if (d) return study(v, d); return semRota(v); }
   const D = decks(); await respiro(); if (v.isConnected) return home(v, D); // separar os baralhos e montar a tela em duas tarefas
 }
+
+// baralho que não existe mais (excluído aqui ou em outro aparelho): a tela de Praticar, com o endereço e a barra dela
+const semRota = v => { history.replaceState(null, '', '#flashcards'); document.body.classList.remove('focus'); document.body.dataset.v = 'flashcards'; return home(v); };
 
 // assuntos da tela: [título, baralhos]; os de fotos ficam na aba Prova prática (js/views/lab.js)
 const GRUPOS = [['Músculos', ['ms-mus', 'mi-mus', 'tr-mus', 'cp-mus', 'inerv']], ['Ossos', ['acid-ms', 'acid-mi', 'acid-cr', 'acid-tr', 'acid', 'osteo']], ['Sistema nervoso', ['tronco', 'nervos', 'neurofn', 'embrio', 'gincana']], ['Vísceras e regiões', ['cardio', 'resp', 'diges', 'endo', 'linf', 'sent', 'irrig', 'topo']]];
@@ -176,13 +179,13 @@ export async function study(v, d, volta = '#flashcards') {
   const all = d.id === 'tudo' || d.id === 'dez' ? allCards() : d.cards; await ligaPecas(all);
   let F = null, q = sessao(all, { min: d.min, cram: d.peca ? 99 : 0, foco: d.id === 'tudo' || d.id === 'dez' }), total = q.resta; if (d.peca && !total) q = treino(all); // nada vencido: treina sem mexer na agenda
   if (!d.peca) setLast(volta.slice(1) + '-' + d.id.replace(/^cv-/, volta === '#cadaver' ? '' : 'cv-'), d.n, volta === '#cadaver' ? 'Cadáver' : 'Flashcards');
-  let flip = false, ro = null, res = null, typed = '', tmr = null, left = 0, tv = 0, and = 0, solta = null;
+  let flip = false, ro = null, res = null, typed = '', tmr = null, left = 0, tv = 0, tn = -1e3, and = 0, solta = null;
   // modo prova prática: responder digitando e, se quiser, com tempo por estação (como na prova)
   const prova = () => (S.st.settings.prova ||= { typed: false, timer: false, secs: 60 }); // lido sempre: a sincronização troca o objeto
   const digita = c => prova().typed && c.img && IDENT.test(c.f);
   const stopT = () => { if (tmr) { tmr(); tmr = null; } };
   const nova = op => { q = sessao(all, op); total = q.resta; flip = false; res = null; startT(); paint(); };
-  const desfaz = () => { if (!q.desfaz()) return; flip = false; res = null; typed = ''; startT(); paint(); };
+  const desfaz = () => { if (!q.desfaz()) return; if (F && F.q === q) F.certos.delete(q.atual.id); flip = false; res = null; typed = ''; startT(); paint(); };
   const opcoes = () => {
     const P = prova(), m = modal(`<div class="row"><h2 style="flex:1">${esc(d.n)}</h2><button class="btn g" data-close>Fechar</button></div><div class="ops"><label class="chk"><input type="checkbox" id="ptyped" ${P.typed ? 'checked' : ''}><span>Responder digitando nos cartões com imagem</span></label><label class="chk"><input type="checkbox" id="ptimer" ${P.timer ? 'checked' : ''}><span>Tempo de estação, ${P.secs} segundos por imagem</span></label><button class="lin" id="verT"><b>Ver todos os cartões</b><span class="num">${all.length}</span></button></div>`), L = x => m.el.querySelector(x);
     L('#ptyped').onchange = e => { prova().typed = e.target.checked; save(); if (e.target.checked) aprontaNomes(); if (!flip) paint(); }; L('#ptimer').onchange = e => { prova().timer = e.target.checked; save(); startT(); if (!flip) paint(true); };
@@ -194,12 +197,12 @@ export async function study(v, d, volta = '#flashcards') {
     document.body.classList.remove('sess');
     if (q.treino && !F) F = { q, d: d.id, certos: new Set(), aberto: 0 };
     if (q.treino) { for (const id of q.certos) F.certos.add(id); if (F.q !== q) q = F.q; } else if (!F || F.q !== q) F = { q, d: d.id, certos: new Set(), aberto: 0 };
-    const c = counts(all), am = amanha(all), H = q.hist, vis = [...new Map(H.map(h => [h.c.id, h.c])).values()], n = vis.length, er = new Map(); for (const h of H) if (h.g === 0) er.set(h.c.id, (er.get(h.c.id) || 0) + 1);
+    const vivos = all.filter(x => x.cat !== 'cu' || S.st.custom.cards.some(y => y.id === x.id)), c = counts(vivos), am = amanha(vivos), H = q.hist, vis = [...new Map(H.map(h => [h.c.id, h.c])).values()], n = vis.length, er = new Map(); for (const h of H) if (h.g === 0) er.set(h.c.id, (er.get(h.c.id) || 0) + 1);
     const nome = x => { const p = vozes(x); return p.n ? [mai(p.n), p.q] : x.img ? [mai(x.b), ''] : [x.f, '']; };
     const err = vis.filter(x => er.has(x.id)).sort((a, b) => er.get(b.id) - er.get(a.id)), G = new Map(); for (const x of err) { const [a, b] = nome(x), g = G.get(a) || G.set(a, { a, L: [] }).get(a); g.L.push([x, b]); }
     const E = [...G.values()], falta = err.filter(x => !F.certos.has(x.id)), feito = g => g.L.every(([x]) => F.certos.has(x.id)), hoje = c.due, mais = Math.min(20, Math.max(0, c.nw)), volt = am && !d.peca ? `Amanhã ${am === 1 ? 'volta 1' : `voltam ${am}`}.` : '';
-    const curta = d.min && hoje > 0, tit = falta.length ? `${falta.length} para acertar` : n ? err.length ? 'Agora você acertou todos' : `<b>${n}</b> de ${n}` : !all.length ? 'Baralho vazio' : c.nw ? 'Tudo em dia por hoje' : 'Baralho em dia';
-    const sub = n ? `${err.length ? `${n - err.length} de ${n} sem erro.` : 'Nenhum erro.'} ${curta ? `${hoje === 1 ? 'Ficou 1' : `Ficaram ${hoje}`} para outra hora.` : volt}` : !all.length ? 'Nenhum cartão combina com as categorias e regiões escolhidas.' : `${c.nw ? `${c.nw} ${c.nw === 1 ? 'cartão ainda não visto' : 'cartões ainda não vistos'} neste baralho. ` : 'Nada para revisar agora. '}${volt}`;
+    const curta = d.min && hoje > 0, tit = falta.length ? `${falta.length} para acertar` : n ? err.length ? 'Agora você acertou todos' : `<b>${n}</b> de ${n}` : !vivos.length ? 'Baralho vazio' : c.nw ? 'Tudo em dia por hoje' : 'Baralho em dia';
+    const sub = n ? `${err.length ? `${n - err.length} de ${n} sem erro.` : 'Nenhum erro.'} ${curta ? `${hoje === 1 ? 'Ficou 1' : `Ficaram ${hoje}`} para outra hora.` : volt}` : !vivos.length ? 'Nenhum cartão combina com as categorias e regiões escolhidas.' : `${c.nw ? `${c.nw} ${c.nw === 1 ? 'cartão ainda não visto' : 'cartões ainda não vistos'} neste baralho. ` : 'Nada para revisar agora. '}${volt}`;
     const sai = `<a class="btn ${falta.length || (!n && mais) ? 'g' : 'p lg'}" href="${volta}">${falta.length ? 'Encerrar' : d.peca ? 'Voltar ao Atlas' : 'Voltar aos baralhos'}</a>`, outro = falta.length ? '' : curta ? '<button class="btn g" id="dez">Mais 10 minutos</button>' : mais ? `<button class="btn ${n ? 'g' : 'p lg'}" id="cram">${n ? 'Mais' : 'Estudar'} ${mais} ${mais === 1 ? 'novo' : 'novos'}</button>` : '';
     v.innerHTML = `<div class="fse"><div class="fse-f" id="fimf"></div><div class="fse-t"><h1 class="${n && !err.length ? 'pl' : ''}">${tit}</h1><p>${sub}</p>
       ${E.length ? `<div class="ferr">${E.map((g, i) => `<section class="${feito(g) ? 'ok' : ''}"><button data-e="${i}" aria-expanded="false"><b>${esc(g.a)}</b><span>${feito(g) ? ic('check') + '<span class="sr">Certo agora</span>' : esc(g.L.map(x => x[1]).filter(Boolean).join(', ').toLowerCase())}</span></button><div class="fd"><div><div class="fd-i"></div></div></div></section>`).join('')}</div>` : ''}
@@ -251,7 +254,7 @@ export async function study(v, d, volta = '#flashcards') {
     if (a.t === 'foto') { poeImg(b, c.img, { falha, depois: im => { im.className = ''; cabe(b, im); segue(() => { const x = $('img', b); x && cabe(b, x); }); } }); prepara(c.img2); }
     if (c.img) $('#zoom', v).onclick = () => { const m = modal(`<div class="row"><h2 style="flex:1">Imagem</h2><button class="btn g" data-close>Fechar</button></div><div class="amp">${foto(c, flip)}</div>`, { wide: true }); if (a.pt) $('.iw', m.el).insertAdjacentHTML('beforeend', pinPct(a.pt[0] * 100, a.pt[1] * 100, flip ? '' : '?')); poeImg(m.el, (flip && c.img2) || c.img, { clone: true, depois: im => { im.style.cssText = ''; im.className = ''; } }); };
     const f = $('#ansf', v); if (f) { const inp = $('#ans', v); inp.value = jaDig; if (foco) inp.focus({ preventScroll: true }); f.onsubmit = e => { e.preventDefault(); typed = inp.value.trim(); res = typed ? judge(typed, c.b, nomes()) : 'erro'; vira(); }; }
-    $('#show', v).onclick = () => { if (dig) { res = 'erro'; typed = ''; } vira(); };
+    $('#show', v).onclick = () => { if (performance.now() - tn < 350) return; if (dig) { res = 'erro'; typed = ''; } vira(); };
     $('#ops', v).onclick = opcoes; $('#desf', v).onclick = desfaz; teclado();
     const px = q.espia(); if (px) setTimeout(() => aquece(px), 60); // a do próximo já vem vindo
   };
@@ -271,7 +274,7 @@ export async function study(v, d, volta = '#flashcards') {
   };
   const grade = g => {
     if (!flip || performance.now() - tv < 350) return; // o clique duplo em Mostrar resposta não pode virar nota
-    q.nota(g); flip = false; res = null; typed = ''; startT(); paint();
+    tn = performance.now(); q.nota(g); flip = false; res = null; typed = ''; startT(); paint();
   };
   // o relógio da estação só anda com a tela à vista (js/andamento.js)
   function startT() {
@@ -312,12 +315,13 @@ function cardForm(done) {
   <label class="f">Baralho<select class="in" id="cd"><option value="">Meus cartões</option>${decksN.map(n => `<option>${esc(n)}</option>`).join('')}</select></label></div>
   <label class="f">Imagem (opcional)<input type="file" class="in" id="ci" accept="image/*"></label></div>
   <div class="row"><span class="sp"></span><button class="btn" data-close>Cancelar</button><button class="btn p" id="cs">Salvar cartão</button></div>`);
-  m.el.querySelector('#cs').onclick = async () => {
-    const f = m.el.querySelector('#cf').value.trim(), b = m.el.querySelector('#cb').value.trim();
+  let indo = false; m.el.querySelector('#cs').onclick = async () => {
+    if (indo) return; const f = m.el.querySelector('#cf').value.trim(), b = m.el.querySelector('#cb').value.trim();
     if (!f || !b) return toast('Preencha frente e verso');
     const card = { id: 'u:' + uid(), f, b, x: '', k: f.toLowerCase().slice(0, 40), name: f.slice(0, 60), deck: m.el.querySelector('#cd').value || 'Meus cartões', catLabel: m.el.querySelector('#cc').value };
     const file = m.el.querySelector('#ci').files[0];
-    if (file) card.img = await shrink(file);
+    indo = true; if (file) try { card.img = await shrink(file); } catch { indo = false; return toast('Não foi possível abrir essa imagem. Tente JPG ou PNG.'); }
+    if (!m.el.isConnected) return; // cancelou enquanto a foto era preparada
     S.st.custom.cards.push(card); save(); m.close(); toast('Cartão criado'); done();
   };
 }

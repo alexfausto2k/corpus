@@ -185,7 +185,7 @@ export async function separa() { const pausa = fatias(8); for (const d of FIXOS)
 // as listas de cartões são compartilhadas entre as telas: não ordene nem altere no lugar
 export function decks() {
   const ex = meus(), cs = [...(bank || []), ...ex], D = [];
-  for (const d of S.st.custom.decks) D.push({ id: 'c:' + d.id, n: d.n, d: 'Baralho personalizado', custom: d, f: c => (d.cats || []).includes(c.cat) && (!d.regs || !d.regs.length || d.regs.includes(c.reg)) || (d.ids || []).includes(c.id) || (c.cat === 'cu' && c.deck === d.n) });
+  for (const d of S.st.custom.decks) D.push({ id: 'c:' + d.id, n: d.n, d: 'Baralho personalizado', custom: d, f: c => ((d.cats || []).length ? d.cats.includes(c.cat) : (d.regs || []).length > 0 && c.cat !== 'cu') && (!d.regs || !d.regs.length || d.regs.includes(c.reg)) || (d.ids || []).includes(c.id) || (c.cat === 'cu' && c.deck === d.n) });
   if (S.st.custom.cards.length) D.push({ id: 'meus', n: 'Meus cartões', d: 'Criados por você', f: c => c.cat === 'cu' });
   const F = FIXOS.map(d => { const l = doBanco(d), x = ex.filter(d.f); return { ...d, cards: x.length ? ordena(d, [...l, ...x]) : l }; });
   return [...F, ...D.map(d => ({ ...d, cards: cs.filter(d.f) }))].filter(d => d.cards.length || (d.id !== 'tronco' && d.aba !== 'cadaver'));
@@ -198,7 +198,9 @@ const STEPS = [1 * MIN, 10 * MIN];
 const dia = (t, n = 0) => { const d = new Date(t); d.setHours(d.getHours() - VIRA); d.setHours(VIRA, 0, 0, 0); d.setDate(d.getDate() + n); return d.getTime(); };
 // revisão vence no dia, não na hora exata em que foi feita; cartão em aprendizagem vence no minuto
 let fim = [0, 0]; const fimDia = now => { if (now < fim[0] || now >= fim[1]) fim = [dia(now), dia(now, 1)]; return fim[1]; };
-export const isDue = (s, now = Date.now()) => !!s && (s.s === 'rev' ? s.d < fimDia(now) : s.d <= now);
+const vence = (s, now) => !!s && (s.s === 'rev' ? s.d < fimDia(now) : s.d <= now);
+// o que ainda é de hoje, para as contas das telas: quem saiu no meio reencontra na sessão também o cartão em aprendizagem que espera os seus minutos
+export const isDue = (s, now = Date.now()) => !!s && (s.s === 'rev' ? vence(s, now) : s.d <= now + STEPS[1]);
 export function counts(cards, now = Date.now()) {
   let nw = 0, due = 0, learn = 0, rev = 0, mature = 0;
   for (const c of cards) { const s = S.st.srs[c.id]; if (!s) nw++; else { if (isDue(s, now)) due++; if (s.s === 'learn') learn++; else { rev++; if (s.i >= 21) mature++; } } }
@@ -250,7 +252,7 @@ export const sistemasDoFoco = (extra = true) => new Set(focoAtual().flatMap(a =>
 
 export function queue(cards, { cram = 0, min = 0, foco = false } = {}) {
   const now = Date.now(), hoje = dia(now), st = S.st.srs;
-  const due = cards.filter(c => isDue(st[c.id], now)).map(c => [dia(st[c.id].d), hsh(c.id + hoje), c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+  const due = cards.filter(c => vence(st[c.id], now)).map(c => [dia(st[c.id].d), hsh(c.id + hoje), c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
   // novos: primeiro os dos assuntos que o estudante já começou, do mais recente para o mais antigo
   const visto = new Map(); for (const c of cards) { const s = st[c.id], k = c.reg + c.grp; if (s && (s.last || 0) > (visto.get(k) || 0)) visto.set(k, s.last); }
   const v = c => visto.get(c.reg + c.grp) || 0, n = cram || Math.max(0, S.st.settings.newPerDay - newToday());
@@ -291,17 +293,18 @@ export function sessao(cards, op) {
   // quem saiu no meio e voltou reencontra os cartões que estavam em aprendizagem, mesmo antes do minuto marcado
   const agora = Date.now(), espera = cards.map(c => [c, S.st.srs[c.id]]).filter(([, s]) => s && s.s === 'learn' && s.d > agora && s.d - agora <= STEPS[1]).map(([c, s]) => ({ c, d: s.d }));
   let fila = queue(cards, op), volta = espera, atual = null, vistos = [], hist = [];
-  const idade = c => { const i = vistos.lastIndexOf(c.k); return i < 0 ? 99 : vistos.length - 1 - i; };
+  const irma = c => /^vi:/.test(c.id) ? c.id.split(':')[1] : c.k; // nas vísceras, k é a peça do Atlas: o coração inteiro teria um nome só
+  const idade = c => { const i = vistos.lastIndexOf(irma(c)); return i < 0 ? 99 : vistos.length - 1 - i; };
   const escolhe = l => { let b = 0, bi = -1; for (let i = 0; i < Math.min(l.length, 40); i++) { const x = Math.min(6, idade(l[i].c || l[i])); if (x > bi) { b = i; bi = x; } } return b; };
   const existe = c => c.cat !== 'cu' || S.st.custom.cards.some(x => x.id === c.id); // cartão próprio excluído no meio da sessão
   const proximo = (tira = true) => {
-    const now = Date.now(); fila = fila.filter(c => (!S.st.srs[c.id] || isDue(S.st.srs[c.id], now)) && existe(c)); volta = volta.filter(x => existe(x.c)); // o outro aparelho pode ter adiantado
+    const now = Date.now(); fila = fila.filter(c => (!S.st.srs[c.id] || vence(S.st.srs[c.id], now)) && existe(c)); volta = volta.filter(x => existe(x.c)); // o outro aparelho pode ter adiantado
     const prontos = volta.filter(x => x.d <= now && idade(x.c) > 1).sort((a, b) => a.d - b.d);
     const doAp = prontos.length ? prontos : fila.length ? null : [...volta].sort((a, b) => Math.min(2, idade(b.c)) - Math.min(2, idade(a.c)) || a.d - b.d);
     if (doAp) { const x = doAp[0]; if (x && tira) volta = volta.filter(y => y !== x); return x ? x.c : null; }
     const i = escolhe(fila), c = fila[i]; if (tira) fila = fila.filter((_, j) => j !== i); return c;
   };
-  const anda = () => { atual = proximo(); if (atual) vistos.push(atual.k); };
+  const anda = () => { atual = proximo(); if (atual) vistos.push(irma(atual)); };
   anda();
   return {
     // respostas que ainda faltam: o cartão novo pede duas, então a barra anda a cada nota mesmo quando a conta de cartões não muda
