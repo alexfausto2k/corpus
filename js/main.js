@@ -176,7 +176,7 @@ async function pinta(r, my, ev) {
     if (my !== token) { fim && fim(); return; }
     cleanup = fim; if (y) window.scrollTo(0, y);
     if (ev && document.activeElement === document.body && bus.hidden) v.focus({ preventScroll: true }); // teclado e leitor de tela seguem na tela nova
-  } catch (e) { if (my !== token) return; console.error(e); v.innerHTML = `<h1>Esta tela não abriu</h1><p class="mut" style="margin:12px 0 20px">${esc(e.message)}</p><button class="btn p" onclick="location.reload()">Tentar de novo</button>`; }
+  } catch (e) { if (my !== token || off && off.recarrega()) return; console.error(e); v.innerHTML = `<h1>Esta tela não abriu</h1><p class="mut" style="margin:12px 0 20px">${esc(e.message)}</p><button class="btn p" onclick="location.reload()">Tentar de novo</button>`; }
 }
 // ao trocar de tela, se há versão nova pronta e nada em andamento, ela entra agora; senão a troca segue normal
 addEventListener('hashchange', ev => { if (off && off.temNova()) off.atualiza().then(foi => { if (!foi) render(ev); }); else render(ev); });
