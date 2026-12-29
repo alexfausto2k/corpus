@@ -27,11 +27,13 @@ function dist(a, b, max) {
   for (let i = 1; i <= a.length; i++) { const c = [i]; let min = i; for (let j = 1; j <= b.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (p2 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], p2[j - 2] + 1); min = Math.min(min, c[j]); } if (min > max) return 9; p2 = p; p = c; }
   return p[b.length];
 }
+// duas letras vizinhas trocadas de lugar e mais nada ("bicpes", "ulan", "rmi")
+const trocada = (a, b) => { if (a.length !== b.length || a.length < 3) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; return i < a.length - 1 && a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2); };
 const comum = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
 // quanto custa casar uma palavra digitada com uma palavra do nome (0 = igual)
 function custo(q, w) {
   if (q === w.t) return 0; const s = som(q); if (s === w.s) return .4; if (w.t.startsWith(q)) return 1; if (s.length > 1 && w.s.startsWith(s)) return 1.2;
-  if (q.length > 3 && w.t.includes(q)) return 2.4; const n = Math.min(s.length, w.s.length); if (n < 4) return 9;
+  if (trocada(q, w.t) || trocada(s, w.s)) return 2.2; if (q.length > 3 && w.t.includes(q)) return 2.4; const n = Math.min(s.length, w.s.length); if (n < 4) return 9;
   const d = dist(s, w.s, n > 7 ? 2 : 1); if (d < 9) return 2 + d; if (s.length > 4 && s.length < w.s.length) { const k = dist(s, w.s.slice(0, s.length), 1); if (k < 9) return 3.4; }
   const c = comum(s, w.s); return c >= 4 && c >= n * .62 ? 3.6 : 9;
 }
@@ -48,8 +50,10 @@ async function monta() {
   const rg = await load('data/regioes.json').catch(() => ({ grupos: {}, r: [] })), en = await load('data/encefalo.json').catch(() => ({ sulcos: [] })), lab = await load('data/lab.json').catch(() => ({ pecas: [] }));
   const txt = mods.mods.map(m => [m, JSON.stringify(m)]), modOf = tag => (txt.find(x => x[1].includes(tag)) || [{}])[0];
   const malhas = Object.values(man.groups).flatMap(g => g.meshes), sis = Object.fromEntries(malhas.map(m => [m.k, SIS[m.s]])), k3 = new Set(malhas.map(m => m.k)), IX = [], ja = new Map(), pausa = fatias(8); // uns 2 mil nomes, em fatias curtas
+  // onde o resumo explica cada estrutura, e com que nome (campo onde, de oficina/onde_resumo.py)
+  const onde = new Map(Object.entries(mods.onde || {}).flatMap(([m, L]) => L.map(l => { const [n, t] = l.split('>'); return [n, [m, t || n]]; })));
   // o mesmo nome com o mesmo destino entra uma vez só
-  const add = x => { if (x.kind === 'v' && x.go.startsWith('#teoria-')) x.ach = '=' + x.n.replace(/\s*\([^)]*\)/g, ''); const k = limpa(x.n.replace(/^(M|N|A|V)\. |^Osso /, '')) + (x.kind === 'mod' ? '|mod' : x.kind === 'a' || x.kind === 'l' ? '|' + x.t : ''); if (ja.has(k)) return; ja.set(k, 1); const f = s => [...new Set(partes(s))].map(t => ({ t, s: som(t) })); IX.push({ ...x, c: limpa(x.n), w: f(x.n), w2: f(`${x.al || ''} ${x.gen || ''}`) }); };
+  const add = x => { if (x.kind === 'v' && x.go.startsWith('#teoria-')) { const n = x.n.replace(/\s*\([^)]*\)/g, ''), o = onde.get(limpa(n)); if (o) x.go = '#teoria-' + o[0]; x.ach = '=' + (o ? o[1] : n); } const k = limpa(x.n.replace(/^(M|N|A|V)\. |^Osso /, '')) + (x.kind === 'mod' ? '|mod' : x.kind === 'a' || x.kind === 'l' ? '|' + x.t : ''); if (ja.has(k)) return; ja.set(k, 1); const f = s => [...new Set(partes(s))].map(t => ({ t, s: som(t) })); IX.push({ ...x, c: limpa(x.n), w: f(x.n), w2: f(`${x.al || ''} ${x.gen || ''}`) }); };
   for (const m of mods.mods) { await pausa(); add({ fg: m.cat, t: 'Teoria', n: m.t, go: '#teoria-' + m.id, kind: 'mod' }); }
   for (const [g, n] of Object.entries(mu.grupos)) { await pausa(); const c = n.split(' · ').pop(); add({ fg: 'muscular', t: 'Teoria', n: 'Músculos: ' + c.charAt(0).toLowerCase() + c.slice(1), go: '#teoria-musculos-' + ({ ms: 'ms', mi: 'mi', tr: 'tronco' }[g.split('-')[0]] || 'cabeca'), kind: 'g' }); }
   for (const m of mu.m) { await pausa(); add({ t: 'Músculo ' + { ms: 'do membro superior', mi: 'do membro inferior', tr: 'do tronco', pc: 'do pescoço', cb: 'da cabeça' }[m.g.split('-')[0]], n: 'M. ' + m.n, al: (m.lat || '').replace(/^\S+\s/, '') + ' ' + Object.keys(GRUPO).filter(g => GRUPO[g].includes(m.id)).join(' '), gen: 'musculo', go: k3.has(m.id) ? '#atlas-' + m.id : '#flashcards', key: m.id, kind: 'm', fg: 'muscular', pc: 'm:' + m.id }); }
@@ -65,8 +69,8 @@ async function monta() {
   const nome1 = {}, varias = new Set(malhas.filter(m => (nome1[m.k] ??= m.n) !== m.n).map(m => m.k));
   for (const m of malhas) if (m.n) { await pausa(); add({ t: 'Atlas', n: m.n.replace(/ \((direit|esquerd)[oa]\)$/, ''), go: '#atlas-' + (varias.has(m.k) ? `malha:${m.k}:${encodeURIComponent(m.n)}` : m.k), kind: 's', key: m.k, fg: SIS[m.s] }); }
   for (const p of lab.pecas) for (const x of p.m) { await pausa(); add({ t: 'Foto de peça', n: x.n, go: '#laboratorio-' + p.id, kind: 'f' }); }
-  // o que só existe no texto dos resumos (bx, de oficina/busca_termos.py): abre o módulo no lugar onde o nome aparece
-  for (const m of mods.mods) for (const x of m.bx || []) { const [r, corte] = x.split('#'), [n, al] = r.split('='); await pausa(); add({ t: 'Teoria, ' + m.t.charAt(0).toLowerCase() + m.t.slice(1), n, al, gen: partes(n)[0], go: '#teoria-' + m.id, kind: 'b', fg: m.cat, ach: corte ? '#' + corte : n }); }
+  // o que só existe no texto dos resumos (bx, de oficina/busca_termos.py): abre o módulo no lugar onde o nome aparece ("nome>como o resumo escreve")
+  for (const m of mods.mods) for (const x of m.bx || []) { const [r, corte] = x.split('#'), [n0, al] = r.split('='), [n, no] = n0.split('>'); await pausa(); add({ t: 'Teoria, ' + m.t.charAt(0).toLowerCase() + m.t.slice(1), n, al, gen: partes(n)[0], go: '#teoria-' + m.id, kind: 'b', fg: m.cat, ach: corte ? '#' + corte : no || n }); }
   return IX;
 }
 

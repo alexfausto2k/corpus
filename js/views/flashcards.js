@@ -168,9 +168,9 @@ function resposta(c) {
   return `${oi ? `<div class="oi"><h2>${oi[1] === 'Origem' ? 'Inserção' : 'Origem'}</h2><div class="${k}">${br(c.b)}</div><h2>${oi[1]}</h2><div class="${k}">${br(oi[2])}</div></div>` : `<div class="${k}">${br(c.b)}</div>${c.x ? `<p>${br(c.x)}</p>` : ''}`}${c.hint ? `<p>${esc(c.hint)}</p>` : ''}${c.go ? `<a class="btn g s" href="${c.go}">Ver no Atlas</a>` : ''}${c.cr && !/Atlas 3D do Corpus/.test(JSON.stringify(c.cr)) ? `<p class="credito">Imagem: ${c.cr.u ? `<a href="${esc(c.cr.u)}" target="_blank" rel="noopener">${esc(c.cr.t)}</a>` : esc(c.cr.t)}</p>` : ''}`;
 }
 
-// onde a estrutura é explicada nos resumos (campo `onde` de data/modules.json) e no Atlas
+// onde a estrutura é explicada nos resumos (campo `onde` de data/modules.json: "nome>como o resumo escreve") e no Atlas
 let ONDE = null; const sac = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|^m\. /g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-export async function noResumo(c) { if (!ONDE) { ONDE = new Map(); for (const [m, L] of Object.entries((await load('data/modules.json')).onde || {})) for (const n of L) ONDE.set(n, m); } const n = sac(c.cat === 'nc' ? 'Nervo ' + (c.f.match(/^Nervo (.+?) \(/) || ['', ''])[1] : c.name || c.b); const x = [n, n.replace(/^osso /, '')].find(n => ONDE.has(n)); return x ? [ONDE.get(x), x] : null; }
+export async function noResumo(c) { if (!ONDE) { ONDE = new Map(); for (const [m, L] of Object.entries((await load('data/modules.json')).onde || {})) for (const l of L) { const [n, t] = l.split('>'); ONDE.set(n, [m, t || n]); } } const n = sac(c.cat === 'nc' ? 'Nervo ' + (c.f.match(/^Nervo (.+?) \(/) || ['', ''])[1] : c.name || c.b); const x = [n, n.replace(/^osso /, '')].find(n => ONDE.has(n)); return x ? ONDE.get(x) : null; }
 const SEM3D = /^(levantador-palpebra|obliquo-(inferior|superior)|reto-(medial|lateral|superior|inferior)|palmar-curto|iliopsoas)$/; // músculos que o modelo do Atlas não tem
 const noAtlas = c => c.go || (/^m:/.test(c.id) && !SEM3D.test(c.k) ? '#atlas-' + c.k : '');
 // quem sai do fim da sessão para ler o resumo ou ver o Atlas volta para o mesmo lugar

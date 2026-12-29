@@ -6,6 +6,7 @@ import { qHTML, bindQ, isRight } from '../qview.js';
 import { amplia } from '../zoom.js';
 import { corpo as figCorpo } from '../corpo.js';
 import { palco } from '../palco.js';
+import { acha } from '../achar.js';
 import { giro } from '../giro.js';
 import { PECAS, pecaDaSecao, cenaDoIndice } from './teoria_pecas.js';
 
@@ -349,10 +350,7 @@ async function reader(v, m, M) {
     const x = sessionStorage.getItem('corpus-achar'); sessionStorage.removeItem('corpus-achar'); if (!x) return false;
     const leva = e => { const f = () => { const b = e.getBoundingClientRect(); scrollTo({ top: Math.max(0, b.top + scrollY - Math.max(folga() + 12, innerHeight * .28)), behavior: 'auto' }); }; f(); document.fonts?.ready.then(() => { if (doc.isConnected && !tocou) f(); }); };
     if (x[0] === '#') { cheio.then(() => { const b = doc.isConnected && !tocou && $(`[data-c="${x.slice(1)}"]`, doc); if (b) { solta(); b.click(); leva(b.closest('.cortes')); } }); return true; }
-    const li = t => ' ' + t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ', so = x[0] === '=', n = li(x).trim(), re = new RegExp(` ${n.replace(/^\w+/, '$&s?')}s? `);
-    // o texto junta nomes ("seios petrosos superior e inferior", "polpa vermelha e branca"): vale o menor trecho com as palavras em ordem e quase juntas
-    const junto = () => { const W = n.split(' '), r = new RegExp(' ' + W.map(w => w + '(s|es)?').join(' ([a-z0-9]+ ){0,3}') + ' '); return W.length > 1 && [...raiz.querySelectorAll('h2,h3,h4,td,p,li,figcaption')].filter(y => !fim(y) && r.test(li(y.textContent))).sort((a, b) => a.textContent.length - b.textContent.length)[0]; };
-    const raiz = sr || doc, fim = y => /^\s*\d*\s*(quest|gabarito|refer)/i.test(y.closest('section')?.querySelector('h2')?.textContent || ''), S = ['h2,h3,h4', 'b,strong,th', 'td,p,li,figcaption'], acha = ok => S.map(s => [...raiz.querySelectorAll(s)].find(y => re.test(li(y.textContent)) && ok(y))).find(Boolean), igual = [...raiz.querySelectorAll('h2,h3,h4,b,strong')].find(y => li(y.textContent).trim() === n && !fim(y)), e = igual || acha(y => !fim(y)) || (!so && (acha(() => true) || junto())); // a explicação antes das questões do fim; com '=', sem explicação abre do começo
+    const so = x[0] === '=', { e } = acha(sr || doc, so ? x.slice(1) : x, so); // a explicação antes das questões do fim; com '=', sem explicação abre do começo
     if (!e) return false;
     solta(); leva(e); e.animate?.([{ background: 'color-mix(in srgb,var(--dot) 34%,transparent)' }, { background: 'transparent' }], { duration: 2600, easing: 'ease-out' }); return true;
   };
