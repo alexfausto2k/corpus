@@ -22,7 +22,7 @@ function depois(st, ep) {
   const o = { ...st, epoch: ep, srs: so(st.srs, 'last'), mastery: so(st.mastery, 'last'), theory: so(st.theory, 't'), log: li(st.log), quizzes: li(st.quizzes), challenges: li(st.challenges), labRuns: li(st.labRuns), custom: { ...c, cards: (c.cards || []).filter(nasceu), decks: (c.decks || []).filter(nasceu) }, last: num(st.last && st.last.t) > ep ? st.last : null };
   if (st.acesos) o.acesos = Object.fromEntries(Object.entries(st.acesos).filter(([y]) => y > d));
   o.daysDev = Object.fromEntries(Object.entries(st.daysDev || {}).map(([k, x]) => [k, Object.fromEntries(Object.entries(x).filter(([y]) => y > d))]).filter(([, x]) => Object.keys(x).length));
-  for (const k of ['acid3d', 'acidOff', 'acidRev', 'grifos']) if (st[k] || k !== 'grifos') o[k] = so(st[k], 't');
+  for (const k of ['acid3d', 'acidOff', 'acidRev', 'grifos', 'guias']) if (st[k] || !['grifos', 'guias'].includes(k)) o[k] = so(st[k], 't');
   return o;
 }
 
@@ -121,5 +121,7 @@ export function merge(local, remote) {
     out[k] = { ...(B[k] || {}) };
     for (const [id, x] of Object.entries(A[k] || {})) { const o = out[k][id], d = o ? num(x.t) - num(o.t) : 1; out[k][id] = d ? (d > 0 ? x : o) : empate(x, o); }
   }
+  // guias de estudo: cada linha (configuração, dia de hoje, módulo lido...) vale pelo carimbo mais novo; carimbo de relógio adiantado não ganha. O que é anterior a "Apagar tudo" não volta nem por uma versão antiga do app
+  if (A.guias || B.guias) { const g = out.guias = { ...B.guias }, ep = Math.max(num(A.epoch), num(B.epoch)); for (const i in A.guias) g[i] = pickByTime(A.guias[i], g[i], x => num(x.t)); if (ep) for (const i in g) if (num(g[i].t) <= ep) delete g[i]; }
   return out;
 }
