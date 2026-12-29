@@ -171,7 +171,8 @@ function resposta(c) {
 // onde a estrutura é explicada nos resumos (campo `onde` de data/modules.json) e no Atlas
 let ONDE = null; const sac = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|^m\. /g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 export async function noResumo(c) { if (!ONDE) { ONDE = new Map(); for (const [m, L] of Object.entries((await load('data/modules.json')).onde || {})) for (const n of L) ONDE.set(n, m); } const n = sac(c.cat === 'nc' ? 'Nervo ' + (c.f.match(/^Nervo (.+?) \(/) || ['', ''])[1] : c.name || c.b); const x = [n, n.replace(/^osso /, '')].find(n => ONDE.has(n)); return x ? [ONDE.get(x), x] : null; }
-const noAtlas = c => c.go || (/^m:/.test(c.id) ? '#atlas-' + c.k : '');
+const SEM3D = /^(levantador-palpebra|obliquo-(inferior|superior)|reto-(medial|lateral|superior|inferior)|palmar-curto|iliopsoas)$/; // músculos que o modelo do Atlas não tem
+const noAtlas = c => c.go || (/^m:/.test(c.id) && !SEM3D.test(c.k) ? '#atlas-' + c.k : '');
 // quem sai do fim da sessão para ler o resumo ou ver o Atlas volta para o mesmo lugar
 let FIM = null;
 

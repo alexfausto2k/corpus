@@ -44,7 +44,7 @@ async function montaBanco() {
   // ossos do carpo: cada um é um osso (ficha em structures.json), não um acidente; o id l:<osso> mantém o progresso antigo
   for (const [k, id] of [['escafoide', 'escafoide'], ['semilunar', 'semilunar'], ['piramidal', 'piramidal'], ['pisiforme', 'pisiforme'], ['trapezio-osso', 'trapezio'], ['trapezoide', 'trapezoide'], ['capitato', 'capitato'], ['hamato', 'hamato']]) {
     const o = stc.s[k]; if (!o) continue;
-    add({ id: `l:${id}`, cat: 'ac', reg: 'ms', grp: 'Ossos do carpo', k, sys: 'esqueletico', name: o.n, f: `${o.n} (osso do carpo): onde fica e com o que se articula?`, b: `${o.loc}. ${o.mor}${o.rel && !o.rel.startsWith('Ver ') ? '. ' + o.rel : ''}`, x: o.cl || '', go: '#atlas-carpo' });
+    add({ id: `l:${id}`, cat: 'ac', reg: 'ms', grp: 'Ossos do carpo', k, sys: 'esqueletico', name: o.n, f: `${o.n} (osso do carpo): onde fica e com o que se articula?`, b: `${o.loc}. ${o.mor}${o.rel && !o.rel.startsWith('Ver ') ? '. ' + o.rel : ''}`, x: o.cl || '', go: o.nm ? `#atlas-malha:carpo:${encodeURIComponent(o.nm)}` : '#atlas-carpo' });
   }
   await pausa();
   for (const p of ne.p) {

@@ -35,6 +35,7 @@ function ambiente(renderer) {
 }
 
 export async function render(v, arg) {
+  if (history.state?.peca) arg = history.state.peca;
   const [man, mu, st, ne, la, ac3, EN] = await Promise.all([load('atlas/manifest.json'), load('data/muscles.json'), load('data/structures.json'), load('data/neuro.json'), load('data/landmarks.json'), load('data/acidentes3d.json'), load('data/encefalo.json').catch(() => null)]);
   const TR = await load('data/tronco.json').catch(() => null);
   S.st.acid3d ||= {}; // marcações feitas pelo próprio estudante (valem mais que as calculadas)
@@ -87,7 +88,8 @@ export async function render(v, arg) {
   const aberto = () => side.classList.contains('on') || fx.classList.contains('on');
   function guarda() { try { if (!mqA.matches || history.state?.atlas === 'aberto') return; history.replaceState({ ...history.state, atlas: 'base' }, ''); history.pushState({ atlas: 'aberto' }, ''); } catch { } }
   const fecha = () => { if (side.classList.contains('on')) painel(''); else fechaFicha(); };
-  const aoVoltar = e => { if (!v.isConnected || e.state?.atlas !== 'base') return; if (document.querySelector('.modal-bg')) return; if (aberto()) fecha(); else history.back(); };
+  const aoVoltar = e => { if (!v.isConnected || e.state?.atlas !== 'base') return; if (document.querySelector('.modal-bg')) return; const jogo = armado && (!!chal || !!(neuro && neuro.jogando()));
+    if (aberto()) { fecha(); if (jogo) guarda(); } else if (jogo) { chal ? endChal(true) : neuro.para(); } else if (armado && marking) showAcid(marking); else history.back(); }; // no desafio, encerra e mostra o resultado, em vez de sair do Atlas e perder os pontos
   addEventListener('popstate', aoVoltar);
   const aoTeclar = e => { if (e.key === 'Escape' && !document.querySelector('.modal-bg,.busca:not([hidden]),.pop') && aberto()) { e.preventDefault(); fecha(); } };
   document.addEventListener('keydown', aoTeclar);
@@ -529,7 +531,7 @@ export async function render(v, arg) {
   }
   let abriu = 0;
   function showFx(html) { fimMarca(); if (mqC.matches) painel(''); if (!fx.classList.contains('on')) abriu = performance.now(); atl.classList.remove('nofx'); fx.style.display = ''; fx.classList.add('on'); const ro = fx.firstElementChild; ro.innerHTML = html; ro.scrollTop = 0; guarda(); desloca(); return fx; }
-  function closeFx() { atl.classList.add('nofx'); fx.style.display = 'none'; fx.classList.remove('on'); desloca(); }
+  function closeFx() { const tecla = fx.contains(document.activeElement) && document.activeElement.matches(':focus-visible'); atl.classList.add('nofx'); fx.style.display = 'none'; fx.classList.remove('on'); desloca(); if (tecla) $('#a3bar button', v).focus({ preventScroll: true }); } // quem usa teclado não perde o lugar
   // fechar a ficha também desfaz o "ao redor translúcido" que a busca liga
   function fechaFicha() { const x = fx.querySelector('[data-x]'); x ? x.click() : closeFx(); }
   // ossos e discos em série (vértebras, costelas, falanges...): o toque escolhe um só; a busca pelo conjunto, todos
@@ -548,10 +550,12 @@ export async function render(v, arg) {
     if (M) return ['o', 'i', 'n', 'a'].map(x => `m:${M.id}:${x}`); const p = ne.p.find(p => p.id === (s.ref || d.k)), n = p ? [p.e && `n:${p.id}:e`, p.f && `n:${p.id}:f`].filter(Boolean) : [];
     const x = vis_.v.filter(x => (x.k3 || x.id) === d.k).flatMap(x => ['loc', 'mor', 'irr', 'inv', 'fun', 'cl'].filter(c => x[c]).map(c => `vi:${x.id}:${c}`)); return [...n, ...x, ...(sel && d.s === 'esq' ? acidentesDe(sel).map(a => 'l:' + a.l.id) : [])];
   };
+  // quem sai daqui para treinar ou ler e usa o Voltar do aparelho reencontra esta peça, mesmo que tenha entrado no Atlas por outra
+  const chaveDe = d => selParte || !selTodo && /^(esq|art)$/.test(d.s) ? `malha:${d.k}:${d.n}` : d.k, lugarDaPeca = d => { if (d.tronco) return; try { history.replaceState({ ...history.state, peca: chaveDe(d) }, ''); } catch { } };
   function estuda(d) {
     const el = fx.querySelector('.est-f'); if (!el) return; const M = mu.m.find(x => x.id === d.k), s = (selTodo && st.s[d.k]) || porNome[d.n] || st.s[d.k] || {}, n = M ? M.n : s.n || d.n, ids = idsDe(d, s, M), hoje = ids.filter(i => isDue(S.st.srs[i])).length;
-    if (ids.length) { const b = document.createElement('a'); b.className = 'lin'; b.href = '#flashcards-peca'; b.innerHTML = `<b>Treinar</b><span class="num">${ids.length} ${ids.length === 1 ? 'cartão' : 'cartões'}${hoje ? `, ${hoje} para hoje` : ''}</span>`; b.onclick = () => sessionStorage.setItem('corpus-peca', JSON.stringify({ n, ids, volta: '#atlas-' + d.k })); el.append(b); }
-    fc.then(f => f && f.noResumo({ name: n })).then(async r => { if (!r || !el.isConnected) return; const m = (await load('data/modules.json')).mods.find(m => m.id === r[0]); if (!m || !el.isConnected) return; const a = document.createElement('a'); a.className = 'lin'; a.href = '#teoria-' + r[0]; a.innerHTML = `<b>Ler no resumo</b><span>${esc(m.t)}</span>`; a.onclick = () => sessionStorage.setItem('corpus-achar', '=' + r[1]); el.append(a); }).catch(() => { });
+    if (ids.length) { const b = document.createElement('a'); b.className = 'lin'; b.href = '#flashcards-peca'; b.innerHTML = `<b>Treinar</b><span class="num">${ids.length} ${ids.length === 1 ? 'cartão' : 'cartões'}${hoje ? `, ${hoje} para hoje` : ''}</span>`; b.onclick = () => { lugarDaPeca(d); sessionStorage.setItem('corpus-peca', JSON.stringify({ n, ids, volta: '#atlas-' + encodeURI(chaveDe(d)) })); }; el.append(b); }
+    fc.then(f => f && f.noResumo({ name: n })).then(async r => { if (!r || !el.isConnected) return; const m = (await load('data/modules.json')).mods.find(m => m.id === r[0]); if (!m || !el.isConnected) return; const a = document.createElement('a'); a.className = 'lin'; a.href = '#teoria-' + r[0]; a.innerHTML = `<b>Ler no resumo</b><span>${esc(m.t)}</span>`; a.onclick = () => { lugarDaPeca(d); sessionStorage.setItem('corpus-achar', '=' + r[1]); }; el.append(a); }).catch(() => { });
   }
   // fichas próprias de malhas que dividem a mesma chave (ex.: cada osso do carpo dentro de 'carpo'): campo nm em structures.json
   const porNome = Object.fromEntries(Object.values(st.s).filter(x => x.nm).map(x => [x.nm, x]));
@@ -713,7 +717,7 @@ export async function render(v, arg) {
       await (c.s === 'acid' ? comecaAcid : comecaPeca)(c, so, antes);
     } finally { montando = false; clearTimeout(av); }
   }
-  const novo = (c, targets, sys, antes) => { chal = { c, acid: c.s === 'acid', sysSet: new Set(sys), targets, i: 0, score: 0, ok: 0, streak: 0, best: 0, d: c.d, label: rotulo(c), t0: Date.now(), tries: 0, err: [], antes }; $('#chal', v)?.remove(); host.insertAdjacentHTML('beforeend', '<div class="chal jogo" id="chal"></div>'); };
+  const novo = (c, targets, sys, antes) => { chal = { c, acid: c.s === 'acid', sysSet: new Set(sys), targets, i: 0, score: 0, ok: 0, streak: 0, best: 0, d: c.d, label: rotulo(c), t0: Date.now(), tries: 0, err: [], antes }; $('#chal', v)?.remove(); host.insertAdjacentHTML('beforeend', '<div class="chal jogo" id="chal"></div>'); guarda(); };
   const desfaz = antes => { for (const k of Object.keys(sysOn)) sysOn[k] = !!antes.sys[k]; region = antes.region; $('#a3reg', v).value = region; hidden.clear(); iso = null; paintSys(); setAcid(antes.ac); applyVis(); };
   async function comecaPeca(c, so, antes) {
     const s = c.s, r = c.r, d = c.d, sysSet = new Set(DS[s]);
@@ -905,7 +909,7 @@ export async function render(v, arg) {
   // marcação feita pelo estudante (fica no seu progresso; "Exportar" copia para enviar à monitoria)
   function fimMarca() { marking = null; $$('#mk', v).forEach(x => x.remove()); } // abrir outra coisa desiste da marcação
   function startMark(id) {
-    marking = id; if (!acOsso) setAcid(true); fimMarca(); marking = id; closeFx();
+    marking = id; if (!acOsso) setAcid(true); fimMarca(); marking = id; closeFx(); guarda();
     host.insertAdjacentHTML('beforeend', `<div class="chal" id="mk"><div class="q"><span>Marcar no modelo</span><b>${esc(LA[id].n)}</b><span class="xs mut">Toque no ponto exato do osso.</span></div><button class="btn s" id="mkx">Cancelar</button></div>`);
     $('#mkx', v).onclick = () => showAcid(id);
   }
@@ -979,10 +983,10 @@ export async function render(v, arg) {
   }
 
   // ---------- cortes e modo neuroanatomia ----------
-  ctx = { goKey, saiu, scene, renderer, cam, meshes, byKey, byId, req, hooks, labels, highlight, select, showFx, closeFx, applyVis, paintSys, loadGroup, frame, visBox, sysOn, side, neu, painel, host, v, st, paintRank,
+  ctx = { goKey, saiu, scene, renderer, cam, meshes, byKey, byId, req, hooks, labels, highlight, select, showFx, closeFx, applyVis, paintSys, loadGroup, frame, visBox, sysOn, side, neu, painel, guarda, host, v, st, paintRank,
     veste, setRegion: r => { fimMarca(); if (ghost.size) { fechaFicha(); ghost.clear(); } region = r; $('#a3reg', v).value = r; }, setCorte };
   const lblName = m => m.userData.s === 'mus' && mu.m.find(x => x.id === m.userData.k) ? 'M. ' + mu.m.find(x => x.id === m.userData.k).n : m.userData.n.replace(/\s*\([^)]*\)/g, '');
-  ctx.onCaps = list => labels('corte', $('#cutLab', v).checked ? list.slice().sort((a, b) => b.area - a.area).slice(0, 45).map(c => ({ p: c.p, t: lblName(c.mesh), cls: 'cut', onCut: true, pri: 1 + Math.min(.9, c.area / 5e4), test: () => c.mesh.visible, onClick: () => select(c.mesh, false) })) : []);
+  ctx.onCaps = list => labels('corte', $('#cutLab', v).checked ? list.slice().sort((a, b) => b.area - a.area).slice(0, 45).map(c => ({ p: c.p, t: lblName(c.mesh), cls: 'cut', onCut: true, pri: 1 + Math.min(.9, c.area / 5e4), test: () => c.mesh.visible && !(neuro && neuro.jogando()), onClick: () => select(c.mesh, false) })) : []);
   corte = makeCorte(ctx); ctx.corte = corte;
   if (EN) neuro = makeNeuro(ctx, EN);
   tronco = TR ? makeTronco(ctx, TR, neuro) : null;
@@ -1122,7 +1126,7 @@ export async function render(v, arg) {
   };
 
   // ---------- fim da tela ----------
-  function fim() { if (acabou) return; acabou = true; morto = true; clearTimeout(espera); chal = null; neuro && neuro.parar(); mqA.removeEventListener('change', lugar); cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', voltou); labHost.remove(); clearInterval(ctimer); ro.disconnect(); rf.disconnect(); ab.abort(); removeEventListener('popstate', aoVoltar); document.removeEventListener('keydown', aoTeclar); removeEventListener('pointerup', solto); removeEventListener('pointercancel', solto); ctr.dispose(); occRT.dispose(); scene.environment?.dispose(); renderer.dispose(); for (const m of [...meshes, ...provas, corpo, veus[0]]) m.geometry.dispose(); for (const m of provas) m.material.dispose(); for (const m of cacheMat.values()) m.dispose(); veuM.dispose(); estT.dispose(); perdeu = true; renderer.forceContextLoss(); }
+  function fim() { if (acabou) return; acabou = true; morto = true; clearTimeout(espera); chal = null; neuro && neuro.parar(); mqA.removeEventListener('change', lugar); cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', voltou); labHost.remove(); clearInterval(ctimer); ro.disconnect(); rf.disconnect(); ab.abort(); removeEventListener('popstate', aoVoltar); document.removeEventListener('keydown', aoTeclar); removeEventListener('pointerup', solto); removeEventListener('pointercancel', solto); ctr.dispose(); occRT.dispose(); scene.environment?.dispose(); renderer.dispose(); for (const m of [...meshes, ...provas, corpo, veus[0]]) m.geometry.dispose(); for (const m of provas) m.material.dispose(); for (const m of cacheMat.values()) m.dispose(); veuM.dispose(); estT.dispose(); perdeu = true; renderer.forceContextLoss(); if (window.__atlas?.ctx === ctx) window.__atlas = window.__corpusCapture = null; /* senão as malhas ficavam na memória com o Atlas fechado */ }
   // ---------- início ----------
   // abre perto, do crânio às coxas, de três quartos; o corpo inteiro está em Vistas
   const entrada = () => frame(new THREE.Box3(new THREE.Vector3(-190, 890, 20), new THREE.Vector3(190, 1735, 120)), new THREE.Vector3(-.34, .03, 1).normalize(), .97);

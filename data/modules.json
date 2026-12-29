@@ -1585,7 +1585,7 @@
 "loc": "[[tab:topo:tp-tronco]]",
 "clin": "<ul><li><b>Hérnia inguinal indireta</b> (lateral aos vasos epigástricos inferiores, pelo anel profundo) e <b>direta</b> (medial, pelo trígono inguinal).</li><li><b>Manobra de Pringle</b> no forame omental.</li><li><b>Ausculta pulmonar</b> no trígono da ausculta.</li><li><b>Massas do mediastino anterior</b>: timoma, tireoide, teratoma, linfoma.</li></ul>",
 "tabelas": "<h4 style='font-family:var(--fu)'>Hérnia inguinal direta e indireta</h4><div class='scroll'><table class='t stack'><thead><tr><th>Característica</th><th>Indireta</th><th>Direta</th></tr></thead><tbody><tr><td>Por onde entra</td><td>Anel inguinal profundo</td><td>Parede posterior do canal (trígono inguinal)</td></tr><tr><td>Relação com os vasos epigástricos inferiores</td><td>Lateral</td><td>Medial</td></tr><tr><td>Causa</td><td>Processo vaginal que não fechou (congênita)</td><td>Fraqueza da parede (adquirida)</td></tr><tr><td>Quem tem mais</td><td>Jovens; a mais comum nos dois sexos</td><td>Homens mais velhos</td></tr><tr><td>Chega ao escroto</td><td>Pode chegar (dentro do funículo)</td><td>Raramente</td></tr></tbody></table></div>",
-"imagens": "[[atlas:obliquo-externo,reto-abdome,trapezio,latissimo-do-dorso]]",
+"imagens": "[[atlas:obliquo-externo,reto-do-abdome,trapezio,latissimo-do-dorso]]",
 "resumo": [
 "Canal inguinal: anterior oblíquo externo, posterior fáscia transversal, teto oblíquo interno e transverso, assoalho ligamento inguinal.",
 "Anel profundo lateral aos vasos epigástricos inferiores.",

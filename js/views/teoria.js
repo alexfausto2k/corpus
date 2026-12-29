@@ -73,6 +73,8 @@ async function fatoDe(k) {
   const s = (st && st.s[k]) || {}, p = ne && ne.p.find(p => p.id === (s.ref || k)), x = vi && vi.v.find(x => (x.k3 || x.id) === k); const f = s.fun || (p && p.f) || (x && x.fun), n = s.n || (p && p.n) || (x && x.n); return n ? f ? { n, t: 'Função', x: corta(f) } : { n, t: 'Onde fica', x: corta(s.loc || (x && x.loc) || '') } : null;
 }
 let ESP = null; // o que está aberto
+// no celular a folha tem a própria entrada no histórico: quem segue dela para o Atlas ocupa essa entrada, senão o Voltar precisaria de um toque a mais, sem efeito
+const segueLink = h => { if (ESP && ESP.hist) location.replace(h); else location.hash = h; };
 export const fechaEspia = () => ESP && ESP.fecha();
 async function espia(a, k, pausaTela) {
   const cel = matchMedia('(max-width:759px)').matches, tres = !calmo.matches && giro.capaz(), [D, P, f] = await Promise.all([tres ? load('data/giro.json').catch(() => null) : null, load('data/pecas.json').catch(() => null), fatoDe(k)]);
@@ -84,7 +86,7 @@ async function espia(a, k, pausaTela) {
       if (E.hist && volta !== 'pop' && location.hash === E.hash && history.state?.espia) history.back(); if (volta === true && E.a && E.a.isConnected) E.a.focus({ preventScroll: true });
     } };
     E.pausa = pausaTela; const pop = () => E.fecha('pop'), sai = () => { if (location.hash !== E.hash) E.fecha('pop'); }, tecla = e => { if (e.key === 'Escape' && !document.querySelector('.modal-bg,.zoom')) E.fecha(true); };
-    addEventListener('hashchange', sai); addEventListener('keydown', tecla); el.querySelector('button').onclick = () => E.fecha(true);
+    addEventListener('hashchange', sai); addEventListener('keydown', tecla); el.querySelector('button').onclick = () => E.fecha(true); el.querySelector('footer a').onclick = e => { if (!E.hist || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); segueLink(e.currentTarget.getAttribute('href')); };
     if (cel) { history.pushState({ ...history.state, espia: 1 }, ''); E.hist = true; addEventListener('popstate', pop);
       // puxar para baixo fecha; a peça tem o próprio gesto de girar
       const h = el.querySelector('header'); let y0 = null; h.onpointerdown = e => { if (e.target.closest('button')) return; y0 = e.clientY; h.setPointerCapture(e.pointerId); el.style.transition = 'none'; }; h.onpointermove = e => { if (y0 !== null) el.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`; };
@@ -187,6 +189,8 @@ function empilha(t, minimo) {
 
 // altura de cada seção já medida neste aparelho: ao reabrir no meio do resumo, o que ficou para trás ocupa o lugar certo sem ser montado de uma vez
 const ALT = 'corpus-alturas', alturas = () => { try { return JSON.parse(localStorage.getItem(ALT)) || {}; } catch { return {}; } };
+
+let IDA = null; // de onde se foi ao Atlas nesta visita: o Voltar cai no mesmo ponto, mesmo no começo ou no fim do resumo, que não ficam guardados no progresso
 
 async function reader(v, m, M) {
   const cat = M.cats.find(c => c.id === m.cat);
@@ -304,7 +308,7 @@ async function reader(v, m, M) {
   const espiando = on => { if (on) { pl && pl.pausa(true); return; } posta = null; if (doc.isConnected && !foi) { para(); acompanha(); } };
   doc.addEventListener('click', e => {
     const a = e.composedPath().find(x => x.matches && x.matches('a[href^="#atlas-"]')); if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || a.closest('.abre-p,.g3')) return;
-    const k = decodeURIComponent(a.getAttribute('href').slice(7)); if (/^(corte|sulco|tronco):|^encefalo$/.test(k)) return; e.preventDefault(); espia(a, k, espiando).then(ok => { if (!ok) location.hash = '#atlas-' + k; }, () => { location.hash = '#atlas-' + k; });
+    const k = decodeURIComponent(a.getAttribute('href').slice(7)); if (/^(corte|sulco|tronco):|^encefalo$/.test(k)) return; e.preventDefault(); const vai = () => { if (doc.isConnected) segueLink('#atlas-' + k); }; espia(a, k, espiando).then(ok => { if (!ok) vai(); else if (!e.detail && ESP) ESP.el.querySelector('button').focus({ preventScroll: true }); /* aberta pelo teclado: o foco entra nela */ }, vai);
   });
 
   // ---------- progresso e ponto de parada ----------
@@ -335,7 +339,7 @@ async function reader(v, m, M) {
   const cme = $('.cme', v); let de = 0; const mostraCme = x => { $$('.cme', v).forEach(b => b.hidden = !x); v.querySelector('.barl').classList.toggle('volt', x); };
   $$('.cme', v).forEach(b => b.onclick = () => { mostraCme(false); scrollTo({ top: 0, behavior: 'auto' }); });
   const volta = () => {
-    const c = S.st.theory[m.id]; if (!c) return; const alt = innerHeight, dH = () => doc.getBoundingClientRect().height;
+    const ida = IDA && IDA.id === m.id && Date.now() - IDA.t < 36e5 ? IDA : null; IDA = null; const c = ida ? { p: 0, ...S.st.theory[m.id], s: ida.s } : S.st.theory[m.id]; if (!c) return; const alt = innerHeight, dH = () => doc.getBoundingClientRect().height;
     if (c.s !== undefined) { const i = Math.floor(c.s); if (i >= itens.length) return; const k = i < 0 ? 0 : adiadas.indexOf(itens[i][0]) + 2; if (i >= 0 && !(medidas && itens[i][2])) solta(itens[i][2] ? k : undefined); irAo(c.s); if (i >= 0 && !itens[i][2]) cheio.then(() => { if (doc.isConnected && !tocou) irAo(c.s); }); }
     else if (c.p > 8 && c.p < 90) { solta(); scrollTo(0, doc.getBoundingClientRect().top + scrollY + c.p / 100 * dH() - alt); } // progresso antigo: só a porcentagem
     if (scrollY < alt * .5) return; de = scrollY; mostraCme(true); const y = scrollY; document.fonts?.ready.then(() => { if (doc.isConnected && !tocou && c.s !== undefined && Math.abs(scrollY - y) < 3) { irAo(c.s); de = scrollY; } });
@@ -346,12 +350,15 @@ async function reader(v, m, M) {
     const leva = e => { const f = () => { const b = e.getBoundingClientRect(); scrollTo({ top: Math.max(0, b.top + scrollY - Math.max(folga() + 12, innerHeight * .28)), behavior: 'auto' }); }; f(); document.fonts?.ready.then(() => { if (doc.isConnected && !tocou) f(); }); };
     if (x[0] === '#') { cheio.then(() => { const b = doc.isConnected && !tocou && $(`[data-c="${x.slice(1)}"]`, doc); if (b) { solta(); b.click(); leva(b.closest('.cortes')); } }); return true; }
     const li = t => ' ' + t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ', so = x[0] === '=', n = li(x).trim(), re = new RegExp(` ${n.replace(/^\w+/, '$&s?')}s? `);
-    const raiz = sr || doc, fim = y => /^\s*\d*\s*(quest|gabarito|refer)/i.test(y.closest('section')?.querySelector('h2')?.textContent || ''), S = ['h2,h3,h4', 'b,strong,th', 'td,p,li,figcaption'], acha = ok => S.map(s => [...raiz.querySelectorAll(s)].find(y => re.test(li(y.textContent)) && ok(y))).find(Boolean), igual = [...raiz.querySelectorAll('h2,h3,h4,b,strong')].find(y => li(y.textContent).trim() === n && !fim(y)), e = igual || acha(y => !fim(y)) || (!so && acha(() => true)); // a explicação antes das questões do fim; com '=', sem explicação abre do começo
+    // o texto junta nomes ("seios petrosos superior e inferior", "polpa vermelha e branca"): vale o menor trecho com as palavras em ordem e quase juntas
+    const junto = () => { const W = n.split(' '), r = new RegExp(' ' + W.map(w => w + '(s|es)?').join(' ([a-z0-9]+ ){0,3}') + ' '); return W.length > 1 && [...raiz.querySelectorAll('h2,h3,h4,td,p,li,figcaption')].filter(y => !fim(y) && r.test(li(y.textContent))).sort((a, b) => a.textContent.length - b.textContent.length)[0]; };
+    const raiz = sr || doc, fim = y => /^\s*\d*\s*(quest|gabarito|refer)/i.test(y.closest('section')?.querySelector('h2')?.textContent || ''), S = ['h2,h3,h4', 'b,strong,th', 'td,p,li,figcaption'], acha = ok => S.map(s => [...raiz.querySelectorAll(s)].find(y => re.test(li(y.textContent)) && ok(y))).find(Boolean), igual = [...raiz.querySelectorAll('h2,h3,h4,b,strong')].find(y => li(y.textContent).trim() === n && !fim(y)), e = igual || acha(y => !fim(y)) || (!so && (acha(() => true) || junto())); // a explicação antes das questões do fim; com '=', sem explicação abre do começo
     if (!e) return false;
     solta(); leva(e); e.animate?.([{ background: 'color-mix(in srgb,var(--dot) 34%,transparent)' }, { background: 'transparent' }], { duration: 2600, easing: 'ease-out' }); return true;
   };
   // ao sair, guarda antes que o navegador mude a rolagem (fechar uma figura ampliada não conta como sair)
-  const saindo = () => { if (decodeURIComponent(location.hash) !== '#teoria-' + m.id) { guarda(); foi = true; } };
+  const saindo = () => { if (decodeURIComponent(location.hash) !== '#teoria-' + m.id) { lembra(); guarda(); foi = true; } };
+  const lembra = () => { if (!foi && doc.isConnected && /^#atlas(-|$)/.test(location.hash)) IDA = { id: m.id, s: ponto(), t: Date.now() }; };
   let tocou = false; const toque = () => { tocou = true; };
   const escondeu = () => { if (document.hidden) guarda(); };
   // impressão: tudo medido e todas as figuras carregadas
@@ -370,5 +377,5 @@ async function reader(v, m, M) {
     };
     paint();
   })().catch(e => { console.warn(e); const b = $('#fixq', v); if (b) b.innerHTML = '<p class="mut">As questões não carregaram. Abra o módulo de novo com internet.</p>'; });
-  return () => { if (!foi) guarda(); foi = true; removeEventListener('popstate', saindo); clearTimeout(tGuarda); cancelAnimationFrame(quadro); clearTimeout(tPeca); clearTimeout(tRola); olha.forEach(o => o.disconnect()); larga.removeEventListener('change', acompanha); cel.removeEventListener('change', acompanha); removeEventListener('scroll', rolou); removeEventListener('resize', vira); pl && pl.solta(); removeEventListener('scroll', rola); removeEventListener('beforeprint', imprime); document.removeEventListener('visibilitychange', escondeu); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) removeEventListener(t, toque); };
+  return () => { if (!foi) { lembra(); guarda(); } foi = true; removeEventListener('popstate', saindo); clearTimeout(tGuarda); cancelAnimationFrame(quadro); clearTimeout(tPeca); clearTimeout(tRola); olha.forEach(o => o.disconnect()); larga.removeEventListener('change', acompanha); cel.removeEventListener('change', acompanha); removeEventListener('scroll', rolou); removeEventListener('resize', vira); pl && pl.solta(); removeEventListener('scroll', rola); removeEventListener('beforeprint', imprime); document.removeEventListener('visibilitychange', escondeu); for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) removeEventListener(t, toque); };
 }

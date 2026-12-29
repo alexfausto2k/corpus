@@ -61,7 +61,9 @@ async function monta() {
   for (const l of la.l) { await pausa(); add({ t: 'Acidente ósseo, ' + l.osso.toLowerCase(), n: l.n, al: l.osso, go: a3.a[l.id] ? '#atlas-acid:' + l.id : '#flashcards', kind: a3.a[l.id] ? 'a' : 'l', key: l.id, fg: 'esqueletico', pc: 'l:' + l.id }); }
   for (const x of rg.r) { await pausa(); const m = modOf('tab:topo:' + x.g); add({ fg: 'topografica', t: rg.grupos[x.g], n: x.n, go: '#teoria-' + (m.id || ''), kind: 'v' }); }
   for (const s of en.sulcos || []) { await pausa(); add({ t: 'Sulco do cérebro', n: s.n, go: '#atlas-sulco:' + s.id, kind: 'a', fg: 'nervoso' }); }
-  for (const m of malhas) if (m.n) { await pausa(); add({ t: 'Atlas', n: m.n.replace(/ \((direit|esquerd)[oa]\)$/, ''), go: '#atlas-' + m.k, kind: 's', key: m.k, fg: SIS[m.s] }); }
+  // peça de um conjunto (escafoide, vértebra T7, 5ª costela): abre ela, não o conjunto inteiro
+  const nome1 = {}, varias = new Set(malhas.filter(m => (nome1[m.k] ??= m.n) !== m.n).map(m => m.k));
+  for (const m of malhas) if (m.n) { await pausa(); add({ t: 'Atlas', n: m.n.replace(/ \((direit|esquerd)[oa]\)$/, ''), go: '#atlas-' + (varias.has(m.k) ? `malha:${m.k}:${encodeURIComponent(m.n)}` : m.k), kind: 's', key: m.k, fg: SIS[m.s] }); }
   for (const p of lab.pecas) for (const x of p.m) { await pausa(); add({ t: 'Foto de peça', n: x.n, go: '#laboratorio-' + p.id, kind: 'f' }); }
   // o que só existe no texto dos resumos (bx, de oficina/busca_termos.py): abre o módulo no lugar onde o nome aparece
   for (const m of mods.mods) for (const x of m.bx || []) { const [r, corte] = x.split('#'), [n, al] = r.split('='); await pausa(); add({ t: 'Teoria, ' + m.t.charAt(0).toLowerCase() + m.t.slice(1), n, al, gen: partes(n)[0], go: '#teoria-' + m.id, kind: 'b', fg: m.cat, ach: corte ? '#' + corte : n }); }
