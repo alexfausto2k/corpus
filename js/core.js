@@ -145,6 +145,8 @@ export async function peca(host, id, { nome = true, sub = '', href = '', topo = 
   pos(); host._ro = new ResizeObserver(pos); host._ro.observe(host); document.fonts?.ready.then(pos);
 }
 // abas da área Praticar
+// item escolhido numa fileira que rola para o lado: aparece inteiro, sem mexer na rolagem da página
+export const centra = e => { const p = e && e.parentElement; if (!p || p.scrollWidth <= p.clientWidth + 1) return; const a = e.getBoundingClientRect(), b = p.getBoundingClientRect(); p.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2; };
 export const abas = cur => `<div class="abas" role="tablist">${[['flashcards', 'Flashcards'], ['laboratorio', 'Prova prática'], ['cadaver', 'Cadáver'], ['simulados', 'Simulados']].map(([k, n]) => `<a role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" href="#${k}">${n}${k === cur ? '<i></i>' : ''}</a>`).join('')}</div>`;
 // dá a vez à tela: trabalho pesado é feito em fatias curtas, para o app nunca congelar
 const canal = new MessageChannel(), fila = []; canal.port1.onmessage = () => { const f = fila.shift(); f && f(); };

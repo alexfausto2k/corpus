@@ -28,9 +28,9 @@ new MutationObserver(() => { const t = S.st.settings.theme; if ((t === 'light' |
 export function seletor(el) {
   // lê sempre de S.st: a sincronização troca o objeto do estado com o painel aberto
   const on = t => escuro() ? t[2] === 'dark' && t[3] === COR(S.st.settings.cor) : t[2] === 'light';
-  el.innerHTML = `<div class="temas" role="radiogroup" aria-label="Cor do app">${TEMAS.map(t => `<button class="tema" role="radio" data-t="${t[0]}" style="--tb:${t[4]};--tx:${t[5]}"><span class="pv"></span><span class="tn">${t[1]}</span></button>`).join('')}</div><label class="chk"><input type="checkbox" data-auto><span>Seguir o modo do aparelho</span></label>`;
+  el.innerHTML = `<div class="temas" role="radiogroup" aria-label="Cor do app">${TEMAS.map(t => `<button class="tema" role="radio" data-t="${t[0]}" style="--tb:${t[4]};--tx:${t[5]}"><span class="tpv"></span><span class="tn">${t[1]}</span></button>`).join('')}</div><label class="chk"><input type="checkbox" data-auto><span>Seguir o modo do aparelho</span></label>`;
   // a mesma peça sobre o fundo de cada cor
-  load('data/figuras.json').then(F => { for (const p of el.querySelectorAll('.pv')) p.innerHTML = `<img src="${F._vitrine.deltoide.img}" alt="" decoding="async">`; }).catch(() => { });
+  load('data/figuras.json').then(F => { for (const p of el.querySelectorAll('.tpv')) p.innerHTML = `<img src="${F._vitrine.deltoide.img}" alt="" decoding="async">`; }).catch(() => { });
   const paint = () => { for (const t of TEMAS) { const b = el.querySelector(`[data-t=${t[0]}]`), k = on(t); b.setAttribute('aria-checked', k); b.tabIndex = k ? 0 : -1; } el.querySelector('[data-auto]').checked = S.st.settings.theme === 'auto'; };
   const troca = () => { save(); dissolve(() => { aplicar(); paint(); }); };
   const escolhe = t => { const s = S.st.settings; s.theme = t[2]; if (t[3]) s.cor = t[3]; troca(); el.querySelector(`[data-t=${t[0]}]`).focus({ preventScroll: true }); };
