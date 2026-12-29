@@ -243,9 +243,11 @@ function umDia(X, d, r, gasto = 0) {
   // matéria nova: quem mais precisa por dia que falta; dois assuntos só em dia comprido
   const poe = A => { L.push(...A); U -= soma(A); return soma(A); };
   if (pend.length) {
-    const nec = G => G.W.reduce((a, w) => a + falta(w), 0) / Math.max(1, G.jan - F.get(G).i), O = pend.map(G => [nec(G), G]).sort((a, b) => b[0] - a[0]); let q = Math.max(Math.min(U, 10), Math.min(U, util * r - mR - gasto));
+    // duas provas: vai primeiro quem precisa de mais por dia, mas a que não caberia mais se ficasse para amanhã passa na frente
+    let q = Math.max(Math.min(U, 10), Math.min(U, util * r - mR - gasto)); const tudo = G => G.W.reduce((a, w) => a + falta(w), 0), resta = G => Math.max(1, G.jan - F.get(G).i), nec = G => tudo(G) / resta(G), urge = G => tudo(G) >= PASSO && tudo(G) > (resta(G) - 1) * q ? 1 : 0;
+    const O = pend.map(G => [nec(G), G, urge(G)]).sort((a, b) => b[2] - a[2] || (a[2] ? a[1].c.p - b[1].c.p : 0) || b[0] - a[0]);
     if (f0 === 'unico' && O[0][1].W.some(w => w.curta) && !usou.sim) { treina(O[0][1], 10, 'sim'); q = Math.min(q, U); }
-    if (O.length > 1 && q >= 44 && vagas() >= 2 && O[1][0] > O[0][0] * .15) { const a = clamp(q * O[0][0] / (O[0][0] + O[1][0]), 20, q - 20), ga = poe(aprende(O[0][1], a, a * 1.15, Math.ceil(vagas() / 2), usou, d)); poe(aprende(O[1][1], q - ga, U, vagas(), usou, d)); }
+    if (O.length > 1 && !O[0][2] && q >= 44 && vagas() >= 2 && O[1][0] > O[0][0] * .15) { const a = clamp(q * O[0][0] / (O[0][0] + O[1][0]), 20, q - 20), ga = poe(aprende(O[0][1], a, a * 1.15, Math.ceil(vagas() / 2), usou, d)); poe(aprende(O[1][1], q - ga, U, vagas(), usou, d)); }
     else for (const [, G] of O) { q -= poe(aprende(G, Math.min(q, U), U, vagas(), usou, d, f0 === 'unico')); if (q < 10 || vagas() < 1) break; }
   }
   // todo dia tem pelo menos 5 cartões, se houver: revisões que já venceram, os do resumo que está sendo lido ou, sem isso, as próximas revisões
@@ -413,7 +415,7 @@ export function hoje(now = Date.now()) {
   const cs = guias(now), h = dk(diaDe(now)); if (!cs.length) return null;
   let novo = confere(cs, now), c = congelado(cs, now);
   if (!c) {
-    const velhas = cs.map(g => linha(g.id + ':d')), rf = velhas.some(d => d && d.dia === h), sb = velhas.some(d => d && d.dia === h && d.sb), antes = rf ? velhas.flatMap((d, k) => d && d.dia === h ? d.itens.map(x => ({ ...x, g: cs[k].id })).filter(x => cs.some(g => g.mods.includes(x.mods[0])) && feitoDe(x, now) >= .95 && (!sb || mexeu(x, now))) : []) : [], gasto = antes.reduce((a, x) => a + x.min, 0);
+    const velhas = cs.map(g => linha(g.id + ':d')), rf = velhas.some(d => d && d.dia === h), sb = velhas.some(d => d && d.dia === h && d.sb), antes = rf ? velhas.flatMap((d, k) => d && d.dia === h ? d.itens.map(x => ({ ...x, g: cs[k].id })).filter(x => x.mods.some(m => cs.some(g => g.mods.includes(m))) && feitoDe(x, now) >= .95 && (!sb || mexeu(x, now))) : []) : [], gasto = antes.reduce((a, x) => a + x.min, 0);
     const p = plano(cs, { now, hoje: antes.length ? { antes, gasto } : null }), d = p.dias[0] || { fase: 'folga', util: 0, itens: [] }, px = p.dias.slice(1).filter(x => x.assunto).slice(0, 8).map(x => [x.dia, x.assunto]), v0 = velhas[0], rm = rf ? v0 && v0.rm && sb ? { ...v0.rm, mudou: destinos(v0.rm.mudou.map(x => [x.item.mods[0], x.era]), p) } : v0 && v0.rm : mudancas(cs, velhas, p, now);
     let ord = 0; const itens = d.itens.map(x => ({ g: x.g, c: cru(x, ord++) }));
     cs.forEach((g, k) => poe(g.id + ':d', { dia: h, fase: d.fase, util: d.util, itens: itens.filter(x => x.g === g.id).map(x => x.c), ...(k ? {} : { px, ...(rm ? { rm } : {}) }), ...(B ? {} : { sb: 1 }) })); novo = true; c = congelado(cs, now) || { hoje: { ...d, itens: [] } };
