@@ -56,6 +56,12 @@ json.dump(cp, open(f'{OUT}/data/corpo.json', 'w'), ensure_ascii=False, separator
 fg = json.load(open(f'{R}/data/figuras.json'))
 for f in [x for k, x in fg.items() if k != '_vitrine'] + list(fg['_vitrine'].values()): f['img'] = 'data:image/webp;base64,' + base64.b64encode(open(f"{R}/{f['img']}", 'rb').read()).decode()
 json.dump(fg, open(f'{OUT}/data/figuras.json', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': 'data/figuras.json', 'path': f'{OUT}/data/figuras.json'})
+# fotos do tronco (img/tronco): embutidas no JSON, para caberem os arquivos do Guia
+def tr(o):
+    if isinstance(o, dict): return {k: tr(v) for k, v in o.items()}
+    if isinstance(o, list): return [tr(v) for v in o]
+    return 'data:image/webp;base64,' + base64.b64encode(open(f'{R}/{o}', 'rb').read()).decode() if isinstance(o, str) and o.startswith('img/tronco/') else o
+json.dump(tr(json.load(open(f'{R}/data/lab_tronco.json'))), open(f'{OUT}/data/lab_tronco.json', 'w'), ensure_ascii=False, separators=(',', ':')); files.append({'as': 'data/lab_tronco.json', 'path': f'{OUT}/data/lab_tronco.json'})
 # peças 3D do Início: num arquivo só
 vt = {i: {'src': open(f"{R}/{x['src']}").read().strip()} for i, x in json.load(open(f'{R}/atlas/vitrine.json')).items()}; os.makedirs(f'{OUT}/atlas', exist_ok=True)
 json.dump(vt, open(f'{OUT}/atlas/vitrine.json', 'w'), separators=(',', ':')); files.append({'as': 'atlas/vitrine.json', 'path': f'{OUT}/atlas/vitrine.json'})
