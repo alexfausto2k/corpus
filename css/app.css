@@ -653,3 +653,11 @@ body[data-v^=guia] .view{padding:0;max-width:none}
 .gfim{flex-basis:100%;border-top:1px solid var(--line);margin-top:8px}
 .gvz{max-width:560px;margin:18vh 0 0}
 .gvz .mut{margin:12px 0 26px;max-width:46ch}
+/* menu de cima: cabe sempre antes da linha que separa o texto da figura (a mais próxima fica em 4/9 da largura); abaixo de 1280 a marca fica só com o símbolo */
+@media (min-width:760px){.nav{--np:14px;gap:0;margin:0 calc(var(--np)*-1)}.nav a{padding:9px var(--np)}.top{gap:28px}}
+@media (min-width:760px) and (max-width:1439px){.nav{--np:11px}}
+@media (min-width:760px) and (max-width:1365px){.nav{--np:9px}.top{gap:20px}}
+@media (min-width:760px) and (max-width:1279px){.brand>:not(.lg){display:none}.top{gap:22px}}
+@media (min-width:1180px) and (max-width:1279px){.nav{--np:12px}}
+@media (min-width:760px) and (max-width:1179px){.nav{--np:7px}.nav a{font-size:.875rem}.top{gap:16px}}
+@media (min-width:760px) and (max-width:860px){.nav{--np:6px}}
