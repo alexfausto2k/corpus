@@ -244,7 +244,7 @@ export function makeNeuro(ctx, EN) {
     log('3d', { name: 'Encéfalo (modo neuroanatomia)', view: true });
   }
   function sair() {
-    st.on = false; st.foco = null; st.sel = null; st.corte = null; st.hemi = 'ambos'; st.sep = 0; endChal(true);
+    endChal(true); st.on = false; st.foco = null; st.sel = null; st.corte = null; st.hemi = 'ambos'; st.sep = 0;
     ctx.sysOn.esq = true; ctx.sysOn.art = true;
     paint(); applySep(); sulG.visible = false; rotulos(); ctx.setCorte({ on: false });
     ctx.applyVis(); ctx.paintSys(); panel(); ctx.v.classList.remove('neuro'); ctx.frame(ctx.visBox(), new THREE.Vector3(0, 0, 1));
@@ -261,8 +261,11 @@ export function makeNeuro(ctx, EN) {
     ctx.painel(''); st.sel = null; ctx.select(null);
     endChal(true);
     const alvos = shuffle(EN.sulcos.filter(s => s.lado === 'D' && s.face !== 'profundo')).slice(0, 10);
+    // o que a pessoa tinha montado (cores, nomes, hemisférios, corte) volta quando o desafio acaba
+    const antes = { hemi: st.hemi, sulcos: st.sulcos, rotS: st.rotS, rotG: st.rotG, foco: st.foco, cor: st.cor, opC: st.opC, cam: new Set(st.cam), corte: st.corte, livre: ctx.corte.st.on && !st.corte ? { ...ctx.corte.st } : null };
+    if (ctx.corte.st.on) { st.corte = null; ctx.setCorte({ on: false }); } st.cam.add('cortex');
     st.hemi = 'D'; st.sulcos = false; st.rotS = false; st.rotG = false; st.foco = null; st.cor = 'natural'; st.opC = 1; paint(); ctx.applyVis(); visSulcos(); rotulos(); panel();
-    chal = { alvos, i: 0, score: 0, ok: 0, streak: 0, t0: Date.now() };
+    chal = { alvos, i: 0, score: 0, ok: 0, streak: 0, t0: Date.now(), antes }; ctx.guarda();
     ctx.host.insertAdjacentHTML('beforeend', '<div class="chal jogo" id="nchal"></div>'); prox();
   }
   let espera = 0; const depois = ms => { clearInterval(tmr); chal.pausa = true; clearTimeout(espera); espera = setTimeout(() => { if (chal) { chal.pausa = false; prox(); } }, ms); };
@@ -279,7 +282,7 @@ export function makeNeuro(ctx, EN) {
     el.querySelector('#ncn').onclick = () => { if (!chal.pausa) erro(false); };
     el.querySelector('#ncq').onclick = () => endChal(true);
   }
-  function mostra(s) { st.sel = s; st.sulcos = true; visSulcos(); setTimeout(() => { if (chal) st.sulcos = false; st.sel = null; visSulcos(); }, 1500); }
+  function mostra(s) { st.sel = s; st.sulcos = true; visSulcos(); const c = chal; setTimeout(() => { if (!c || chal !== c) return; st.sulcos = false; st.sel = null; visSulcos(); }, 1500); }
   function chalClick(hit) {
     if (!hit || !chal || chal.pausa) return; const s = chal.alvos[chal.i]; const d = distSulco(s, hit);
     if (d <= 4.5) {
@@ -293,7 +296,8 @@ export function makeNeuro(ctx, EN) {
   }
   function endChal(quit) {
     clearInterval(tmr); clearTimeout(espera); $('#nchal', ctx.v)?.remove(); if (!chal) return; const c = chal; chal = null;
-    st.sulcos = true; visSulcos(); panel();
+    const { corte, livre, ...a } = c.antes; Object.assign(st, a); st.sel = null; if (ctx.corte.st.on) { st.corte = null; ctx.setCorte({ on: false }); }
+    paint(); ctx.applyVis(); if (corte) corteClassico(corte); else if (livre) ctx.setCorte(livre); panel(); ctx.frame(brainBox(), new THREE.Vector3(-1, .18, .22).normalize());
     const n = quit ? c.i : c.alvos.length; if (!n) return;
     S.st.challenges.unshift({ t: Date.now(), label: 'Sulcos do cérebro', score: c.score, ok: c.ok, n, best: c.melhor || 0, dur: Math.round((Date.now() - c.t0) / 1000) }); S.st.challenges.length = Math.min(S.st.challenges.length, 50); save();
     log('chal', { title: 'Desafio 3D · Sulcos do cérebro', score: c.score }); ctx.paintRank && ctx.paintRank();
@@ -301,5 +305,5 @@ export function makeNeuro(ctx, EN) {
   }
 
   panel();
-  return { st, mostra: mostraK, desafio: startChal, parar, entrar, sair, goSulco, corteClassico, nomes: () => Object.values(SUL).map(L => L[0]) };
+  return { st, mostra: mostraK, desafio: startChal, jogando: () => !!chal, para: () => endChal(true), parar, entrar, sair, goSulco, corteClassico, nomes: () => Object.values(SUL).map(L => L[0]) };
 }
