@@ -336,7 +336,7 @@ function revisao(v, all) {
 }
 // g: prova retomada de onde parou. A revisão de erros não precisa ser guardada: o que falta acertar já está no registro.
 function stations(v, items, secs, title, g) {
-  fimEst && fimEst(); const res = g ? g.res : [], salva = !!g; let k = res.length, left = g && g.left > 0 ? g.left : secs, dur = g ? g.dur || 0 : 0, S2 = null, jan = null, acabou = false, n = 0;
+  fimEst && fimEst(); const res = g ? g.res : [], salva = !!g; let k = res.length, k0 = k, left = g && g.left > 0 ? g.left : secs, dur = g ? g.dur || 0 : 0, S2 = null, jan = null, acabou = false, n = 0;
   const guarda = () => { if (salva && !acabou && res.length < items.length) PROVA.grava({ title, secs, left, dur, itens: items.map(x => [x.p.id, x.i]), res: res.map(({ val, ok, nota }) => ({ val, ok, nota })) }); };
   let go = () => { };
   const pausa = relogio(d => {
@@ -359,7 +359,7 @@ function stations(v, items, secs, title, g) {
     v.innerHTML = `<div class="sess-g est"><div class="sess-f fo" id="stg"></div><div class="sess-t"><header><span class="num">${k + 1} de ${items.length}</span><span class="trs" aria-hidden="true">${items.map((_, j) => `<i class="${j < k ? 'a' : j === k ? 'aq' : ''}"></i>`).join('')}</span>${secs ? `<span class="rel num ${left <= 10 ? 'low' : ''}" id="tm" role="timer">${mmss(left)}</span>` : ''}<button class="btn g s" id="quit">Encerrar</button></header>
       <form class="ansf"><h1>Que estrutura está marcada?</h1><input id="ain" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Nome da estrutura" aria-label="Sua resposta"><button class="btn lg" id="aok">Pular</button></form></div></div>`;
     S2 = stage($('#stg', v), p, { labels: false, only: i });
-    const inp = $('#ain', v), bt = $('#aok', v); if (matchMedia('(pointer:fine)').matches || k > (g ? g.res.length : 0)) inp.focus({ preventScroll: true });
+    const inp = $('#ain', v), bt = $('#aok', v); if (matchMedia('(pointer:fine)').matches || k > k0) inp.focus({ preventScroll: true });
     inp.onblur = () => setTimeout(teclado, 60); teclado();
     inp.oninput = () => { const t = !!inp.value.trim(); bt.textContent = t ? 'Responder' : 'Pular'; bt.classList.toggle('p', t); };
     inp.onkeydown = e => { if (e.key === 'Enter' && !inp.value.trim()) e.preventDefault(); }; // Enter vazio não pula a estação sem querer
