@@ -14,4 +14,6 @@ caso('folga de cada semana é própria', { 15: 5, 17: 5, 18: 5, 19: 5, 20: 5, 22
 caso('voltou depois de quebrar', { 14: 5, 15: 5, 20: 5 }, t(20), { n: 1, voltou: true, rec: 2 });
 caso('2 da manhã ainda é o dia anterior', { 14: 5 }, t(15, 2), { n: 1, aceso: true });
 caso('dia guardado vale sem histórico', { 16: 5 }, t(16), { n: 3 }, () => { S.st.acesos = { '2026-12-14': 1, '2026-12-15': 1 }; });
+caso('dia de relógio errado (1970) não apaga a sequência', { 16: 5 }, t(16), { n: 2 }, () => { S.st.acesos = { '1970-01-01': 1, '2026-12-15': 1 }; });
+caso('virada do ano', { 30: 5, 31: 5, 32: 5 }, t(32), { n: 3, hoje: '2027-01-01' });
 console.log(mal ? mal + ' errado(s)' : 'tudo certo'); process.exit(mal ? 1 : 0);

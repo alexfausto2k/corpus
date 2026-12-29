@@ -334,7 +334,7 @@ export function ofensiva(agora = Date.now()) {
   const por = {}; for (const l of S.st.log) if (l.k === 'card') { const d = k(l.t - H); por[d] = (por[d] || 0) + 1; }
   const kh = k(hoje), ac = S.st.acesos || (S.st.acesos = {}); let novo = false;
   for (const d in por) if (por[d] >= META && d < kh && !ac[d]) { ac[d] = 1; novo = true; }
-  const feitos = por[kh] || 0, aceso = feitos >= META, tem = d => d === kh ? aceso : !!ac[d], todos = Object.keys(ac).filter(d => d < kh).sort(), estado = {};
+  const feitos = por[kh] || 0, aceso = feitos >= META, tem = d => d === kh ? aceso : !!ac[d], de = k(hoje.getTime() - 3650 * 864e5), todos = Object.keys(ac).filter(d => d < kh && d > de).sort(), estado = {};
   // anda do primeiro dia aceso até hoje, contando as sequências
   let n = 0, rec = 0, parou = 0, folga = '', pend = [], ini = todos[0] || (aceso ? kh : '');
   if (ini) { const [y, m, d] = ini.split('-').map(Number), x = new Date(y, m - 1, d, 12);
