@@ -101,7 +101,9 @@ const NOTA = 'corpus-guia', memo = new Map(); let versao = '', NT = null;
 const nota = () => { if (NT) return NT; try { NT = JSON.parse(localStorage.getItem(NOTA)); } catch { } return NT ||= { m: {}, r: {}, h: {} }; };
 const guarda = (campo, k, v) => { const n = nota(); if (JSON.stringify(n[campo][k]) === JSON.stringify(v)) return; n[campo][k] = v; const L = Object.keys(n[campo]); if (campo !== 'm' && L.length > 24) delete n[campo][L[0]]; clearTimeout(guarda.t); guarda.t = setTimeout(anota, 400); };
 const anota = () => { try { localStorage.setItem(NOTA, JSON.stringify(nota())); } catch { } };
-globalThis.addEventListener?.('pagehide', () => { if (guarda.t) anota(); });
+// quem fecha o app logo depois de estudar deixa a nota em dia: é dela que o próximo dia sai enquanto o banco não chega
+const fecha = () => { if (B) { const L = guias(); if (L.length) { resumo(); L.forEach(g => revisoes(g.mods)); } } if (guarda.t) anota(); };
+globalThis.addEventListener?.('pagehide', fecha); globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.hidden) fecha(); });
 const lembra = (k, f) => { const v = S.st.updatedAt + '|' + Object.keys(S.st.srs).length; if (v !== versao) { memo.clear(); versao = v; } let x = memo.get(k); if (x === undefined) memo.set(k, x = f()); return x; };
 const firme = (s, prova) => s.s === 'rev' && s.r >= 3 && (s.i >= 6 || prova && diaDe(s.d) >= prova);
 const pct = id => Math.min(100, num((S.st.theory[id] || {}).p));
@@ -368,6 +370,8 @@ function feitoDe(x, now) {
   else { const S0 = new Set(x.mods), f = venceHoje(x, now); for (const i of L.rv) if (doGuia(i, S0)) n++; if (n < x.n) for (const i in st) if (B.I.has(i) && doGuia(i, S0) && f(i, st[i])) { resta = 1; break; } }
   const v = n >= x.n || !resta ? 1 : n / x.n; guarda('h', idDe(x, hj), +v.toFixed(2)); return v;
 }
+// houve mesmo cartão respondido hoje neste passo? (não ter mais o que ver também conta como feito em feitoDe)
+const mexeu = (x, now) => { if (!B || x.aq || !/rev|novos/.test(x.tipo)) return true; const L = doDia(now), q = x.tipo === 'novos' ? doPasso(x, (linha(x.g) || {}).tipo) : null, S0 = new Set(x.mods); for (const i of q ? L.nw : L.rv) if (q ? q(i) : doGuia(i, S0)) return true; return false; };
 // dia sem nada vencido: os cartões da prova que voltariam primeiro, sem os já respondidos hoje
 function cedo(x, now) { const S0 = new Set(x.mods), h = diaDe(now), st = S.st.srs, L = []; for (const i in st) if (B.I.has(i) && doGuia(i, S0) && diaDe(st[i].last || 0) < h) L.push([st[i].d, i]); const Q = new Set(L.sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1)).slice(0, x.n).map(y => y[1])); return i => Q.has(i); }
 // revisão de hoje: vencida ou, na reta final, cartão que só venceria depois da prova e ainda não foi visto nela
@@ -389,8 +393,9 @@ function confere(cs, now) {
   for (const g of cs) for (const m of g.mods) { if (pct(m) >= 90 && !linha(`${g.id}:l:${m}`) && g.ini <= h) { const t = num((S.st.theory[m] || {}).t); poe(`${g.id}:l:${m}`, { dia: t && t < now ? dk(diaDe(t)) : h }); novo = true; } if (!linha(`${g.id}:s:${m}`)) { const q = conferiu(m, now); if (q) { poe(`${g.id}:s:${m}`, { dia: h, ...(q.ok >= 4 ? {} : { nao: 1 }) }); novo = true; } } }
   return novo;
 }
+// d.sb: dia montado antes de o banco chegar, só com a nota deste aparelho (que pode estar velha). Vale até lá; com o banco, ele se refaz
 function congelado(cs, now) {
-  const h = dk(diaDe(now)), L = cs.map(g => linha(g.id + ':d')); if (!L.some(d => d && d.dia === h) || L.some(d => d && d.dia === h && d.re) || L.some(d => !d || d.dia !== h)) return null;
+  const h = dk(diaDe(now)), L = cs.map(g => linha(g.id + ':d')); if (!L.some(d => d && d.dia === h) || L.some(d => d && d.dia === h && (d.re || d.sb && B)) || L.some(d => !d || d.dia !== h)) return null;
   const itens = L.flatMap((d, k) => d.itens.map(x => ({ ...x, g: cs[k].id, id: idDe({ ...x, g: cs[k].id }, h) }))).map(x => ({ ...x, feito: feitoDe(x, now) })).sort((a, b) => num(a.o) - num(b.o)); return { hoje: { fase: L[0].fase, util: num(L[0].util), itens } };
 }
 const cru = ({ tipo, mods, n, min, de, ate, aq, ant, cedo, so, top, nf, tf, leve, p0 }, o) => ({ tipo, mods, n, min, ...(tipo === 'ler' ? { de, ate } : {}), ...(so ? { so, top, ...(nf ? { nf, tf } : {}) } : {}), ...(leve ? { leve, p0 } : {}), ...(cedo ? { cedo } : {}), ...(aq ? { aq } : {}), ...(ant ? { ant } : {}), o });
@@ -408,10 +413,10 @@ export function hoje(now = Date.now()) {
   const cs = guias(now), h = dk(diaDe(now)); if (!cs.length) return null;
   let novo = confere(cs, now), c = congelado(cs, now);
   if (!c) {
-    const velhas = cs.map(g => linha(g.id + ':d')), rf = velhas.some(d => d && d.dia === h), antes = rf ? velhas.flatMap((d, k) => d && d.dia === h ? d.itens.map(x => ({ ...x, g: cs[k].id })).filter(x => cs.some(g => g.mods.includes(x.mods[0])) && feitoDe(x, now) >= .95) : []) : [], gasto = antes.reduce((a, x) => a + x.min, 0);
-    const p = plano(cs, { now, hoje: antes.length ? { antes, gasto } : null }), d = p.dias[0] || { fase: 'folga', util: 0, itens: [] }, px = p.dias.slice(1).filter(x => x.assunto).slice(0, 8).map(x => [x.dia, x.assunto]), rm = rf ? null : mudancas(cs, velhas, p, now);
+    const velhas = cs.map(g => linha(g.id + ':d')), rf = velhas.some(d => d && d.dia === h), sb = velhas.some(d => d && d.dia === h && d.sb), antes = rf ? velhas.flatMap((d, k) => d && d.dia === h ? d.itens.map(x => ({ ...x, g: cs[k].id })).filter(x => cs.some(g => g.mods.includes(x.mods[0])) && feitoDe(x, now) >= .95 && (!sb || mexeu(x, now))) : []) : [], gasto = antes.reduce((a, x) => a + x.min, 0);
+    const p = plano(cs, { now, hoje: antes.length ? { antes, gasto } : null }), d = p.dias[0] || { fase: 'folga', util: 0, itens: [] }, px = p.dias.slice(1).filter(x => x.assunto).slice(0, 8).map(x => [x.dia, x.assunto]), v0 = velhas[0], rm = rf ? v0 && v0.rm && sb ? { ...v0.rm, mudou: destinos(v0.rm.mudou.map(x => [x.item.mods[0], x.era]), p) } : v0 && v0.rm : mudancas(cs, velhas, p, now);
     let ord = 0; const itens = d.itens.map(x => ({ g: x.g, c: cru(x, ord++) }));
-    cs.forEach((g, k) => poe(g.id + ':d', { dia: h, fase: d.fase, util: d.util, itens: itens.filter(x => x.g === g.id).map(x => x.c), ...(k ? {} : { px, ...(rm ? { rm } : rf && velhas[0] && velhas[0].rm ? { rm: velhas[0].rm } : {}) }) })); novo = true; c = congelado(cs, now) || { hoje: { ...d, itens: [] } };
+    cs.forEach((g, k) => poe(g.id + ':d', { dia: h, fase: d.fase, util: d.util, itens: itens.filter(x => x.g === g.id).map(x => x.c), ...(k ? {} : { px, ...(rm ? { rm } : {}) }), ...(B ? {} : { sb: 1 }) })); novo = true; c = congelado(cs, now) || { hoje: { ...d, itens: [] } };
   }
   // dia do guia cumprido é dia aceso na ofensiva, mesmo que tenha sido só de leitura
   if (feitoTodo(c) && !(S.st.acesos ||= {})[h]) { S.st.acesos[h] = 1; novo = true; }
@@ -429,12 +434,12 @@ export function estudou(g, now = Date.now()) {
   for (const l of S.st.log) if (l.k === 'card') { const d = diaDe(l.t); por[d] = (por[d] || 0) + 1; } for (const d in por) if (por[d] >= 5) em(dk(+d));
   for (const d in S.st.acesos || {}) em(d); for (const d in S.st.days || {}) if (S.st.days[d] >= 300) em(d); for (const q of [...S.st.quizzes, ...S.st.labRuns]) em(dk(diaDe(q.t))); for (const k in T()) if (k.startsWith(g.id + ':l:') && !T()[k].off) em(T()[k].dia); return o;
 }
+const destinos = (era, p) => { const L = []; for (const [m, k] of era) { const e = x => /ler|novos|conf/.test(x.tipo) && x.mods[0] === m, n = p.dias.find(y => y.itens.some(e)); if (n) L.push({ dia: n.dia, era: k, item: cru(n.itens.find(e), 0) }); } return L.sort((a, b) => a.dia < b.dia ? -1 : 1).slice(0, 5); };
 // matéria dos dias em que não houve estudo e para onde ela foi
 function mudancas(cs, velhas, p, now) {
   const g = cs[0], d = velhas[0]; if (!d || !g) return null; const h = diaDe(now), E = estudou(g, now), faltou = []; for (let x = di(d.dia); x < h; x++) if (g.min[sem(x)] > 0 && !E.has(dk(x)) && x >= di(g.ini)) faltou.push(dk(x)); if (!faltou.length) return null;
   const era = new Map(); velhas.forEach(v => v && v.itens.forEach(x => { if (/ler|novos|conf/.test(x.tipo) && faltou.includes(v.dia)) era.has(x.mods[0]) || era.set(x.mods[0], v.dia); })); for (const [k, m] of d.px || []) if (faltou.includes(k) && !era.has(m)) era.set(m, k);
-  const mudou = []; for (const [m, k] of era) { const n = p.dias.find(y => y.itens.some(x => /ler|novos|conf/.test(x.tipo) && x.mods[0] === m)); if (n) { const x = n.itens.find(x => /ler|novos|conf/.test(x.tipo) && x.mods[0] === m); mudou.push({ dia: n.dia, era: k, item: cru(x, 0) }); } }
-  return { faltou, mudou: mudou.sort((a, b) => a.dia < b.dia ? -1 : 1).slice(0, 5) };
+  return { faltou, mudou: destinos(era, p) };
 }
 export function remontou(now = Date.now()) { const g = guia(now); if (!g) return null; hoje(now); const d = linha(g.id + ':d'), v = linha(g.id + ':v'); return d && d.rm && (!v || v.dia < d.dia) ? d.rm : null; }
 export function vistoAviso(now = Date.now()) { const g = guia(now); if (g) { poe(g.id + ':v', { dia: dk(diaDe(now)) }); save(); } }
