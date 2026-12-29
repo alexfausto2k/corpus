@@ -104,5 +104,5 @@ export const indiceDo = (g, k, pv) => 24 - Math.ceil(entre(k, g.prova) / pv);
 // e o resto do dia junto, para a linha dizer de onde vêm os minutos: os outros cartões somados e a outra leitura
 export const resumoDoDia = d => {
   const m = donoDoDia(d); if (!m) return ''; const meu = i => i.mods[0] === m && ['ler', 'novos', 'conf'].includes(i.tipo), O = d.itens.filter(i => !meu(i)), n = O.filter(i => ['rev', 'novos'].includes(i.tipo)).reduce((a, i) => a + i.n, 0), l = O.find(i => i.tipo === 'ler');
-  return Maius(lista([...d.itens.filter(meu).map(i => i.tipo === 'novos' ? pl(i.n, 'cartão novo', 'cartões novos') : min1(passoT(i))), l ? l.de > 0 ? 'terminar outro resumo' : 'começar outro resumo' : '', n ? `mais ${pl(n, 'cartão', 'cartões')}` : '', ...O.filter(i => ['sim', 'prat'].includes(i.tipo)).map(i => min1(passoT(i)))].filter(Boolean)));
+  const nv = d.itens.some(i => meu(i) && i.tipo === 'novos'); return Maius([...d.itens.filter(meu).map(i => i.tipo === 'novos' ? pl(i.n, 'cartão novo', 'cartões novos') : min1(passoT(i))), l ? l.de > 0 ? 'terminar outro resumo' : 'começar outro resumo' : '', n ? `${nv ? n : pl(n, 'cartão', 'cartões')} de antes` : '', ...O.map(i => i.tipo === 'sim' ? pl(i.n, 'questão', 'questões') : i.tipo === 'prat' ? `${pl(i.n, 'peça', 'peças')} nas fotos` : '')].filter(Boolean).join(', '));
 };
