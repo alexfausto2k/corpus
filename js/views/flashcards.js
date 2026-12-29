@@ -289,7 +289,7 @@ export async function study(v, d, volta = '#flashcards') {
     const fim = e => {
       if (e.pointerId !== id) return; id = null; if (!on) return; on = false; const vai = e.type === 'pointerup' && (Math.abs(dx) >= LIM() || Math.abs(dx) > 40 && Math.abs(vx) > .55 && vx * dx > 0); if (!vai) return volta();
       const c = q.atual, nota = dx > 0 ? 2 : 0; try { localStorage.setItem('corpus-gesto', 9); } catch { } g.classList.remove('pega'); g.classList.add('vai'); g.style.transform = `translate3d(${dx > 0 ? 115 : -115}%,0,0) rotate(${dx > 0 ? 7 : -7}deg)`;
-      setTimeout(() => { if (g.isConnected && q.atual === c) grade(nota); if (g.isConnected) volta(); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 200);
+      setTimeout(() => { if (g.isConnected && q.atual === c) grade(nota); if (g.isConnected) volta(); else tn = -1e3; /* a trava do toque duplo é das notas em botão: aqui o próximo cartão já aceita o toque */ }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 200);
     };
     g.addEventListener('pointerup', fim); g.addEventListener('pointercancel', fim);
     g.addEventListener('click', e => { if (Math.abs(dx) > 8) { e.preventDefault(); e.stopPropagation(); } dx = 0; }, true); // o dedo que arrastou por cima de um botão não o aperta

@@ -4,7 +4,7 @@
 import { esc, modal, toast, uid } from './core.js';
 import { S, save } from './store.js';
 
-const MAX = 700, LETRA = /[\p{L}\p{N}]/u, FORA = 'svg,script,style,button,input,textarea,select,.num,.fixq';
+const MAX = 700, LONGO = 'Trecho longo demais. Selecione até um parágrafo.', LETRA = /[\p{L}\p{N}]/u, FORA = 'svg,script,style,button,input,textarea,select,.num,.fixq';
 const meus = m => Object.entries(S.st.grifos || {}).filter(([, g]) => g && g.x && g.m === m);
 // texto corrido de uma seção, com espaços juntados; cada letra sabe de que nó veio
 function mapa(sec) {
@@ -43,7 +43,7 @@ export function grifador({ m, sr, doc, secs, vai, mudou }) {
     return f - i < 3 ? null : { sec: S0[0], s: S0[1], M, i, f, r, x: N.slice(i, f) };
   }
   function guarda(T) {
-    if (T.x.length > MAX) return toast('Trecho longo demais. Selecione até um parágrafo.');
+    if (T.x.length > MAX) return toast(LONGO);
     let { i, f, M } = T; const junta = []; // encostou num grifo que já existe: vira um só
     for (const [id, g] of meus(m.id)) if (g.s === T.s) { const k = acha(M, g); if (k >= 0 && k <= f && k + g.x.length >= i) { i = Math.min(i, k); f = Math.max(f, k + g.x.length); junta.push(id); } }
     S.st.grifos ||= {}; const t = Date.now(), id = uid(); for (const j of junta) { S.st.grifos[j] = { t, off: 1 }; tira(T.sec, j); } if (junta.length) M = mapa(T.sec);
@@ -59,7 +59,7 @@ export function grifador({ m, sr, doc, secs, vai, mudou }) {
     const h = pop.offsetHeight, w = pop.offsetWidth, cima = a.top - h - 10 > 70, abaixo = z.bottom + h + 24 < innerHeight - (innerWidth < 760 ? 80 : 0), sob = touch.matches ? abaixo : !cima, q = sob ? z : a, x = Math.min(innerWidth - w - 12, Math.max(12, q.left + q.width / 2 - w / 2)), y = sob ? Math.min(z.bottom + (touch.matches ? 22 : 10), innerHeight - h - 12) : Math.max(70, a.top - h - 10);
     pop.style.cssText = `left:${x}px;top:${y + scrollY}px;--ox:${q.left + q.width / 2 - x}px`; pop.classList.toggle('sob', sob);
   }
-  const olha = () => { if (baixo || !doc.isConnected || document.querySelector('.modal-bg')) return; const T = trecho(); if (!T) return void (pop && !pop.dataset.g && some()); mostra(T.r.getClientRects(), [['Grifar', () => guarda(T)], ['Criar cartão', () => { limpa(); some(); cartao(T.x, negritos(T), m); }]]); };
+  const olha = () => { if (baixo || !doc.isConnected || document.querySelector('.modal-bg')) return; const T = trecho(); if (!T) return void (pop && !pop.dataset.g && some()); mostra(T.r.getClientRects(), [['Grifar', () => guarda(T)], ['Criar cartão', () => { if (T.x.length > MAX) return toast(LONGO); const n = negritos(T); limpa(); some(); cartao(T.x, n, m); }]]); };
   const mexeu = () => { clearTimeout(tm); if (pop && !pop.dataset.g && !faixa()) some(); tm = setTimeout(olha, touch.matches ? 320 : 60); };
   const desce = e => { if (pop && pop.contains(e.target)) return; baixo = e.pointerType === 'mouse'; }, sobe = () => { if (baixo) { baixo = false; clearTimeout(tm); tm = setTimeout(olha, 20); } };
   const negritos = T => { const L = []; for (const b of T.sec.querySelectorAll('b,strong')) if (T.r.intersectsNode(b) && !b.closest(FORA)) L.push(b.textContent.replace(/\s+/g, ' ').trim()); return L; };
@@ -101,7 +101,7 @@ function cartao(x, negs, m) {
   let foi = false; q('#gc-ok').onclick = () => {
     if (foi) return; foi = true; let f, b;
     if (livre) { f = q('#gc-f').value.trim(); b = q('#gc-b').value.trim(); }
-    else { const F = [], B = []; let ult = -2; P.forEach((p, i) => { if (!some.has(i)) return F.push(p); const [, a, n, z] = p.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u); if (i === ult + 1) { const u = F.pop(); F.push(u.replace(/_____.*$/, '_____') + z); B[B.length - 1] += ' ' + n; } else { F.push(a + '_____' + z); B.push(n); } ult = i; }); f = F.join(' '); b = B.join('; '); }
+    else { const F = [], B = []; let ult = -2, sep = ''; P.forEach((p, i) => { if (!some.has(i)) return F.push(p); const [, a, n, z] = p.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u); if (i === ult + 1 && !sep) { const u = F.pop(); F.push(u.replace(/_____.*$/, '_____') + z); B[B.length - 1] += ' ' + n; } else { F.push(a + '_____' + z); B.push(n); } ult = i; sep = z; }); f = F.join(' '); b = B.join('; '); }
     S.st.custom.cards.push({ id: 'u:' + uid(), f, b, x: livre ? '' : x, k: chato(f).slice(0, 40), name: f.slice(0, 60), deck: 'Meus cartões', catLabel: 'fn', do: m.id }); save(); M.close(); toast('Cartão criado');
   };
   ve();

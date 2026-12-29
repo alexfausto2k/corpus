@@ -128,6 +128,16 @@ def c_preferencias():
     zera(); A = ap(None, antes=CLA); ev(A, "s=>{Object.assign(s.S.st.settings,{theme:'dark',cor:'azul',foco:['sent']});s.save()}"); est(A, 'a'); esp(A, 4); C = ap(None, {**B0(), 'updatedAt': AG(), 'settingsAt': AG(), 'settings': {'theme': 'auto', 'cor': 'preto', 'newPerDay': 20, 'side': 'open', 'foco': ['uro']}}, antes=CLA); ok(pf(C) == 'dark|azul|20|sent|', 'Claude: aparelho novo fica com as preferências da conta', pf(C)); ev(C, "s=>{s.S.st.settings.cor='vermelho';s.save()}"); esp(C, 4); C.reload(); esp(C, 4); ok(pf(C) == 'dark|vermelho|20|sent|', 'e a mudança feita nele depois fica', pf(C)); fecha(A, C)
 
 DIAF = "(...n)=>Object.fromEntries(n.map(i=>{const d=new Date(Date.now()-4*36e5-i*864e5);return[d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),1]}))"
+def c_grifos():
+    # grifar num aparelho aparece no outro; tirar num tira no outro; a versão antiga não apaga
+    zera(); A = ap('u1'); B = ap('u1'); V = ap('u1', velho='52c6bb3'); L = [A, B, V]; esp(A, 2)
+    G = "s=>Object.entries(s.S.st.grifos||{}).filter(([k,g])=>g.x).map(([k])=>k).sort().join()"
+    ev(A, "s=>{s.S.st.grifos={g1:{m:'a',s:'S',x:'um dois',a:'',t:Date.now()},g2:{m:'a',s:'S',x:'tres',a:'',t:Date.now()}};s.save()}"); esp(A, 3); [sinc(g) for g in L * 2]
+    ok(ev(B, G) == 'g1,g2', 'grifo feito num aparelho chega ao outro', ev(B, G))
+    ev(B, "s=>{s.S.st.grifos.g1={t:Date.now(),off:1};s.save()}"); esp(B, 3); [sinc(g) for g in L * 2]; ok(ev(A, G) == ev(B, G) == 'g2', 'tirar num tira no outro', (ev(A, G), ev(B, G)))
+    est(V, 'velho1'); esp(V, 3); [sinc(g) for g in L * 3]; esp(A, 3); [sinc(g) for g in L * 2]; ok(ev(A, G) == ev(B, G) == 'g2' and 'g2' in doc('estado').get('grifos', {}), 'versão antiga estudando na mesma conta não apaga os grifos', (ev(A, G), ev(B, G)))
+    fecha(*L)
+
 def c_ofensiva():
     dia = lambda *n: sorted(time.strftime('%Y-%m-%d', time.localtime(time.time() - 4 * 3600 - i * 86400)) for i in n)
     ace = lambda g: ev(g, "s=>Object.keys(s.S.st.acesos||{}).sort()"); poe_ = lambda g, *n: ev(g, "s=>{s.S.st.acesos={...s.S.st.acesos,...(%s)(%s)};s.save()}" % (DIAF, ','.join(map(str, n))))
