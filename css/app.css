@@ -713,3 +713,5 @@ body[data-v=inicio]{background:var(--fig)}
 body.visita .pv,body.visita .pv-f{background:var(--fig)}body.visita .pv{--line:var(--line2)}body.visita .fala{background:var(--bg)}
 @media (max-width:759px) and (orientation:portrait){body.visita .pv footer{background:linear-gradient(transparent,var(--fig) 16px)}}
 @media (max-width:759px) and (max-height:760px) and (orientation:portrait){body.visita .pv-e .etb{width:72px}body.visita .pv .ass{grid-template-columns:1fr 1fr;gap:0 18px}body.visita .ass button{font-size:.875rem;gap:6px;min-height:46px;line-height:1.2}body.visita .ass i{width:20px;height:20px}body.visita .pv-t h1{font-size:1.75rem}}
+/* Início no celular: o Estribo comemora com os dias sobre a cabeça; o número sobe junto com o pulo */
+@media (max-width:759px) and (orientation:portrait) and (prefers-reduced-motion:no-preference){.ofe:has(.etb.festa) .ofe-t strong{animation:ofe-pula 860ms cubic-bezier(.4,0,.6,1) 520ms infinite}}@keyframes ofe-pula{0%,18%,82%,100%{transform:none}50%{transform:translateY(-9px)}}
