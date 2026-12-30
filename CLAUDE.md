@@ -134,3 +134,9 @@ A pessoa diz a data da prova, o que cai, teórica ou prática e o tempo por dia;
 - Decidido, não refazer: sem nota prevista, contador de atraso ou vermelho de cobrança; folga do guia não quebra a ofensiva; reta final não muda o intervalo de cartão acertado.
 - Testes: `node oficina/testes/guia.mjs` e `tarefas.mjs`; `python3 oficina/testes/guia_telas.py`; `python3 oficina/testes/tarefas.py` (sirva a raiz na 8562); `node oficina/guia_planos.mjs` imprime planos de exemplo.
 - Menu de cima: nunca passa da linha entre texto e figura (a mais próxima fica em 4/9 da largura); espaços por largura no fim de `app.css`, e abaixo de 1280 px a marca é só o símbolo. Aba nova ou nome maior: confira em 1001, 1024, 1180, 1280 e 1440.
+
+## Início sem rolagem (30/12/2026, aprovado)
+- Tela inteira numa composição só, no fundo das figuras (`.pal` em `app.css`, `dashboard.js`): a peça 3D ocupa a altura que sobra, o título diz quanto falta, um botão principal, os passos numa linha de pontos (`#tri` abre a folha "Passos de hoje", com a lista e os links) e a coluna no pé. O Estribo (`#ofe`) fica em pé sobre o botão no celular; a semana dele está na folha da ofensiva.
+- Regra: cabe sem rolar de 375x667 a 1920x1080 em todos os estados (com e sem guia, várias provas, feito, folga, véspera, prova); só o celular deitado e a letra ampliada rolam. Nada de `overflow` escondido. Item novo no Início: tire ou funda outro.
+- Saíram de lá: "Esta semana" (Progresso) e "Entrar com Google" (botão da conta). Trocar de assunto é o nome sublinhado (`#foc`).
+- Conferir: `python3 oficina/ux/inicio_fotos.py <raiz> <pasta> [estados] [claro|escuro]` fotografa e mede a rolagem em 10 telas.
