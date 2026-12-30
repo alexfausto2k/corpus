@@ -8,8 +8,9 @@ const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 let T = null, motor = null, montando = null, geracao = 0; export const obra = { n: 0 }; const geos = new Map(), GUARDA = 3; // peças prontas na memória: a da tela, a próxima e a anterior
 
 // enquadramento, igual no 3D e na imagem de espera: pixels por milímetro e centro da peça na tela
+let mg = {}; // margens que a tela pede no CSS: --v-topo e --v-base (em px)
 function quadro(q, W, H) {
-  const larga = W > 560, topo = larga ? 64 : 66, base = larga ? 118 : 84, util = H - topo - base;
+  const larga = W > 560, topo = mg.topo || (larga ? 64 : 66), base = mg.base || (larga ? 118 : 84), util = H - topo - base;
   const e = q.sangra ? Math.max(H / q.h, Math.min(W * .84 / (q.r * 2), H * 1.2 / q.h)) : Math.min(util * (larga ? .92 : 1) / q.h, W * .8 / (q.r * 2));
   return { e, x: W * .52, y: q.sangra ? H * (larga ? .5 : .56) : topo + util / 2 };
 }
@@ -116,16 +117,16 @@ export async function vitrine(host, ordem, info, antes) {
   let n = 0, q = V[ids[0]], giro = guardada ? guardada.giro : q.y0 - ALCANCE * .45, vel = GIRO, t0 = 0, ant = 0, raf = 0, vivo = true, pronto = false, trocando = false, zoom = 1, dedo = null, solta = 0, larg = 0, W = 0, H = 0, tampa = false; const forca = folego();
   const rede = navigator.connection || {}; let poupa = !!rede.saveData || /2g/.test(rede.effectiveType || ''); // economia de dados: fica a imagem até o estudante pedir o giro
   let parado = calmo.matches || poupa || !!S.st.settings.vitrineParada; if (calmo.matches && !guardada) giro = q.y0;
-  host.classList.add('vit'); host.innerHTML = `<img class="esp" alt=""><div class="cvs"></div><i class="ln"></i><i class="ln v"></i><i class="pt"></i><a class="nm"></a><div class="vbt"><button data-v="pausa"></button><button data-v="prox" aria-label="Próxima peça">${ic('arrowr')}</button></div>`;
+  host.classList.add('vit'); host.innerHTML = `<div class="vu"><img class="esp" alt=""></div><div class="cvs"></div><i class="ln"></i><i class="ln v"></i><i class="pt"></i><a class="nm"></a><div class="vbt"><button data-v="pausa"></button><button data-v="prox" aria-label="Próxima peça">${ic('arrowr')}</button></div>`;
   const $ = s => host.querySelector(s), esp = $('.esp'), cvs = $('.cvs'), ln = $('.ln'), lv = $('.ln.v'), pt = $('.pt'), nm = $('.nm'), bp = $('[data-v=pausa]');
-  const mede = () => { W = host.clientWidth; H = host.clientHeight; }; mede(); // o tamanho só é lido quando muda
+  const mede = () => { W = host.clientWidth; H = host.clientHeight; const c = getComputedStyle(host), n = k => parseFloat(c.getPropertyValue(k)) || 0; mg = { topo: n('--v-topo'), base: n('--v-base'), fio: n('--v-fio') }; }; mede(); // o tamanho só é lido quando muda
   const botao = () => { bp.innerHTML = ic(parado ? 'play' : 'pausa'); bp.setAttribute('aria-label', parado ? 'Girar as peças' : 'Parar o giro'); };
   const texto = () => { const x = info(q); nm.href = '#atlas-' + q.k; nm.innerHTML = `<b>${esc(q.n)}</b><span>${x}</span>`; larg = nm.firstChild.offsetWidth; const r = document.createRange(); r.selectNodeContents(nm.firstChild); larg = r.getBoundingClientRect().width; };
   // imagem de espera no mesmo lugar em que o 3D vai aparecer
   const ap = esp.cloneNode(); ap.className = 'esp apg'; const espera = () => { const f = quadro(q, W, H), k = f.e / q.e0; esp.src = q.img; esp.style.cssText = ap.style.cssText = `width:${q.iw * k}px;height:${q.ih * k}px;left:${f.x - q.iw * k / 2}px;top:${f.y - q.ih * k / 2}px`; };
   const rotulo = () => {
     const f = quadro(q, W, H), D = DIST(q), a = -giro * Math.PI / 180, dx = q.pt[0] - q.c[0], dy = q.pt[1] - q.c[1], dz = q.pt[2] - q.c[2], X = dx * Math.cos(a) + dz * Math.sin(a), Z = -dx * Math.sin(a) + dz * Math.cos(a);
-    const s = Math.sin(.07), c = Math.cos(.07), Y2 = dy * c - Z * s, Z2 = dy * s + Z * c, p = f.e * zoom * D / (D - Z2), x = f.x + X * p, y = f.y - Y2 * p, pad = W < 560 ? 20 : 48, yb = H - (W < 560 ? 40 : 62);
+    const s = Math.sin(.07), c = Math.cos(.07), Y2 = dy * c - Z * s, Z2 = dy * s + Z * c, p = f.e * zoom * D / (D - Z2), x = f.x + X * p, y = f.y - Y2 * p, pad = W < 560 ? 20 : 48, yb = H - (mg.fio || (W < 560 ? 40 : 62));
     const sob = x < pad + larg + 8; const g = Math.abs(((giro - q.y0) % 360 + 540) % 360 - 180); host.classList.toggle('semnome', trocando || g > ALCANCE);
     // o nome fica parado embaixo; a linha corre sob ele e sobe até a estrutura
     // a altura da linha só vai de pixel em pixel (a sobra some atrás do fio de baixo): mudar altura a cada quadro refaria o layout
